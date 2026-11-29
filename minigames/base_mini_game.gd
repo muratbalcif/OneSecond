@@ -1,6 +1,8 @@
 class_name BaseMiniGame
 extends Control
 
+enum DeadlineOutcomePolicy { FAILURE, SUCCESS_IF_UNTOUCHED }
+
 signal completed(result: Dictionary)
 signal failed(reason: StringName)
 
@@ -16,6 +18,14 @@ func configure(round_context: MiniGameContext) -> void:
 ## Override to build the challenge synchronously. Return false if setup fails.
 func prepare() -> bool:
 	return true
+
+
+func begin_preview() -> void:
+	pass
+
+
+func deadline_policy() -> DeadlineOutcomePolicy:
+	return DeadlineOutcomePolicy.FAILURE
 
 
 func start() -> void:

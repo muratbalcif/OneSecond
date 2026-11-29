@@ -9,6 +9,7 @@ enum InputType { TAP, SWIPE, DRAG, MULTITOUCH }
 @export_range(1, 10) var maximum_difficulty: int = 10
 @export var input_type: InputType = InputType.TAP
 @export_range(1, 10000) var time_limit_ms: int = RoundTimer.DEFAULT_DURATION_MS
+@export_range(0, 3000) var minimum_preview_ms: int = 0
 @export var scene: PackedScene
 
 
