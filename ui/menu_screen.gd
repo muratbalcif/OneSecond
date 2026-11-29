@@ -8,81 +8,204 @@ var run_score: int
 var failure_reason: StringName
 var run_configuration: RunConfiguration
 var run_performance: RunPerformance
+var previous_best: int = -1
+
 var _score_label: Label
-var _best_label: Label
+var _record_card: RecordCard
 var _results_label: Label
+var _version_label: Label
 
 
 func _ready() -> void:
 	super()
-	spacer()
 	match page:
 		Page.MENU:
-			label("APP_TITLE", 146)
-			label("MENU_TAGLINE", 44, Color("#79A9FF"))
-			_best_label = label("", 46, Color("#79E8B0"))
-			spacer()
-			var selector := DurationSelector.new()
-			selector.selected_ms = SaveService.store.round_duration_ms
-			selector.duration_selected.connect(_on_duration_selected)
-			content.add_child(selector)
-			var play_key: String = "ACTION_PLAY_PRACTICE" if SettingsService.adaptive_practice else "ACTION_PLAY"
-			button(play_key, SceneRouter.play, true)
-			button("ACTION_SETTINGS", SceneRouter.settings)
+			_build_menu()
 		Page.GAME_OVER:
-			label("GAME_OVER_TITLE", 105)
-			label(failure_reason, 46, Color("#FF647C"))
-			_score_label = label("", 100)
-			_best_label = label("", 46, Color("#79E8B0"))
-			_results_label = label("", 38)
-			spacer()
-			button("ACTION_RESTART", _restart, true)
-			button("ACTION_MENU", SceneRouter.menu)
+			_build_game_over()
 		Page.SETTINGS:
-			label("ACTION_SETTINGS", 104)
-			spacer()
-			label("SETTINGS_LANGUAGE")
-			var languages := OptionButton.new()
-			languages.custom_minimum_size.y = 132
-			languages.fit_to_longest_item = false
-			languages.add_item("LANGUAGE_EN")
-			languages.add_item("LANGUAGE_TR")
-			languages.select(1 if SaveService.store.language == "tr" else 0)
-			languages.item_selected.connect(_set_language)
-			content.add_child(languages)
-			var sound := button("SETTINGS_SOUND", _toggle_sound)
-			sound.toggle_mode = true
-			sound.set_pressed_no_signal(SaveService.store.sound)
-			var haptics := button("SETTINGS_HAPTICS", _toggle_haptics)
-			haptics.toggle_mode = true
-			haptics.set_pressed_no_signal(SaveService.store.haptics)
-			var one_handed := button("SETTINGS_ONE_HANDED", _toggle_one_handed)
-			one_handed.toggle_mode = true
-			one_handed.set_pressed_no_signal(SettingsService.one_handed)
-			var practice := button("SETTINGS_ADAPTIVE_PRACTICE", _toggle_practice)
-			practice.toggle_mode = true
-			practice.set_pressed_no_signal(SettingsService.adaptive_practice)
-			spacer()
-			button("ACTION_MENU", SceneRouter.menu)
+			_build_settings()
 	_refresh_scores()
 
 
+func _build_menu() -> void:
+	var navigation := HBoxContainer.new()
+	navigation.add_theme_constant_override("separation", 16)
+	content.add_child(navigation)
+	_action(navigation, "STATISTICS", &"statistics", SceneRouter.statistics)
+	_action(navigation, "ACTION_SETTINGS", &"settings", SceneRouter.settings)
+	spacer()
+
+	var brand := TextureRect.new()
+	brand.texture = load("res://assets/branding/wordmark.svg") as Texture2D
+	brand.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	brand.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	brand.custom_minimum_size.y = 360.0
+	brand.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	content.add_child(brand)
+	label("MENU_TAGLINE", DesignTokens.BODY, DesignTokens.TEXT_SECONDARY)
+	spacer()
+
+	_record_card = RecordCard.new()
+	content.add_child(_record_card)
+	var duration: Label = label("SELECT_DURATION", DesignTokens.CAPTION, DesignTokens.TEXT_SECONDARY)
+	duration.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	var selector := DurationSelector.new()
+	selector.selected_ms = SaveService.store.round_duration_ms
+	selector.duration_changed.connect(_on_duration_selected)
+	content.add_child(selector)
+	var key: String = "ACTION_PLAY_PRACTICE" if SettingsService.adaptive_practice else "ACTION_PLAY"
+	_action(content, key, &"play", SceneRouter.play, true)
+
+
+func _build_game_over() -> void:
+	spacer()
+	var record: bool = is_new_record()
+	var title: Label = label("NEW_RECORD" if record else "GAME_OVER_TITLE", DesignTokens.TITLE,
+		DesignTokens.REWARD if record else DesignTokens.TEXT_PRIMARY)
+	if record and not SettingsService.reduced_motion:
+		title.modulate.a = 0.55
+		create_tween().tween_property(title, "modulate:a", 1.0, 0.25)
+	_score_label = label("", DesignTokens.SCORE,
+		DesignTokens.REWARD if record else DesignTokens.TEXT_PRIMARY)
+	ArcadeTypography.use_tabular(_score_label)
+	if not failure_reason.is_empty():
+		label(failure_reason, DesignTokens.BODY, DesignTokens.ERROR)
+	_record_card = RecordCard.new()
+	content.add_child(_record_card)
+	_results_label = label("", DesignTokens.BODY, DesignTokens.TEXT_SECONDARY)
+	ArcadeTypography.use_tabular(_results_label)
+	spacer()
+	_action(content, "ACTION_RESTART", &"restart", _restart, true)
+	_action(content, "ACTION_MENU", &"home", SceneRouter.menu)
+
+
+func _build_settings() -> void:
+	_action(content, "ACTION_MENU", &"back", SceneRouter.menu)
+	var screen_title: Label = label("ACTION_SETTINGS", DesignTokens.TITLE, DesignTokens.TEXT_PRIMARY)
+	screen_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	var scroll := ScrollContainer.new()
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.follow_focus = true
+	content.add_child(scroll)
+	var sections := VBoxContainer.new()
+	sections.add_theme_constant_override("separation", 32)
+	sections.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.add_child(sections)
+
+	var gameplay: VBoxContainer = _section(sections, "SETTINGS_GAMEPLAY")
+	var selector := DurationSelector.new()
+	selector.selected_ms = SaveService.store.round_duration_ms
+	selector.duration_changed.connect(_on_duration_selected)
+	gameplay.add_child(selector)
+	_toggle(gameplay, "SETTINGS_ONE_HANDED", &"accessibility",
+		SettingsService.one_handed, SettingsService.set_one_handed)
+	_toggle(gameplay, "SETTINGS_ADAPTIVE_PRACTICE", &"timer",
+		SettingsService.adaptive_practice, _set_practice)
+
+	var audio: VBoxContainer = _section(sections, "SETTINGS_AUDIO")
+	_toggle(audio, "SETTINGS_SOUND", &"sound", SaveService.store.sound, SettingsService.set_sound)
+	var haptics: VBoxContainer = _section(sections, "SETTINGS_HAPTICS_SECTION")
+	_toggle(haptics, "SETTINGS_HAPTICS", &"vibration", SaveService.store.haptics, SettingsService.set_haptics)
+
+	var language: VBoxContainer = _section(sections, "SETTINGS_LANGUAGE")
+	var languages := OptionButton.new()
+	languages.custom_minimum_size.y = DesignTokens.TOUCH
+	languages.fit_to_longest_item = false
+	languages.add_item("LANGUAGE_EN")
+	languages.add_item("LANGUAGE_TR")
+	languages.select(1 if SaveService.store.language == "tr" else 0)
+	languages.item_selected.connect(_set_language)
+	language.add_child(languages)
+
+	var accessibility: VBoxContainer = _section(sections, "SETTINGS_ACCESSIBILITY")
+	_toggle(accessibility, "HIGH_CONTRAST", &"accessibility",
+		SettingsService.high_contrast, SettingsService.set_high_contrast)
+	_toggle(accessibility, "REDUCED_MOTION", &"timer",
+		SettingsService.reduced_motion, SettingsService.set_reduced_motion)
+
+	var about: VBoxContainer = _section(sections, "SETTINGS_ABOUT")
+	_action(about, "TUTORIAL", &"play", SceneRouter.tutorial)
+	_version_label = _detail(about, "")
+	_detail(about, "ABOUT_PRIVACY")
+	_detail(about, "ABOUT_LICENSES")
+
+
+func _action(parent: Container, key: String, icon: StringName, run: Callable, primary: bool = false) -> Button:
+	var item := Button.new()
+	item.text = key
+	item.icon = ArcadeIcons.texture(icon)
+	item.add_theme_constant_override("icon_max_width", DesignTokens.ICON)
+	item.add_theme_font_size_override("font_size", DesignTokens.HEADING if primary else DesignTokens.BODY)
+	item.custom_minimum_size.y = DesignTokens.TOUCH
+	item.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	item.icon_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	if primary:
+		item.theme_type_variation = &"PrimaryButton"
+	item.pressed.connect(run)
+	parent.add_child(item)
+	return item
+
+
+func _section(parent: VBoxContainer, key: String) -> VBoxContainer:
+	var section := VBoxContainer.new()
+	section.add_theme_constant_override("separation", 12)
+	parent.add_child(section)
+	var title := _detail(section, key)
+	title.add_theme_color_override("font_color", DesignTokens.ACCENT)
+	return section
+
+
+func _detail(parent: VBoxContainer, message: String) -> Label:
+	var item := Label.new()
+	item.text = message
+	item.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	item.add_theme_font_size_override("font_size", DesignTokens.BODY)
+	item.add_theme_color_override("font_color", DesignTokens.TEXT_SECONDARY)
+	parent.add_child(item)
+	return item
+
+
+func _toggle(parent: VBoxContainer, key: String, icon: StringName, enabled: bool, update: Callable) -> void:
+	var item := CheckButton.new()
+	item.text = key
+	item.icon = ArcadeIcons.texture(icon)
+	item.add_theme_constant_override("icon_max_width", DesignTokens.ICON)
+	item.add_theme_font_size_override("font_size", DesignTokens.BODY)
+	item.custom_minimum_size.y = DesignTokens.TOUCH
+	item.set_pressed_no_signal(enabled)
+	item.toggled.connect(update)
+	parent.add_child(item)
+
+
 func _notification(what: int) -> void:
+	super(what)
 	if what == NOTIFICATION_TRANSLATION_CHANGED and is_node_ready():
 		_refresh_scores()
 
 
+func is_new_record() -> bool:
+	return run_configuration != null and not run_configuration.personalized 		and previous_best >= 0 and run_score > previous_best
+
+
 func _refresh_scores() -> void:
+	if _version_label != null:
+		var version: String = str(ProjectSettings.get_setting("application/config/version", ""))
+		_version_label.text = tr("APP_VERSION") % (version if not version.is_empty() else "1.0")
 	if _score_label != null:
-		_score_label.text = tr("SCORE_FORMAT") % run_score
+		_score_label.text = str(run_score)
 	var duration_ms: int = run_configuration.duration_ms if run_configuration != null else SaveService.store.round_duration_ms
 	var duration_label: String = tr(RoundDuration.label_key(duration_ms))
-	if _best_label != null:
+	if _record_card != null:
 		var practice: bool = run_configuration.personalized if run_configuration != null else SettingsService.adaptive_practice
 		if practice:
-			_best_label.text = tr("PRACTICE_NO_RECORD")
+			_record_card.configure(tr("PRACTICE_NO_RECORD"))
 		else:
-			_best_label.text = tr("BEST_FOR_DURATION") % [duration_label, SaveService.store.best_for_duration(duration_ms)]
+			var previous: String = tr("PREVIOUS_RECORD") % previous_best if is_new_record() and previous_best > 0 else ""
+			_record_card.configure(tr("BEST_FOR_DURATION") % [
+				duration_label, SaveService.store.best_for_duration(duration_ms),
+			], previous)
 	if _results_label != null:
 		var lines: PackedStringArray = [tr("ROUND_DURATION") % duration_label]
 		if run_performance != null:
@@ -106,17 +229,5 @@ func _set_language(index: int) -> void:
 	SettingsService.set_language("tr" if index == 1 else "en")
 
 
-func _toggle_sound() -> void:
-	SettingsService.set_sound(not SaveService.store.sound)
-
-
-func _toggle_haptics() -> void:
-	SettingsService.set_haptics(not SaveService.store.haptics)
-
-
-func _toggle_one_handed() -> void:
-	SettingsService.one_handed = not SettingsService.one_handed
-
-
-func _toggle_practice() -> void:
-	SettingsService.adaptive_practice = not SettingsService.adaptive_practice
+func _set_practice(enabled: bool) -> void:
+	SettingsService.adaptive_practice = enabled

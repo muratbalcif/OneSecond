@@ -21,6 +21,11 @@ var local_performance: Dictionary:
 	set(value):
 		_local_performance = value.duplicate(true)
 var _local_performance: Dictionary = {}
+var high_contrast: bool = false
+var reduced_motion: bool = false
+var one_handed: bool = true
+var onboarding_complete: bool = false
+var statistics: LocalStatistics = LocalStatistics.new()
 var language: String = "en"
 var sound: bool = true
 var haptics: bool = true
@@ -54,6 +59,11 @@ func load_data() -> Error:
 	sound = true
 	haptics = true
 	_read_only = false
+	high_contrast = false
+	reduced_motion = false
+	one_handed = true
+	onboarding_complete = false
+	statistics = LocalStatistics.new()
 	if not FileAccess.file_exists(_path):
 		return OK
 
@@ -80,7 +90,10 @@ func load_data() -> Error:
 	if version == LEGACY_VERSION and not _valid_score(data.get("high_score")):
 		return _recover_corrupt()
 	_profile_fields = data
+	# An existing profile predating the tutorial already belongs to a returning player.
+	onboarding_complete = true
 	_load_preferences(data.get("preferences"))
+	statistics.restore(data.get("statistics"))
 	var persisted_performance: Variant = data.get("local_performance")
 	if persisted_performance is Dictionary:
 		local_performance = persisted_performance
@@ -112,6 +125,15 @@ func _load_preferences(raw_preferences: Variant) -> void:
 	if haptic_value is bool:
 		haptics = haptic_value
 	round_duration_ms = RoundDuration.normalize(_preference_fields.get("round_duration_ms"))
+	high_contrast = _read_flag("high_contrast", false)
+	reduced_motion = _read_flag("reduced_motion", false)
+	one_handed = _read_flag("one_handed", true)
+	onboarding_complete = _read_flag("onboarding_complete", onboarding_complete)
+
+
+func _read_flag(key: String, default: bool) -> bool:
+	var value: Variant = _preference_fields.get(key)
+	return value if value is bool else default
 
 
 func persist() -> Error:
@@ -130,11 +152,16 @@ func persist() -> Error:
 		"sound": sound,
 		"haptics": haptics,
 		"round_duration_ms": round_duration_ms,
+		"high_contrast": high_contrast,
+		"reduced_motion": reduced_motion,
+		"one_handed": one_handed,
+		"onboarding_complete": onboarding_complete,
 	}, true)
 	_profile_fields.merge({
 		"version": VERSION,
 		"high_scores_by_duration": records,
 		"local_performance": _local_performance,
+		"statistics": statistics.export_data(),
 		"preferences": _preference_fields,
 	}, true)
 	file.store_string(JSON.stringify(_profile_fields))

@@ -345,3 +345,153 @@ msgstr "Uyarlanabilir alıştırma oyna"
 
 msgid "PRACTICE_NO_RECORD"
 msgstr "Alıştırma · Classic rekoru tutulmaz"
+
+msgid "STATISTICS"
+msgstr "İstatistikler"
+
+msgid "SELECT_DURATION"
+msgstr "Tur süresi"
+
+msgid "NEW_RECORD"
+msgstr "Yeni rekor"
+
+msgid "PREVIOUS_RECORD"
+msgstr "Önceki rekor  %d"
+
+msgid "SETTINGS_GAMEPLAY"
+msgstr "Oynanış"
+
+msgid "SETTINGS_AUDIO"
+msgstr "Ses"
+
+msgid "SETTINGS_ACCESSIBILITY"
+msgstr "Erişilebilirlik"
+
+msgid "SETTINGS_ABOUT"
+msgstr "Hakkında"
+
+msgid "SETTINGS_HAPTICS_SECTION"
+msgstr "Dokunsal geri bildirim"
+
+msgid "HIGH_CONTRAST"
+msgstr "Yüksek kontrast"
+
+msgid "REDUCED_MOTION"
+msgstr "Hareketi azalt"
+
+msgid "TUTORIAL"
+msgstr "Oyun rehberi"
+
+msgid "APP_VERSION"
+msgstr "Sürüm %s"
+
+msgid "ABOUT_PRIVACY"
+msgstr "Rekorlar ve ayarlar bu cihazda kalır."
+
+msgid "ABOUT_LICENSES"
+msgstr "Godot Engine · MIT\nOpen Sans · SIL Open Font License 1.1"
+
+msgid "HUD_SCORE"
+msgstr "Puan"
+
+msgid "ACTION_PAUSE_RESTART"
+msgstr "Yeniden başlat"
+
+msgid "ACTION_CANCEL"
+msgstr "Vazgeç"
+
+msgid "ACTION_CONFIRM"
+msgstr "Onayla"
+
+msgid "CONFIRM_RESTART_RUN"
+msgstr "Bu oyun yeniden başlatılsın mı?"
+
+msgid "CONFIRM_LEAVE_RUN"
+msgstr "Ana menüye dönülsün mü?"
+
+msgid "TOTAL_RUNS"
+msgstr "Tamamlanan oyun  %d"
+
+msgid "TOTAL_SUCCESSFUL_ROUNDS"
+msgstr "Başarılı tur  %d"
+
+msgid "BEST_REACTION_TIME"
+msgstr "En iyi tepki  %d ms"
+
+msgid "AVERAGE_REACTION_TIME"
+msgstr "Ortalama tepki  %d ms"
+
+msgid "STRONGEST_CATEGORY"
+msgstr "En güçlü kategori  %s"
+
+msgid "NO_STATISTICS_YET"
+msgstr "İstatistikleri görmek için bir oyunu tamamla."
+
+msgid "STATS_RUNS_TITLE"
+msgstr "Oyun istatistikleri"
+
+msgid "STATS_CLASSIC_RECORDS"
+msgstr "Classic rekorları"
+
+msgid "STATS_RECENT_CATEGORIES"
+msgstr "Son kategori performansı"
+
+msgid "STATS_CATEGORY_ROW"
+msgstr "%s · %%%d · %d tur"
+
+msgid "CATEGORY_REACTION"
+msgstr "Tepki"
+
+msgid "CATEGORY_REFLEX"
+msgstr "Refleks"
+
+msgid "CATEGORY_TIMING"
+msgstr "Zamanlama"
+
+msgid "CATEGORY_COLOR"
+msgstr "Renk"
+
+msgid "CATEGORY_SHAPE"
+msgstr "Şekil"
+
+msgid "CATEGORY_DIRECTION"
+msgstr "Yön"
+
+msgid "CATEGORY_MEMORY"
+msgstr "Bellek"
+
+msgid "CATEGORY_ATTENTION"
+msgstr "Dikkat"
+
+msgid "CATEGORY_LOGIC"
+msgstr "Mantık"
+
+msgid "SKIP"
+msgstr "Atla"
+
+msgid "NEXT"
+msgstr "İleri"
+
+msgid "GET_STARTED"
+msgstr "Başla"
+
+msgid "TUTORIAL_CHALLENGE"
+msgstr "Hazır ol, sonra başla"
+
+msgid "TUTORIAL_CHALLENGE_BODY"
+msgstr "Her turda yeni bir görev var. İpucunu izle ve süre dolmadan bitir."
+
+msgid "TUTORIAL_DURATION"
+msgstr "Temponu seç"
+
+msgid "TUTORIAL_DURATION_BODY"
+msgstr "Oynamadan önce tur başına 1 ile 5 saniye arasında seçim yap."
+
+msgid "TUTORIAL_RECORD"
+msgstr "Her başarı bir puan"
+
+msgid "TUTORIAL_RECORD_BODY"
+msgstr "Turları kazan, puanını artır. Aynı sürede kendi rekorunu geç."
+
+msgid "STARTUP_UNAVAILABLE"
+msgstr "Oyun açılamadı. Lütfen yeniden başlat."

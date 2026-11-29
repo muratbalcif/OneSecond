@@ -2,8 +2,15 @@ extends Node
 
 signal changed
 
-# Session-scoped capability. This capability is independent of the saved profile.
-var one_handed: bool = true
+var one_handed: bool:
+	get: return SaveService.store.one_handed
+	set(value): SaveService.store.one_handed = value
+
+var high_contrast: bool:
+	get: return SaveService.store.high_contrast
+
+var reduced_motion: bool:
+	get: return SaveService.store.reduced_motion
 var adaptive_practice: bool = false
 
 
@@ -34,3 +41,24 @@ func set_haptics(enabled: bool) -> void:
 func _save() -> void:
 	SaveService.persist()
 	changed.emit()
+
+
+func set_one_handed(enabled: bool) -> void:
+	SaveService.store.one_handed = enabled
+	_save()
+
+
+func set_high_contrast(enabled: bool) -> void:
+	SaveService.store.high_contrast = enabled
+	_save()
+
+
+func set_reduced_motion(enabled: bool) -> void:
+	SaveService.store.reduced_motion = enabled
+	_save()
+
+
+func complete_onboarding() -> void:
+	if not SaveService.store.onboarding_complete:
+		SaveService.store.onboarding_complete = true
+		_save()
