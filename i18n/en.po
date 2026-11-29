@@ -154,5 +154,14 @@ msgstr "Or match the symbol"
 msgid "QUICK_MATH"
 msgstr "Solve it!"
 
+msgid "COUNT_OBJECTS"
+msgstr "How many?"
+
+msgid "FIND_PAIR"
+msgstr "Find the matching pair"
+
 msgid "ROUND_FORBIDDEN_TAP"
 msgstr "×  You tapped"
+
+msgid "ROUND_WRONG_PAIR"
+msgstr "×  Wrong pair"

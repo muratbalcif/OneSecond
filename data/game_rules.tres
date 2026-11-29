@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="GameRules" load_steps=34 format=3]
+[gd_resource type="Resource" script_class="GameRules" load_steps=37 format=3]
 
 [ext_resource type="Script" path="res://core/game_rules.gd" id="1"]
 [ext_resource type="Script" path="res://core/mini_game_registry.gd" id="2"]
@@ -18,6 +18,7 @@
 [ext_resource type="PackedScene" path="res://minigames/double_tap.tscn" id="13"]
 [ext_resource type="PackedScene" path="res://minigames/color_conflict.tscn" id="14"]
 [ext_resource type="PackedScene" path="res://minigames/numeric_challenge.tscn" id="15"]
+[ext_resource type="PackedScene" path="res://minigames/find_pair.tscn" id="16"]
 
 [sub_resource type="Resource" id="Tap"]
 script = ExtResource("3")
@@ -134,9 +135,23 @@ category = &"logic"
 minimum_difficulty = 3
 scene = ExtResource("15")
 
+[sub_resource type="Resource" id="Count"]
+script = ExtResource("3")
+id = &"count_objects"
+category = &"attention"
+minimum_difficulty = 2
+scene = ExtResource("15")
+
+[sub_resource type="Resource" id="Pair"]
+script = ExtResource("3")
+id = &"find_pair"
+category = &"memory"
+minimum_difficulty = 3
+scene = ExtResource("16")
+
 [sub_resource type="Resource" id="Registry"]
 script = ExtResource("2")
-definitions = Array[ExtResource("3")]([SubResource("Tap"), SubResource("Color"), SubResource("Largest"), SubResource("Odd"), SubResource("Smallest"), SubResource("Swipe"), SubResource("Reverse"), SubResource("Moving"), SubResource("Timing"), SubResource("Missing"), SubResource("ColorMemory"), SubResource("NumberMemory"), SubResource("DontTap"), SubResource("DoubleTap"), SubResource("Conflict"), SubResource("QuickMath")])
+definitions = Array[ExtResource("3")]([SubResource("Tap"), SubResource("Color"), SubResource("Largest"), SubResource("Odd"), SubResource("Smallest"), SubResource("Swipe"), SubResource("Reverse"), SubResource("Moving"), SubResource("Timing"), SubResource("Missing"), SubResource("ColorMemory"), SubResource("NumberMemory"), SubResource("DontTap"), SubResource("DoubleTap"), SubResource("Conflict"), SubResource("QuickMath"), SubResource("Count"), SubResource("Pair")])
 
 [sub_resource type="Resource" id="Difficulty"]
 script = ExtResource("4")

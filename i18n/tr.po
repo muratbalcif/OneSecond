@@ -154,5 +154,14 @@ msgstr "Ya da simgeyi eşleştir"
 msgid "QUICK_MATH"
 msgstr "İşlemi çöz!"
 
+msgid "COUNT_OBJECTS"
+msgstr "Kaç tane?"
+
+msgid "FIND_PAIR"
+msgstr "Eşleşen iki şekli bul"
+
 msgid "ROUND_FORBIDDEN_TAP"
 msgstr "×  Dokundun"
+
+msgid "ROUND_WRONG_PAIR"
+msgstr "×  Yanlış eşleşme"
