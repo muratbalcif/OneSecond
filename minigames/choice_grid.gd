@@ -27,12 +27,16 @@ func prepare() -> bool:
 			key = "CHOOSE_LARGEST"
 		&"odd_shape":
 			key = "CHOOSE_ODD"
+		&"smallest_shape":
+			key = "CHOOSE_SMALLEST"
 		_:
 			return false
 	for index: int in range(4):
 		var factor: float = 1.0
 		if _kind == &"largest_shape":
 			factor = 1.25 if index == correct_index else 0.55 + 0.08 * index
+		elif _kind == &"smallest_shape":
+			factor = 0.43 if index == correct_index else 0.70 + 0.17 * index
 		size_factors.append(factor)
 	build_grid(key)
 	return true

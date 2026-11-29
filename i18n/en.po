@@ -93,3 +93,6 @@ msgstr "Yellow"
 
 msgid "ROUND_WRONG_CHOICE"
 msgstr "Wrong choice"
+
+msgid "CHOOSE_SMALLEST"
+msgstr "Tap the smallest"

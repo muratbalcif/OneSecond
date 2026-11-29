@@ -93,3 +93,6 @@ msgstr "Sarı"
 
 msgid "ROUND_WRONG_CHOICE"
 msgstr "Yanlış seçim"
+
+msgid "CHOOSE_SMALLEST"
+msgstr "En küçük şekle dokun"
