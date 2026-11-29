@@ -537,3 +537,42 @@ msgstr "Atlandı"
 
 msgid "RETRY_CHALLENGE"
 msgstr "Tekrar dene"
+
+msgid "LEVEL_UP"
+msgstr "Seviye atladın · %d"
+
+msgid "SOUND_EFFECTS"
+msgstr "Ses efektleri"
+
+msgid "MUSIC"
+msgstr "Müzik"
+
+msgid "MASTER_VOLUME"
+msgstr "Genel ses seviyesi"
+
+msgid "SFX_VOLUME"
+msgstr "Efekt ses seviyesi"
+
+msgid "UI_VOLUME"
+msgstr "Arayüz ses seviyesi"
+
+msgid "MUSIC_VOLUME"
+msgstr "Müzik ses seviyesi"
+
+msgid "TIME_WARNINGS"
+msgstr "Süre uyarı sesleri"
+
+msgid "EFFECT_INTENSITY"
+msgstr "Efekt yoğunluğu"
+
+msgid "EFFECT_MINIMAL"
+msgstr "Az"
+
+msgid "EFFECT_STANDARD"
+msgstr "Standart"
+
+msgid "EFFECT_ENHANCED"
+msgstr "Yoğun"
+
+msgid "VOLUME_PERCENT"
+msgstr "%%%d"

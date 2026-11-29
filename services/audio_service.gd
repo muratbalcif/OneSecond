@@ -11,6 +11,7 @@ class Voice:
 	var expires_usec: int
 
 var clock: Callable = Time.get_ticks_usec
+var playback_output: Callable = _native_playback
 var _voices: Array[Voice] = []
 var _cues: Dictionary[StringName, AudioStream] = {}
 var _last_cue_usec: Dictionary[StringName, int] = {}
@@ -97,7 +98,7 @@ func _play(stream: AudioStream, bus: StringName, priority: int, token: int, now:
 	slot.stamp_usec = now
 	slot.expires_usec = now + maxi(1, roundi(stream.get_length() * 1000000.0))
 	slot.round_token = token
-	slot.player.play()
+	playback_output.call(slot.player)
 	return true
 
 
@@ -148,13 +149,16 @@ func _sync_music() -> void:
 	var incoming: AudioStreamPlayer = _music_players[_music_index]
 	incoming.stop()
 	_live_music_state = _music_state
+	if _music_state.is_empty() and not previous.playing:
+		_fade = null
+		return
 	_fade = create_tween().set_parallel(true)
 	if previous.playing:
 		_fade.tween_property(previous, "volume_db", SILENCE_DB, CONFIG.music_fade_seconds)
 	if not _music_state.is_empty():
 		incoming.stream = _music[_music_state]
 		incoming.volume_db = SILENCE_DB
-		incoming.play()
+		playback_output.call(incoming)
 		_fade.tween_property(incoming, "volume_db", CONFIG.music_gain_db, CONFIG.music_fade_seconds)
 	if previous.playing:
 		_fade.chain().tween_callback(previous.stop)
@@ -199,3 +203,18 @@ func _on_foreground_changed(active: bool) -> void:
 		_stop_voices()
 		_last_cue_usec.clear()
 	_sync_music()
+
+
+func _native_playback(player: AudioStreamPlayer) -> void:
+	player.play()
+
+
+func _exit_tree() -> void:
+	_stop_music()
+	_stop_voices()
+	for slot: Voice in _voices:
+		slot.player.stream = null
+	for player: AudioStreamPlayer in _music_players:
+		player.stream = null
+	_cues.clear()
+	_music.clear()

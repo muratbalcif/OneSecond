@@ -57,3 +57,7 @@ Each settlement produces one local performance sample before feedback. The analy
 ## Presentation
 
 SafeScreen owns viewport and safe-area margins. The theme and design tokens provide defaults, and screen-scoped resources hold contrast and tabular typography. The HUD observes round state and elapsed time. SceneRouter owns menu, results, settings, tutorial and statistics routes. Additive schema version 2 fields persist accessibility preferences, onboarding completion, and per-duration run aggregates without changing earlier records. [Navigation](NAVIGATION.md)
+
+## Presentation feedback
+
+UI state and accepted partial progress feed an isolated, token-scoped coordinator. A single deferred playback slot picks the highest-priority cue, while visual effects remain scene-owned and input-transparent. The round controller still owns the deadline and scoring pipeline. [Game feel](GAME_FEEL.md)

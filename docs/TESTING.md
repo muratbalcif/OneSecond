@@ -32,3 +32,5 @@ Fake-clock tests exercise each exact deadline, suspension at each duration, no-i
 ## OS-06 UI verification
 
 The headless suite checks all 30 arenas and the main UI routes in both languages at 360×640, 390×844, 412×915, 540×960, 720×1280, 1080×1920, 1080×2400, 1170×2532 and 1440×3200. UI screen tests simulate safe insets, replay or skip the tutorial, exercise Android Back notifications, and verify confirmation, record detection, and preference persistence. Godot Compatibility desktop captures record ten representative views in each language. [Screenshots](screenshots/os-06/README.md)
+
+OS-07 tests verify cue priority, stale and duplicate outcome rejection, adapter-based haptic protection, warning cooldown, settings persistence, visual cancellation, genuine duration-boundary scoring and a separate 1,500-event feedback stress pass. Profile 60 FPS and test audio and vibration on physical Android and iOS devices.

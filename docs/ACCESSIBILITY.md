@@ -8,3 +8,5 @@
 - Open Sans SemiBold is bundled with Godot and supplies the Turkish glyphs. Score and timer use tabular figures. The game uses the platform's native Godot control focus support. Screen-reader focus and gestures have not been verified on physical Android or iOS devices.
 
 SafeScreen converts mobile safe-area coordinates to the active viewport. The automated layout suite simulates status and gesture insets. Physical cutouts and platform accessibility services require device testing.
+
+OS-07 applies Reduced Motion to button emphasis, decorative particles, shake, and transition motion. Outcome text, progress length, timing and static symbols still communicate status. Music, UI volume, effects and haptics have separate controls.

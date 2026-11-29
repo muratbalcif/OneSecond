@@ -9,6 +9,7 @@ var failure_reason: StringName
 var run_configuration: RunConfiguration
 var run_performance: RunPerformance
 var previous_best: int = -1
+var result_token: int = 0
 
 var _mode: StringName = &"classic"
 var _category: StringName = &""
@@ -99,11 +100,8 @@ func _build_menu() -> void:
 func _build_game_over() -> void:
 	spacer()
 	var record: bool = is_new_record()
-	var title: Label = label("NEW_RECORD" if record else "GAME_OVER_TITLE", DesignTokens.TITLE,
+	label("NEW_RECORD" if record else "GAME_OVER_TITLE", DesignTokens.TITLE,
 		DesignTokens.REWARD if record else DesignTokens.TEXT_PRIMARY)
-	if record and not SettingsService.reduced_motion:
-		title.modulate.a = 0.55
-		create_tween().tween_property(title, "modulate:a", 1.0, 0.25)
 	_score_label = label("", DesignTokens.SCORE,
 		DesignTokens.REWARD if record else DesignTokens.TEXT_PRIMARY)
 	ArcadeTypography.use_tabular(_score_label)
@@ -116,6 +114,13 @@ func _build_game_over() -> void:
 	spacer()
 	_action(content, "ACTION_RESTART", &"restart", _restart, true)
 	_action(content, "ACTION_MENU", &"home", SceneRouter.menu)
+	if FeedbackService.results(result_token, record) and record:
+		var celebration := FeedbackPlayer.new()
+		add_child(celebration)
+		celebration.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		celebration.z_index = 4
+		celebration.display(&"new_record", Vector2.INF, SettingsService.reduced_motion, 0,
+			SaveService.store.effect_intensity)
 
 
 func _build_settings() -> void:

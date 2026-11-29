@@ -13,3 +13,5 @@ The interface uses portrait layout, large type, safe-area margins, and text and 
 At higher levels, some rounds use one compatible modifier. Streak milestones appear during success feedback and each success earns one point. [Challenge modifiers](CHALLENGE_MODIFIERS.md)
 
 The menu exposes its duration and matching record directly above Play. Pause offers explicit resume and confirms run abandonment. Results celebrate a strict Classic record and display available local statistics. [UI and UX guidelines](UI_UX_GUIDELINES.md)
+
+OS-07 adds lightweight hit, failure, level and streak cues. Optional music and independently adjustable effects and haptics reinforce the existing text and symbols. No cue extends or shortens the active timer.
