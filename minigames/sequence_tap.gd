@@ -13,6 +13,11 @@ func prepare() -> bool:
 	return true
 
 
+func is_challenge_valid() -> bool:
+	return order.size() in [2, 3] and order.count(0) == 1 and order.count(1) == 1 \
+		and (order.size() == 2 or order.count(2) == 1)
+
+
 func _layout() -> void:
 	layout_choices(order.size(), 1, 0.25)
 
@@ -35,6 +40,7 @@ func submit_input(input: InputEvent) -> void:
 	if order[index] != completed_steps:
 		fail(&"ROUND_WRONG_SEQUENCE")
 		return
+	note_reaction(context.active_elapsed_usec())
 	completed_steps += 1
 	queue_redraw()
 	if completed_steps == order.size():

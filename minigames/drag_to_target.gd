@@ -7,6 +7,7 @@ const WRONG: Color = Color("#FF647C")
 const INK: Color = Color("#F4F5FA")
 
 var _origin_x: float
+var _pickup_usec: int
 var _drop_y: float
 var _vertical_travel: float
 var _correct_left: bool
@@ -24,6 +25,11 @@ func prepare() -> bool:
 	ChallengePrompt.mount(self, "DRAG_TO_TARGET")
 	resized.connect(queue_redraw)
 	return true
+
+
+func is_challenge_valid() -> bool:
+	return _origin_x > 0.3 and _origin_x < 0.7 and _drop_y > 0.3 and _drop_y < 0.5 \
+		and _vertical_travel > 0.2 and _vertical_travel < 0.4
 
 
 func _span() -> float:
@@ -84,6 +90,7 @@ func submit_input(input: InputEvent) -> void:
 			if _pointer.point.distance_squared_to(object_center()) > pow(object_radius(), 2.0) or _span() <= 0.0:
 				_pointer.reset()
 				return
+			_pickup_usec = context.active_elapsed_usec()
 			_offset_ratio = (_pointer.point - object_center()) / size
 		PointerTracker.Phase.MOVE:
 			_move_object(_pointer.point)
@@ -108,6 +115,7 @@ func _complete_drop(point: Vector2) -> void:
 	var center: Vector2 = object_center()
 	var tolerance_squared: float = pow(drop_radius(), 2.0)
 	if center.distance_squared_to(destination_center(true)) <= tolerance_squared:
+		note_reaction(_pickup_usec)
 		finish()
 	elif center.distance_squared_to(destination_center(false)) <= tolerance_squared:
 		fail(&"ROUND_WRONG_DROP")

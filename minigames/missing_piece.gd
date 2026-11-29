@@ -23,6 +23,20 @@ func prepare() -> bool:
 	return true
 
 
+func is_challenge_valid() -> bool:
+	if pattern.size() != span * span or pattern.count(-1) != 1 or options.size() != 4 \
+			or correct_index not in range(4) or symbols.size() < 2 or symbols[0] == symbols[1] or pattern.find(-1) != hole:
+		return false
+	for index: int in range(options.size()):
+		if options.count(options[index]) != 1:
+			return false
+	for index: int in range(pattern.size()):
+		var parity: int = (floori(float(index) / span) + index % span) % 2
+		if (options[correct_index] if index == hole else pattern[index]) != symbols[parity]:
+			return false
+	return true
+
+
 func _layout() -> void:
 	layout_choices(2, 2, 0.50)
 
