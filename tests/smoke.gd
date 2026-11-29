@@ -1,0 +1,267 @@
+extends Node
+
+const BOOTSTRAP: String = "res://scenes/bootstrap.tscn"
+const MENU: String = "res://scenes/main_menu.tscn"
+const GAMEPLAY: String = "res://scenes/gameplay.tscn"
+const GAME_OVER: String = "res://scenes/game_over.tscn"
+const SETTINGS: String = "res://scenes/settings.tscn"
+
+var failures: int = 0
+var _clock_usec: int = 0
+
+
+func _ready() -> void:
+	# The runner must survive replacing the active test scene.
+	_start.call_deferred()
+
+
+func _start() -> void:
+	var tree := get_tree()
+	tree.current_scene = null
+	await _run()
+
+
+func check(condition: bool, description: String) -> void:
+	if condition:
+		print("PASS ", description)
+	else:
+		failures += 1
+		printerr("FAIL ", description)
+
+
+func _run() -> void:
+	var arguments: PackedStringArray = OS.get_cmdline_user_args()
+	if arguments.size() != 2 or not arguments[1].is_absolute_path():
+		printerr("Expected mode and absolute test profile directory")
+		get_tree().quit(1)
+		return
+	var directory: String = arguments[1]
+	var profile_path: String = directory.path_join("profile.json")
+	if arguments[0] == "reload":
+		var profile := SaveStore.new(profile_path)
+		check(profile.load_data() == OK and profile.high_score == 1 and profile.language == "tr",
+			"high score and language survive a second Godot process")
+	else:
+		_test_state_machine()
+		_test_timer()
+		_test_selection()
+		_test_save(directory)
+		await _test_scene_flow(profile_path)
+	print("SMOKE: %d failure(s)" % failures)
+	get_tree().quit(1 if failures else 0)
+
+
+func _test_state_machine() -> void:
+	var run := GameSession.new(42)
+	check(not run.advance(GameState.Phase.PLAYING) and run.round_id == 0, "reject IDLE → PLAYING")
+	check(run.advance(GameState.Phase.PREPARING) and run.round_id == 1, "prepare allocates a round ID")
+	check(run.advance(GameState.Phase.COUNTDOWN) and run.advance(GameState.Phase.PAUSED),
+		"countdown can be suspended")
+	check(not run.advance(GameState.Phase.PLAYING) and run.advance(GameState.Phase.COUNTDOWN),
+		"pause resumes only its suspended phase")
+	check(run.advance(GameState.Phase.PLAYING) and run.advance(GameState.Phase.ROUND_SUCCESS),
+		"playing accepts a success")
+	check(not run.advance(GameState.Phase.ROUND_SUCCESS) and run.advance(GameState.Phase.PREPARING)
+		and run.round_id == 2, "success resolves only once and advances the round ID")
+
+
+func _test_timer() -> void:
+	var timer := RoundTimer.new(_now)
+	timer.start()
+	check(timer.remaining_ms() == 1000, "timer defaults to 1000 ms")
+	_clock_usec = 999999
+	check(not timer.expired(), "timer is live one microsecond before its deadline")
+	_clock_usec = 1000000
+	check(timer.expired() and timer.remaining_ms() == 0, "timer expires at exactly 1000 ms")
+	timer.start()
+	_clock_usec += 375000
+	timer.pause()
+	_clock_usec += 30000000
+	check(not timer.expired() and timer.remaining_ms() == 625, "pause freezes the remaining budget")
+	timer.resume()
+	_clock_usec += 625000
+	check(timer.expired(), "resume restores the remaining budget")
+
+
+func _now() -> int:
+	return _clock_usec
+
+
+func _test_selection() -> void:
+	var rules := load("res://data/game_rules.tres") as GameRules
+	var registry := MiniGameRegistry.new()
+	for id: StringName in [&"one", &"two", &"three"]:
+		var definition := rules.registry.definitions[0].duplicate() as MiniGameDefinition
+		definition.id = id
+		registry.definitions.append(definition)
+	var first := MiniGameSelector.new(815)
+	var second := MiniGameSelector.new(815)
+	var ids: Dictionary = {}
+	var matches: bool = true
+	for iteration: int in range(20):
+		var id: StringName = first.pick(registry, 1).id
+		ids[id] = true
+		matches = matches and id == second.pick(registry, 1).id and first.next_seed() == second.next_seed()
+	check(registry.is_valid() and matches and ids.size() > 1, "seed produces repeatable choices and round seeds")
+	registry.definitions[1].minimum_difficulty = 2
+	check(registry.eligible(1).size() == 2, "selection filters by difficulty")
+	registry.definitions.append(registry.definitions[0])
+	check(not registry.is_valid(), "registry rejects duplicate IDs")
+
+
+func _test_save(directory: String) -> void:
+	var path: String = directory.path_join("storage-test.json")
+	var profile := SaveStore.new(path)
+	check(profile.load_data() == OK and profile.high_score == 0 and profile.language == "en",
+		"missing save starts with defaults")
+	profile.high_score = 7
+	profile.language = "tr"
+	profile.sound = false
+	profile.haptics = false
+	check(profile.persist() == OK, "write versioned save")
+	profile.high_score = 8
+	check(profile.persist() == OK and not FileAccess.file_exists(path + ".tmp"), "replace existing save atomically")
+	var decoder := SaveStore.new(path)
+	check(decoder.load_data() == OK and decoder.high_score == 8 and decoder.language == "tr"
+		and not decoder.sound and not decoder.haptics, "round-trip score and settings")
+	_write(path, '{"version":1,"high_score":8,"preferences":{"language":"invalid","sound":1}}')
+	check(decoder.load_data() == OK and decoder.high_score == 8 and decoder.language == "en"
+		and decoder.sound and decoder.haptics, "invalid preferences fall back independently")
+	_write(path, '{"version":2,"high_score":99}')
+	check(decoder.load_data() == ERR_UNAVAILABLE and decoder.persist() == ERR_UNAVAILABLE
+		and FileAccess.get_file_as_string(path).contains("99"), "preserve an unknown future save version")
+	_write(path, "{broken")
+	check(decoder.load_data() == OK and decoder.high_score == 0 and decoder.language == "en"
+		and not FileAccess.file_exists(path), "invalid JSON is quarantined and defaults recover")
+	var quarantined: bool = false
+	for entry: String in DirAccess.get_files_at(directory):
+		if entry.begins_with("storage-test.json.corrupt-"):
+			quarantined = FileAccess.get_file_as_string(directory.path_join(entry)) == "{broken"
+	check(quarantined and decoder.persist() == OK, "quarantine retains damaged data and allows a new save")
+
+
+func _write(path: String, contents: String) -> void:
+	var file := FileAccess.open(path, FileAccess.WRITE)
+	if file != null:
+		file.store_string(contents)
+		file.close()
+
+
+func _test_scene_flow(profile_path: String) -> void:
+	var saves: Node = get_tree().root.get_node("SaveService")
+	saves.set("store", SaveStore.new(profile_path))
+	var app: Node = get_tree().root.get_node("AppState")
+	var bootstrap := (load(BOOTSTRAP) as PackedScene).instantiate()
+	add_child(bootstrap)
+	check(bootstrap.is_inside_tree(), "bootstrap can be loaded")
+	if not await _wait_scene(MENU):
+		return
+	_press("ACTION_SETTINGS")
+	if not await _wait_scene(SETTINGS):
+		return
+	var language := _find(get_tree().current_scene, "OptionButton") as OptionButton
+	language.select(1)
+	language.item_selected.emit(1)
+	check(TranslationServer.translate(&"ACTION_PLAY") == &"Oyna", "settings activate the Turkish catalog")
+	_press("ACTION_MENU")
+	if not await _wait_scene(MENU):
+		return
+	_press("ACTION_PLAY")
+	if not await _wait_scene(GAMEPLAY):
+		return
+	var controller := get_tree().current_scene.get("controller") as GameController
+	_dispatch(_space())
+	check(controller.scoring.score == 0 and controller.session.phase == GameState.Phase.COUNTDOWN,
+		"countdown rejects early input")
+	if not await _wait_phase(controller, GameState.Phase.PLAYING):
+		return
+	# Drive the actual lifecycle notifications through AppState.
+	app.notification(Node.NOTIFICATION_APPLICATION_PAUSED)
+	check(controller.session.phase == GameState.Phase.PAUSED, "background pauses active gameplay")
+	var remaining: int = controller.round.timer.remaining_ms()
+	_dispatch(_space())
+	app.notification(Node.NOTIFICATION_APPLICATION_RESUMED)
+	check(controller.session.phase == GameState.Phase.PAUSED and controller.scoring.score == 0
+		and remaining == controller.round.timer.remaining_ms(), "foreground waits for explicit resume")
+	_press("ACTION_RESUME")
+	var first: BaseMiniGame = controller.round.mini_game
+	var target := first.get_node("Center/Target") as Control
+	var event := InputEventScreenTouch.new()
+	event.pressed = true
+	event.position = target.get_global_transform_with_canvas() * (target.size / 2.0)
+	_dispatch(event)
+	check(controller.session.phase == GameState.Phase.ROUND_SUCCESS and controller.scoring.score == 1,
+		"touch input completes the placeholder and scores once")
+	first.completed.emit({})
+	first.failed.emit(&"ROUND_TIMEOUT")
+	_dispatch(_space())
+	check(controller.scoring.score == 1 and controller.session.phase == GameState.Phase.ROUND_SUCCESS,
+		"duplicate signals and input cannot settle a finished round")
+	var previous_id: int = controller.session.round_id
+	if not await _wait_phase(controller, GameState.Phase.PLAYING):
+		return
+	controller.round.resolved.emit(previous_id, true, &"")
+	check(controller.scoring.score == 1 and controller.session.phase == GameState.Phase.PLAYING,
+		"stale outcome cannot settle the next round")
+	if not await _wait_phase(controller, GameState.Phase.ROUND_FAILED):
+		return
+	check(controller.reason == &"ROUND_TIMEOUT" and controller.scoring.score == 1, "real-time timeout fails next round")
+	if not await _wait_scene(GAME_OVER):
+		return
+	var screen := get_tree().current_scene as MenuScreen
+	check(screen.run_score == 1 and screen.failure_reason == &"ROUND_TIMEOUT", "game over receives score and reason")
+	_press("ACTION_RESTART")
+	if not await _wait_scene(GAMEPLAY):
+		return
+	controller = get_tree().current_scene.get("controller") as GameController
+	check(controller.scoring.score == 0 and controller.session.round_id == 1,
+		"restart begins a fresh run immediately")
+
+
+func _space() -> InputEventKey:
+	var event := InputEventKey.new()
+	event.physical_keycode = KEY_SPACE
+	event.pressed = true
+	return event
+
+
+func _dispatch(event: InputEvent) -> void:
+	get_tree().root.push_input(event, true)
+
+
+func _press(key: String) -> void:
+	var button := _find(get_tree().current_scene, "Button", key) as Button
+	check(button != null and not button.disabled, "screen exposes " + key)
+	if button != null:
+		button.pressed.emit()
+
+
+func _find(parent: Node, type_name: String, key: String = "") -> Node:
+	if parent.is_class(type_name) and (key.is_empty() or parent.get("text") == key):
+		return parent
+	for child: Node in parent.get_children():
+		var result: Node = _find(child, type_name, key)
+		if result != null:
+			return result
+	return null
+
+
+func _wait_scene(path: String) -> bool:
+	var deadline: int = Time.get_ticks_msec() + 3500
+	while Time.get_ticks_msec() < deadline:
+		if get_tree().current_scene != null and get_tree().current_scene.scene_file_path == path:
+			check(true, "navigated to " + path)
+			return true
+		await get_tree().process_frame
+	check(false, "navigated to " + path)
+	return false
+
+
+func _wait_phase(controller: GameController, phase: GameState.Phase) -> bool:
+	var deadline: int = Time.get_ticks_msec() + 3500
+	while is_instance_valid(controller) and Time.get_ticks_msec() < deadline:
+		if controller.session.phase == phase:
+			return true
+		await get_tree().process_frame
+	check(false, "entered phase " + GameState.Phase.keys()[phase])
+	return false

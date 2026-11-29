@@ -1,0 +1,71 @@
+msgid ""
+msgstr "Language: en\nContent-Type: text/plain; charset=UTF-8\n"
+
+msgid "APP_TITLE"
+msgstr "ONE SECOND"
+
+msgid "MENU_TAGLINE"
+msgstr "Microgames. One second each."
+
+msgid "ACTION_PLAY"
+msgstr "Play"
+
+msgid "ACTION_SETTINGS"
+msgstr "Settings"
+
+msgid "ACTION_MENU"
+msgstr "Main menu"
+
+msgid "ACTION_RESTART"
+msgstr "Play again"
+
+msgid "ACTION_PAUSE"
+msgstr "Pause"
+
+msgid "ACTION_RESUME"
+msgstr "Resume"
+
+msgid "SETTINGS_LANGUAGE"
+msgstr "Language"
+
+msgid "LANGUAGE_EN"
+msgstr "English"
+
+msgid "LANGUAGE_TR"
+msgstr "Türkçe"
+
+msgid "SETTINGS_SOUND"
+msgstr "Sound"
+
+msgid "SETTINGS_HAPTICS"
+msgstr "Vibration"
+
+msgid "BEST_FORMAT"
+msgstr "Best  %d"
+
+msgid "SCORE_FORMAT"
+msgstr "Score  %d"
+
+msgid "ROUND_READY"
+msgstr "Get ready"
+
+msgid "ROUND_GO"
+msgstr "Go!"
+
+msgid "ROUND_PAUSED"
+msgstr "Paused"
+
+msgid "ROUND_SUCCESS"
+msgstr "✓  Success"
+
+msgid "ROUND_TIMEOUT"
+msgstr "×  Time’s up"
+
+msgid "ROUND_UNAVAILABLE"
+msgstr "Round unavailable"
+
+msgid "GAME_OVER_TITLE"
+msgstr "Game over"
+
+msgid "TARGET_TAP"
+msgstr "Tap"

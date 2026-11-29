@@ -1,0 +1,28 @@
+#!/usr/bin/env sh
+set -eu
+
+cd "$(dirname "$0")/.."
+godot_bin="${GODOT_BIN:-godot}"
+test_directory="$(mktemp -d)"
+trap 'rm -rf "$test_directory"' EXIT
+trap 'exit 1' HUP INT TERM
+
+run_godot() {
+    log="$test_directory/godot-output.txt"
+    if "$godot_bin" --headless --path . "$@" >"$log" 2>&1; then
+        cat "$log"
+        # Godot can return zero after a script or resource error.
+        if grep -E '^(SCRIPT ERROR:|ERROR:)' "$log" |
+            grep -vF 'Condition "ret != noErr" is true. Returning: ""' > /dev/null; then
+            return 1
+        fi
+    else
+        cat "$log"
+        return 1
+    fi
+}
+
+run_godot --editor --import --quit
+run_godot --quit-after 10
+run_godot res://tests/smoke.tscn -- smoke "$test_directory"
+run_godot res://tests/smoke.tscn -- reload "$test_directory"

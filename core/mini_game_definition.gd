@@ -1,0 +1,17 @@
+class_name MiniGameDefinition
+extends Resource
+
+enum InputType { TAP, SWIPE, DRAG, MULTITOUCH }
+
+@export var id: StringName
+@export var category: StringName
+@export_range(1, 10) var minimum_difficulty: int = 1
+@export_range(1, 10) var maximum_difficulty: int = 10
+@export var input_type: InputType = InputType.TAP
+@export_range(1, 10000) var time_limit_ms: int = RoundTimer.DEFAULT_DURATION_MS
+@export var scene: PackedScene
+
+
+func is_valid() -> bool:
+	return id != &"" and category != &"" and scene != null and time_limit_ms > 0 \
+		and minimum_difficulty > 0 and maximum_difficulty >= minimum_difficulty

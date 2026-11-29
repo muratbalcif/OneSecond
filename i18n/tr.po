@@ -1,0 +1,71 @@
+msgid ""
+msgstr "Language: tr\nContent-Type: text/plain; charset=UTF-8\n"
+
+msgid "APP_TITLE"
+msgstr "ONE SECOND"
+
+msgid "MENU_TAGLINE"
+msgstr "Mikro oyunlar. Her biri bir saniye."
+
+msgid "ACTION_PLAY"
+msgstr "Oyna"
+
+msgid "ACTION_SETTINGS"
+msgstr "Ayarlar"
+
+msgid "ACTION_MENU"
+msgstr "Ana menü"
+
+msgid "ACTION_RESTART"
+msgstr "Tekrar oyna"
+
+msgid "ACTION_PAUSE"
+msgstr "Duraklat"
+
+msgid "ACTION_RESUME"
+msgstr "Devam et"
+
+msgid "SETTINGS_LANGUAGE"
+msgstr "Dil"
+
+msgid "LANGUAGE_EN"
+msgstr "English"
+
+msgid "LANGUAGE_TR"
+msgstr "Türkçe"
+
+msgid "SETTINGS_SOUND"
+msgstr "Ses"
+
+msgid "SETTINGS_HAPTICS"
+msgstr "Titreşim"
+
+msgid "BEST_FORMAT"
+msgstr "Rekor  %d"
+
+msgid "SCORE_FORMAT"
+msgstr "Puan  %d"
+
+msgid "ROUND_READY"
+msgstr "Hazır ol"
+
+msgid "ROUND_GO"
+msgstr "Başla!"
+
+msgid "ROUND_PAUSED"
+msgstr "Duraklatıldı"
+
+msgid "ROUND_SUCCESS"
+msgstr "✓  Başarılı"
+
+msgid "ROUND_TIMEOUT"
+msgstr "×  Süre doldu"
+
+msgid "ROUND_UNAVAILABLE"
+msgstr "Tur başlatılamadı"
+
+msgid "GAME_OVER_TITLE"
+msgstr "Oyun bitti"
+
+msgid "TARGET_TAP"
+msgstr "Dokun"

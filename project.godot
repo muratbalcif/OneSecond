@@ -1,0 +1,53 @@
+; Engine configuration file.
+; It's best edited using the editor UI and not directly,
+; since the parameters that go here are not all obvious.
+;
+; Format:
+;   [section] ; section goes between []
+;   param=value ; assign values to parameters
+
+config_version=5
+
+[animation]
+
+compatibility/default_parent_skeleton_in_mesh_instance_3d=true
+
+[application]
+
+config/name="ONE SECOND"
+run/main_scene="res://scenes/bootstrap.tscn"
+config/features=PackedStringArray("4.7", "GL Compatibility")
+
+[autoload]
+
+AppState="*res://services/app_state.gd"
+SceneRouter="*res://services/scene_router.gd"
+SaveService="*res://services/save_service.gd"
+SettingsService="*res://services/settings_service.gd"
+AudioService="*res://services/audio_service.gd"
+HapticService="*res://services/haptic_service.gd"
+LocalizationService="*res://services/localization_service.gd"
+
+[display]
+
+window/size/viewport_width=1080
+window/size/viewport_height=1920
+window/size/window_width_override=405
+window/size/window_height_override=720
+window/stretch/mode="canvas_items"
+window/stretch/aspect="expand"
+window/handheld/orientation=1
+
+[input_devices]
+
+pointing/emulate_mouse_from_touch=true
+
+[rendering]
+
+renderer/rendering_method="gl_compatibility"
+renderer/rendering_method.mobile="gl_compatibility"
+environment/defaults/default_clear_color=Color(0.0784314, 0.0823529, 0.129412, 1)
+
+[internationalization]
+locale/translations=PackedStringArray("res://i18n/en.po", "res://i18n/tr.po")
+locale/fallback="en"

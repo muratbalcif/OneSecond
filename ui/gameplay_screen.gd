@@ -1,0 +1,101 @@
+extends SafeScreen
+
+@export var rules: GameRules
+
+var controller: GameController
+var score_label: Label
+var status_label: Label
+var meter: ProgressBar
+var pause_button: Button
+var _menu_button: Button
+
+
+func _ready() -> void:
+	super()
+	score_label = label("", 56)
+	meter = ProgressBar.new()
+	meter.show_percentage = false
+	meter.custom_minimum_size.y = 24
+	meter.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	content.add_child(meter)
+	status_label = label("", 60)
+	var host := Control.new()
+	host.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	host.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	content.add_child(host)
+	pause_button = button("ACTION_PAUSE", _toggle_pause)
+	_menu_button = button("ACTION_MENU", SceneRouter.menu)
+	_menu_button.hide()
+
+	controller = GameController.new()
+	add_child(controller)
+	controller.changed.connect(_refresh)
+	controller.round_scored.connect(_record_score)
+	controller.finished.connect(_finish)
+	controller.set_foreground(AppState.foreground)
+	AppState.foreground_changed.connect(controller.set_foreground)
+	controller.begin(rules, host, randi())
+
+
+func _process(_delta: float) -> void:
+	if controller.session.phase == GameState.Phase.PLAYING:
+		meter.value = controller.round.timer.remaining_ms()
+
+
+func _input(event: InputEvent) -> void:
+	if controller == null or not AppState.foreground:
+		return
+	if event.is_action_pressed("ui_cancel"):
+		_toggle_pause()
+		get_viewport().set_input_as_handled()
+	elif controller.session.phase in [GameState.Phase.COUNTDOWN, GameState.Phase.PLAYING]:
+		if event is InputEventKey and event.physical_keycode == KEY_SPACE:
+			controller.submit_input(event)
+			get_viewport().set_input_as_handled()
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	controller.submit_input(event)
+
+
+func _toggle_pause() -> void:
+	if controller.session.phase == GameState.Phase.PAUSED:
+		controller.resume_round()
+	else:
+		controller.pause_round()
+
+
+func _refresh() -> void:
+	var phase: GameState.Phase = controller.session.phase
+	score_label.text = tr("SCORE_FORMAT") % controller.scoring.score
+	status_label.remove_theme_color_override("font_color")
+	pause_button.disabled = phase not in [GameState.Phase.COUNTDOWN, GameState.Phase.PLAYING, GameState.Phase.PAUSED]
+	pause_button.text = "ACTION_RESUME" if phase == GameState.Phase.PAUSED else "ACTION_PAUSE"
+	_menu_button.visible = phase == GameState.Phase.PAUSED
+	match phase:
+		GameState.Phase.COUNTDOWN:
+			status_label.text = "ROUND_READY"
+			meter.max_value = controller.round.mini_game.context.definition.time_limit_ms
+			meter.value = meter.max_value
+		GameState.Phase.PLAYING:
+			status_label.text = "ROUND_GO"
+		GameState.Phase.ROUND_SUCCESS:
+			status_label.text = "ROUND_SUCCESS"
+			status_label.add_theme_color_override("font_color", Color("#79E8B0"))
+		GameState.Phase.ROUND_FAILED:
+			status_label.text = controller.reason
+			status_label.add_theme_color_override("font_color", Color("#FF647C"))
+			meter.value = 0
+		GameState.Phase.PAUSED:
+			status_label.text = "ROUND_PAUSED"
+	if is_instance_valid(controller.round.mini_game):
+		controller.round.mini_game.visible = phase != GameState.Phase.PAUSED
+
+
+func _record_score(score: int) -> void:
+	SaveService.record_score(score)
+	HapticService.pulse()
+
+
+func _finish(score: int, reason: StringName) -> void:
+	SceneRouter.game_over(score, reason)
