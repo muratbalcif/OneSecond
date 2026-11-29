@@ -7,10 +7,15 @@ var phase: GameState.Phase = GameState.Phase.IDLE
 var suspended: GameState.Phase = GameState.Phase.IDLE
 var round_id: int = 0
 var seed_value: int
+var _configuration: RunConfigurationSnapshot
+var configuration: RunConfigurationSnapshot:
+	get: return _configuration
+	set(_value): pass
 
 
-func _init(run_seed: int) -> void:
+func _init(run_seed: int, config: RunConfiguration = null) -> void:
 	seed_value = run_seed
+	_configuration = (config if config != null else RunConfiguration.new()).snapshot()
 
 
 func advance(next: GameState.Phase) -> bool:
