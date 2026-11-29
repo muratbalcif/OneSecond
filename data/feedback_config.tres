@@ -1,0 +1,9 @@
+[gd_resource type="Resource" script_class="FeedbackConfig" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/feedback_config.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+priorities = Array[int]([10, 17, 25, 35, 40, 75, 100, 100, 45, 60, 90, 100, 15])
+audio = Array[StringName]([&"ui_click", &"round_ready", &"round_go", &"target_hit", &"partial_success", &"round_success", &"round_failure", &"round_timeout", &"", &"level_up", &"new_record", &"game_over", &"time_warning"])
+haptics = Array[StringName]([&"light", &"", &"", &"light", &"light", &"success", &"failure", &"failure", &"", &"medium", &"record", &"", &""])

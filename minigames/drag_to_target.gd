@@ -92,6 +92,7 @@ func submit_input(input: InputEvent) -> void:
 				return
 			_pickup_usec = context.active_elapsed_usec()
 			_offset_ratio = (_pointer.point - object_center()) / size
+			report_progress()
 		PointerTracker.Phase.MOVE:
 			_move_object(_pointer.point)
 		PointerTracker.Phase.RELEASE:

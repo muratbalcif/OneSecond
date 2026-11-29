@@ -3,6 +3,7 @@ extends Control
 
 enum DeadlineOutcomePolicy { FAILURE, SUCCESS_IF_UNTOUCHED }
 
+signal progressed
 signal completed(result: Dictionary)
 signal failed(reason: StringName)
 
@@ -70,6 +71,11 @@ func cancel() -> void:
 
 func cleanup() -> void:
 	pass
+
+
+func report_progress() -> void:
+	if _active and not _suspended:
+		progressed.emit()
 
 
 func finish(result: Dictionary = {}) -> void:

@@ -80,6 +80,8 @@ func _press(id: int, target: int) -> void:
 	queue_redraw()
 	if tracker.occupied(0) and tracker.occupied(1):
 		finish()
+	else:
+		report_progress()
 
 
 func set_suspended(suspended: bool) -> void:

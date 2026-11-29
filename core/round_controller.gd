@@ -9,6 +9,8 @@ var input_count: int
 var reaction_usec: int = -1
 var reaction_window_usec: int
 var settled_elapsed_usec: int
+var settled_by_input: bool
+var _handling_input: bool
 var _event_elapsed_usec: int
 var _latest_press_reaction_usec: int = -1
 var _id: int = 0
@@ -73,7 +75,9 @@ func submit_input(input: InputEvent) -> void:
 		return
 	_observe_input(input)
 	_dispatching_active = true
+	_handling_input = true
 	mini_game.submit_input(input)
+	_handling_input = false
 	_dispatching_active = false
 
 
@@ -143,6 +147,7 @@ func _resolve_deadline() -> void:
 
 func _settle(success: bool, reason: StringName) -> void:
 	_accepting = false
+	settled_by_input = _handling_input
 	settled_elapsed_usec = _event_elapsed_usec if _dispatching_active else timer.elapsed_usec()
 	if success:
 		reaction_usec = mini_game.observed_reaction_usec

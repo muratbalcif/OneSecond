@@ -18,6 +18,14 @@ var _time_label: Label
 var _shown_tenths: int = -1
 var _previous_best: int = -1
 var _leaving: bool = false
+var _feedback_player: FeedbackPlayer
+var _score_animator := ScoreAnimator.new()
+var _feedback_round_id: int = 0
+var _feedback_token: int = FeedbackCoordinator.GLOBAL
+var _result_token: int
+var _shown_level: int = 1
+var _last_phase: GameState.Phase = GameState.Phase.IDLE
+var _input_point: Vector2 = Vector2.INF
 
 
 func _ready() -> void:
@@ -60,6 +68,7 @@ func _ready() -> void:
 	_hud_label(score_group, "HUD_SCORE", DesignTokens.CAPTION, DesignTokens.TEXT_SECONDARY)
 	score_label = _hud_label(score_group, "0", DesignTokens.SCORE, DesignTokens.TEXT_PRIMARY)
 	ArcadeTypography.use_tabular(score_label)
+	_score_animator.attach(score_label)
 
 	var time_group := VBoxContainer.new()
 	time_group.add_theme_constant_override("separation", 0)
@@ -86,6 +95,13 @@ func _ready() -> void:
 	_arena_surface = ArenaSurface.new()
 	_host.add_child(_arena_surface)
 	_arena_surface.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_feedback_player = FeedbackPlayer.new()
+	_host.add_child(_feedback_player)
+	_feedback_player.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_feedback_player.z_index = 4
+	FeedbackService.presented.connect(_on_feedback)
+	FeedbackService.cancelled.connect(_on_feedback_cancelled)
+	_result_token = FeedbackService.reserve_token()
 	SettingsService.changed.connect(_sync_arena_contrast)
 	_sync_arena_contrast()
 	pause_overlay = PauseOverlay.new()
@@ -118,7 +134,9 @@ func _ready() -> void:
 
 func _process(_delta: float) -> void:
 	if controller.session.phase == GameState.Phase.PLAYING:
-		_update_timer(controller.round.timer.remaining_ms(), GameState.Phase.PLAYING)
+		var remaining: int = controller.round.timer.remaining_ms()
+		_update_timer(remaining, GameState.Phase.PLAYING)
+		FeedbackService.pressure(_feedback_token, controller.configuration.duration_ms, remaining)
 
 
 func _input(event: InputEvent) -> void:
@@ -141,18 +159,25 @@ func _input(event: InputEvent) -> void:
 		if desktop_multitouch or (definition.id == &"tap_target" and key == KEY_SPACE) or (
 				definition.input_type == MiniGameDefinition.InputType.SWIPE
 				and key in [KEY_UP, KEY_DOWN, KEY_LEFT, KEY_RIGHT]):
-			controller.submit_input(event)
+			_submit_game_input(event)
 			get_viewport().set_input_as_handled()
 	elif event is InputEventScreenDrag or event is InputEventMouseMotion:
 		var input_type: MiniGameDefinition.InputType = controller.round.mini_game.context.definition.input_type
 		if input_type == MiniGameDefinition.InputType.DRAG or (
 				input_type == MiniGameDefinition.InputType.MULTITOUCH and event is InputEventScreenDrag):
-			controller.submit_input(event)
+			_submit_game_input(event)
 	elif event is InputEventScreenTouch or event is InputEventMouseButton:
 		# Releases reach the recognizer even over UI so an owned gesture is discarded.
 		var inside: bool = Rect2(Vector2.ZERO, _host.size).has_point(TouchTarget.local_point(_host, event.position))
 		if inside or not event.pressed:
-			controller.submit_input(event)
+			_submit_game_input(event)
+
+
+func _submit_game_input(event: InputEvent) -> void:
+	if event.device != InputEvent.DEVICE_ID_EMULATION and (event is InputEventScreenTouch or event is InputEventMouseButton):
+		_input_point = TouchTarget.local_point(_host, event.position)
+	controller.submit_input(event)
+	_input_point = Vector2.INF
 
 
 func handle_back() -> void:
@@ -215,6 +240,91 @@ func _refresh() -> void:
 		pause_overlay.present(controller.scoring.score, duration, SaveService.store.sound, SaveService.store.haptics)
 	else:
 		pause_overlay.hide()
+	_present_phase(phase)
+	_last_phase = phase
+
+
+func _present_phase(phase: GameState.Phase) -> void:
+	match phase:
+		GameState.Phase.PREPARING, GameState.Phase.GAME_OVER:
+			FeedbackService.end_round(_feedback_token)
+		GameState.Phase.COUNTDOWN:
+			if controller.session.round_id != _feedback_round_id:
+				_feedback_round_id = controller.session.round_id
+				_feedback_token = FeedbackService.begin_round()
+				controller.round.mini_game.progressed.connect(_partial_success.bind(_feedback_token))
+				FeedbackService.play(FeedbackEvent.Kind.ROUND_READY, _feedback_token)
+				if controller.current_difficulty > _shown_level:
+					status_label.text = tr("LEVEL_UP") % controller.current_difficulty
+					FeedbackService.play(FeedbackEvent.Kind.LEVEL_UP, _feedback_token, Vector2.INF, controller.current_difficulty)
+				_shown_level = controller.current_difficulty
+			elif _last_phase == GameState.Phase.PAUSED:
+				FeedbackService.resume_round(_feedback_token)
+		GameState.Phase.PLAYING:
+			if _last_phase == GameState.Phase.PAUSED:
+				FeedbackService.resume_round(_feedback_token)
+			else:
+				FeedbackService.play(FeedbackEvent.Kind.ROUND_START, _feedback_token)
+		GameState.Phase.PAUSED:
+			FeedbackService.pause_round(_feedback_token)
+		GameState.Phase.ROUND_SUCCESS:
+			var hit: Vector2 = _input_point if controller.round.settled_by_input else Vector2.INF
+			var strength: int = _combo_strength()
+			FeedbackService.play(FeedbackEvent.Kind.ROUND_SUCCESS, _feedback_token, hit, strength)
+			if strength > 0:
+				FeedbackService.play(FeedbackEvent.Kind.COMBO_MILESTONE, _feedback_token, Vector2.INF, strength)
+		GameState.Phase.ROUND_FAILED:
+			var kind: FeedbackEvent.Kind = FeedbackEvent.Kind.ROUND_TIMEOUT if controller.reason == &"ROUND_TIMEOUT" else FeedbackEvent.Kind.ROUND_FAILURE
+			var hit: Vector2 = _input_point if controller.round.settled_by_input else Vector2.INF
+			FeedbackService.play(kind, _feedback_token, hit, _failure_variant(controller.reason))
+
+
+func _partial_success(token: int) -> void:
+	var kind: FeedbackEvent.Kind = FeedbackEvent.Kind.PARTIAL_SUCCESS
+	if controller.round.mini_game.context.definition.id == &"drag_to_target":
+		kind = FeedbackEvent.Kind.TARGET_HIT
+	FeedbackService.play(kind, token, _input_point)
+
+
+func _on_feedback(event: FeedbackEvent) -> void:
+	if event.token != _feedback_token or event.token == FeedbackCoordinator.GLOBAL:
+		return
+	var reduced: bool = SettingsService.reduced_motion
+	var intensity: int = SaveService.store.effect_intensity
+	if event.kind == FeedbackEvent.Kind.ROUND_SUCCESS:
+		_score_animator.show_score(controller.scoring.score, reduced or intensity == 0)
+	_feedback_player.display(FeedbackEvent.NAMES[event.kind], event.point, reduced, event.strength, intensity)
+
+
+func _on_feedback_cancelled(token: int) -> void:
+	if token == _feedback_token:
+		_feedback_player.cancel()
+		_score_animator.cancel()
+
+
+func _combo_strength() -> int:
+	if controller.combo.key.is_empty():
+		return 0
+	match controller.combo.streak:
+		5: return 1
+		10: return 2
+		25: return 3
+		50: return 4
+	return 5
+
+
+func _failure_variant(reason: StringName) -> int:
+	match reason:
+		&"ROUND_WRONG_DIRECTION", &"ROUND_WRONG_DROP", &"ROUND_WRONG_TOUCH", &"ROUND_WRONG_SEQUENCE": return 2
+		&"ROUND_MISSED_TARGET", &"ROUND_WRONG_LANE": return 3
+		&"ROUND_BAD_TIMING", &"ROUND_EARLY_RELEASE", &"ROUND_LATE_RELEASE", &"ROUND_EARLY_TAP": return 4
+		&"ROUND_COLLISION": return 5
+		&"ROUND_FORBIDDEN_TAP": return 6
+	return 1
+
+
+func _exit_tree() -> void:
+	FeedbackService.end_round(_feedback_token)
 
 
 @warning_ignore("integer_division")
@@ -251,7 +361,6 @@ func _hud_label(parent: Container, message: String, font_size: int, color: Color
 func _record_score(score: int) -> void:
 	if not controller.configuration.personalized:
 		SaveService.record_score(score, controller.configuration.duration_ms)
-	HapticService.pulse()
 
 
 func _persist_performance() -> void:
@@ -264,7 +373,7 @@ func _finish(score: int, reason: StringName) -> void:
 	SaveService.record_completed_run(summary, controller.configuration.duration_ms,
 		controller.configuration.personalized)
 	_persist_performance()
-	SceneRouter.game_over(score, reason, _restart_configuration(), summary, _previous_best)
+	SceneRouter.game_over(score, reason, _restart_configuration(), summary, _previous_best, _result_token)
 
 
 func _restart_configuration() -> RunConfiguration:

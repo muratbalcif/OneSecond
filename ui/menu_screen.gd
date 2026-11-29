@@ -105,7 +105,13 @@ func _build_settings() -> void:
 		SettingsService.adaptive_practice, _set_practice)
 
 	var audio: VBoxContainer = _section(sections, "SETTINGS_AUDIO")
-	_toggle(audio, "SETTINGS_SOUND", &"sound", SaveService.store.sound, SettingsService.set_sound)
+	_toggle(audio, "SOUND_EFFECTS", &"sound", SaveService.store.sound, SettingsService.set_sound)
+	_toggle(audio, "MUSIC", &"music", SaveService.store.music_enabled, SettingsService.set_music_enabled)
+	_toggle(audio, "TIME_WARNINGS", &"timer", SaveService.store.time_warnings, SettingsService.set_time_warnings)
+	_audio_volume(audio, "MASTER_VOLUME", SaveService.store.master_volume, SettingsService.set_master_volume)
+	_audio_volume(audio, "SFX_VOLUME", SaveService.store.sfx_volume, SettingsService.set_sfx_volume)
+	_audio_volume(audio, "UI_VOLUME", SaveService.store.ui_volume, SettingsService.set_ui_volume)
+	_audio_volume(audio, "MUSIC_VOLUME", SaveService.store.music_volume, SettingsService.set_music_volume)
 	var haptics: VBoxContainer = _section(sections, "SETTINGS_HAPTICS_SECTION")
 	_toggle(haptics, "SETTINGS_HAPTICS", &"vibration", SaveService.store.haptics, SettingsService.set_haptics)
 
@@ -124,6 +130,17 @@ func _build_settings() -> void:
 		SettingsService.high_contrast, SettingsService.set_high_contrast)
 	_toggle(accessibility, "REDUCED_MOTION", &"timer",
 		SettingsService.reduced_motion, SettingsService.set_reduced_motion)
+	_detail(accessibility, "EFFECT_INTENSITY")
+	var intensity := OptionButton.new()
+	intensity.custom_minimum_size.y = DesignTokens.TOUCH
+	intensity.fit_to_longest_item = false
+	intensity.add_item("EFFECT_MINIMAL", SaveStore.EffectIntensity.MINIMAL)
+	intensity.add_item("EFFECT_STANDARD", SaveStore.EffectIntensity.STANDARD)
+	intensity.add_item("EFFECT_ENHANCED", SaveStore.EffectIntensity.ENHANCED)
+	intensity.select(SaveService.store.effect_intensity)
+	intensity.item_selected.connect(func(index: int) -> void:
+		SettingsService.set_effect_intensity(intensity.get_item_id(index)))
+	accessibility.add_child(intensity)
 
 	var about: VBoxContainer = _section(sections, "SETTINGS_ABOUT")
 	_action(about, "TUTORIAL", &"play", SceneRouter.tutorial)
@@ -177,6 +194,13 @@ func _toggle(parent: VBoxContainer, key: String, icon: StringName, enabled: bool
 	item.set_pressed_no_signal(enabled)
 	item.toggled.connect(update)
 	parent.add_child(item)
+
+
+func _audio_volume(parent: VBoxContainer, key: String, gain: float, update: Callable) -> void:
+	var row := VolumeSettingRow.new()
+	row.configure(key, gain)
+	row.adjusted.connect(update)
+	parent.add_child(row)
 
 
 func _notification(what: int) -> void:

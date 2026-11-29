@@ -45,6 +45,8 @@ func submit_input(input: InputEvent) -> void:
 	queue_redraw()
 	if completed_steps == order.size():
 		finish()
+	else:
+		report_progress()
 
 
 func set_suspended(suspended: bool) -> void:

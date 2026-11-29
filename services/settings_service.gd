@@ -38,6 +38,48 @@ func set_haptics(enabled: bool) -> void:
 	_save()
 
 
+func set_music_enabled(enabled: bool) -> void:
+	SaveService.store.music_enabled = enabled
+	_save()
+
+
+func set_time_warnings(enabled: bool) -> void:
+	SaveService.store.time_warnings = enabled
+	_save()
+
+
+func set_effect_intensity(intensity: int) -> void:
+	SaveService.store.effect_intensity = intensity
+	_save()
+
+
+func set_master_volume(gain: float, persist_value: bool = true) -> void:
+	SaveService.store.master_volume = gain
+	_volume_changed(persist_value)
+
+
+func set_sfx_volume(gain: float, persist_value: bool = true) -> void:
+	SaveService.store.sfx_volume = gain
+	_volume_changed(persist_value)
+
+
+func set_music_volume(gain: float, persist_value: bool = true) -> void:
+	SaveService.store.music_volume = gain
+	_volume_changed(persist_value)
+
+
+func set_ui_volume(gain: float, persist_value: bool = true) -> void:
+	SaveService.store.ui_volume = gain
+	_volume_changed(persist_value)
+
+
+func _volume_changed(persist_value: bool) -> void:
+	if persist_value:
+		_save()
+	else:
+		changed.emit()
+
+
 func _save() -> void:
 	SaveService.persist()
 	changed.emit()

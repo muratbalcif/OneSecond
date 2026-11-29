@@ -50,6 +50,8 @@ func submit_input(input: InputEvent) -> void:
 			_refresh_progress()
 			if taps == 2:
 				finish()
+			else:
+				report_progress()
 	elif Rect2(Vector2.ZERO, size).has_point(point):
 		if target_rect().has_point(point):
 			_press_usec = context.active_elapsed_usec()

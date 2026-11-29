@@ -4,6 +4,12 @@ extends RefCounted
 const VERSION: int = 2
 const LEGACY_VERSION: int = 1
 const CLASSIC_DURATION_MS: int = 1000
+const DEFAULT_MASTER_VOLUME: float = 1.0
+const DEFAULT_SFX_VOLUME: float = 0.8
+const DEFAULT_MUSIC_VOLUME: float = 0.35
+const DEFAULT_UI_VOLUME: float = 0.65
+
+enum EffectIntensity { MINIMAL, STANDARD, ENHANCED }
 
 # Retain the legacy property for callers that explicitly target the 1-second record.
 var high_score: int:
@@ -29,6 +35,23 @@ var statistics: LocalStatistics = LocalStatistics.new()
 var language: String = "en"
 var sound: bool = true
 var haptics: bool = true
+var music_enabled: bool = false
+var time_warnings: bool = true
+var effect_intensity: int = EffectIntensity.STANDARD:
+	set(value):
+		effect_intensity = normalize_intensity(value)
+var master_volume: float = DEFAULT_MASTER_VOLUME:
+	set(value):
+		master_volume = normalize_volume(value, DEFAULT_MASTER_VOLUME)
+var sfx_volume: float = DEFAULT_SFX_VOLUME:
+	set(value):
+		sfx_volume = normalize_volume(value, DEFAULT_SFX_VOLUME)
+var music_volume: float = DEFAULT_MUSIC_VOLUME:
+	set(value):
+		music_volume = normalize_volume(value, DEFAULT_MUSIC_VOLUME)
+var ui_volume: float = DEFAULT_UI_VOLUME:
+	set(value):
+		ui_volume = normalize_volume(value, DEFAULT_UI_VOLUME)
 var _scores: Dictionary[int, int] = {}
 var _profile_fields: Dictionary = {}
 var _preference_fields: Dictionary = {}
@@ -58,6 +81,13 @@ func load_data() -> Error:
 	language = "en"
 	sound = true
 	haptics = true
+	music_enabled = false
+	time_warnings = true
+	effect_intensity = EffectIntensity.STANDARD
+	master_volume = DEFAULT_MASTER_VOLUME
+	sfx_volume = DEFAULT_SFX_VOLUME
+	music_volume = DEFAULT_MUSIC_VOLUME
+	ui_volume = DEFAULT_UI_VOLUME
 	_read_only = false
 	high_contrast = false
 	reduced_motion = false
@@ -129,6 +159,28 @@ func _load_preferences(raw_preferences: Variant) -> void:
 	reduced_motion = _read_flag("reduced_motion", false)
 	one_handed = _read_flag("one_handed", true)
 	onboarding_complete = _read_flag("onboarding_complete", onboarding_complete)
+	music_enabled = _read_flag("music_enabled", false)
+	time_warnings = _read_flag("time_warnings", true)
+	effect_intensity = normalize_intensity(_preference_fields.get("effect_intensity"))
+	master_volume = normalize_volume(_preference_fields.get("master_volume"), DEFAULT_MASTER_VOLUME)
+	sfx_volume = normalize_volume(_preference_fields.get("sfx_volume"), DEFAULT_SFX_VOLUME)
+	music_volume = normalize_volume(_preference_fields.get("music_volume"), DEFAULT_MUSIC_VOLUME)
+	ui_volume = normalize_volume(_preference_fields.get("ui_volume"), DEFAULT_UI_VOLUME)
+
+
+static func normalize_volume(value: Variant, default: float) -> float:
+	if (value is int or value is float) and is_finite(float(value)):
+		return clampf(float(value), 0.0, 1.0)
+	return default
+
+
+static func normalize_intensity(value: Variant) -> int:
+	if value is int or value is float:
+		var numeric: float = float(value)
+		if numeric >= EffectIntensity.MINIMAL and numeric <= EffectIntensity.ENHANCED \
+				and floorf(numeric) == numeric:
+			return int(value)
+	return EffectIntensity.STANDARD
 
 
 func _read_flag(key: String, default: bool) -> bool:
@@ -154,6 +206,13 @@ func persist() -> Error:
 		"round_duration_ms": round_duration_ms,
 		"high_contrast": high_contrast,
 		"reduced_motion": reduced_motion,
+		"music_enabled": music_enabled,
+		"time_warnings": time_warnings,
+		"effect_intensity": effect_intensity,
+		"master_volume": master_volume,
+		"sfx_volume": sfx_volume,
+		"music_volume": music_volume,
+		"ui_volume": ui_volume,
 		"one_handed": one_handed,
 		"onboarding_complete": onboarding_complete,
 	}, true)

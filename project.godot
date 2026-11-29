@@ -30,6 +30,7 @@ SaveService="*res://services/save_service.gd"
 SettingsService="*res://services/settings_service.gd"
 AudioService="*res://services/audio_service.gd"
 HapticService="*res://services/haptic_service.gd"
+FeedbackService="*res://services/feedback_service.gd"
 LocalizationService="*res://services/localization_service.gd"
 
 [display]

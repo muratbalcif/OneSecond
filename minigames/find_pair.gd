@@ -37,10 +37,12 @@ func submit_input(input: InputEvent) -> void:
 		fail(&"ROUND_WRONG_PAIR")
 	else:
 		note_reaction(context.active_elapsed_usec())
+		var first: bool = selection.first < 0
 		if selection.remember(index):
 			finish()
-		else:
+		elif first:
 			queue_redraw()
+			report_progress()
 
 
 func set_suspended(suspended: bool) -> void:
