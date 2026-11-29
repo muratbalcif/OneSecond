@@ -25,6 +25,15 @@ func prepare() -> bool:
 	return true
 
 
+func is_challenge_valid() -> bool:
+	if not super() or not is_instance_valid(preview.reference) or answers.count(answer) != 1:
+		return false
+	for option: int in answers:
+		if answers.count(option) != 1:
+			return false
+	return answers[correct_index] == answer
+
+
 func _refresh_prompt() -> void:
 	if not is_instance_valid(preview.reference):
 		return
