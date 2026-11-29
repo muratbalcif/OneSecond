@@ -379,7 +379,7 @@ func _finish(score: int, reason: StringName) -> void:
 func _restart_configuration() -> RunConfiguration:
 	var snapshot: RunConfigurationSnapshot = controller.configuration
 	return RunConfiguration.new(snapshot.duration_ms, snapshot.allow_multitouch,
-		snapshot.personalized, snapshot.allow_color_only)
+		snapshot.personalized, snapshot.allow_color_only, snapshot.mode_id, snapshot.selected_category)
 
 
 func _restart_run() -> void:

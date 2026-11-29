@@ -14,8 +14,8 @@ func _init(run_seed: int) -> void:
 
 
 func pick(registry: MiniGameRegistry, level: int, allow_multitouch: bool = false, duration_ms: int = 1000,
-		allow_color_only: bool = false, profile: PlayerSkillProfile = null) -> MiniGameDefinition:
-	var matches: Array[MiniGameDefinition] = registry.eligible(level, allow_multitouch, duration_ms, allow_color_only)
+		allow_color_only: bool = false, profile: PlayerSkillProfile = null, category: StringName = &"") -> MiniGameDefinition:
+	var matches: Array[MiniGameDefinition] = registry.eligible(level, allow_multitouch, duration_ms, allow_color_only, category)
 	if matches.is_empty():
 		return null
 	for candidate: MiniGameDefinition in matches:

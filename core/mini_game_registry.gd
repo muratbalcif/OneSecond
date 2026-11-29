@@ -16,11 +16,13 @@ func is_valid() -> bool:
 
 
 func eligible(level: int, allow_multitouch: bool = false, duration_ms: int = 1000,
-		allow_color_only: bool = false) -> Array[MiniGameDefinition]:
+		allow_color_only: bool = false, category: StringName = &"") -> Array[MiniGameDefinition]:
 	var matches: Array[MiniGameDefinition] = []
 	var effective_duration: int = RoundDuration.normalize(duration_ms)
 	for definition: MiniGameDefinition in definitions:
 		if definition == null or not definition.is_valid():
+			continue
+		if not category.is_empty() and definition.category != category:
 			continue
 		if definition.input_type == MiniGameDefinition.InputType.MULTITOUCH and not allow_multitouch:
 			continue
