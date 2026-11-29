@@ -202,6 +202,12 @@ msgstr "Topu güvenli alana yönlendir"
 msgid "GRAVITY_REVERSE_HINT"
 msgstr "Yönü değiştirmek için bir kez dokun"
 
+msgid "WAIT_THEN_TAP"
+msgstr "Bekle, sonra dokun"
+
+msgid "FOLLOW_NEW_RULE"
+msgstr "Yeni kurala uy"
+
 msgid "ROUND_EARLY_RELEASE"
 msgstr "×  Çok erken bıraktın"
 
@@ -220,5 +226,35 @@ msgstr "×  Yanlış dokunuş"
 msgid "ROUND_WRONG_SEQUENCE"
 msgstr "×  Yanlış sıra"
 
+msgid "ROUND_EARLY_TAP"
+msgstr "×  Çok erken dokundun"
+
+msgid "ROUND_WRONG_RULE"
+msgstr "×  Yeni kurala göre yanlış seçim"
+
 msgid "SETTINGS_ONE_HANDED"
 msgstr "Tek elle oyna"
+
+msgid "RULE_WAIT"
+msgstr "Bekle"
+
+msgid "RULE_ACTIVE"
+msgstr "Yeni kural"
+
+msgid "RULE_LARGEST"
+msgstr "En büyük şekil"
+
+msgid "RULE_SMALLEST"
+msgstr "En küçük şekil"
+
+msgid "RULE_CIRCLE"
+msgstr "Daire"
+
+msgid "RULE_SQUARE"
+msgstr "Kare"
+
+msgid "RULE_TRIANGLE"
+msgstr "Üçgen"
+
+msgid "RULE_DIAMOND"
+msgstr "Baklava"

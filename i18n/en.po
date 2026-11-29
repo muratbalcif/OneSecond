@@ -202,6 +202,12 @@ msgstr "Guide the ball"
 msgid "GRAVITY_REVERSE_HINT"
 msgstr "Tap once to reverse"
 
+msgid "WAIT_THEN_TAP"
+msgstr "Wait, then tap"
+
+msgid "FOLLOW_NEW_RULE"
+msgstr "Follow the new rule"
+
 msgid "ROUND_EARLY_RELEASE"
 msgstr "×  Released too early"
 
@@ -220,5 +226,35 @@ msgstr "×  Wrong touch"
 msgid "ROUND_WRONG_SEQUENCE"
 msgstr "×  Wrong order"
 
+msgid "ROUND_EARLY_TAP"
+msgstr "×  Tapped too early"
+
+msgid "ROUND_WRONG_RULE"
+msgstr "×  Wrong choice for the new rule"
+
 msgid "SETTINGS_ONE_HANDED"
 msgstr "One-handed play"
+
+msgid "RULE_WAIT"
+msgstr "Wait"
+
+msgid "RULE_ACTIVE"
+msgstr "New rule"
+
+msgid "RULE_LARGEST"
+msgstr "Largest shape"
+
+msgid "RULE_SMALLEST"
+msgstr "Smallest shape"
+
+msgid "RULE_CIRCLE"
+msgstr "Circle"
+
+msgid "RULE_SQUARE"
+msgstr "Square"
+
+msgid "RULE_TRIANGLE"
+msgstr "Triangle"
+
+msgid "RULE_DIAMOND"
+msgstr "Diamond"

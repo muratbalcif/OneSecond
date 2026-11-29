@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="GameRules" load_steps=57 format=3]
+[gd_resource type="Resource" script_class="GameRules" load_steps=61 format=3]
 
 [ext_resource type="Script" path="res://core/game_rules.gd" id="1"]
 [ext_resource type="Script" path="res://core/mini_game_registry.gd" id="2"]
@@ -30,6 +30,8 @@
 [ext_resource type="PackedScene" path="res://minigames/mirror_match.tscn" id="24"]
 [ext_resource type="PackedScene" path="res://minigames/missing_piece.tscn" id="25"]
 [ext_resource type="PackedScene" path="res://minigames/gravity_switch.tscn" id="26"]
+[ext_resource type="PackedScene" path="res://minigames/flash_target.tscn" id="27"]
+[ext_resource type="PackedScene" path="res://minigames/rule_switch.tscn" id="28"]
 
 [sub_resource type="Resource" id="Tap"]
 script = ExtResource("3")
@@ -234,9 +236,23 @@ category = &"direction"
 minimum_difficulty = 4
 scene = ExtResource("26")
 
+[sub_resource type="Resource" id="FlashTarget"]
+script = ExtResource("3")
+id = &"flash_target"
+category = &"attention"
+minimum_difficulty = 2
+scene = ExtResource("27")
+
+[sub_resource type="Resource" id="RuleSwitch"]
+script = ExtResource("3")
+id = &"rule_switch"
+category = &"attention"
+minimum_difficulty = 5
+scene = ExtResource("28")
+
 [sub_resource type="Resource" id="Registry"]
 script = ExtResource("2")
-definitions = Array[ExtResource("3")]([SubResource("Tap"), SubResource("Color"), SubResource("Largest"), SubResource("Odd"), SubResource("Smallest"), SubResource("Swipe"), SubResource("Reverse"), SubResource("Moving"), SubResource("Timing"), SubResource("Missing"), SubResource("ColorMemory"), SubResource("NumberMemory"), SubResource("DontTap"), SubResource("DoubleTap"), SubResource("Conflict"), SubResource("QuickMath"), SubResource("Count"), SubResource("Pair"), SubResource("Arrows"), SubResource("Escape"), SubResource("HoldRelease"), SubResource("DragToTarget"), SubResource("DodgeObstacle"), SubResource("MultiTouch"), SubResource("SequenceTap"), SubResource("MirrorMatch"), SubResource("MissingPiece"), SubResource("GravitySwitch")])
+definitions = Array[ExtResource("3")]([SubResource("Tap"), SubResource("Color"), SubResource("Largest"), SubResource("Odd"), SubResource("Smallest"), SubResource("Swipe"), SubResource("Reverse"), SubResource("Moving"), SubResource("Timing"), SubResource("Missing"), SubResource("ColorMemory"), SubResource("NumberMemory"), SubResource("DontTap"), SubResource("DoubleTap"), SubResource("Conflict"), SubResource("QuickMath"), SubResource("Count"), SubResource("Pair"), SubResource("Arrows"), SubResource("Escape"), SubResource("HoldRelease"), SubResource("DragToTarget"), SubResource("DodgeObstacle"), SubResource("MultiTouch"), SubResource("SequenceTap"), SubResource("MirrorMatch"), SubResource("MissingPiece"), SubResource("GravitySwitch"), SubResource("FlashTarget"), SubResource("RuleSwitch")])
 
 [sub_resource type="Resource" id="Difficulty"]
 script = ExtResource("4")
