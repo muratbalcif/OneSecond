@@ -42,7 +42,12 @@ func _test_migration(check: Callable, path: String) -> void:
 		and restored.best_for_duration(5000) == 7 and restored.local_performance.has("5000")
 		and before == FileAccess.get_file_as_string(path), "duration preference and independent local records reload without another migration")
 
-	migrated["high_scores_by_duration"] = {"1000": -2, "2000": 4.5, "3000": 11, "6000": 99}
+	migrated["competitive_records"] = {
+		RecordKey.new(&"classic", 1000).encode(): -2,
+		RecordKey.new(&"classic", 2000).encode(): 4.5,
+		RecordKey.new(&"classic", 3000).encode(): 11,
+		"1:competitive:classic::6000": 99,
+	}
 	migrated["preferences"]["round_duration_ms"] = "3000"
 	_write(path, migrated)
 	check.call(restored.load_data() == OK and restored.round_duration_ms == 1000
@@ -51,7 +56,9 @@ func _test_migration(check: Callable, path: String) -> void:
 		"invalid persisted duration and records fall back independently")
 	restored.persist()
 	var sanitized: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(path))
-	check.call(not sanitized["high_scores_by_duration"].has("6000"), "unknown duration record keys are removed on write")
+	check.call(not sanitized["high_scores_by_duration"].has("6000")
+		and not sanitized["competitive_records"].has("1:competitive:classic::6000"),
+		"unknown duration record keys are removed on write")
 
 
 func _test_routes(tree: SceneTree, check: Callable, path: String) -> void:

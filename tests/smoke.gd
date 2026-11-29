@@ -48,6 +48,9 @@ func _run() -> void:
 			and duration_profile.local_performance.has("4000"), "duration, isolated record and analytics survive process restart")
 	elif arguments[0] == "feedback":
 		await preload("res://tests/os07_feedback.gd").new().stress(self, check)
+	elif arguments[0] == "sessions":
+		var mode_rules := load("res://data/game_rules.tres") as GameRules
+		await preload("res://tests/os08_modes.gd").new().stress(self, check, mode_rules.registry)
 	elif arguments[0] == "matrix":
 		var matrix_rules := load("res://data/game_rules.tres") as GameRules
 		await preload("res://tests/os05_duration.gd").new().matrix(self, check, matrix_rules)
@@ -69,6 +72,9 @@ func _run() -> void:
 		preload("res://tests/os07_feedback.gd").new().run(self, check, directory)
 		preload("res://tests/os07_settings.gd").new().run(self, check, directory)
 		await preload("res://tests/os07_visual.gd").new().run(self, check)
+		preload("res://tests/os08_modes.gd").new().run(self, check, current_rules.registry)
+		preload("res://tests/os08_records.gd").new().run(check, directory)
+		await preload("res://tests/os08_ui.gd").new().run(self, check, directory)
 		await preload("res://tests/os06_ui.gd").new().run(self, check, directory)
 		await _test_scene_flow(profile_path)
 	print("SMOKE: %d failure(s)" % failures)
@@ -178,7 +184,7 @@ func _test_save(directory: String) -> void:
 	_write(path, '{"version":1,"high_score":8,"preferences":{"language":"invalid","sound":1}}')
 	check(decoder.load_data() == OK and decoder.high_score == 8 and decoder.language == "en"
 		and decoder.sound and decoder.haptics, "invalid preferences fall back independently")
-	_write(path, '{"version":3,"high_score":99}')
+	_write(path, '{"version":4,"high_score":99}')
 	check(decoder.load_data() == ERR_UNAVAILABLE and decoder.persist() == ERR_UNAVAILABLE
 		and FileAccess.get_file_as_string(path).contains("99"), "preserve an unknown future save version")
 	_write(path, "{broken")
