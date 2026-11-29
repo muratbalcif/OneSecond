@@ -13,5 +13,5 @@ enum InputType { TAP, SWIPE, DRAG, MULTITOUCH }
 
 
 func is_valid() -> bool:
-	return id != &"" and category != &"" and scene != null and time_limit_ms > 0 \
+	return id != &"" and category != &"" and scene != null and scene.can_instantiate() and time_limit_ms > 0 \
 		and minimum_difficulty > 0 and maximum_difficulty >= minimum_difficulty

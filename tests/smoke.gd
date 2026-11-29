@@ -44,6 +44,7 @@ func _run() -> void:
 	else:
 		_test_state_machine()
 		_test_timer()
+		_test_round_boundary()
 		_test_selection()
 		_test_save(directory)
 		await _test_scene_flow(profile_path)
@@ -85,6 +86,33 @@ func _test_timer() -> void:
 
 func _now() -> int:
 	return _clock_usec
+
+
+func _test_round_boundary() -> void:
+	var host := Control.new()
+	add_child(host)
+	var config := load("res://data/game_rules.tres") as GameRules
+	var definition: MiniGameDefinition = config.registry.definitions[0]
+	var round := RoundController.new(RoundTimer.new(_now))
+	var outcomes: Array = []
+	round.resolved.connect(func(id: int, success: bool, reason: StringName) -> void:
+		outcomes.append([id, success, reason]))
+	check(round.prepare(MiniGameContext.new(definition, 1, 1, 11), host), "round prepares its scene")
+	var previous: BaseMiniGame = round.mini_game
+	round.start()
+	round.dispose()
+	check(round.prepare(MiniGameContext.new(definition, 2, 1, 12), host), "next round prepares its scene")
+	round.start()
+	previous.completed.emit({})
+	round.pause()
+	round.mini_game.finish()
+	check(outcomes.is_empty(), "stale and paused microgame completions are ignored")
+	round.resume()
+	_clock_usec += 1000000
+	round.mini_game.finish()
+	check(outcomes == [[2, false, &"ROUND_TIMEOUT"]], "success at the deadline resolves as timeout")
+	round.dispose()
+	host.queue_free()
 
 
 func _test_selection() -> void:

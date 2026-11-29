@@ -81,6 +81,9 @@ func submit_input(input: InputEvent) -> void:
 func pause_round() -> void:
 	match session.phase:
 		GameState.Phase.PLAYING:
+			round.poll()
+			if session.phase != GameState.Phase.PLAYING:
+				return
 			round.pause()
 		GameState.Phase.COUNTDOWN:
 			_phase_timer.pause()
