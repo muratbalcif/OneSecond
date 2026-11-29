@@ -495,3 +495,27 @@ msgstr "Win rounds to build your score. Beat your best at the same duration."
 
 msgid "STARTUP_UNAVAILABLE"
 msgstr "The game could not open. Please restart."
+
+msgid "MODE_CLASSIC"
+msgstr "Classic"
+
+msgid "MODE_SURVIVAL"
+msgstr "Survival"
+
+msgid "MODE_MARATHON"
+msgstr "Marathon"
+
+msgid "MODE_EXTREME"
+msgstr "Extreme"
+
+msgid "MODE_CATEGORY_MASTER"
+msgstr "Category Master"
+
+msgid "LIVES_REMAINING"
+msgstr "Lives: %d"
+
+msgid "SESSION_TIME"
+msgstr "Session: %d s"
+
+msgid "SESSION_COMPLETE"
+msgstr "Session complete"

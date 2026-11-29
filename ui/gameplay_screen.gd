@@ -12,6 +12,7 @@ var pause_button: Button
 var pause_overlay: PauseOverlay
 var _host: Control
 var _arena_surface: ArenaSurface
+var _mode_status: Label
 var _level_badge: Label
 var _duration_label: Label
 var _time_label: Label
@@ -81,6 +82,8 @@ func _ready() -> void:
 	_time_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	ArcadeTypography.use_tabular(_time_label)
 
+	_mode_status = _hud_label(content, "", DesignTokens.CAPTION, DesignTokens.ACCENT)
+	_mode_status.hide()
 	meter = RoundTimeIndicator.new()
 	content.add_child(meter)
 	status_label = _hud_label(content, "", DesignTokens.HEADING, DesignTokens.TEXT_PRIMARY)
@@ -127,12 +130,17 @@ func _ready() -> void:
 			not SettingsService.one_handed,
 			SettingsService.adaptive_practice,
 		)
-	_previous_best = SaveService.store.best_for_duration(run_configuration.duration_ms)
+	_previous_best = SaveService.store.best_for_mode(run_configuration.mode_id, run_configuration.duration_ms, run_configuration.selected_category)
 	controller.performance.restore_profiles(SaveService.store.local_performance)
 	controller.begin(rules, _host, randi(), run_configuration.allow_multitouch, run_configuration)
 
 
 func _process(_delta: float) -> void:
+	if controller == null or controller.session == null:
+		return
+	if controller.configuration.mode_id == &"marathon":
+		_mode_status.show()
+		_mode_status.text = tr("SESSION_TIME") % ceili(controller.session_clock.remaining_ms() / 1000.0)
 	if controller.session.phase == GameState.Phase.PLAYING:
 		var remaining: int = controller.round.timer.remaining_ms()
 		_update_timer(remaining, GameState.Phase.PLAYING)
@@ -203,6 +211,9 @@ func _refresh() -> void:
 	var phase: GameState.Phase = controller.session.phase
 	var duration: int = controller.configuration.duration_ms
 	score_label.text = str(controller.scoring.score)
+	if controller.configuration.mode_id == &"survival":
+		_mode_status.show()
+		_mode_status.text = tr("LIVES_REMAINING") % controller.lives
 	_level_badge.text = tr("CURRENT_LEVEL") % controller.current_difficulty
 	_duration_label.text = tr("ROUND_DURATION") % tr(RoundDuration.label_key(duration))
 	pause_button.disabled = phase not in [GameState.Phase.COUNTDOWN, GameState.Phase.PLAYING]
@@ -360,7 +371,8 @@ func _hud_label(parent: Container, message: String, font_size: int, color: Color
 
 func _record_score(score: int) -> void:
 	if not controller.configuration.personalized:
-		SaveService.record_score(score, controller.configuration.duration_ms)
+		SaveService.store.record_mode(controller.configuration.mode_id, controller.configuration.duration_ms, controller.configuration.selected_category, score)
+		SaveService.persist()
 
 
 func _persist_performance() -> void:
@@ -379,7 +391,7 @@ func _finish(score: int, reason: StringName) -> void:
 func _restart_configuration() -> RunConfiguration:
 	var snapshot: RunConfigurationSnapshot = controller.configuration
 	return RunConfiguration.new(snapshot.duration_ms, snapshot.allow_multitouch,
-		snapshot.personalized, snapshot.allow_color_only)
+		snapshot.personalized, snapshot.allow_color_only, snapshot.mode_id, snapshot.selected_category)
 
 
 func _restart_run() -> void:

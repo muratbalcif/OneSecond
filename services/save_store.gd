@@ -247,3 +247,28 @@ func _valid_score(value: Variant) -> bool:
 		return false
 	var numeric: float = float(value)
 	return numeric >= 0 and numeric <= 9007199254740991.0 and floorf(numeric) == numeric
+
+
+func best_for_mode(mode: StringName, duration: int, category: StringName = &"") -> int:
+	if mode == &"classic":
+		return best_for_duration(duration)
+	var records: Variant = _profile_fields.get("mode_records", {})
+	if not records is Dictionary:
+		return 0
+	var value: Variant = records.get("%s:%s:%d" % [mode, category, RoundDuration.normalize(duration)], 0)
+	return int(value) if _valid_score(value) else 0
+
+
+func record_mode(mode: StringName, duration: int, category: StringName, score: int) -> void:
+	if not _valid_score(score) or score <= best_for_mode(mode, duration, category):
+		return
+	if mode == &"classic":
+		set_best_for_duration(duration, score)
+		return
+	if mode not in [&"survival", &"marathon", &"extreme", &"category_master"]:
+		return
+	var records: Variant = _profile_fields.get("mode_records", {})
+	if not records is Dictionary:
+		records = {}
+	records["%s:%s:%d" % [mode, category, RoundDuration.normalize(duration)]] = score
+	_profile_fields["mode_records"] = records

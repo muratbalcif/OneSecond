@@ -33,7 +33,7 @@ func settings() -> void:
 
 
 func game_over(score: int, reason: StringName, configuration: RunConfiguration = null,
-		performance: RunPerformance = null, previous_best: int = -1) -> void:
+		performance: RunPerformance = null, previous_best: int = -1, _result_token: int = 0) -> void:
 	_request("res://scenes/game_over.tscn", score, reason, configuration, performance, previous_best)
 
 

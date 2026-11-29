@@ -495,3 +495,27 @@ msgstr "Turları kazan, puanını artır. Aynı sürede kendi rekorunu geç."
 
 msgid "STARTUP_UNAVAILABLE"
 msgstr "Oyun açılamadı. Lütfen yeniden başlat."
+
+msgid "MODE_CLASSIC"
+msgstr "Klasik"
+
+msgid "MODE_SURVIVAL"
+msgstr "Hayatta Kalma"
+
+msgid "MODE_MARATHON"
+msgstr "Maraton"
+
+msgid "MODE_EXTREME"
+msgstr "Ekstrem"
+
+msgid "MODE_CATEGORY_MASTER"
+msgstr "Kategori Ustası"
+
+msgid "LIVES_REMAINING"
+msgstr "Can: %d"
+
+msgid "SESSION_TIME"
+msgstr "Oturum: %d sn"
+
+msgid "SESSION_COMPLETE"
+msgstr "Oturum tamamlandı"
