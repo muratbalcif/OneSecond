@@ -12,9 +12,13 @@ Add a small set of original microgames through the registry. Test gesture owners
 
 Integrate all ten registered challenges, deterministic generation, shared swipe and tap input, pause-safe active motion, and EN/TR layout checks. [Microgame catalog](MINIGAME_CATALOG.md)
 
-## OS-04
+## OS-04.1 First twenty Classic microgames
 
-Continue from the ten-game Classic registry. Validate native touch, display cutouts, lifecycle transitions, and frame pacing on Android and iOS devices before release tuning.
+Add memory preview, no-input deadline success, multi-tap input, and ten new deterministic challenges. Extend lifecycle, generator, and layout coverage. [Microgame catalog](MINIGAME_CATALOG.md)
+
+## OS-04.2
+
+Continue from the twenty-game Classic registry. Validate native touch, display cutouts, lifecycle transitions, and frame pacing on Android and iOS devices before release tuning.
 
 ## OS-05 Adaptive difficulty
 

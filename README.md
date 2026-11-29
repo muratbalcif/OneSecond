@@ -1,11 +1,11 @@
 # ONE SECOND
 
-ONE SECOND is an offline portrait arcade game. Complete the active microgame within one second. Each success earns one point and starts the next round. A wrong answer or missed deadline ends the run. Classic includes ten microgames that unlock as the score increases.
+ONE SECOND is an offline portrait arcade game. Complete the active microgame within one second. Each success earns one point and starts the next round. A wrong answer or missed deadline ends the run. Classic includes twenty microgames that unlock as the score increases.
 
 ## Run locally
 
 1. Open `project.godot` in Godot 4.7.2 with the Compatibility renderer.
-2. Run the project and choose **Play**. Read the challenge during the countdown. After **Go**, tap or swipe as instructed. On desktop, use the mouse for taps and swipes, Space for Tap Target, or the arrow keys for swipe games.
+2. Run the project and choose **Play**. Read the challenge during the countdown. Memory rounds show the reference for at least 1.1 seconds. After **Go**, tap or swipe as instructed. On desktop, use the mouse for taps and swipes, Space for Tap Target, or the arrow keys for swipe games.
 3. Use **Pause** or Escape to suspend play. Continue with **Resume** or Escape when the app is active. Settings can switch English and Turkish, sound, and vibration.
 
 Run the automated checks with `./tests/run.sh`. Set `GODOT_BIN` if the editor binary has a different name.
