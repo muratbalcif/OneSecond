@@ -56,6 +56,9 @@ func _prepare_round() -> void:
 			current_difficulty = clampi(adjusted, current_difficulty - 1, current_difficulty + 1)
 		else:
 			current_difficulty = baseline
+		if configuration.mode_id == &"category_master":
+			while current_difficulty < 10 and rules.registry.eligible(current_difficulty, configuration.allow_multitouch, configuration.duration_ms, configuration.allow_color_only, configuration.selected_category).is_empty():
+				current_difficulty += 1
 		var definition: MiniGameDefinition = _selector.pick(rules.registry, current_difficulty,
 			configuration.allow_multitouch, configuration.duration_ms, configuration.allow_color_only, profile, configuration.selected_category)
 		if definition != null and _prepare_candidate(definition):
@@ -152,7 +155,10 @@ func _end_marathon() -> void:
 func set_foreground(active: bool) -> void:
 	_foreground = active
 	if not active and session != null:
+		session_clock.pause()
 		pause_round()
+	elif active and session != null and session.phase != GameState.Phase.PAUSED:
+		session_clock.resume()
 
 
 func submit_input(input: InputEvent) -> void:
@@ -195,6 +201,9 @@ func resume_round() -> void:
 
 func _on_resolved(id: int, success: bool, failure_reason: StringName) -> void:
 	if session.phase != GameState.Phase.PLAYING or id != session.round_id:
+		return
+	if _session_started and session_clock.expired():
+		_end_marathon()
 		return
 	reason = failure_reason
 	var sample := RoundPerformance.new()

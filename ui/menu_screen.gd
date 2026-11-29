@@ -10,6 +10,10 @@ var run_configuration: RunConfiguration
 var run_performance: RunPerformance
 var previous_best: int = -1
 
+var _mode: StringName = &"classic"
+var _category: StringName = &""
+var _category_picker: OptionButton
+var _duration_picker: DurationSelector
 var _score_label: Label
 var _record_card: RecordCard
 var _results_label: Label
@@ -50,12 +54,39 @@ func _build_menu() -> void:
 	content.add_child(_record_card)
 	var duration: Label = label("SELECT_DURATION", DesignTokens.CAPTION, DesignTokens.TEXT_SECONDARY)
 	duration.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	var modes := OptionButton.new()
+	modes.custom_minimum_size.y = DesignTokens.TOUCH
+	for mode: String in ["classic", "survival", "marathon", "extreme", "category_master"]:
+		modes.add_item("MODE_" + mode.to_upper())
+		modes.set_item_metadata(modes.item_count - 1, StringName(mode))
+	content.add_child(modes)
+	_category_picker = OptionButton.new()
+	_category_picker.custom_minimum_size.y = DesignTokens.TOUCH
+	var rules := load("res://data/game_rules.tres") as GameRules
+	var categories: Array[StringName] = []
+	for definition: MiniGameDefinition in rules.registry.definitions:
+		if not categories.has(definition.category):
+			categories.append(definition.category)
+			_category_picker.add_item(String(definition.category))
+			_category_picker.set_item_metadata(_category_picker.item_count - 1, definition.category)
+	_category_picker.hide()
+	content.add_child(_category_picker)
+	_category_picker.item_selected.connect(func(index: int) -> void:
+		_category = _category_picker.get_item_metadata(index)
+		_refresh_scores())
+	modes.item_selected.connect(func(index: int) -> void:
+		_mode = modes.get_item_metadata(index)
+		_category_picker.visible = _mode == &"category_master"
+		_category = _category_picker.get_item_metadata(_category_picker.selected) if _category_picker.visible and _category_picker.selected >= 0 else &""
+		_duration_picker.visible = _mode != &"extreme"
+		_refresh_scores())
 	var selector := DurationSelector.new()
+	_duration_picker = selector
 	selector.selected_ms = SaveService.store.round_duration_ms
 	selector.duration_changed.connect(_on_duration_selected)
 	content.add_child(selector)
 	var key: String = "ACTION_PLAY_PRACTICE" if SettingsService.adaptive_practice else "ACTION_PLAY"
-	_action(content, key, &"play", SceneRouter.play, true)
+	_action(content, key, &"play", _play_mode, true)
 
 
 func _build_game_over() -> void:
@@ -220,6 +251,10 @@ func _refresh_scores() -> void:
 	if _score_label != null:
 		_score_label.text = str(run_score)
 	var duration_ms: int = run_configuration.duration_ms if run_configuration != null else SaveService.store.round_duration_ms
+	var mode: StringName = run_configuration.mode_id if run_configuration != null else _mode
+	var category: StringName = run_configuration.selected_category if run_configuration != null else _category
+	if mode == &"extreme":
+		duration_ms = 1000
 	var duration_label: String = tr(RoundDuration.label_key(duration_ms))
 	if _record_card != null:
 		var practice: bool = run_configuration.personalized if run_configuration != null else SettingsService.adaptive_practice
@@ -228,7 +263,7 @@ func _refresh_scores() -> void:
 		else:
 			var previous: String = tr("PREVIOUS_RECORD") % previous_best if is_new_record() and previous_best > 0 else ""
 			_record_card.configure(tr("BEST_FOR_DURATION") % [
-				duration_label, SaveService.store.best_for_duration(duration_ms),
+				duration_label, SaveService.store.best_for_mode(mode, duration_ms, category),
 			], previous)
 	if _results_label != null:
 		var lines: PackedStringArray = [tr("ROUND_DURATION") % duration_label]
@@ -255,3 +290,7 @@ func _set_language(index: int) -> void:
 
 func _set_practice(enabled: bool) -> void:
 	SettingsService.adaptive_practice = enabled
+
+
+func _play_mode() -> void:
+	SceneRouter.play(RunConfiguration.new(SaveService.store.round_duration_ms, not SettingsService.one_handed, SettingsService.adaptive_practice and _mode == &"classic", false, _mode, _category))

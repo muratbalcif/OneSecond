@@ -1,3 +1,3 @@
-# OS-08 foundation (partial)
+# OS-08 work in progress
 
-Adds immutable mode/category configuration, category filtering, Survival life policy, Extreme duration and difficulty, and a Marathon session clock. Not yet exposed in UI. Zen, separate records, full lifecycle/deadline validation, category difficulty fallback, mode selection and automated tests remain outstanding. Do not release or merge as a complete OS-08.
+Adds mode selection for five modes, Survival/Marathon HUD, category selection and separate mode records using existing profile extension fields. Zen, full mode validation, mode-specific statistics, persisted mode selection, layout and runtime tests remain outstanding. Not release-ready.
