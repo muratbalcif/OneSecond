@@ -345,3 +345,153 @@ msgstr "Play adaptive practice"
 
 msgid "PRACTICE_NO_RECORD"
 msgstr "Practice · No Classic record"
+
+msgid "STATISTICS"
+msgstr "Statistics"
+
+msgid "SELECT_DURATION"
+msgstr "Round duration"
+
+msgid "NEW_RECORD"
+msgstr "New record"
+
+msgid "PREVIOUS_RECORD"
+msgstr "Previous best  %d"
+
+msgid "SETTINGS_GAMEPLAY"
+msgstr "Gameplay"
+
+msgid "SETTINGS_AUDIO"
+msgstr "Audio"
+
+msgid "SETTINGS_ACCESSIBILITY"
+msgstr "Accessibility"
+
+msgid "SETTINGS_ABOUT"
+msgstr "About"
+
+msgid "SETTINGS_HAPTICS_SECTION"
+msgstr "Haptics"
+
+msgid "HIGH_CONTRAST"
+msgstr "High contrast"
+
+msgid "REDUCED_MOTION"
+msgstr "Reduced motion"
+
+msgid "TUTORIAL"
+msgstr "Tutorial"
+
+msgid "APP_VERSION"
+msgstr "Version %s"
+
+msgid "ABOUT_PRIVACY"
+msgstr "Records and settings stay on this device."
+
+msgid "ABOUT_LICENSES"
+msgstr "Godot Engine · MIT\nBundled Open Sans · SIL Open Font License 1.1"
+
+msgid "HUD_SCORE"
+msgstr "Score"
+
+msgid "ACTION_PAUSE_RESTART"
+msgstr "Restart"
+
+msgid "ACTION_CANCEL"
+msgstr "Cancel"
+
+msgid "ACTION_CONFIRM"
+msgstr "Confirm"
+
+msgid "CONFIRM_RESTART_RUN"
+msgstr "Restart this run?"
+
+msgid "CONFIRM_LEAVE_RUN"
+msgstr "Return to the main menu?"
+
+msgid "TOTAL_RUNS"
+msgstr "Completed runs  %d"
+
+msgid "TOTAL_SUCCESSFUL_ROUNDS"
+msgstr "Successful rounds  %d"
+
+msgid "BEST_REACTION_TIME"
+msgstr "Best reaction  %d ms"
+
+msgid "AVERAGE_REACTION_TIME"
+msgstr "Average reaction  %d ms"
+
+msgid "STRONGEST_CATEGORY"
+msgstr "Strongest category  %s"
+
+msgid "NO_STATISTICS_YET"
+msgstr "Finish a run to see more here."
+
+msgid "STATS_RUNS_TITLE"
+msgstr "Run statistics"
+
+msgid "STATS_CLASSIC_RECORDS"
+msgstr "Classic records"
+
+msgid "STATS_RECENT_CATEGORIES"
+msgstr "Recent category performance"
+
+msgid "STATS_CATEGORY_ROW"
+msgstr "%s · %d%% · %d rounds"
+
+msgid "CATEGORY_REACTION"
+msgstr "Reaction"
+
+msgid "CATEGORY_REFLEX"
+msgstr "Reflex"
+
+msgid "CATEGORY_TIMING"
+msgstr "Timing"
+
+msgid "CATEGORY_COLOR"
+msgstr "Color"
+
+msgid "CATEGORY_SHAPE"
+msgstr "Shape"
+
+msgid "CATEGORY_DIRECTION"
+msgstr "Direction"
+
+msgid "CATEGORY_MEMORY"
+msgstr "Memory"
+
+msgid "CATEGORY_ATTENTION"
+msgstr "Attention"
+
+msgid "CATEGORY_LOGIC"
+msgstr "Logic"
+
+msgid "SKIP"
+msgstr "Skip"
+
+msgid "NEXT"
+msgstr "Next"
+
+msgid "GET_STARTED"
+msgstr "Get started"
+
+msgid "TUTORIAL_CHALLENGE"
+msgstr "Ready, then go"
+
+msgid "TUTORIAL_CHALLENGE_BODY"
+msgstr "Each round brings a new challenge. Follow the cue and beat the timer."
+
+msgid "TUTORIAL_DURATION"
+msgstr "Set your pace"
+
+msgid "TUTORIAL_DURATION_BODY"
+msgstr "Choose 1 to 5 seconds per round before you play."
+
+msgid "TUTORIAL_RECORD"
+msgstr "One win. One point."
+
+msgid "TUTORIAL_RECORD_BODY"
+msgstr "Win rounds to build your score. Beat your best at the same duration."
+
+msgid "STARTUP_UNAVAILABLE"
+msgstr "The game could not open. Please restart."

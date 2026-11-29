@@ -9,35 +9,94 @@ var score_label: Label
 var status_label: Label
 var meter: ProgressBar
 var pause_button: Button
-var _menu_button: Button
+var pause_overlay: PauseOverlay
 var _host: Control
-var _round_details: Label
+var _arena_surface: ArenaSurface
+var _level_badge: Label
+var _duration_label: Label
+var _time_label: Label
 var _shown_tenths: int = -1
+var _previous_best: int = -1
+var _leaving: bool = false
 
 
 func _ready() -> void:
 	super()
-	score_label = label("", 56)
-	_round_details = label("", 34, Color("#79A9FF"))
-	meter = ProgressBar.new()
-	meter.show_percentage = false
-	meter.custom_minimum_size.y = 24
-	meter.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	content.add_theme_constant_override("separation", 16)
+
+	var navigation := HBoxContainer.new()
+	navigation.add_theme_constant_override("separation", 24)
+	navigation.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	content.add_child(navigation)
+	var badge := PanelContainer.new()
+	badge.theme_type_variation = &"StatCard"
+	badge.size_flags_vertical = SIZE_SHRINK_CENTER
+	badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	navigation.add_child(badge)
+	_level_badge = _hud_label(badge, "", DesignTokens.BODY, DesignTokens.ACCENT)
+	var navigation_space := Control.new()
+	navigation_space.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	navigation_space.size_flags_horizontal = SIZE_EXPAND_FILL
+	navigation.add_child(navigation_space)
+	pause_button = Button.new()
+	pause_button.text = "ACTION_PAUSE"
+	pause_button.icon = ArcadeIcons.texture(&"pause")
+	pause_button.expand_icon = true
+	pause_button.add_theme_constant_override("icon_max_width", 36)
+	pause_button.add_theme_font_size_override("font_size", DesignTokens.BODY)
+	pause_button.custom_minimum_size.y = DesignTokens.TOUCH
+	pause_button.pressed.connect(_toggle_pause)
+	navigation.add_child(pause_button)
+
+	var scoreboard := HBoxContainer.new()
+	scoreboard.add_theme_constant_override("separation", 24)
+	scoreboard.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	content.add_child(scoreboard)
+	var score_group := VBoxContainer.new()
+	score_group.add_theme_constant_override("separation", 0)
+	score_group.size_flags_horizontal = SIZE_EXPAND_FILL
+	score_group.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	scoreboard.add_child(score_group)
+	_hud_label(score_group, "HUD_SCORE", DesignTokens.CAPTION, DesignTokens.TEXT_SECONDARY)
+	score_label = _hud_label(score_group, "0", DesignTokens.SCORE, DesignTokens.TEXT_PRIMARY)
+	ArcadeTypography.use_tabular(score_label)
+
+	var time_group := VBoxContainer.new()
+	time_group.add_theme_constant_override("separation", 0)
+	time_group.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	time_group.alignment = BoxContainer.ALIGNMENT_END
+	scoreboard.add_child(time_group)
+	_duration_label = _hud_label(time_group, "", DesignTokens.CAPTION, DesignTokens.TEXT_SECONDARY)
+	_duration_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_time_label = _hud_label(time_group, "", DesignTokens.HEADING, DesignTokens.TEXT_PRIMARY)
+	_time_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	ArcadeTypography.use_tabular(_time_label)
+
+	meter = RoundTimeIndicator.new()
 	content.add_child(meter)
-	status_label = label("", 60)
+	status_label = _hud_label(content, "", DesignTokens.HEADING, DesignTokens.TEXT_PRIMARY)
+	status_label.custom_minimum_size.y = 80
+	status_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	status_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+
 	_host = Control.new()
 	_host.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_host.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	content.add_child(_host)
-	pause_button = button("ACTION_PAUSE", _toggle_pause)
-	var pause_actions := CenterContainer.new()
-	pause_actions.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_host.add_child(pause_actions)
-	pause_actions.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_menu_button = button("ACTION_MENU", _leave_run)
-	_menu_button.reparent(pause_actions, false)
-	_menu_button.custom_minimum_size.x = 520
-	_menu_button.hide()
+	_arena_surface = ArenaSurface.new()
+	_host.add_child(_arena_surface)
+	_arena_surface.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	SettingsService.changed.connect(_sync_arena_contrast)
+	_sync_arena_contrast()
+	pause_overlay = PauseOverlay.new()
+	pause_overlay.hide()
+	_host.add_child(pause_overlay)
+	pause_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	pause_overlay.resume_requested.connect(_toggle_pause)
+	pause_overlay.restart_requested.connect(_restart_run)
+	pause_overlay.menu_requested.connect(_leave_run)
+	pause_overlay.sound_changed.connect(SettingsService.set_sound)
+	pause_overlay.haptics_changed.connect(SettingsService.set_haptics)
 
 	controller = GameController.new()
 	add_child(controller)
@@ -52,22 +111,21 @@ func _ready() -> void:
 			not SettingsService.one_handed,
 			SettingsService.adaptive_practice,
 		)
+	_previous_best = SaveService.store.best_for_duration(run_configuration.duration_ms)
 	controller.performance.restore_profiles(SaveService.store.local_performance)
 	controller.begin(rules, _host, randi(), run_configuration.allow_multitouch, run_configuration)
 
 
 func _process(_delta: float) -> void:
 	if controller.session.phase == GameState.Phase.PLAYING:
-		var remaining: int = controller.round.timer.remaining_ms()
-		meter.value = remaining
-		_update_round_details(remaining)
+		_update_timer(controller.round.timer.remaining_ms(), GameState.Phase.PLAYING)
 
 
 func _input(event: InputEvent) -> void:
 	if controller == null or not AppState.foreground:
 		return
-	if event.is_action_pressed("ui_cancel"):
-		_toggle_pause()
+	if is_back_input(event):
+		handle_back()
 		get_viewport().set_input_as_handled()
 		return
 
@@ -97,7 +155,19 @@ func _input(event: InputEvent) -> void:
 			controller.submit_input(event)
 
 
+func handle_back() -> void:
+	if controller == null or not AppState.foreground:
+		return
+	if controller.session.phase == GameState.Phase.PAUSED:
+		if pause_overlay.has_confirmation():
+			pause_overlay.cancel_confirmation()
+	else:
+		controller.pause_round()
+
+
 func _toggle_pause() -> void:
+	if not AppState.foreground or _leaving:
+		return
 	if controller.session.phase == GameState.Phase.PAUSED:
 		controller.resume_round()
 	else:
@@ -106,48 +176,76 @@ func _toggle_pause() -> void:
 
 func _refresh() -> void:
 	var phase: GameState.Phase = controller.session.phase
-	score_label.text = tr("SCORE_FORMAT") % controller.scoring.score
-	status_label.remove_theme_color_override("font_color")
-	pause_button.disabled = phase not in [GameState.Phase.COUNTDOWN, GameState.Phase.PLAYING, GameState.Phase.PAUSED]
-	pause_button.text = "ACTION_RESUME" if phase == GameState.Phase.PAUSED else "ACTION_PAUSE"
-	_menu_button.visible = phase == GameState.Phase.PAUSED
+	var duration: int = controller.configuration.duration_ms
+	score_label.text = str(controller.scoring.score)
+	_level_badge.text = tr("CURRENT_LEVEL") % controller.current_difficulty
+	_duration_label.text = tr("ROUND_DURATION") % tr(RoundDuration.label_key(duration))
+	pause_button.disabled = phase not in [GameState.Phase.COUNTDOWN, GameState.Phase.PLAYING]
+	var tone: Color = DesignTokens.TEXT_PRIMARY
 	match phase:
 		GameState.Phase.COUNTDOWN:
 			status_label.text = "ROUND_READY"
 			if controller.round.mini_game.context.modifier != null:
 				status_label.text = "%s  ·  %s" % [tr("ROUND_READY"), tr("CHALLENGE_COMBINATION")]
-			meter.max_value = controller.round.mini_game.context.duration_ms
-			meter.value = meter.max_value
-			_update_round_details(controller.round.mini_game.context.duration_ms, true)
+			tone = DesignTokens.ACCENT
+			_update_timer(duration, phase)
 		GameState.Phase.PLAYING:
 			status_label.text = "ROUND_GO"
+			tone = DesignTokens.PRIMARY
+			_update_timer(controller.round.timer.remaining_ms(), phase)
 		GameState.Phase.ROUND_SUCCESS:
-			status_label.text = String(controller.combo.key) if not controller.combo.key.is_empty() else "ROUND_SUCCESS"
-			status_label.add_theme_color_override("font_color", Color("#79E8B0"))
+			var milestone: bool = not controller.combo.key.is_empty()
+			status_label.text = String(controller.combo.key) if milestone else "ROUND_SUCCESS"
+			tone = DesignTokens.REWARD if milestone else DesignTokens.PRIMARY
+			_update_timer(_settled_remaining(duration), phase)
 		GameState.Phase.ROUND_FAILED:
 			status_label.text = controller.reason
-			status_label.add_theme_color_override("font_color", Color("#FF647C"))
-			meter.value = 0
-			_update_round_details(0)
+			tone = DesignTokens.ERROR
+			_update_timer(_settled_remaining(duration), phase)
 		GameState.Phase.PAUSED:
-			status_label.text = "ROUND_PAUSED"
+			status_label.text = ""
+			var remaining: int = duration if controller.session.suspended == GameState.Phase.COUNTDOWN \
+				else controller.round.timer.remaining_ms()
+			_update_timer(remaining, phase)
+	status_label.add_theme_color_override("font_color", tone)
 	if is_instance_valid(controller.round.mini_game):
+		controller.round.mini_game.reduced_motion = SettingsService.reduced_motion
 		controller.round.mini_game.visible = phase != GameState.Phase.PAUSED
+	if phase == GameState.Phase.PAUSED:
+		pause_overlay.present(controller.scoring.score, duration, SaveService.store.sound, SaveService.store.haptics)
+	else:
+		pause_overlay.hide()
 
 
 @warning_ignore("integer_division")
-func _update_round_details(remaining_ms: int, force: bool = false) -> void:
+func _settled_remaining(duration_ms: int) -> int:
+	return maxi(0, duration_ms - controller.round.settled_elapsed_usec / 1000)
+
+
+@warning_ignore("integer_division")
+func _update_timer(remaining_ms: int, phase: GameState.Phase) -> void:
+	var indicator := meter as RoundTimeIndicator
+	indicator.display(controller.configuration.duration_ms, remaining_ms, phase)
 	var tenths: int = (remaining_ms + 99) / 100
-	if tenths == _shown_tenths and not force:
-		return
-	_shown_tenths = tenths
-	var duration_label: String = tr(RoundDuration.label_key(controller.configuration.duration_ms))
-	var remaining: String = tr("REMAINING_TIME") % [tenths / 10, tenths % 10]
-	_round_details.text = "%s  ·  %s  ·  %s" % [
-		tr("ROUND_DURATION") % duration_label,
-		tr("CURRENT_LEVEL") % controller.current_difficulty,
-		remaining,
-	]
+	if tenths != _shown_tenths:
+		_shown_tenths = tenths
+		_time_label.text = tr("REMAINING_TIME") % [tenths / 10, tenths % 10]
+
+
+func _sync_arena_contrast() -> void:
+	_arena_surface.high_contrast = SettingsService.high_contrast
+	_arena_surface.queue_redraw()
+
+
+func _hud_label(parent: Container, message: String, font_size: int, color: Color) -> Label:
+	var item := Label.new()
+	item.text = message
+	item.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	item.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	item.add_theme_font_size_override("font_size", font_size)
+	item.add_theme_color_override("font_color", color)
+	parent.add_child(item)
+	return item
 
 
 func _record_score(score: int) -> void:
@@ -162,13 +260,30 @@ func _persist_performance() -> void:
 
 
 func _finish(score: int, reason: StringName) -> void:
+	var summary: RunPerformance = controller.performance.summary()
+	SaveService.record_completed_run(summary, controller.configuration.duration_ms,
+		controller.configuration.personalized)
 	_persist_performance()
+	SceneRouter.game_over(score, reason, _restart_configuration(), summary, _previous_best)
+
+
+func _restart_configuration() -> RunConfiguration:
 	var snapshot: RunConfigurationSnapshot = controller.configuration
-	var restart_config := RunConfiguration.new(snapshot.duration_ms, snapshot.allow_multitouch,
+	return RunConfiguration.new(snapshot.duration_ms, snapshot.allow_multitouch,
 		snapshot.personalized, snapshot.allow_color_only)
-	SceneRouter.game_over(score, reason, restart_config, controller.performance.summary())
+
+
+func _restart_run() -> void:
+	if _leaving or not AppState.foreground or controller.session.phase != GameState.Phase.PAUSED:
+		return
+	_leaving = true
+	_persist_performance()
+	SceneRouter.play(_restart_configuration())
 
 
 func _leave_run() -> void:
+	if _leaving or not AppState.foreground or controller.session.phase != GameState.Phase.PAUSED:
+		return
+	_leaving = true
 	_persist_performance()
 	SceneRouter.menu()

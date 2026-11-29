@@ -25,3 +25,8 @@ func persist() -> void:
 func _report(error: Error) -> void:
 	if error != OK:
 		push_warning("Local profile: %s" % error_string(error))
+
+
+func record_completed_run(summary: RunPerformance, duration_ms: int, _practice: bool) -> void:
+	# The screen persists this together with its bounded performance windows.
+	store.statistics.record(duration_ms, summary)

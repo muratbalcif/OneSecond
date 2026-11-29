@@ -17,6 +17,7 @@ const LEVELS: Array[int] = [
 	3, 2, 3, 3, 3, 3, 3, 4, 2, 5,
 ]
 const RESOLUTIONS: Array[Vector2i] = [
+	Vector2i(360, 640), Vector2i(390, 844), Vector2i(412, 915), Vector2i(540, 960),
 	Vector2i(720, 1280), Vector2i(1080, 1920), Vector2i(1080, 2400),
 	Vector2i(1170, 2532), Vector2i(1440, 3200),
 ]
@@ -341,7 +342,7 @@ func _test_layouts(registry: MiniGameRegistry, rules: GameRules) -> void:
 				var world_bounds: Rect2 = game.get_global_transform_with_canvas() * bounds
 				var pause_bounds: Rect2 = pause.get_global_transform_with_canvas() * Rect2(Vector2.ZERO, pause.size)
 				valid = valid and game.size.x >= 800 and game.size.y >= 900 \
-					and pause_bounds.position.y >= world_bounds.end.y \
+					and not pause_bounds.intersects(world_bounds) \
 					and pause_bounds.end.y <= viewport.size.y
 				for child: Node in game.get_children():
 					if child is Label:

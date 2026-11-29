@@ -46,3 +46,5 @@ The catalog uses text, marked regions, geometry, and symbols for its primary cue
 The OS-04.2 suites add tests for hold timing and ownership, drag offset and return, dodge and gravity collisions, multitouch overlap, sequence order, unique reflections and pieces, flash delay, and rule switch timing. The five-size bilingual layout harness covers all 30 games.
 
 The eligible game/duration/level matrix runs in a dedicated headless process. [Round duration](ROUND_DURATION.md)
+
+The OS-06 playfield shares an instruction hierarchy, non-interactive arena decoration and choice spacing. Tap Target uses the common instruction position. Reduced motion skips Escape Gap’s decorative finish animation. Every game retains its existing rules and input.

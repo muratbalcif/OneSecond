@@ -27,3 +27,7 @@ Ship five selectable durations, independent Classic records and ten fixed levels
 ## OS-06
 
 Build on the existing menu, HUD and results model for the premium presentation pass. Profile on Android and iOS to tune layout and motion against physical-device input latency.
+
+## OS-07
+
+Build advanced motion, sound design and haptic feedback on the OS-06 screen and component system. Preserve the reduced-motion contract and profile on Android and iOS.

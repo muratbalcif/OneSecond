@@ -1,10 +1,10 @@
 class_name ChoiceGrid
 extends BaseMiniGame
 
-const COLORS: Array[Color] = [Color("#FF647C"), Color("#79E8B0"), Color("#79A9FF"), Color("#FFDB68")]
+const COLORS: Array[Color] = [DesignTokens.ERROR, DesignTokens.PRIMARY, DesignTokens.ACCENT, DesignTokens.REWARD]
 const COLOR_KEYS: Array[String] = ["COLOR_RED", "COLOR_GREEN", "COLOR_BLUE", "COLOR_YELLOW"]
 const SHAPE_KEYS: Array[String] = ["RULE_CIRCLE", "RULE_SQUARE", "RULE_TRIANGLE", "RULE_DIAMOND"]
-const SURFACE: Color = Color("#202231")
+const SURFACE: Color = DesignTokens.SURFACE
 
 var correct_index: int
 var cells: Array[Rect2] = []
@@ -216,7 +216,7 @@ func mount_reference(top: float, bottom: float, font_size: int) -> Label:
 	return reference
 
 
-func draw_card(cell: Rect2, border: Color = Color("#79A9FF")) -> void:
+func draw_card(cell: Rect2, border: Color = DesignTokens.ACCENT) -> void:
 	draw_rect(cell, SURFACE)
 	draw_rect(cell, border, false, 4.0)
 

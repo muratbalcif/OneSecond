@@ -7,8 +7,20 @@ var _focused: bool = true
 var _resumed: bool = true
 
 
+func _ready() -> void:
+	get_tree().quit_on_go_back = false
+
+
 func _notification(what: int) -> void:
 	match what:
+		NOTIFICATION_WM_GO_BACK_REQUEST:
+			var screen: Node = get_tree().current_scene
+			if screen != null:
+				if OS.has_feature("android") and screen.scene_file_path == "res://scenes/main_menu.tscn":
+					get_tree().quit()
+				elif screen.has_method("handle_back"):
+					screen.call("handle_back")
+			return
 		NOTIFICATION_APPLICATION_FOCUS_OUT:
 			_focused = false
 		NOTIFICATION_APPLICATION_FOCUS_IN:

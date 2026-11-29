@@ -11,3 +11,5 @@ Hold and Release, Drag to Target, and Dodge add single-pointer gestures. The opt
 The interface uses portrait layout, large type, safe-area margins, and text and symbol feedback alongside color. The palette uses `#141521`, `#202231`, `#79E8B0`, `#FF647C`, and `#79A9FF`.
 
 At higher levels, some rounds use one compatible modifier. Streak milestones appear during success feedback and each success earns one point. [Challenge modifiers](CHALLENGE_MODIFIERS.md)
+
+The menu exposes its duration and matching record directly above Play. Pause offers explicit resume and confirms run abandonment. Results celebrate a strict Classic record and display available local statistics. [UI and UX guidelines](UI_UX_GUIDELINES.md)

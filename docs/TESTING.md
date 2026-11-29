@@ -28,3 +28,7 @@ On Android and iOS, verify touch indices with two real contacts, motion leaving 
 `./tests/run.sh` launches a separate matrix process for the eligible combinations of 30 games, five durations and ten levels. The matrix prepares, validates, starts and disposes each scene and checks weak references for release. The main suite retains the 1,200-round stress test and 1,000-seed generator checks, including six new modifier variants.
 
 Fake-clock tests exercise each exact deadline, suspension at each duration, no-input completion, reaction cues and bounded invalid challenge retries. Navigation and storage tests verify profile migration, record isolation, persisted selection and Play Again. Balance tests cover the ten thresholds, seeded weighted selection, capability filters, bounded analytics, hysteresis and streak milestones.
+
+## OS-06 UI verification
+
+The headless suite checks all 30 arenas and the main UI routes in both languages at 360×640, 390×844, 412×915, 540×960, 720×1280, 1080×1920, 1080×2400, 1170×2532 and 1440×3200. UI screen tests simulate safe insets, replay or skip the tutorial, exercise Android Back notifications, and verify confirmation, record detection, and preference persistence. Godot Compatibility desktop captures record ten representative views in each language. [Screenshots](screenshots/os-06/README.md)

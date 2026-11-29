@@ -5,8 +5,6 @@ const MIN_REACTION_SAMPLES: int = 3
 
 var _windows: Dictionary[int, PerformanceWindow] = {}
 var _run: RunPerformance = RunPerformance.new()
-var _reaction_count: int = 0
-var _reaction_total_usec: int = 0
 
 
 func record(sample: RoundPerformance) -> void:
@@ -14,13 +12,16 @@ func record(sample: RoundPerformance) -> void:
 	_run.round_count += 1
 	_run.highest_difficulty = maxi(_run.highest_difficulty, sample.difficulty)
 	if sample.success:
+		_run.successful_rounds += 1
 		_run.successful_streak += 1
 		_run.longest_streak = maxi(_run.longest_streak, _run.successful_streak)
 		if sample.normalized_reaction() >= 0.0:
-			_reaction_count += 1
-			_reaction_total_usec += sample.reaction_usec
-			if _reaction_count >= MIN_REACTION_SAMPLES:
-				_run.average_reaction_ms = roundi(float(_reaction_total_usec) / _reaction_count / 1000.0)
+			_run.reaction_count += 1
+			_run.reaction_total_usec += sample.reaction_usec
+			if _run.best_reaction_usec < 0 or sample.reaction_usec < _run.best_reaction_usec:
+				_run.best_reaction_usec = sample.reaction_usec
+			if _run.reaction_count >= MIN_REACTION_SAMPLES:
+				_run.average_reaction_ms = roundi(float(_run.reaction_total_usec) / _run.reaction_count / 1000.0)
 	else:
 		_run.successful_streak = 0
 		if sample.reason == &"ROUND_TIMEOUT":

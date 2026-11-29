@@ -15,6 +15,10 @@ compatibility/default_parent_skeleton_in_mesh_instance_3d=true
 [application]
 
 config/name="ONE SECOND"
+config/version="1.0"
+config/icon="res://assets/branding/app_icon.svg"
+boot_splash/image="res://assets/branding/splash_wordmark.png"
+boot_splash/bg_color=Color(0.0784314, 0.0823529, 0.129412, 1)
 run/main_scene="res://scenes/bootstrap.tscn"
 config/features=PackedStringArray("4.7", "GL Compatibility")
 
@@ -43,6 +47,7 @@ window/handheld/orientation=1
 pointing/emulate_mouse_from_touch=true
 
 [rendering]
+textures/vram_compression/import_etc2_astc=true
 
 renderer/rendering_method="gl_compatibility"
 renderer/rendering_method.mobile="gl_compatibility"

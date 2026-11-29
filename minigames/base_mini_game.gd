@@ -6,6 +6,8 @@ enum DeadlineOutcomePolicy { FAILURE, SUCCESS_IF_UNTOUCHED }
 signal completed(result: Dictionary)
 signal failed(reason: StringName)
 
+## Decorative feedback may snap to its final state with this presentation preference.
+var reduced_motion: bool = false
 var context: MiniGameContext
 var _active: bool = false
 var _suspended: bool = false
