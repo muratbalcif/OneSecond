@@ -38,3 +38,11 @@ The gameplay screen forwards pointer presses only inside the play area and also 
 ## Profile storage
 
 `user://profile.json` contains schema version 1, a nonnegative integral high score, and the language, sound, and vibration preferences. Writes flush a sibling temporary file and rename it over the profile in the same directory. Corrupt saves are renamed to a dated quarantine copy and defaults are restored. Individual invalid preferences fall back to defaults. Newer schemas are preserved in place and treated as read-only by this version. Gameplay and settings remain available in memory if persistence fails.
+
+## Gesture routing and active updates
+
+Gameplay forwards physical presses inside the arena. Releases are routed so an owned gesture can finish or cancel, including when the pointer leaves the arena. Drag movement goes to drag games and tracked touch movement goes to multitouch games. `PointerTracker` normalizes touch and desktop mouse coordinates to the challenge's local space and tracks one owner. `MultiTouchTracker` tracks distinct contacts. It requires overlapping occupancy on separate targets and releases occupancy when a contact moves off its target. The round controller drops emulated events before dispatch.
+
+Classic sessions start with **One-handed play** enabled. Turning it off in Settings allows the selector to include Multitouch for subsequent runs. This session-scoped capability stays outside the existing saved profile. The same seeded selection and repetition rules apply after filtering. Desktop testers can hold A and L together. Mobile builds accept physical touch contacts only.
+
+`RoundController` samples the monotonic active clock and calls `advance_active()` for deterministic motion and scheduled outcomes. It passes the last in-budget sample when a frame crosses the deadline, so a collision or arrival scheduled strictly before expiry still resolves in order. The deadline retains priority over input received at or after expiry. Paused and disposed rounds receive no active updates.

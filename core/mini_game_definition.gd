@@ -1,7 +1,7 @@
 class_name MiniGameDefinition
 extends Resource
 
-enum InputType { TAP, SWIPE, DRAG, MULTITOUCH }
+enum InputType { TAP, SWIPE, DRAG, MULTITOUCH, HOLD_RELEASE }
 
 @export var id: StringName
 @export var category: StringName

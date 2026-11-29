@@ -32,6 +32,11 @@ func start() -> void:
 	_active = true
 
 
+## Called by the round controller during active play before input or expiry.
+func advance_active(_elapsed_usec: int) -> void:
+	pass
+
+
 func submit_input(_input: InputEvent) -> void:
 	pass
 

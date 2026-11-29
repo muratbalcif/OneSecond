@@ -7,7 +7,7 @@ var timer: RoundTimer
 var mini_game: BaseMiniGame
 var _id: int = 0
 var _accepting: bool = false
-var _dispatching_input: bool = false
+var _dispatching_active: bool = false
 var _previous_process_mode: Node.ProcessMode
 
 
@@ -40,16 +40,24 @@ func start() -> void:
 
 
 func poll() -> void:
-	if _accepting and timer.expired():
+	if not _accepting:
+		return
+	# A scheduled outcome strictly before the deadline still applies after a slow frame.
+	var elapsed: int = timer.elapsed_usec()
+	var duration: int = timer.duration_usec()
+	_dispatching_active = true
+	mini_game.advance_active(mini(elapsed, maxi(0, duration - 1)))
+	_dispatching_active = false
+	if _accepting and elapsed >= duration:
 		_resolve_deadline()
 
 
 func submit_input(input: InputEvent) -> void:
 	poll()
 	if _accepting and input.device != InputEvent.DEVICE_ID_EMULATION:
-		_dispatching_input = true
+		_dispatching_active = true
 		mini_game.submit_input(input)
-		_dispatching_input = false
+		_dispatching_active = false
 
 
 func pause() -> void:
@@ -90,7 +98,7 @@ func _on_failed(reason: StringName, id: int) -> void:
 func _resolve(id: int, success: bool, reason: StringName) -> void:
 	if not _accepting or id != _id:
 		return
-	if not _dispatching_input and timer.expired():
+	if not _dispatching_active and timer.expired():
 		_resolve_deadline()
 		return
 	_settle(success, reason)

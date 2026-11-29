@@ -174,3 +174,87 @@ msgstr "×  Yanlış eşleşme"
 
 msgid "ROUND_WRONG_LANE"
 msgstr "×  Yol kapalı"
+
+msgid "HOLD_RELEASE"
+msgstr "Basılı tut ve bırak"
+
+msgid "DRAG_TO_TARGET"
+msgstr "Hedefe sürükle"
+
+msgid "DODGE_OBSTACLE"
+msgstr "Engelden kaç"
+
+msgid "TOUCH_BOTH_TARGETS"
+msgstr "İki hedefe aynı anda dokun"
+
+msgid "TAP_IN_ORDER"
+msgstr "Sırayla dokun"
+
+msgid "FIND_MIRROR_IMAGE"
+msgstr "Ayna görüntüsünü bul"
+
+msgid "FIND_MISSING_PIECE"
+msgstr "Eksik parçayı bul"
+
+msgid "GUIDE_BALL"
+msgstr "Topu güvenli alana yönlendir"
+
+msgid "GRAVITY_REVERSE_HINT"
+msgstr "Yönü değiştirmek için bir kez dokun"
+
+msgid "WAIT_THEN_TAP"
+msgstr "Bekle, sonra dokun"
+
+msgid "FOLLOW_NEW_RULE"
+msgstr "Yeni kurala uy"
+
+msgid "ROUND_EARLY_RELEASE"
+msgstr "×  Çok erken bıraktın"
+
+msgid "ROUND_LATE_RELEASE"
+msgstr "×  Çok geç bıraktın"
+
+msgid "ROUND_WRONG_DROP"
+msgstr "×  Yanlış hedef"
+
+msgid "ROUND_COLLISION"
+msgstr "×  Çarpışma"
+
+msgid "ROUND_WRONG_TOUCH"
+msgstr "×  Yanlış dokunuş"
+
+msgid "ROUND_WRONG_SEQUENCE"
+msgstr "×  Yanlış sıra"
+
+msgid "ROUND_EARLY_TAP"
+msgstr "×  Çok erken dokundun"
+
+msgid "ROUND_WRONG_RULE"
+msgstr "×  Yeni kurala göre yanlış seçim"
+
+msgid "SETTINGS_ONE_HANDED"
+msgstr "Tek elle oyna"
+
+msgid "RULE_WAIT"
+msgstr "Bekle"
+
+msgid "RULE_ACTIVE"
+msgstr "Yeni kural"
+
+msgid "RULE_LARGEST"
+msgstr "En büyük şekil"
+
+msgid "RULE_SMALLEST"
+msgstr "En küçük şekil"
+
+msgid "RULE_CIRCLE"
+msgstr "Daire"
+
+msgid "RULE_SQUARE"
+msgstr "Kare"
+
+msgid "RULE_TRIANGLE"
+msgstr "Üçgen"
+
+msgid "RULE_DIAMOND"
+msgstr "Baklava"

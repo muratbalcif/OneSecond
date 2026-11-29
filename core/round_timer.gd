@@ -23,6 +23,10 @@ func expired() -> bool:
 	return _deadline_usec >= 0 and _now() >= _deadline_usec
 
 
+func duration_usec() -> int:
+	return _duration_usec
+
+
 func remaining_ms() -> int:
 	return ceili(_remaining_usec() / 1000.0)
 

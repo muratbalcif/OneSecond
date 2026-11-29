@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="GameRules" load_steps=41 format=3]
+[gd_resource type="Resource" script_class="GameRules" load_steps=61 format=3]
 
 [ext_resource type="Script" path="res://core/game_rules.gd" id="1"]
 [ext_resource type="Script" path="res://core/mini_game_registry.gd" id="2"]
@@ -21,6 +21,17 @@
 [ext_resource type="PackedScene" path="res://minigames/find_pair.tscn" id="16"]
 [ext_resource type="PackedScene" path="res://minigames/arrow_hunt.tscn" id="17"]
 [ext_resource type="PackedScene" path="res://minigames/escape_gap.tscn" id="18"]
+
+[ext_resource type="PackedScene" path="res://minigames/hold_release.tscn" id="19"]
+[ext_resource type="PackedScene" path="res://minigames/drag_to_target.tscn" id="20"]
+[ext_resource type="PackedScene" path="res://minigames/dodge_obstacle.tscn" id="21"]
+[ext_resource type="PackedScene" path="res://minigames/multi_touch.tscn" id="22"]
+[ext_resource type="PackedScene" path="res://minigames/sequence_tap.tscn" id="23"]
+[ext_resource type="PackedScene" path="res://minigames/mirror_match.tscn" id="24"]
+[ext_resource type="PackedScene" path="res://minigames/missing_piece.tscn" id="25"]
+[ext_resource type="PackedScene" path="res://minigames/gravity_switch.tscn" id="26"]
+[ext_resource type="PackedScene" path="res://minigames/flash_target.tscn" id="27"]
+[ext_resource type="PackedScene" path="res://minigames/rule_switch.tscn" id="28"]
 
 [sub_resource type="Resource" id="Tap"]
 script = ExtResource("3")
@@ -165,9 +176,83 @@ category = &"reflex"
 minimum_difficulty = 3
 scene = ExtResource("18")
 
+[sub_resource type="Resource" id="HoldRelease"]
+script = ExtResource("3")
+id = &"hold_release"
+category = &"reflex"
+minimum_difficulty = 3
+input_type = 4
+scene = ExtResource("19")
+
+[sub_resource type="Resource" id="DragToTarget"]
+script = ExtResource("3")
+id = &"drag_to_target"
+category = &"direction"
+minimum_difficulty = 2
+input_type = 2
+scene = ExtResource("20")
+
+[sub_resource type="Resource" id="DodgeObstacle"]
+script = ExtResource("3")
+id = &"dodge_obstacle"
+category = &"reflex"
+minimum_difficulty = 3
+input_type = 1
+scene = ExtResource("21")
+
+[sub_resource type="Resource" id="MultiTouch"]
+script = ExtResource("3")
+id = &"multi_touch"
+category = &"reflex"
+minimum_difficulty = 3
+input_type = 3
+scene = ExtResource("22")
+
+[sub_resource type="Resource" id="SequenceTap"]
+script = ExtResource("3")
+id = &"sequence_tap"
+category = &"memory"
+minimum_difficulty = 3
+scene = ExtResource("23")
+
+[sub_resource type="Resource" id="MirrorMatch"]
+script = ExtResource("3")
+id = &"mirror_match"
+category = &"logic"
+minimum_difficulty = 3
+scene = ExtResource("24")
+
+[sub_resource type="Resource" id="MissingPiece"]
+script = ExtResource("3")
+id = &"missing_piece"
+category = &"logic"
+minimum_difficulty = 3
+scene = ExtResource("25")
+
+[sub_resource type="Resource" id="GravitySwitch"]
+script = ExtResource("3")
+id = &"gravity_switch"
+category = &"direction"
+minimum_difficulty = 4
+scene = ExtResource("26")
+
+[sub_resource type="Resource" id="FlashTarget"]
+script = ExtResource("3")
+id = &"flash_target"
+category = &"attention"
+minimum_difficulty = 2
+scene = ExtResource("27")
+
+[sub_resource type="Resource" id="RuleSwitch"]
+script = ExtResource("3")
+id = &"rule_switch"
+category = &"attention"
+minimum_difficulty = 5
+scene = ExtResource("28")
+
 [sub_resource type="Resource" id="Registry"]
 script = ExtResource("2")
-definitions = Array[ExtResource("3")]([SubResource("Tap"), SubResource("Color"), SubResource("Largest"), SubResource("Odd"), SubResource("Smallest"), SubResource("Swipe"), SubResource("Reverse"), SubResource("Moving"), SubResource("Timing"), SubResource("Missing"), SubResource("ColorMemory"), SubResource("NumberMemory"), SubResource("DontTap"), SubResource("DoubleTap"), SubResource("Conflict"), SubResource("QuickMath"), SubResource("Count"), SubResource("Pair"), SubResource("Arrows"), SubResource("Escape")])
+definitions = Array[ExtResource("3")]([SubResource("Tap"), SubResource("Color"), SubResource("Largest"), SubResource("Odd"), SubResource("Smallest"), SubResource("Swipe"), SubResource("Reverse"), SubResource("Moving"), SubResource("Timing"), SubResource("Missing"), SubResource("ColorMemory"), SubResource("NumberMemory"), SubResource("DontTap"), SubResource("DoubleTap"), SubResource("Conflict"), SubResource("QuickMath"), SubResource("Count"), SubResource("Pair"), SubResource("Arrows"), SubResource("Escape"), SubResource("HoldRelease"), SubResource("DragToTarget"), SubResource("DodgeObstacle"), SubResource("MultiTouch"), SubResource("SequenceTap"), SubResource("MirrorMatch"), SubResource("MissingPiece"), SubResource("GravitySwitch"), SubResource("FlashTarget"), SubResource("RuleSwitch")])
 
 [sub_resource type="Resource" id="Difficulty"]
 script = ExtResource("4")

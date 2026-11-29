@@ -47,6 +47,9 @@ func _ready() -> void:
 			var haptics := button("SETTINGS_HAPTICS", _toggle_haptics)
 			haptics.toggle_mode = true
 			haptics.set_pressed_no_signal(SaveService.store.haptics)
+			var one_handed := button("SETTINGS_ONE_HANDED", _toggle_one_handed)
+			one_handed.toggle_mode = true
+			one_handed.set_pressed_no_signal(SettingsService.one_handed)
 			spacer()
 			button("ACTION_MENU", SceneRouter.menu)
 	_refresh_scores()
@@ -74,3 +77,7 @@ func _toggle_sound() -> void:
 
 func _toggle_haptics() -> void:
 	SettingsService.set_haptics(not SaveService.store.haptics)
+
+
+func _toggle_one_handed() -> void:
+	SettingsService.one_handed = not SettingsService.one_handed
