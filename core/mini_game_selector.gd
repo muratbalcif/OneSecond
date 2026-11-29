@@ -9,8 +9,8 @@ func _init(run_seed: int) -> void:
 	_rng.seed = run_seed
 
 
-func pick(registry: MiniGameRegistry, level: int) -> MiniGameDefinition:
-	var matches: Array[MiniGameDefinition] = registry.eligible(level)
+func pick(registry: MiniGameRegistry, level: int, allow_multitouch: bool = false) -> MiniGameDefinition:
+	var matches: Array[MiniGameDefinition] = registry.eligible(level, allow_multitouch)
 	if matches.is_empty():
 		return null
 	if matches.size() > 1:

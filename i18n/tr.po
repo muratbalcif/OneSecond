@@ -174,3 +174,6 @@ msgstr "×  Yanlış eşleşme"
 
 msgid "ROUND_WRONG_LANE"
 msgstr "×  Yol kapalı"
+
+msgid "SETTINGS_ONE_HANDED"
+msgstr "Tek elle oyna"

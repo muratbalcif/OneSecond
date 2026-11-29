@@ -15,9 +15,11 @@ func is_valid() -> bool:
 	return true
 
 
-func eligible(level: int) -> Array[MiniGameDefinition]:
+func eligible(level: int, allow_multitouch: bool = false) -> Array[MiniGameDefinition]:
 	var matches: Array[MiniGameDefinition] = []
 	for definition: MiniGameDefinition in definitions:
+		if definition.input_type == MiniGameDefinition.InputType.MULTITOUCH and not allow_multitouch:
+			continue
 		if level >= definition.minimum_difficulty and level <= definition.maximum_difficulty:
 			matches.append(definition)
 	return matches

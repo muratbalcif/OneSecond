@@ -11,13 +11,15 @@ var round: RoundController = RoundController.new()
 var rules: GameRules
 var reason: StringName = &""
 var _foreground: bool = true
+var _allow_multitouch: bool = false
 var _host: Control
 var _selector: MiniGameSelector
 var _phase_timer: RoundTimer = RoundTimer.new()
 
 
-func begin(config: GameRules, host: Control, run_seed: int) -> void:
+func begin(config: GameRules, host: Control, run_seed: int, allow_multitouch: bool = false) -> void:
 	rules = config
+	_allow_multitouch = allow_multitouch
 	_host = host
 	session = GameSession.new(run_seed)
 	_selector = MiniGameSelector.new(run_seed)
@@ -31,7 +33,7 @@ func _prepare_round() -> void:
 	round.dispose()
 	var definition: MiniGameDefinition
 	if rules.registry != null and rules.registry.is_valid() and rules.difficulty != null:
-		definition = _selector.pick(rules.registry, rules.difficulty.level_for(scoring.score))
+		definition = _selector.pick(rules.registry, rules.difficulty.level_for(scoring.score), _allow_multitouch)
 	if definition != null:
 		var context := MiniGameContext.new(definition, session.round_id,
 			rules.difficulty.level_for(scoring.score), _selector.next_seed())

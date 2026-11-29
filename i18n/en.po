@@ -174,3 +174,6 @@ msgstr "×  Wrong pair"
 
 msgid "ROUND_WRONG_LANE"
 msgstr "×  Lane blocked"
+
+msgid "SETTINGS_ONE_HANDED"
+msgstr "One-handed play"

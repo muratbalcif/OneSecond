@@ -41,7 +41,7 @@ func _ready() -> void:
 	controller.finished.connect(_finish)
 	controller.set_foreground(AppState.foreground)
 	AppState.foreground_changed.connect(controller.set_foreground)
-	controller.begin(rules, _host, randi())
+	controller.begin(rules, _host, randi(), not SettingsService.one_handed)
 
 
 func _process(_delta: float) -> void:
@@ -63,11 +63,19 @@ func _input(event: InputEvent) -> void:
 	if event is InputEventKey:
 		var definition: MiniGameDefinition = controller.round.mini_game.context.definition
 		var key: Key = event.physical_keycode if event.physical_keycode != KEY_NONE else event.keycode
-		if (definition.id == &"tap_target" and key == KEY_SPACE) or (
+		var desktop_multitouch: bool = not OS.has_feature("mobile") \
+			and definition.input_type == MiniGameDefinition.InputType.MULTITOUCH \
+			and key in [KEY_A, KEY_L]
+		if desktop_multitouch or (definition.id == &"tap_target" and key == KEY_SPACE) or (
 				definition.input_type == MiniGameDefinition.InputType.SWIPE
 				and key in [KEY_UP, KEY_DOWN, KEY_LEFT, KEY_RIGHT]):
 			controller.submit_input(event)
 			get_viewport().set_input_as_handled()
+	elif event is InputEventScreenDrag or event is InputEventMouseMotion:
+		var input_type: MiniGameDefinition.InputType = controller.round.mini_game.context.definition.input_type
+		if input_type == MiniGameDefinition.InputType.DRAG or (
+				input_type == MiniGameDefinition.InputType.MULTITOUCH and event is InputEventScreenDrag):
+			controller.submit_input(event)
 	elif event is InputEventScreenTouch or event is InputEventMouseButton:
 		# Releases reach the recognizer even over UI so an owned gesture is discarded.
 		var inside: bool = Rect2(Vector2.ZERO, _host.size).has_point(TouchTarget.local_point(_host, event.position))
