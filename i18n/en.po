@@ -96,3 +96,24 @@ msgstr "Wrong choice"
 
 msgid "CHOOSE_SMALLEST"
 msgstr "Tap the smallest"
+
+msgid "SWIPE_DIRECTION"
+msgstr "Swipe in the direction"
+
+msgid "SWIPE_OPPOSITE"
+msgstr "Swipe the opposite way"
+
+msgid "ROUND_WRONG_DIRECTION"
+msgstr "×  Wrong direction"
+
+msgid "DIRECTION_UP"
+msgstr "Up"
+
+msgid "DIRECTION_DOWN"
+msgstr "Down"
+
+msgid "DIRECTION_LEFT"
+msgstr "Left"
+
+msgid "DIRECTION_RIGHT"
+msgstr "Right"

@@ -96,3 +96,24 @@ msgstr "Yanlış seçim"
 
 msgid "CHOOSE_SMALLEST"
 msgstr "En küçük şekle dokun"
+
+msgid "SWIPE_DIRECTION"
+msgstr "Ok yönünde kaydır"
+
+msgid "SWIPE_OPPOSITE"
+msgstr "Okun ters yönüne kaydır"
+
+msgid "ROUND_WRONG_DIRECTION"
+msgstr "×  Yanlış yön"
+
+msgid "DIRECTION_UP"
+msgstr "Yukarı"
+
+msgid "DIRECTION_DOWN"
+msgstr "Aşağı"
+
+msgid "DIRECTION_LEFT"
+msgstr "Sol"
+
+msgid "DIRECTION_RIGHT"
+msgstr "Sağ"
