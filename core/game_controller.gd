@@ -36,7 +36,7 @@ func _prepare_round() -> void:
 		var context := MiniGameContext.new(definition, session.round_id,
 			rules.difficulty.level_for(scoring.score), _selector.next_seed())
 		if round.prepare(context, _host):
-			_phase_timer.start(rules.countdown_ms)
+			_phase_timer.start(maxi(rules.countdown_ms, definition.minimum_preview_ms))
 			session.advance(GameState.Phase.COUNTDOWN)
 			return
 	round.dispose()

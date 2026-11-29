@@ -93,3 +93,84 @@ msgstr "Sarı"
 
 msgid "ROUND_WRONG_CHOICE"
 msgstr "Yanlış seçim"
+
+msgid "CHOOSE_SMALLEST"
+msgstr "En küçük şekle dokun"
+
+msgid "SWIPE_DIRECTION"
+msgstr "Ok yönünde kaydır"
+
+msgid "SWIPE_OPPOSITE"
+msgstr "Okun ters yönüne kaydır"
+
+msgid "CATCH_TARGET"
+msgstr "Hareketli hedefi yakala"
+
+msgid "PERFECT_TIMING"
+msgstr "İşaretli alanda durdur"
+
+msgid "FIND_MISSING_NUMBER"
+msgstr "Eksik sayıyı bul"
+
+msgid "ROUND_WRONG_DIRECTION"
+msgstr "×  Yanlış yön"
+
+msgid "ROUND_MISSED_TARGET"
+msgstr "×  Hedef kaçtı"
+
+msgid "ROUND_BAD_TIMING"
+msgstr "×  İşaretli alanın dışında"
+
+msgid "DIRECTION_UP"
+msgstr "Yukarı"
+
+msgid "DIRECTION_DOWN"
+msgstr "Aşağı"
+
+msgid "DIRECTION_LEFT"
+msgstr "Sol"
+
+msgid "DIRECTION_RIGHT"
+msgstr "Sağ"
+
+msgid "REMEMBER_COLOR"
+msgstr "Rengi hatırla"
+
+msgid "REMEMBER_NUMBER"
+msgstr "Sayıyı hatırla"
+
+msgid "DONT_TAP"
+msgstr "Sakın dokunma!"
+
+msgid "TAP_TWICE"
+msgstr "İki kez dokun"
+
+msgid "CHOOSE_TEXT_COLOR"
+msgstr "Yazının rengini seç"
+
+msgid "INK_SYMBOL_HINT"
+msgstr "Ya da simgeyi eşleştir"
+
+msgid "QUICK_MATH"
+msgstr "İşlemi çöz!"
+
+msgid "COUNT_OBJECTS"
+msgstr "Kaç tane?"
+
+msgid "FIND_PAIR"
+msgstr "Eşleşen iki şekli bul"
+
+msgid "FIND_DIFFERENT_ARROW"
+msgstr "Farklı oku bul"
+
+msgid "FIND_SAFE_GAP"
+msgstr "Güvenli boşluğu bul"
+
+msgid "ROUND_FORBIDDEN_TAP"
+msgstr "×  Dokundun"
+
+msgid "ROUND_WRONG_PAIR"
+msgstr "×  Yanlış eşleşme"
+
+msgid "ROUND_WRONG_LANE"
+msgstr "×  Yol kapalı"

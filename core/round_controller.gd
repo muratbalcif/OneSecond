@@ -7,6 +7,7 @@ var timer: RoundTimer
 var mini_game: BaseMiniGame
 var _id: int = 0
 var _accepting: bool = false
+var _dispatching_input: bool = false
 var _previous_process_mode: Node.ProcessMode
 
 
@@ -21,11 +22,15 @@ func prepare(context: MiniGameContext, host: Control) -> bool:
 		instance.free()
 		return false
 	_id = context.round_id
+	context.bind_elapsed_clock(timer.elapsed_usec)
 	mini_game.configure(context)
 	mini_game.completed.connect(_on_completed.bind(_id))
 	mini_game.failed.connect(_on_failed.bind(_id))
 	host.add_child(mini_game)
-	return mini_game.prepare()
+	if not mini_game.prepare():
+		return false
+	mini_game.begin_preview()
+	return true
 
 
 func start() -> void:
@@ -36,13 +41,15 @@ func start() -> void:
 
 func poll() -> void:
 	if _accepting and timer.expired():
-		_resolve(_id, false, &"ROUND_TIMEOUT")
+		_resolve_deadline()
 
 
 func submit_input(input: InputEvent) -> void:
 	poll()
-	if _accepting:
+	if _accepting and input.device != InputEvent.DEVICE_ID_EMULATION:
+		_dispatching_input = true
 		mini_game.submit_input(input)
+		_dispatching_input = false
 
 
 func pause() -> void:
@@ -83,10 +90,19 @@ func _on_failed(reason: StringName, id: int) -> void:
 func _resolve(id: int, success: bool, reason: StringName) -> void:
 	if not _accepting or id != _id:
 		return
+	if not _dispatching_input and timer.expired():
+		_resolve_deadline()
+		return
+	_settle(success, reason)
+
+
+func _resolve_deadline() -> void:
+	var untouched_success: bool = mini_game.deadline_policy() == BaseMiniGame.DeadlineOutcomePolicy.SUCCESS_IF_UNTOUCHED
+	_settle(untouched_success, &"" if untouched_success else &"ROUND_TIMEOUT")
+
+
+func _settle(success: bool, reason: StringName) -> void:
 	_accepting = false
-	if timer.expired():
-		success = false
-		reason = &"ROUND_TIMEOUT"
-	timer.stop()
 	mini_game.cancel()
-	resolved.emit(id, success, reason)
+	timer.stop()
+	resolved.emit(_id, success, reason)

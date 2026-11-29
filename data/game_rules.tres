@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="GameRules" load_steps=13 format=3]
+[gd_resource type="Resource" script_class="GameRules" load_steps=41 format=3]
 
 [ext_resource type="Script" path="res://core/game_rules.gd" id="1"]
 [ext_resource type="Script" path="res://core/mini_game_registry.gd" id="2"]
@@ -7,6 +7,20 @@
 [ext_resource type="PackedScene" path="res://minigames/tap_target.tscn" id="5"]
 
 [ext_resource type="PackedScene" path="res://minigames/choice_grid.tscn" id="6"]
+
+[ext_resource type="PackedScene" path="res://minigames/swipe_direction.tscn" id="7"]
+[ext_resource type="PackedScene" path="res://minigames/moving_target.tscn" id="8"]
+[ext_resource type="PackedScene" path="res://minigames/perfect_timing.tscn" id="9"]
+[ext_resource type="PackedScene" path="res://minigames/missing_number.tscn" id="10"]
+
+[ext_resource type="PackedScene" path="res://minigames/memory_choice.tscn" id="11"]
+[ext_resource type="PackedScene" path="res://minigames/dont_tap.tscn" id="12"]
+[ext_resource type="PackedScene" path="res://minigames/double_tap.tscn" id="13"]
+[ext_resource type="PackedScene" path="res://minigames/color_conflict.tscn" id="14"]
+[ext_resource type="PackedScene" path="res://minigames/numeric_challenge.tscn" id="15"]
+[ext_resource type="PackedScene" path="res://minigames/find_pair.tscn" id="16"]
+[ext_resource type="PackedScene" path="res://minigames/arrow_hunt.tscn" id="17"]
+[ext_resource type="PackedScene" path="res://minigames/escape_gap.tscn" id="18"]
 
 [sub_resource type="Resource" id="Tap"]
 script = ExtResource("3")
@@ -35,9 +49,125 @@ category = &"shape"
 minimum_difficulty = 2
 scene = ExtResource("6")
 
+[sub_resource type="Resource" id="Smallest"]
+script = ExtResource("3")
+id = &"smallest_shape"
+category = &"shape"
+minimum_difficulty = 2
+scene = ExtResource("6")
+
+[sub_resource type="Resource" id="Swipe"]
+script = ExtResource("3")
+id = &"swipe_direction"
+category = &"direction"
+minimum_difficulty = 2
+input_type = 1
+scene = ExtResource("7")
+
+[sub_resource type="Resource" id="Reverse"]
+script = ExtResource("3")
+id = &"reverse_swipe"
+category = &"direction"
+minimum_difficulty = 4
+input_type = 1
+scene = ExtResource("7")
+
+[sub_resource type="Resource" id="Moving"]
+script = ExtResource("3")
+id = &"moving_target"
+category = &"reflex"
+minimum_difficulty = 3
+scene = ExtResource("8")
+
+[sub_resource type="Resource" id="Timing"]
+script = ExtResource("3")
+id = &"perfect_timing"
+category = &"reflex"
+minimum_difficulty = 3
+scene = ExtResource("9")
+
+[sub_resource type="Resource" id="Missing"]
+script = ExtResource("3")
+id = &"missing_number"
+category = &"logic"
+minimum_difficulty = 3
+scene = ExtResource("10")
+
+[sub_resource type="Resource" id="ColorMemory"]
+script = ExtResource("3")
+id = &"color_memory"
+category = &"memory"
+minimum_difficulty = 3
+minimum_preview_ms = 1100
+scene = ExtResource("11")
+
+[sub_resource type="Resource" id="NumberMemory"]
+script = ExtResource("3")
+id = &"number_memory"
+category = &"memory"
+minimum_difficulty = 3
+minimum_preview_ms = 1100
+scene = ExtResource("11")
+
+[sub_resource type="Resource" id="DontTap"]
+script = ExtResource("3")
+id = &"dont_tap"
+category = &"attention"
+minimum_difficulty = 2
+scene = ExtResource("12")
+
+[sub_resource type="Resource" id="DoubleTap"]
+script = ExtResource("3")
+id = &"double_tap"
+category = &"reflex"
+minimum_difficulty = 2
+scene = ExtResource("13")
+
+[sub_resource type="Resource" id="Conflict"]
+script = ExtResource("3")
+id = &"color_conflict"
+category = &"attention"
+minimum_difficulty = 4
+scene = ExtResource("14")
+
+[sub_resource type="Resource" id="QuickMath"]
+script = ExtResource("3")
+id = &"quick_math"
+category = &"logic"
+minimum_difficulty = 3
+scene = ExtResource("15")
+
+[sub_resource type="Resource" id="Count"]
+script = ExtResource("3")
+id = &"count_objects"
+category = &"attention"
+minimum_difficulty = 2
+scene = ExtResource("15")
+
+[sub_resource type="Resource" id="Pair"]
+script = ExtResource("3")
+id = &"find_pair"
+category = &"memory"
+minimum_difficulty = 3
+scene = ExtResource("16")
+
+[sub_resource type="Resource" id="Arrows"]
+script = ExtResource("3")
+id = &"arrow_hunt"
+category = &"attention"
+minimum_difficulty = 3
+scene = ExtResource("17")
+
+[sub_resource type="Resource" id="Escape"]
+script = ExtResource("3")
+id = &"escape_gap"
+category = &"reflex"
+minimum_difficulty = 3
+scene = ExtResource("18")
+
 [sub_resource type="Resource" id="Registry"]
 script = ExtResource("2")
-definitions = Array[ExtResource("3")]([SubResource("Tap"), SubResource("Color"), SubResource("Largest"), SubResource("Odd")])
+definitions = Array[ExtResource("3")]([SubResource("Tap"), SubResource("Color"), SubResource("Largest"), SubResource("Odd"), SubResource("Smallest"), SubResource("Swipe"), SubResource("Reverse"), SubResource("Moving"), SubResource("Timing"), SubResource("Missing"), SubResource("ColorMemory"), SubResource("NumberMemory"), SubResource("DontTap"), SubResource("DoubleTap"), SubResource("Conflict"), SubResource("QuickMath"), SubResource("Count"), SubResource("Pair"), SubResource("Arrows"), SubResource("Escape")])
 
 [sub_resource type="Resource" id="Difficulty"]
 script = ExtResource("4")

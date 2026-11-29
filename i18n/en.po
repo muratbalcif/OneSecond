@@ -93,3 +93,84 @@ msgstr "Yellow"
 
 msgid "ROUND_WRONG_CHOICE"
 msgstr "Wrong choice"
+
+msgid "CHOOSE_SMALLEST"
+msgstr "Tap the smallest"
+
+msgid "SWIPE_DIRECTION"
+msgstr "Swipe in the direction"
+
+msgid "SWIPE_OPPOSITE"
+msgstr "Swipe the opposite way"
+
+msgid "CATCH_TARGET"
+msgstr "Catch the target"
+
+msgid "PERFECT_TIMING"
+msgstr "Stop in the zone"
+
+msgid "FIND_MISSING_NUMBER"
+msgstr "Find the missing number"
+
+msgid "ROUND_WRONG_DIRECTION"
+msgstr "×  Wrong direction"
+
+msgid "ROUND_MISSED_TARGET"
+msgstr "×  Target missed"
+
+msgid "ROUND_BAD_TIMING"
+msgstr "×  Outside the zone"
+
+msgid "DIRECTION_UP"
+msgstr "Up"
+
+msgid "DIRECTION_DOWN"
+msgstr "Down"
+
+msgid "DIRECTION_LEFT"
+msgstr "Left"
+
+msgid "DIRECTION_RIGHT"
+msgstr "Right"
+
+msgid "REMEMBER_COLOR"
+msgstr "Remember the color"
+
+msgid "REMEMBER_NUMBER"
+msgstr "Remember the number"
+
+msgid "DONT_TAP"
+msgstr "Don't tap!"
+
+msgid "TAP_TWICE"
+msgstr "Tap twice"
+
+msgid "CHOOSE_TEXT_COLOR"
+msgstr "Choose the text color"
+
+msgid "INK_SYMBOL_HINT"
+msgstr "Or match the symbol"
+
+msgid "QUICK_MATH"
+msgstr "Solve it!"
+
+msgid "COUNT_OBJECTS"
+msgstr "How many?"
+
+msgid "FIND_PAIR"
+msgstr "Find the matching pair"
+
+msgid "FIND_DIFFERENT_ARROW"
+msgstr "Find the different arrow"
+
+msgid "FIND_SAFE_GAP"
+msgstr "Find the safe gap"
+
+msgid "ROUND_FORBIDDEN_TAP"
+msgstr "×  You tapped"
+
+msgid "ROUND_WRONG_PAIR"
+msgstr "×  Wrong pair"
+
+msgid "ROUND_WRONG_LANE"
+msgstr "×  Lane blocked"

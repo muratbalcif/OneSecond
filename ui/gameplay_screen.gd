@@ -8,6 +8,7 @@ var status_label: Label
 var meter: ProgressBar
 var pause_button: Button
 var _menu_button: Button
+var _host: Control
 
 
 func _ready() -> void:
@@ -19,12 +20,18 @@ func _ready() -> void:
 	meter.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	content.add_child(meter)
 	status_label = label("", 60)
-	var host := Control.new()
-	host.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	host.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	content.add_child(host)
+	_host = Control.new()
+	_host.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_host.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	content.add_child(_host)
 	pause_button = button("ACTION_PAUSE", _toggle_pause)
+	var pause_actions := CenterContainer.new()
+	pause_actions.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_host.add_child(pause_actions)
+	pause_actions.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_menu_button = button("ACTION_MENU", SceneRouter.menu)
+	_menu_button.reparent(pause_actions, false)
+	_menu_button.custom_minimum_size.x = 520
 	_menu_button.hide()
 
 	controller = GameController.new()
@@ -34,7 +41,7 @@ func _ready() -> void:
 	controller.finished.connect(_finish)
 	controller.set_foreground(AppState.foreground)
 	AppState.foreground_changed.connect(controller.set_foreground)
-	controller.begin(rules, host, randi())
+	controller.begin(rules, _host, randi())
 
 
 func _process(_delta: float) -> void:
@@ -48,14 +55,24 @@ func _input(event: InputEvent) -> void:
 	if event.is_action_pressed("ui_cancel"):
 		_toggle_pause()
 		get_viewport().set_input_as_handled()
-	elif controller.session.phase in [GameState.Phase.COUNTDOWN, GameState.Phase.PLAYING]:
-		if event is InputEventKey and event.physical_keycode == KEY_SPACE:
+		return
+
+	var phase: GameState.Phase = controller.session.phase
+	if phase != GameState.Phase.PLAYING and phase != GameState.Phase.COUNTDOWN:
+		return
+	if event is InputEventKey:
+		var definition: MiniGameDefinition = controller.round.mini_game.context.definition
+		var key: Key = event.physical_keycode if event.physical_keycode != KEY_NONE else event.keycode
+		if (definition.id == &"tap_target" and key == KEY_SPACE) or (
+				definition.input_type == MiniGameDefinition.InputType.SWIPE
+				and key in [KEY_UP, KEY_DOWN, KEY_LEFT, KEY_RIGHT]):
 			controller.submit_input(event)
 			get_viewport().set_input_as_handled()
-
-
-func _unhandled_input(event: InputEvent) -> void:
-	controller.submit_input(event)
+	elif event is InputEventScreenTouch or event is InputEventMouseButton:
+		# Releases reach the recognizer even over UI so an owned gesture is discarded.
+		var inside: bool = Rect2(Vector2.ZERO, _host.size).has_point(TouchTarget.local_point(_host, event.position))
+		if inside or not event.pressed:
+			controller.submit_input(event)
 
 
 func _toggle_pause() -> void:
