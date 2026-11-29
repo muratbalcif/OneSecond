@@ -61,3 +61,5 @@ SafeScreen owns viewport and safe-area margins. The theme and design tokens prov
 ## Presentation feedback
 
 UI state and accepted partial progress feed an isolated, token-scoped coordinator. A single deferred playback slot picks the highest-priority cue, while visual effects remain scene-owned and input-transparent. The round controller still owns the deadline and scoring pipeline. [Game feel](GAME_FEEL.md)
+
+OS-08 composes six resource-backed mode policies with the shared round engine. Session-level rules and Marathon time stay in GameController. [Session engine](SESSION_ENGINE.md)
