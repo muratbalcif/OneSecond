@@ -1,7 +1,11 @@
 class_name MiniGameSelector
 extends RefCounted
 
-var _previous: StringName
+const HISTORY_SIZE: int = 5
+
+var _recent_ids: Array[StringName] = []
+var _recent_categories: Array[StringName] = []
+var _misses: Dictionary[StringName, int] = {}
 var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
 
 
@@ -9,18 +13,57 @@ func _init(run_seed: int) -> void:
 	_rng.seed = run_seed
 
 
-func pick(registry: MiniGameRegistry, level: int, allow_multitouch: bool = false) -> MiniGameDefinition:
-	var matches: Array[MiniGameDefinition] = registry.eligible(level, allow_multitouch)
+func pick(registry: MiniGameRegistry, level: int, allow_multitouch: bool = false, duration_ms: int = 1000,
+		allow_color_only: bool = false, profile: PlayerSkillProfile = null) -> MiniGameDefinition:
+	var matches: Array[MiniGameDefinition] = registry.eligible(level, allow_multitouch, duration_ms, allow_color_only)
 	if matches.is_empty():
 		return null
-	if matches.size() > 1:
+	for candidate: MiniGameDefinition in matches:
+		_misses[candidate.id] = _misses.get(candidate.id, 0) + 1
+	if matches.size() > 1 and not _recent_ids.is_empty():
 		for index: int in range(matches.size()):
-			if matches[index].id == _previous:
+			if matches[index].id == _recent_ids.back():
 				matches.remove_at(index)
 				break
-	var chosen: MiniGameDefinition = matches[_rng.randi_range(0, matches.size() - 1)]
-	_previous = chosen.id
-	return chosen
+	var selected: MiniGameDefinition = _draw(matches, profile)
+	remember(selected)
+	return selected
+
+
+func remember(definition: MiniGameDefinition) -> void:
+	_misses[definition.id] = 0
+	_recent_ids.append(definition.id)
+	_recent_categories.append(definition.category)
+	if _recent_ids.size() > HISTORY_SIZE:
+		_recent_ids.pop_front()
+		_recent_categories.pop_front()
+
+
+func _draw(matches: Array[MiniGameDefinition], profile: PlayerSkillProfile) -> MiniGameDefinition:
+	var weights: Array[int] = []
+	var total: int = 0
+	var overdue: MiniGameDefinition
+	var overdue_age: int = matches.size() * 3
+	for candidate: MiniGameDefinition in matches:
+		var age: int = _misses[candidate.id]
+		if age > overdue_age:
+			overdue = candidate
+			overdue_age = age
+		var recent: int = 2 * _recent_ids.count(candidate.id) + _recent_categories.count(candidate.category)
+		var weight: int = maxi(1, 8 - recent * 2) + mini(age, 12)
+		if profile != null and profile.category_count(candidate.category) >= 4:
+			# Personalization is opt-in. Keep category bias too small to defeat diversity.
+			weight += roundi((1.0 - profile.category_rate(candidate.category)) * 2.0)
+		weights.append(weight)
+		total += weight
+	if overdue != null:
+		return overdue
+	var slot: int = _rng.randi_range(0, total - 1)
+	for index: int in range(matches.size()):
+		slot -= weights[index]
+		if slot < 0:
+			return matches[index]
+	return matches.back()
 
 
 func next_seed() -> int:
