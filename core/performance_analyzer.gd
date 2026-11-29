@@ -73,7 +73,7 @@ func export_profiles() -> Dictionary:
 	return data
 
 
-func restore_profiles(data: Variant) -> void:
+func restore_profiles(data: Variant, untimed: bool = false) -> void:
 	if not data is Dictionary:
 		return
 	_windows.clear()
@@ -94,7 +94,7 @@ func restore_profiles(data: Variant) -> void:
 			sample.success = item["success"]
 			sample.reason = _name(item.get("reason"))
 			sample.difficulty = _integer(item.get("difficulty"), 1, 10)
-			sample.active_usec = _integer(item.get("active_usec"), 0, duration * 1000)
+			sample.active_usec = _integer(item.get("active_usec"), 0, 86400000000 if untimed else duration * 1000)
 			sample.input_count = _integer(item.get("input_count"), 0, 1000000)
 			sample.reaction_usec = _integer(item.get("reaction_usec"), -1, sample.active_usec)
 			sample.reaction_window_usec = _integer(item.get("reaction_window_usec"), 0, duration * 1000)
