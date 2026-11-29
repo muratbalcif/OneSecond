@@ -138,3 +138,12 @@ msgstr "Rengi hatırla"
 
 msgid "REMEMBER_NUMBER"
 msgstr "Sayıyı hatırla"
+
+msgid "DONT_TAP"
+msgstr "Sakın dokunma!"
+
+msgid "TAP_TWICE"
+msgstr "İki kez dokun"
+
+msgid "ROUND_FORBIDDEN_TAP"
+msgstr "×  Dokundun"

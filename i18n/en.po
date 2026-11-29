@@ -138,3 +138,12 @@ msgstr "Remember the color"
 
 msgid "REMEMBER_NUMBER"
 msgstr "Remember the number"
+
+msgid "DONT_TAP"
+msgstr "Don't tap!"
+
+msgid "TAP_TWICE"
+msgstr "Tap twice"
+
+msgid "ROUND_FORBIDDEN_TAP"
+msgstr "×  You tapped"
