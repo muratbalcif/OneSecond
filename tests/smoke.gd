@@ -62,6 +62,7 @@ func _run() -> void:
 		await microgame_tests.run()
 		_test_save(directory)
 		await preload("res://tests/os05_profile.gd").new().run(self, check, directory)
+		await preload("res://tests/os06_ui.gd").new().run(self, check, directory)
 		await _test_scene_flow(profile_path)
 	print("SMOKE: %d failure(s)" % failures)
 	get_tree().quit(1 if failures else 0)
@@ -193,6 +194,7 @@ func _write(path: String, contents: String) -> void:
 func _test_scene_flow(profile_path: String) -> void:
 	var saves: Node = get_tree().root.get_node("SaveService")
 	saves.set("store", SaveStore.new(profile_path))
+	SaveService.store.onboarding_complete = true
 	var app: Node = get_tree().root.get_node("AppState")
 	var bootstrap := (load(BOOTSTRAP) as PackedScene).instantiate()
 	add_child(bootstrap)
