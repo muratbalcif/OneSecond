@@ -21,6 +21,7 @@ func prepare(context: MiniGameContext, host: Control) -> bool:
 		instance.free()
 		return false
 	_id = context.round_id
+	context.bind_elapsed_clock(timer.elapsed_usec)
 	mini_game.configure(context)
 	mini_game.completed.connect(_on_completed.bind(_id))
 	mini_game.failed.connect(_on_failed.bind(_id))
@@ -87,6 +88,6 @@ func _resolve(id: int, success: bool, reason: StringName) -> void:
 	if timer.expired():
 		success = false
 		reason = &"ROUND_TIMEOUT"
-	timer.stop()
 	mini_game.cancel()
+	timer.stop()
 	resolved.emit(id, success, reason)

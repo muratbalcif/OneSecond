@@ -3,6 +3,7 @@ extends RefCounted
 
 const DEFAULT_DURATION_MS: int = 1000
 
+var _duration_usec: int = 0
 var _deadline_usec: int = -1
 var _paused_usec: int = -1
 var _clock: Callable
@@ -13,7 +14,8 @@ func _init(clock: Callable = Time.get_ticks_usec) -> void:
 
 
 func start(duration_ms: int = DEFAULT_DURATION_MS) -> void:
-	_deadline_usec = _now() + duration_ms * 1000
+	_duration_usec = duration_ms * 1000
+	_deadline_usec = _now() + _duration_usec
 	_paused_usec = -1
 
 
@@ -22,8 +24,17 @@ func expired() -> bool:
 
 
 func remaining_ms() -> int:
+	return ceili(_remaining_usec() / 1000.0)
+
+
+## An elapsed-time view of the same deadline. Paused time is excluded.
+func elapsed_usec() -> int:
+	return _duration_usec - _remaining_usec() if _deadline_usec >= 0 or _paused_usec >= 0 else 0
+
+
+func _remaining_usec() -> int:
 	var remaining: int = _paused_usec if _deadline_usec < 0 else _deadline_usec - _now()
-	return ceili(maxi(remaining, 0) / 1000.0)
+	return maxi(remaining, 0)
 
 
 func pause() -> void:

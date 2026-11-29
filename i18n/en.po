@@ -103,8 +103,14 @@ msgstr "Swipe in the direction"
 msgid "SWIPE_OPPOSITE"
 msgstr "Swipe the opposite way"
 
+msgid "CATCH_TARGET"
+msgstr "Catch the target"
+
 msgid "ROUND_WRONG_DIRECTION"
 msgstr "×  Wrong direction"
+
+msgid "ROUND_MISSED_TARGET"
+msgstr "×  Target missed"
 
 msgid "DIRECTION_UP"
 msgstr "Up"

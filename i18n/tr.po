@@ -103,8 +103,14 @@ msgstr "Ok yönünde kaydır"
 msgid "SWIPE_OPPOSITE"
 msgstr "Okun ters yönüne kaydır"
 
+msgid "CATCH_TARGET"
+msgstr "Hareketli hedefi yakala"
+
 msgid "ROUND_WRONG_DIRECTION"
 msgstr "×  Yanlış yön"
+
+msgid "ROUND_MISSED_TARGET"
+msgstr "×  Hedef kaçtı"
 
 msgid "DIRECTION_UP"
 msgstr "Yukarı"
