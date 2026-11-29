@@ -175,5 +175,20 @@ msgstr "×  Wrong pair"
 msgid "ROUND_WRONG_LANE"
 msgstr "×  Lane blocked"
 
+msgid "HOLD_RELEASE"
+msgstr "Hold and release"
+
+msgid "DRAG_TO_TARGET"
+msgstr "Drag to the target"
+
+msgid "ROUND_EARLY_RELEASE"
+msgstr "×  Released too early"
+
+msgid "ROUND_LATE_RELEASE"
+msgstr "×  Released too late"
+
+msgid "ROUND_WRONG_DROP"
+msgstr "×  Wrong destination"
+
 msgid "SETTINGS_ONE_HANDED"
 msgstr "One-handed play"

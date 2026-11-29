@@ -175,5 +175,20 @@ msgstr "×  Yanlış eşleşme"
 msgid "ROUND_WRONG_LANE"
 msgstr "×  Yol kapalı"
 
+msgid "HOLD_RELEASE"
+msgstr "Basılı tut ve bırak"
+
+msgid "DRAG_TO_TARGET"
+msgstr "Hedefe sürükle"
+
+msgid "ROUND_EARLY_RELEASE"
+msgstr "×  Çok erken bıraktın"
+
+msgid "ROUND_LATE_RELEASE"
+msgstr "×  Çok geç bıraktın"
+
+msgid "ROUND_WRONG_DROP"
+msgstr "×  Yanlış hedef"
+
 msgid "SETTINGS_ONE_HANDED"
 msgstr "Tek elle oyna"
