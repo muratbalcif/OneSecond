@@ -576,3 +576,81 @@ msgstr "Enhanced"
 
 msgid "VOLUME_PERCENT"
 msgstr "%d%%"
+
+msgid "GAME_MODES"
+msgstr "Game modes"
+
+msgid "SELECT_MODE"
+msgstr "Select mode"
+
+msgid "QUICK_PLAY"
+msgstr "Quick Play"
+
+msgid "CHANGE_MODE"
+msgstr "Change mode"
+
+msgid "MODE_DESC_CLASSIC"
+msgstr "One mistake ends the run."
+
+msgid "MODE_DESC_SURVIVAL"
+msgstr "Keep going with three lives."
+
+msgid "MODE_DESC_MARATHON"
+msgstr "Score as much as you can in 60 seconds."
+
+msgid "MODE_DESC_ZEN"
+msgstr "Practice without a round deadline."
+
+msgid "MODE_DESC_EXTREME"
+msgstr "One second per round, starting at level five."
+
+msgid "MODE_DESC_CATEGORY_MASTER"
+msgstr "Master one category at your own pace."
+
+msgid "MODE_DURATION_RANGE"
+msgstr "%s–%s"
+
+msgid "MODE_BEST_SCORE"
+msgstr "Best · %d"
+
+msgid "SELECT_CATEGORY"
+msgstr "Select category"
+
+msgid "CATEGORY_ANY"
+msgstr "All categories"
+
+msgid "CATEGORY_UNAVAILABLE"
+msgstr "No compatible challenges"
+
+msgid "CATEGORY_AVAILABLE"
+msgstr "%s · %d games"
+
+msgid "PRACTICE_DIFFICULTY"
+msgstr "Practice level"
+
+msgid "MODE_AUTOMATIC"
+msgstr "Automatic"
+
+msgid "SESSION_COMPLETED_ROUNDS"
+msgstr "Completed rounds · %d"
+
+msgid "SESSION_FAILED_ROUNDS"
+msgstr "Failed rounds · %d"
+
+msgid "SESSION_PLAYED_TIME"
+msgstr "Time played · %d:%02d"
+
+msgid "LIVES_CONSUMED"
+msgstr "Lives used · %d"
+
+msgid "LAST_LIFE"
+msgstr "Last life"
+
+msgid "PRACTICED_CATEGORIES"
+msgstr "Practiced · %s"
+
+msgid "PRACTICE_MODE"
+msgstr "Practice mode"
+
+msgid "UNLIMITED_TIME"
+msgstr "Untimed"

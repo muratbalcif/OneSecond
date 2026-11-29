@@ -13,6 +13,10 @@ var pause_overlay: PauseOverlay
 var _host: Control
 var _arena_surface: ArenaSurface
 var _mode_status: Label
+var _mode_label: Label
+var _hearts: LifeIndicators
+var _session_seconds_shown: int = -1
+var _session_warning_played: bool = false
 var _level_badge: Label
 var _duration_label: Label
 var _time_label: Label
@@ -82,6 +86,7 @@ func _ready() -> void:
 	_time_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	ArcadeTypography.use_tabular(_time_label)
 
+	_mode_label = _hud_label(score_group, "", DesignTokens.CAPTION, DesignTokens.ACCENT)
 	_mode_status = _hud_label(content, "", DesignTokens.CAPTION, DesignTokens.ACCENT)
 	_mode_status.hide()
 	meter = RoundTimeIndicator.new()
@@ -145,8 +150,12 @@ func _ready() -> void:
 				"SKIP_CHALLENGE": action.pressed.connect(controller.skip_practice)
 				_: action.pressed.connect(controller.end_practice)
 			practice_actions.add_child(action)
+	if run_configuration.mode_id == &"survival":
+		_hearts = LifeIndicators.new()
+		time_group.add_child(_hearts)
 	_previous_best = SaveService.store.best_for_mode(run_configuration.mode_id, run_configuration.duration_ms, run_configuration.selected_category)
-	controller.performance.restore_profiles(SaveService.store.local_performance)
+	controller.performance.restore_profiles(SaveService.store.performance_for(run_configuration.snapshot()),
+		run_configuration.mode_id == &"zen")
 	controller.begin(rules, _host, randi(), run_configuration.allow_multitouch, run_configuration)
 
 
@@ -154,12 +163,28 @@ func _process(_delta: float) -> void:
 	if controller == null or controller.session == null:
 		return
 	if controller.configuration.mode_id == &"marathon":
-		_mode_status.show()
-		_mode_status.text = tr("SESSION_TIME") % (ceili(controller.session_clock.remaining_ms() / 1000.0) if controller._session_started else 60)
+		_update_session_hud()
 	if controller.session.phase == GameState.Phase.PLAYING and controller.configuration.mode_id != &"zen":
 		var remaining: int = controller.round.timer.remaining_ms()
 		_update_timer(remaining, GameState.Phase.PLAYING)
 		FeedbackService.pressure(_feedback_token, controller.configuration.duration_ms, remaining)
+
+
+func _update_session_hud() -> void:
+	_mode_status.show()
+	var remaining: int = controller.configuration.session_duration_ms
+	if controller._session_started:
+		remaining = controller.session_clock.remaining_ms()
+	elif controller.session.phase == GameState.Phase.GAME_OVER:
+		remaining = maxi(0, remaining - controller.performance.summary().session_active_ms)
+	var seconds: int = ceili(remaining / 1000.0)
+	if seconds != _session_seconds_shown:
+		_session_seconds_shown = seconds
+		_mode_status.text = tr("SESSION_TIME") % seconds
+	if controller.session.phase == GameState.Phase.PLAYING and controller._session_started \
+			and remaining > 0 and remaining <= 10000 and not _session_warning_played \
+			and SaveService.store.time_warnings:
+		_session_warning_played = FeedbackService.play(FeedbackEvent.Kind.SESSION_WARNING, _feedback_token)
 
 
 func _input(event: InputEvent) -> void:
@@ -226,9 +251,15 @@ func _refresh() -> void:
 	var phase: GameState.Phase = controller.session.phase
 	var duration: int = controller.configuration.duration_ms
 	score_label.text = str(controller.scoring.score)
+	var definition: GameModeDefinition = GameModeRegistry.by_id(controller.configuration.mode_id)
+	_mode_label.text = String(definition.name_key) if definition != null else ""
 	if controller.configuration.mode_id == &"survival":
 		_mode_status.show()
 		_mode_status.text = tr("LIVES_REMAINING") % controller.lives
+		_hearts.display(controller.lives)
+	elif controller.configuration.mode_id == &"category_master":
+		_mode_status.show()
+		_mode_status.text = "CATEGORY_" + String(controller.configuration.selected_category).to_upper()
 	_level_badge.text = tr("CURRENT_LEVEL") % controller.current_difficulty
 	_duration_label.text = tr("MODE_ZEN") if controller.configuration.mode_id == &"zen" else tr("ROUND_DURATION") % tr(RoundDuration.label_key(duration))
 	pause_button.disabled = phase not in [GameState.Phase.COUNTDOWN, GameState.Phase.PLAYING, GameState.Phase.ROUND_SUCCESS, GameState.Phase.ROUND_FAILED, GameState.Phase.PAUSED]
@@ -308,6 +339,12 @@ func _present_phase(phase: GameState.Phase) -> void:
 				FeedbackService.end_round(_feedback_token)
 				return
 			var kind: FeedbackEvent.Kind = FeedbackEvent.Kind.ROUND_TIMEOUT if controller.reason == &"ROUND_TIMEOUT" else FeedbackEvent.Kind.ROUND_FAILURE
+			if controller.configuration.mode_id == &"survival" and controller.lives > 0:
+				kind = FeedbackEvent.Kind.LAST_LIFE if controller.lives == 1 else FeedbackEvent.Kind.LIFE_LOST
+				if controller.lives == 1:
+					_mode_status.text = "LAST_LIFE"
+			elif controller.configuration.mode_id == &"zen":
+				kind = FeedbackEvent.Kind.PRACTICE_MISS
 			var hit: Vector2 = _input_point if controller.round.settled_by_input else Vector2.INF
 			FeedbackService.play(kind, _feedback_token, hit, _failure_variant(controller.reason))
 
@@ -398,21 +435,18 @@ func _hud_label(parent: Container, message: String, font_size: int, color: Color
 
 
 func _record_score(score: int) -> void:
-	if not controller.configuration.personalized:
-		SaveService.store.record_mode(controller.configuration.mode_id, controller.configuration.duration_ms, controller.configuration.selected_category, score)
-		SaveService.persist()
+	SaveService.record_competitive_round(controller.configuration, score)
 
 
 func _persist_performance() -> void:
-	SaveService.store.local_performance = controller.performance.export_profiles()
+	SaveService.store.set_performance_for(controller.configuration, controller.performance.export_profiles())
 	SaveService.persist()
 
 
 func _finish(score: int, reason: StringName) -> void:
 	var summary: RunPerformance = controller.performance.summary()
-	if controller.configuration.mode_id == &"classic":
-		SaveService.record_completed_run(summary, controller.configuration.duration_ms,
-			controller.configuration.personalized)
+	SaveService.record_completed_run(summary, controller.configuration.duration_ms,
+		controller.configuration.personalized)
 	_persist_performance()
 	SceneRouter.game_over(score, reason, _restart_configuration(), summary, _previous_best, _result_token)
 
@@ -420,7 +454,7 @@ func _finish(score: int, reason: StringName) -> void:
 func _restart_configuration() -> RunConfiguration:
 	var snapshot: RunConfigurationSnapshot = controller.configuration
 	return RunConfiguration.new(snapshot.duration_ms, snapshot.allow_multitouch,
-		snapshot.personalized, snapshot.allow_color_only, snapshot.mode_id, snapshot.selected_category)
+		snapshot.personalized, snapshot.allow_color_only, snapshot.mode_id, snapshot.selected_category, snapshot.practice_difficulty, snapshot.seed)
 
 
 func _restart_run() -> void:

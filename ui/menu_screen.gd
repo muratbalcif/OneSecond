@@ -12,9 +12,6 @@ var previous_best: int = -1
 var result_token: int = 0
 
 var _mode: StringName = &"classic"
-var _category: StringName = &""
-var _category_picker: OptionButton
-var _duration_picker: DurationSelector
 var _score_label: Label
 var _record_card: RecordCard
 var _results_label: Label
@@ -53,48 +50,26 @@ func _build_menu() -> void:
 
 	_record_card = RecordCard.new()
 	content.add_child(_record_card)
-	var duration: Label = label("SELECT_DURATION", DesignTokens.CAPTION, DesignTokens.TEXT_SECONDARY)
-	duration.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-	var modes := OptionButton.new()
-	modes.custom_minimum_size.y = DesignTokens.TOUCH
-	for mode: String in ["classic", "survival", "marathon", "zen", "extreme", "category_master"]:
-		modes.add_item("MODE_" + mode.to_upper())
-		modes.set_item_metadata(modes.item_count - 1, StringName(mode))
-	content.add_child(modes)
-	_category_picker = OptionButton.new()
-	_category_picker.custom_minimum_size.y = DesignTokens.TOUCH
-	var rules := load("res://data/game_rules.tres") as GameRules
-	var categories: Array[StringName] = []
-	for definition: MiniGameDefinition in rules.registry.definitions:
-		if not categories.has(definition.category):
-			categories.append(definition.category)
-			_category_picker.add_item(String(definition.category))
-			_category_picker.set_item_metadata(_category_picker.item_count - 1, definition.category)
-	_category_picker.hide()
-	content.add_child(_category_picker)
-	_category_picker.item_selected.connect(func(index: int) -> void:
-		_category = _category_picker.get_item_metadata(index)
-		_refresh_scores())
-	modes.item_selected.connect(func(index: int) -> void:
-		_mode = modes.get_item_metadata(index)
-		_category_picker.visible = _mode == &"category_master"
-		_category = _category_picker.get_item_metadata(_category_picker.selected) if _category_picker.visible and _category_picker.selected >= 0 else &""
-		_duration_picker.visible = _mode not in [&"extreme", &"zen"]
-		SaveService.store.set_preferred_mode(_mode)
-		SaveService.persist()
-		_refresh_scores())
-	var selector := DurationSelector.new()
-	_duration_picker = selector
-	selector.selected_ms = SaveService.store.round_duration_ms
-	selector.duration_changed.connect(_on_duration_selected)
-	content.add_child(selector)
-	for index: int in range(modes.item_count):
-		if modes.get_item_metadata(index) == SaveService.store.preferred_mode():
-			modes.select(index)
-			modes.item_selected.emit(index)
-			break
-	var key: String = "ACTION_PLAY_PRACTICE" if SettingsService.adaptive_practice else "ACTION_PLAY"
-	_action(content, key, &"play", _play_mode, true)
+	var configuration: RunConfiguration = SceneRouter.preferred_configuration()
+	_mode = configuration.mode_id
+	var definition: GameModeDefinition = GameModeRegistry.by_id(_mode)
+	if definition != null:
+		label(String(definition.name_key), DesignTokens.BODY, ModePresentation.color_for(_mode))
+	if _mode not in [&"zen", &"extreme"]:
+		var duration: Label = label("SELECT_DURATION", DesignTokens.CAPTION, DesignTokens.TEXT_SECONDARY)
+		duration.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+		var selector := DurationSelector.new()
+		selector.selected_ms = configuration.duration_ms
+		selector.duration_changed.connect(_on_duration_selected)
+		content.add_child(selector)
+	elif _mode == &"extreme":
+		label(tr("ROUND_DURATION") % tr(RoundDuration.label_key(1000)), DesignTokens.CAPTION)
+	else:
+		label("UNLIMITED_TIME", DesignTokens.CAPTION)
+	var key: String = "ACTION_PLAY_PRACTICE" if configuration.personalized and _mode == &"classic" else "ACTION_PLAY"
+	var quick := _action(content, key, &"play", _play_mode, true)
+	quick.tooltip_text = tr("QUICK_PLAY")
+	_action(content, "GAME_MODES", &"settings", SceneRouter.modes)
 
 
 func _build_game_over() -> void:
@@ -113,8 +88,12 @@ func _build_game_over() -> void:
 	ArcadeTypography.use_tabular(_results_label)
 	spacer()
 	_action(content, "ACTION_RESTART", &"restart", _restart, true)
-	_action(content, "ACTION_MENU", &"home", SceneRouter.menu)
-	if FeedbackService.results(result_token, record) and record:
+	var navigation := HBoxContainer.new()
+	navigation.add_theme_constant_override("separation", 16)
+	content.add_child(navigation)
+	_action(navigation, "CHANGE_MODE", &"settings", SceneRouter.modes)
+	_action(navigation, "ACTION_MENU", &"home", SceneRouter.menu)
+	if FeedbackService.results(result_token, record, failure_reason) and record:
 		var celebration := FeedbackPlayer.new()
 		add_child(celebration)
 		celebration.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -253,7 +232,8 @@ func _notification(what: int) -> void:
 
 
 func is_new_record() -> bool:
-	return run_configuration != null and not run_configuration.personalized 		and previous_best >= 0 and run_score > previous_best
+	return run_configuration != null and run_configuration.snapshot().record_eligible \
+		and previous_best >= 0 and run_score > previous_best
 
 
 func _refresh_scores() -> void:
@@ -262,15 +242,19 @@ func _refresh_scores() -> void:
 		_version_label.text = tr("APP_VERSION") % (version if not version.is_empty() else "1.0")
 	if _score_label != null:
 		_score_label.text = str(run_score)
-	var duration_ms: int = run_configuration.duration_ms if run_configuration != null else SaveService.store.round_duration_ms
-	var mode: StringName = run_configuration.mode_id if run_configuration != null else _mode
-	var category: StringName = run_configuration.selected_category if run_configuration != null else _category
+	if page == Page.SETTINGS:
+		return
+	var configuration: RunConfiguration = run_configuration
+	if configuration == null:
+		configuration = SceneRouter.preferred_configuration()
+	var duration_ms: int = configuration.duration_ms
+	var mode: StringName = configuration.mode_id
+	var category: StringName = configuration.selected_category
 	if mode == &"extreme":
 		duration_ms = 1000
 	var duration_label: String = tr(RoundDuration.label_key(duration_ms))
 	if _record_card != null:
-		var practice: bool = run_configuration.personalized if run_configuration != null else SettingsService.adaptive_practice
-		if practice or mode == &"zen":
+		if not configuration.snapshot().record_eligible:
 			_record_card.configure(tr("PRACTICE_NO_RECORD"))
 		else:
 			var previous: String = tr("PREVIOUS_RECORD") % previous_best if is_new_record() and previous_best > 0 else ""
@@ -281,12 +265,35 @@ func _refresh_scores() -> void:
 		var lines: PackedStringArray = [tr("MODE_" + String(mode).to_upper())]
 		if mode != &"zen":
 			lines.append(tr("ROUND_DURATION") % duration_label)
+		if not category.is_empty():
+			lines.append(tr(ModePresentation.category_key(category)))
 		if run_performance != null:
+			_append_mode_details(lines, mode)
 			lines.append(tr("HIGHEST_LEVEL") % run_performance.highest_difficulty)
 			lines.append(tr("LONGEST_STREAK") % run_performance.longest_streak)
 			if run_performance.average_reaction_ms >= 0:
 				lines.append(tr("REACTION_TIME") % run_performance.average_reaction_ms)
 		_results_label.text = "\n".join(lines)
+
+
+@warning_ignore("integer_division")
+func _append_mode_details(lines: PackedStringArray, mode: StringName) -> void:
+	match mode:
+		&"survival":
+			lines.append(tr("LIVES_CONSUMED") % run_performance.lives_consumed)
+			lines.append(tr("TOTAL_SUCCESSFUL_ROUNDS") % run_performance.successful_rounds)
+		&"marathon":
+			var elapsed_seconds: int = run_performance.session_active_ms / 1000
+			lines.append(tr("SESSION_PLAYED_TIME") % [elapsed_seconds / 60, elapsed_seconds % 60])
+			lines.append(tr("SESSION_COMPLETED_ROUNDS") % run_performance.round_count)
+			lines.append(tr("SESSION_FAILED_ROUNDS") % run_performance.failed_rounds)
+		&"zen":
+			lines.append(tr("TOTAL_SUCCESSFUL_ROUNDS") % run_performance.successful_rounds)
+			var categories := PackedStringArray()
+			for practiced: StringName in run_performance.practiced_categories:
+				categories.append(tr(ModePresentation.category_key(practiced)))
+			if not categories.is_empty():
+				lines.append(tr("PRACTICED_CATEGORIES") % ", ".join(categories))
 
 
 func _on_duration_selected(duration_ms: int) -> void:
@@ -307,4 +314,4 @@ func _set_practice(enabled: bool) -> void:
 
 
 func _play_mode() -> void:
-	SceneRouter.play(RunConfiguration.new(SaveService.store.round_duration_ms, not SettingsService.one_handed, SettingsService.adaptive_practice and _mode == &"classic", false, _mode, _category))
+	SceneRouter.play()

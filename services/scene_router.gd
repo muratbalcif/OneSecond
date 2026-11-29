@@ -9,15 +9,38 @@ func menu() -> void:
 	_request("res://scenes/main_menu.tscn")
 
 
+func preferred_configuration() -> RunConfiguration:
+	var mode: StringName = SaveService.store.preferred_mode()
+	var duration: int = 1000 if mode in [&"extreme", &"zen"] else SaveService.store.round_duration_ms
+	var category: StringName = SaveService.store.preferred_category() if mode in [&"category_master", &"zen"] else &""
+	var level: int = SaveService.store.preferred_practice_difficulty() if mode == &"zen" else 0
+	var requested: RunConfiguration = ModePresentation.configured_run(mode, duration, category, level)
+	var registry: MiniGameRegistry = (load("res://data/game_rules.tres") as GameRules).registry
+	var validated: RunConfiguration = requested.validated(registry) as RunConfiguration
+	if validated != null:
+		return validated
+	return ModePresentation.configured_run(&"classic", SaveService.store.round_duration_ms, &"", 0)
+
+
 func play(configuration: RunConfiguration = null) -> void:
-	var requested: RunConfiguration = configuration
-	if requested == null:
-		requested = RunConfiguration.new(
-			SaveService.store.round_duration_ms,
-			not SettingsService.one_handed,
-			SettingsService.adaptive_practice,
-		)
-	_request(GAMEPLAY_PATH, 0, &"", requested)
+	var requested: RunConfiguration = preferred_configuration() if configuration == null else configuration
+	var registry: MiniGameRegistry = (load("res://data/game_rules.tres") as GameRules).registry
+	var validated: RunConfiguration = requested.validated(registry) as RunConfiguration
+	if validated == null:
+		configure_mode(requested.mode_id)
+		return
+	_request(GAMEPLAY_PATH, 0, &"", validated)
+
+
+func modes() -> void:
+	_request("res://scenes/mode_selection.tscn")
+
+
+func configure_mode(mode: StringName) -> void:
+	if GameModeRegistry.by_id(mode) == null:
+		modes()
+		return
+	_request("res://scenes/mode_configuration.tscn", 0, mode)
 
 
 func statistics() -> void:
@@ -63,6 +86,8 @@ func _change(path: String, score: int, reason: StringName, configuration: RunCon
 		screen.result_token = result_token
 	elif path == GAMEPLAY_PATH:
 		scene.set("run_configuration", configuration)
+	elif path == "res://scenes/mode_configuration.tscn":
+		scene.set("mode_id", reason)
 	if scene is Control:
 		scene.ready.connect(_present_scene.bind(scene, path), CONNECT_ONE_SHOT)
 	var previous := get_tree().current_scene as Control

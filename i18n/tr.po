@@ -576,3 +576,81 @@ msgstr "Yoğun"
 
 msgid "VOLUME_PERCENT"
 msgstr "%%%d"
+
+msgid "GAME_MODES"
+msgstr "Oyun modları"
+
+msgid "SELECT_MODE"
+msgstr "Mod seç"
+
+msgid "QUICK_PLAY"
+msgstr "Hızlı Oyna"
+
+msgid "CHANGE_MODE"
+msgstr "Mod değiştir"
+
+msgid "MODE_DESC_CLASSIC"
+msgstr "İlk hatada oyun biter."
+
+msgid "MODE_DESC_SURVIVAL"
+msgstr "Üç canla oynamaya devam et."
+
+msgid "MODE_DESC_MARATHON"
+msgstr "60 saniyede olabildiğince puan kazan."
+
+msgid "MODE_DESC_ZEN"
+msgstr "Tur süresi olmadan alıştırma yap."
+
+msgid "MODE_DESC_EXTREME"
+msgstr "Beşinci seviyeden başla. Her tur bir saniye."
+
+msgid "MODE_DESC_CATEGORY_MASTER"
+msgstr "Seçtiğin kategoride ustalaş."
+
+msgid "MODE_DURATION_RANGE"
+msgstr "%s–%s"
+
+msgid "MODE_BEST_SCORE"
+msgstr "Rekor · %d"
+
+msgid "SELECT_CATEGORY"
+msgstr "Kategori seç"
+
+msgid "CATEGORY_ANY"
+msgstr "Tüm kategoriler"
+
+msgid "CATEGORY_UNAVAILABLE"
+msgstr "Uyumlu görev yok"
+
+msgid "CATEGORY_AVAILABLE"
+msgstr "%s · %d oyun"
+
+msgid "PRACTICE_DIFFICULTY"
+msgstr "Alıştırma seviyesi"
+
+msgid "MODE_AUTOMATIC"
+msgstr "Otomatik"
+
+msgid "SESSION_COMPLETED_ROUNDS"
+msgstr "Tamamlanan tur · %d"
+
+msgid "SESSION_FAILED_ROUNDS"
+msgstr "Başarısız tur · %d"
+
+msgid "SESSION_PLAYED_TIME"
+msgstr "Oynanan süre · %d:%02d"
+
+msgid "LIVES_CONSUMED"
+msgstr "Kullanılan can · %d"
+
+msgid "LAST_LIFE"
+msgstr "Son can"
+
+msgid "PRACTICED_CATEGORIES"
+msgstr "Alıştırma kategorileri · %s"
+
+msgid "PRACTICE_MODE"
+msgstr "Alıştırma modu"
+
+msgid "UNLIMITED_TIME"
+msgstr "Süresiz"

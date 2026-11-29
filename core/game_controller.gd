@@ -13,8 +13,13 @@ var reason: StringName = &""
 var performance: PerformanceAnalyzer = PerformanceAnalyzer.new()
 var combo: ComboTracker = ComboTracker.new()
 var current_difficulty: int = 1
-var lives: int = 3
-var session_clock: RoundTimer = RoundTimer.new()
+var lives: int
+var session_clock: SessionClock = SessionClock.new()
+var _session_admitted_input: bool
+var _mode: GameModeDefinition
+var _policy: ModePolicy
+var _minimum_active_ms: int
+var _practice_level: int
 var _session_started: bool = false
 var _practice_definition: MiniGameDefinition
 var _practice_seed: int
@@ -39,10 +44,22 @@ func begin(config: GameRules, host: Control, run_seed: int, allow_multitouch: bo
 	_host = host
 	var settings: RunConfiguration = run_configuration if run_configuration != null else RunConfiguration.new(1000, allow_multitouch)
 	session = GameSession.new(run_seed, settings)
-	_selector = MiniGameSelector.new(run_seed)
-	round.untimed = configuration.mode_id == &"zen"
+	_selector = MiniGameSelector.new(configuration.seed)
+	_mode = GameModeRegistry.by_id(configuration.mode_id)
 	session.phase_changed.connect(_on_phase_changed)
 	round.resolved.connect(_on_resolved)
+	var summary: RunPerformance = performance.summary()
+	summary.mode_id = configuration.mode_id
+	summary.selected_category = configuration.selected_category
+	summary.duration_ms = configuration.duration_ms
+	if settings.validated(rules.registry) == null:
+		session.advance(GameState.Phase.PREPARING)
+		reason = &"ROUND_UNAVAILABLE"
+		_game_over()
+		return
+	_policy = ModePolicy.new(_mode)
+	round.untimed = _mode.untimed
+	lives = configuration.initial_lives
 	_prepare_round()
 
 
@@ -50,62 +67,49 @@ func _prepare_round() -> void:
 	session.advance(GameState.Phase.PREPARING)
 	round.dispose()
 	if rules.registry != null and rules.registry.is_valid() and rules.difficulty != null:
+		if round.untimed and _retry_practice and _practice_definition != null:
+			_retry_practice = false
+			current_difficulty = _practice_level
+			if _mount_round(_practice_definition, _practice_seed, null):
+				return
 		var profile: PlayerSkillProfile
-		var baseline: int = rules.difficulty.level_for(scoring.score)
-		if configuration.mode_id == &"extreme":
-			baseline = maxi(5, baseline)
-		if configuration.personalized:
+		var baseline: int = _policy.difficulty(rules.difficulty.level_for(scoring.score), configuration.practice_difficulty)
+		if configuration.personalized and configuration.practice_difficulty == 0:
 			profile = performance.profile(configuration.duration_ms)
 			var adjusted: int = _adaptive.evaluate(baseline, profile, _previous_category)
 			current_difficulty = clampi(adjusted, current_difficulty - 1, current_difficulty + 1)
 		else:
 			current_difficulty = baseline
-		if configuration.mode_id == &"category_master":
-			while current_difficulty < 10 and rules.registry.eligible(current_difficulty, configuration.allow_multitouch, configuration.duration_ms, configuration.allow_color_only, configuration.selected_category).is_empty():
-				current_difficulty += 1
-		if configuration.mode_id == &"zen":
-			if _retry_practice and _practice_definition != null:
-				_retry_practice = false
-				if _mount_round(_practice_definition, _practice_seed, null):
-					return
-			var practice_games: Array[MiniGameDefinition] = []
-			for candidate: MiniGameDefinition in rules.registry.eligible(current_difficulty, configuration.allow_multitouch, configuration.duration_ms, configuration.allow_color_only):
-				if candidate.id in [&"tap_target", &"color_choice", &"largest_shape", &"odd_shape", &"smallest_shape", &"missing_number", &"quick_math", &"count_objects", &"mirror_match", &"missing_piece"]:
-					practice_games.append(candidate)
-			if not practice_games.is_empty():
-				var seed_value: int = _selector.next_seed()
-				var index: int = posmod(seed_value, practice_games.size())
-				if _mount_round(practice_games[index], seed_value, null):
-					_practice_definition = practice_games[index]
-					_practice_seed = seed_value
-					return
-			reason = &"ROUND_UNAVAILABLE"
-			_game_over()
-			return
-		var definition: MiniGameDefinition = _selector.pick(rules.registry, current_difficulty,
-			configuration.allow_multitouch, configuration.duration_ms, configuration.allow_color_only, profile, configuration.selected_category)
-		if definition != null and _prepare_candidate(definition):
+
+		var pool: Array[MiniGameDefinition] = ModePolicy.eligible_for(rules.registry, configuration, current_difficulty)
+		if pool.is_empty() and (round.untimed or _mode.category_required):
+			for level: int in range(current_difficulty + 1, 11):
+				pool = ModePolicy.eligible_for(rules.registry, configuration, level)
+				if not pool.is_empty():
+					current_difficulty = level
+					break
+		var definition: MiniGameDefinition = _selector.pick_candidates(pool, profile)
+		if definition != null and _prepare_candidate(definition, pool):
 			return
 	round.dispose()
-	reason = &"ROUND_UNAVAILABLE"
+	reason = &"SESSION_COMPLETE" if _session_started else &"ROUND_UNAVAILABLE"
 	_game_over()
 
 
-func _prepare_candidate(definition: MiniGameDefinition) -> bool:
+func _prepare_candidate(definition: MiniGameDefinition, eligible: Array[MiniGameDefinition]) -> bool:
 	var seed_value: int = _selector.next_seed()
-	var modifier: ChallengeModifierDefinition = ChallengeModifierRegistry.pick(
-		definition, current_difficulty, configuration.duration_ms, seed_value)
+	var modifier: ChallengeModifierDefinition
+	if not round.untimed:
+		modifier = ChallengeModifierRegistry.pick(definition, current_difficulty, configuration.duration_ms, seed_value)
 	for attempt: int in range(GENERATION_ATTEMPTS):
 		var derived_seed: int = seed_value + attempt * 104729
 		if _mount_round(definition, derived_seed, modifier):
 			return true
 
-	if OS.is_debug_build():
+	if OS.is_debug_build() and not _session_started:
 		push_warning("Challenge rejected after bounded retries: %s" % definition.id)
 	if modifier != null and _mount_round(definition, seed_value, null):
 		return true
-	var eligible: Array[MiniGameDefinition] = rules.registry.eligible(current_difficulty,
-		configuration.allow_multitouch, configuration.duration_ms, configuration.allow_color_only, configuration.selected_category)
 	# Prefer the known static challenge, then try each other eligible definition once.
 	for fallback: MiniGameDefinition in eligible:
 		if fallback.id == &"tap_target" and fallback != definition:
@@ -121,14 +125,24 @@ func _prepare_candidate(definition: MiniGameDefinition) -> bool:
 
 
 func _mount_round(definition: MiniGameDefinition, seed_value: int, modifier: ChallengeModifierDefinition) -> bool:
+	var preview_ms: int = maxi(rules.countdown_ms, definition.minimum_preview_ms)
+	if modifier != null:
+		preview_ms = maxi(preview_ms, modifier.minimum_preview_ms)
+	_minimum_active_ms = ModePolicy.minimum_active_ms(definition, configuration.duration_ms, modifier != null)
+	if _session_started and session_clock.remaining_usec() < (preview_ms + _minimum_active_ms) * 1000:
+		return false
 	var context := MiniGameContext.new(definition, session.round_id, current_difficulty, seed_value,
 		configuration.duration_ms, modifier)
 	if not round.prepare(context, _host):
 		round.dispose()
 		return false
-	var preview_ms: int = maxi(rules.countdown_ms, definition.minimum_preview_ms)
-	if modifier != null:
-		preview_ms = maxi(preview_ms, modifier.minimum_preview_ms)
+	if _session_started and session_clock.remaining_usec() < (preview_ms + _minimum_active_ms) * 1000:
+		round.dispose()
+		return false
+	if round.untimed:
+		_practice_definition = definition
+		_practice_seed = seed_value
+		_practice_level = current_difficulty
 	_phase_timer.start(preview_ms)
 	session.advance(GameState.Phase.COUNTDOWN)
 	return true
@@ -147,8 +161,11 @@ func _process(_delta: float) -> void:
 				Input.flush_buffered_events()
 				if session.phase == GameState.Phase.COUNTDOWN and _foreground:
 					if configuration.mode_id == &"marathon" and not _session_started:
-						session_clock.start(60000)
+						session_clock.start(configuration.session_duration_ms)
 						_session_started = true
+					if _session_started and session_clock.remaining_usec() < _minimum_active_ms * 1000:
+						_end_marathon()
+						return
 					round.start()
 					session.advance(GameState.Phase.PLAYING)
 			elif not _foreground:
@@ -172,7 +189,6 @@ func _end_marathon() -> void:
 	if session.phase == GameState.Phase.GAME_OVER:
 		return
 	round.dispose()
-	session_clock.stop()
 	reason = &"SESSION_COMPLETE"
 	_game_over()
 
@@ -180,9 +196,7 @@ func _end_marathon() -> void:
 func set_foreground(active: bool) -> void:
 	_foreground = active
 	if not active and session != null:
-		session_clock.pause()
 		pause_round()
-	
 
 
 func submit_input(input: InputEvent) -> void:
@@ -190,14 +204,21 @@ func submit_input(input: InputEvent) -> void:
 		_end_marathon()
 		return
 	if session.phase == GameState.Phase.PLAYING and _foreground:
+		_session_admitted_input = _session_started
 		round.submit_input(input)
+		_session_admitted_input = false
 
 
 func pause_round() -> void:
+	if _session_started and session_clock.expired():
+		_end_marathon()
+		return
 	match session.phase:
 		GameState.Phase.PLAYING:
 			round.poll()
 			if session.phase != GameState.Phase.PLAYING:
+				if session.phase in [GameState.Phase.ROUND_SUCCESS, GameState.Phase.ROUND_FAILED]:
+					pause_round()
 				return
 			round.pause()
 		GameState.Phase.COUNTDOWN, GameState.Phase.ROUND_SUCCESS, GameState.Phase.ROUND_FAILED:
@@ -226,7 +247,7 @@ func resume_round() -> void:
 func _on_resolved(id: int, success: bool, failure_reason: StringName) -> void:
 	if session.phase != GameState.Phase.PLAYING or id != session.round_id:
 		return
-	if _session_started and session_clock.expired():
+	if _session_started and session_clock.expired() and not (_session_admitted_input and round.settled_by_input):
 		_end_marathon()
 		return
 	reason = failure_reason
@@ -243,6 +264,10 @@ func _on_resolved(id: int, success: bool, failure_reason: StringName) -> void:
 	sample.reaction_usec = round.reaction_usec
 	sample.reaction_window_usec = round.reaction_window_usec
 	performance.record(sample)
+	var summary: RunPerformance = performance.summary()
+	summary.session_active_ms += floori(float(sample.active_usec) / 1000.0)
+	if sample.category not in summary.practiced_categories:
+		summary.practiced_categories.append(sample.category)
 	_previous_category = definition.category
 	_phase_timer.start(rules.feedback_ms)
 	if success:
@@ -254,16 +279,23 @@ func _on_resolved(id: int, success: bool, failure_reason: StringName) -> void:
 			round_scored.emit(scoring.score)
 	else:
 		combo.reset()
-		_continue_after_failure = configuration.mode_id in [&"marathon", &"zen"]
-		if configuration.mode_id == &"survival":
+		summary.failed_rounds += 1
+		if _mode.failure == GameModeDefinition.Failure.DEDUCT_LIFE:
 			lives = maxi(0, lives - 1)
-			_continue_after_failure = lives > 0
+			summary.lives_consumed = configuration.initial_lives - lives
+		_continue_after_failure = _policy.after_failure(lives) != ModePolicy.Outcome.END_RUN
 		session.advance(GameState.Phase.ROUND_FAILED)
 
 
 func _game_over() -> void:
 	if not session.advance(GameState.Phase.GAME_OVER):
 		return
+	var summary: RunPerformance = performance.summary()
+	if _session_started:
+		summary.session_active_ms = mini(configuration.session_duration_ms,
+			floori(float(session_clock.elapsed_usec()) / 1000.0))
+	summary.end_reason = reason
+	_session_started = false
 	session_clock.stop()
 	finished.emit(scoring.score, reason)
 
@@ -281,6 +313,7 @@ func skip_practice() -> void:
 		if session.phase == GameState.Phase.ROUND_FAILED:
 			_retry_practice = false
 			reason = &"PRACTICE_SKIPPED"
+			_phase_timer.start(0)
 			return
 		reason = &"PRACTICE_SKIPPED"
 		_continue_after_failure = true
@@ -299,3 +332,4 @@ func end_practice() -> void:
 func retry_practice() -> void:
 	if configuration.mode_id == &"zen" and session.phase == GameState.Phase.ROUND_FAILED:
 		_retry_practice = true
+		_phase_timer.start(0)

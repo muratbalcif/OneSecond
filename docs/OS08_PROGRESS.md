@@ -1,3 +1,3 @@
-# OS-08 work in progress
+# OS-08 implementation
 
-Six modes exposed in menu. Zen uses explicit untimed rounds with a conservative static challenge allowlist, skip/end controls and no competitive records. Last mode is persisted. Non-Classic runs excluded from legacy Classic aggregate statistics pending separate statistics. Retry-same-challenge, full mode statistics, category validation, lifecycle and automated/runtime tests remain outstanding. Not release-ready.
+The six mode policies, mode selection and configuration, versioned record partitions, session analytics, and lifecycle tests are available. See the [mode catalog](GAME_MODES.md), [session engine](SESSION_ENGINE.md), and [validation](TESTING.md) for current behavior.

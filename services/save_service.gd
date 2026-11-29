@@ -6,6 +6,28 @@ var _dirty: bool = false
 
 func _ready() -> void:
 	_report(store.load_data())
+	AppState.foreground_changed.connect(_on_foreground_changed)
+
+
+func record_competitive_round(configuration: RunConfigurationSnapshot, score: int) -> void:
+	if configuration.record_eligible and store.record_mode(configuration.mode_id,
+			configuration.duration_ms, configuration.selected_category, score, configuration.ruleset_version):
+		_dirty = true
+
+
+func _on_foreground_changed(active: bool) -> void:
+	if not active and _dirty:
+		_persist_if_needed.call_deferred()
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_CLOSE_REQUEST:
+		_persist_if_needed()
+
+
+func _persist_if_needed() -> void:
+	if _dirty:
+		persist()
 
 
 func record_score(score: int, duration_ms: int = 1000) -> void:
@@ -27,6 +49,6 @@ func _report(error: Error) -> void:
 		push_warning("Local profile: %s" % error_string(error))
 
 
-func record_completed_run(summary: RunPerformance, duration_ms: int, _practice: bool) -> void:
+func record_completed_run(summary: RunPerformance, duration_ms: int, practice: bool) -> void:
 	# The screen persists this together with its bounded performance windows.
-	store.statistics.record(duration_ms, summary)
+	store.record_run(summary, duration_ms, practice)

@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="GameModeDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/modes/game_mode_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"classic"
+name_key = &"MODE_CLASSIC"
+description_key = &"MODE_DESC_CLASSIC"
+allows_personalization = true

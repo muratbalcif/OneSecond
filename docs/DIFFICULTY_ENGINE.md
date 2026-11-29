@@ -32,3 +32,5 @@ If generated content cannot pass validation, the controller tries derived seeds,
 ## Streaks
 
 Streaks trigger localized milestones at 5, 10, 25, 50 and 100 consecutive successes. They appear during the existing success feedback phase. Every success still awards one point.
+
+Extreme offsets the fixed score progression to start at level 5. Category Master stays in the selected category, starting at a compatible level. Zen allows a fixed practice level or adaptive practice; competitive modes do not apply personalized adjustments.

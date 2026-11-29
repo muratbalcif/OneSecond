@@ -1,7 +1,8 @@
 class_name SaveStore
 extends RefCounted
 
-const VERSION: int = 2
+const VERSION: int = 3
+const DURATION_RECORDS_VERSION: int = 2
 const LEGACY_VERSION: int = 1
 const CLASSIC_DURATION_MS: int = 1000
 const DEFAULT_MASTER_VOLUME: float = 1.0
@@ -52,7 +53,9 @@ var music_volume: float = DEFAULT_MUSIC_VOLUME:
 var ui_volume: float = DEFAULT_UI_VOLUME:
 	set(value):
 		ui_volume = normalize_volume(value, DEFAULT_UI_VOLUME)
-var _scores: Dictionary[int, int] = {}
+var _records: Dictionary[String, int] = {}
+var _mode_performance: Dictionary[String, Dictionary] = {}
+var _mode_statistics := ModeStatistics.new()
 var _profile_fields: Dictionary = {}
 var _preference_fields: Dictionary = {}
 var _path: String
@@ -64,16 +67,18 @@ func _init(path: String) -> void:
 
 
 func best_for_duration(duration_ms: int) -> int:
-	return _scores.get(RoundDuration.normalize(duration_ms), 0)
+	return best_for_mode(&"classic", RoundDuration.normalize(duration_ms))
 
 
 func set_best_for_duration(duration_ms: int, score: int) -> void:
 	if _valid_score(score):
-		_scores[RoundDuration.normalize(duration_ms)] = score
+		_records[RecordKey.new(&"classic", RoundDuration.normalize(duration_ms)).encode()] = score
 
 
 func load_data() -> Error:
-	_scores.clear()
+	_records.clear()
+	_mode_performance.clear()
+	_mode_statistics = ModeStatistics.new()
 	_local_performance.clear()
 	_profile_fields.clear()
 	_preference_fields.clear()
@@ -114,7 +119,7 @@ func load_data() -> Error:
 	if version > VERSION:
 		_read_only = true
 		return ERR_UNAVAILABLE
-	if version != LEGACY_VERSION and version != VERSION:
+	if version != LEGACY_VERSION and version != DURATION_RECORDS_VERSION and version != VERSION:
 		return _recover_corrupt()
 
 	if version == LEGACY_VERSION and not _valid_score(data.get("high_score")):
@@ -127,19 +132,61 @@ func load_data() -> Error:
 	var persisted_performance: Variant = data.get("local_performance")
 	if persisted_performance is Dictionary:
 		local_performance = persisted_performance
+	if version == VERSION:
+		var canonical: Variant = data.get("competitive_records")
+		if canonical is Dictionary:
+			_restore_records(canonical)
+		else:
+			_migrate_duration_records(data)
+		_restore_mode_performance(data.get("mode_performance"))
+		_mode_statistics.restore(data.get("mode_statistics"))
+		return OK
+
 	if version == LEGACY_VERSION:
 		high_score = int(data["high_score"])
 		_profile_fields.erase("high_score")
-		return persist()
+	else:
+		_migrate_duration_records(data)
+	_mode_statistics.migrate_classic(statistics)
+	return persist()
 
+
+func _migrate_duration_records(data: Dictionary) -> void:
 	var raw_scores: Variant = data.get("high_scores_by_duration")
 	if raw_scores is Dictionary:
-		for duration_ms: int in RoundDuration.VALUES:
-			var score: Variant = raw_scores.get(str(duration_ms))
+		for duration: int in RoundDuration.VALUES:
+			var score: Variant = raw_scores.get(str(duration))
 			if _valid_score(score):
-				_scores[duration_ms] = int(score)
-	return OK
+				set_best_for_duration(duration, int(score))
+	var raw_records: Variant = data.get("mode_records")
+	if raw_records is Dictionary:
+		for raw_key: Variant in raw_records:
+			var score: Variant = raw_records[raw_key]
+			if not raw_key is String or raw_key.length() > 160 or not _valid_score(score):
+				continue
+			var parts: PackedStringArray = raw_key.split(":")
+			if parts.size() == 3 and parts[2].is_valid_int():
+				record_mode(StringName(parts[0]), parts[2].to_int(), StringName(parts[1]), int(score))
+	_profile_fields.erase("mode_records")
 
+
+func _restore_records(payload: Variant) -> void:
+	if not payload is Dictionary:
+		return
+	for raw_key: Variant in payload:
+		var key: String = RecordKey.validate_storage_key(raw_key, false)
+		if not key.is_empty() and _valid_score(payload[raw_key]):
+			_records[key] = int(payload[raw_key])
+
+
+func _restore_mode_performance(payload: Variant) -> void:
+	if not payload is Dictionary:
+		return
+	for raw_key: Variant in payload:
+		var key: String = RecordKey.validate_storage_key(raw_key, true)
+		var profile: Variant = payload[raw_key]
+		if not key.is_empty() and profile is Dictionary:
+			_mode_performance[key] = _sanitize_profile(profile, key.get_slice(":", 4).to_int(), key.get_slice(":", 2) == "zen")
 
 func _load_preferences(raw_preferences: Variant) -> void:
 	if not raw_preferences is Dictionary:
@@ -220,6 +267,9 @@ func persist() -> Error:
 		"version": VERSION,
 		"high_scores_by_duration": records,
 		"local_performance": _local_performance,
+		"competitive_records": _records,
+		"mode_performance": _mode_performance,
+		"mode_statistics": _mode_statistics.export_data(),
 		"statistics": statistics.export_data(),
 		"preferences": _preference_fields,
 	}, true)
@@ -249,35 +299,85 @@ func _valid_score(value: Variant) -> bool:
 	return numeric >= 0 and numeric <= 9007199254740991.0 and floorf(numeric) == numeric
 
 
-func best_for_mode(mode: StringName, duration: int, category: StringName = &"") -> int:
-	if mode == &"classic":
-		return best_for_duration(duration)
-	var records: Variant = _profile_fields.get("mode_records", {})
-	if not records is Dictionary:
-		return 0
-	var value: Variant = records.get("%s:%s:%d" % [mode, category, RoundDuration.normalize(duration)], 0)
-	return int(value) if _valid_score(value) else 0
+func best_for_mode(mode: StringName, duration: int, category: StringName = &"",
+		ruleset: int = RecordKey.CURRENT_RULESET) -> int:
+	return _records.get(RecordKey.new(mode, duration, category, ruleset).encode(), 0)
 
 
-func record_mode(mode: StringName, duration: int, category: StringName, score: int) -> void:
-	if not _valid_score(score) or score <= best_for_mode(mode, duration, category):
+func record_mode(mode: StringName, duration: int, category: StringName, score: int,
+		ruleset: int = RecordKey.CURRENT_RULESET) -> bool:
+	var key: String = RecordKey.new(mode, duration, category, ruleset).encode()
+	if key.is_empty() or not _valid_score(score) or score <= _records.get(key, 0):
+		return false
+	_records[key] = score
+	return true
+
+
+func performance_for(configuration: RunConfigurationSnapshot) -> Dictionary:
+	var key: String = RecordKey.partition_id(configuration.mode_id, configuration.duration_ms,
+		configuration.selected_category, configuration.personalized, configuration.ruleset_version)
+	if key.is_empty():
+		return {}
+	if configuration.mode_id == &"classic" and not configuration.personalized:
+		return _sanitize_profile(_local_performance, configuration.duration_ms)
+	return _mode_performance.get(key, {}).duplicate(true)
+
+
+func set_performance_for(configuration: RunConfigurationSnapshot, data: Dictionary) -> void:
+	var key: String = RecordKey.partition_id(configuration.mode_id, configuration.duration_ms,
+		configuration.selected_category, configuration.personalized, configuration.ruleset_version)
+	if key.is_empty():
 		return
-	if mode == &"classic":
-		set_best_for_duration(duration, score)
-		return
-	if mode not in [&"survival", &"marathon", &"extreme", &"category_master"]:
-		return
-	var records: Variant = _profile_fields.get("mode_records", {})
-	if not records is Dictionary:
-		records = {}
-	records["%s:%s:%d" % [mode, category, RoundDuration.normalize(duration)]] = score
-	_profile_fields["mode_records"] = records
+	var normalized: Dictionary = _sanitize_profile(data, configuration.duration_ms, configuration.mode_id == &"zen")
+	if configuration.mode_id == &"classic" and not configuration.personalized:
+		_local_performance.merge(normalized, true)
+	else:
+		_mode_performance[key] = normalized
+
+
+func _sanitize_profile(data: Dictionary, duration: int, untimed: bool = false) -> Dictionary:
+	var key: String = str(duration)
+	var analyzer := PerformanceAnalyzer.new()
+	analyzer.restore_profiles({key: data.get(key, [])}, untimed)
+	return analyzer.export_profiles()
+
+
+func mode_statistics(mode: StringName, duration: int, category: StringName = &"", practice: bool = false) -> Dictionary:
+	return _mode_statistics.snapshot(RecordKey.partition_id(mode, duration, category, practice))
+
+
+func record_run(summary: RunPerformance, duration: int, practice: bool) -> void:
+	var partition: String = RecordKey.partition_id(summary.mode_id, duration, summary.selected_category, practice)
+	_mode_statistics.record(partition, summary)
+	if summary.mode_id == &"classic" and not practice:
+		statistics.record(duration, summary)
 
 
 func preferred_mode() -> StringName:
 	var value: StringName = StringName(str(_preference_fields.get("preferred_mode", "classic")))
-	return value if value in [&"classic", &"survival", &"marathon", &"zen", &"extreme", &"category_master"] else &"classic"
+	return value if GameModeRegistry.by_id(value) != null else &"classic"
 
 
 func set_preferred_mode(mode: StringName) -> void:
-	_preference_fields["preferred_mode"] = String(mode)
+	if GameModeRegistry.by_id(mode) != null:
+		_preference_fields["preferred_mode"] = String(mode)
+
+
+func preferred_category() -> StringName:
+	var value: Variant = _preference_fields.get("preferred_category", "")
+	if value is String and RecordKey.has_category(StringName(value)):
+		return StringName(value)
+	return &""
+
+
+func preferred_practice_difficulty() -> int:
+	var level: Variant = _preference_fields.get("practice_difficulty", 0)
+	if _valid_score(level) and level <= 10:
+		return int(level)
+	return 0
+
+
+func set_preferred_mode_options(mode: StringName, category: StringName, practice_difficulty: int) -> void:
+	set_preferred_mode(mode)
+	_preference_fields["preferred_category"] = String(category) if RecordKey.has_category(category) else ""
+	_preference_fields["practice_difficulty"] = clampi(practice_difficulty, 0, 10)

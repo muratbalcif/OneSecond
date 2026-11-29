@@ -13,3 +13,13 @@ var successful_rounds: int = 0
 var reaction_count: int = 0
 var reaction_total_usec: int = 0
 var best_reaction_usec: int = -1
+
+
+var mode_id: StringName = &"classic"
+var selected_category: StringName
+var duration_ms: int = 1000
+var session_active_ms: int
+var failed_rounds: int
+var lives_consumed: int
+var end_reason: StringName
+var practiced_categories: Array[StringName] = []

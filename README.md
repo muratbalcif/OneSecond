@@ -35,3 +35,7 @@ Portrait and Compatibility are configured in the project. Android and iOS preset
 - [Audio system](docs/AUDIO_SYSTEM.md)
 - [Haptic system](docs/HAPTIC_SYSTEM.md)
 - [Asset licenses](docs/ASSET_LICENSES.md)
+
+- [Game modes](docs/GAME_MODES.md)
+- [Shared session engine](docs/SESSION_ENGINE.md)
+- [Record architecture](docs/RECORD_ARCHITECTURE.md)

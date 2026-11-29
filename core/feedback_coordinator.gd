@@ -87,7 +87,8 @@ func pending_count() -> int:
 
 func _accept_round_event(kind: FeedbackEvent.Kind) -> bool:
 	match kind:
-		FeedbackEvent.Kind.ROUND_SUCCESS, FeedbackEvent.Kind.ROUND_FAILURE, FeedbackEvent.Kind.ROUND_TIMEOUT:
+		FeedbackEvent.Kind.ROUND_SUCCESS, FeedbackEvent.Kind.ROUND_FAILURE, FeedbackEvent.Kind.ROUND_TIMEOUT, \
+		FeedbackEvent.Kind.LIFE_LOST, FeedbackEvent.Kind.LAST_LIFE, FeedbackEvent.Kind.PRACTICE_MISS:
 			if _settled:
 				return false
 			_settled = true
@@ -106,7 +107,7 @@ func _accept_round_event(kind: FeedbackEvent.Kind) -> bool:
 
 
 func _is_global(kind: FeedbackEvent.Kind) -> bool:
-	return kind in [FeedbackEvent.Kind.UI_CLICK, FeedbackEvent.Kind.NEW_RECORD, FeedbackEvent.Kind.GAME_OVER]
+	return kind in [FeedbackEvent.Kind.UI_CLICK, FeedbackEvent.Kind.NEW_RECORD, FeedbackEvent.Kind.GAME_OVER, FeedbackEvent.Kind.SESSION_COMPLETE, FeedbackEvent.Kind.PRACTICE_COMPLETE]
 
 
 func _cancel_pending(token: int) -> void:
