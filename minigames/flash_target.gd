@@ -12,12 +12,20 @@ var elapsed_usec: int
 
 func prepare() -> bool:
 	var rng: RandomNumberGenerator = SeededChoiceGenerator.seeded(context.seed_value)
-	var duration_usec: int = context.definition.time_limit_ms * 1000
+	var duration_usec: int = mini(context.duration_ms, 1000) * 1000
 	appearance_usec = roundi(duration_usec * rng.randf_range(0.10, 0.30))
 	target_fraction = Vector2(rng.randf_range(0.24, 0.76), rng.randf_range(0.22, 0.78))
 	ChallengePrompt.mount(self, "WAIT_THEN_TAP")
 	resized.connect(queue_redraw)
 	return true
+
+
+func reaction_cue_usec() -> int:
+	return appearance_usec
+
+
+func is_challenge_valid() -> bool:
+	return appearance_usec > 0 and appearance_usec + FADE_USEC + 500000 <= context.duration_ms * 1000
 
 
 func play_area() -> Rect2:

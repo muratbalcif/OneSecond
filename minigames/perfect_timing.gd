@@ -13,12 +13,21 @@ func prepare() -> bool:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = context.seed_value
 	var center: float = rng.randf_range(0.40, 0.72)
-	var width: float = clampf(0.32 - 0.03 * float(context.difficulty - 3), 0.20, 0.32)
+	var width: float = clampf(0.32 - 0.025 * float(context.difficulty - 3), 0.16, 0.32)
+	width = minf(width, 700.0 / context.duration_ms)
 	zone = Vector2(center - width * 0.5, center + width * 0.5)
 	ChallengePrompt.mount(self, "PERFECT_TIMING")
 	resized.connect(queue_redraw)
 	set_process(false)
 	return true
+
+
+func reaction_cue_usec() -> int:
+	return -1
+
+
+func is_challenge_valid() -> bool:
+	return zone.x > 0.0 and zone.y < 1.0 and (zone.y - zone.x) * context.duration_ms >= 150.0
 
 
 func start() -> void:
@@ -51,7 +60,7 @@ func track_rect() -> Rect2:
 
 
 func progress_at(elapsed_usec: int) -> float:
-	return clampf(float(elapsed_usec) / float(context.definition.time_limit_ms * 1000), 0.0, 1.0)
+	return clampf(float(elapsed_usec) / float(context.duration_ms * 1000), 0.0, 1.0)
 
 
 func _sync_indicator() -> void:

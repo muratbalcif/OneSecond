@@ -75,6 +75,7 @@ func _press(id: int, target: int) -> void:
 	if target < 0 or tracker.occupied(target):
 		fail(&"ROUND_WRONG_TOUCH")
 		return
+	note_reaction(context.active_elapsed_usec())
 	tracker.press(id, target)
 	queue_redraw()
 	if tracker.occupied(0) and tracker.occupied(1):
