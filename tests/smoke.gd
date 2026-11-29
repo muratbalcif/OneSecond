@@ -46,6 +46,8 @@ func _run() -> void:
 		_test_timer()
 		_test_round_boundary()
 		_test_selection()
+		var microgame_tests := preload("res://tests/microgames.gd").new(self, check)
+		await microgame_tests.run()
 		_test_save(directory)
 		await _test_scene_flow(profile_path)
 	print("SMOKE: %d failure(s)" % failures)
@@ -203,9 +205,21 @@ func _test_scene_flow(profile_path: String) -> void:
 		"countdown rejects early input")
 	if not await _wait_phase(controller, GameState.Phase.PLAYING):
 		return
+	var original_game: BaseMiniGame = controller.round.mini_game
+	var original_size: Vector2 = original_game.size
+	var pause_button := get_tree().current_scene.get("pause_button") as Button
+	var pause_touch := InputEventScreenTouch.new()
+	pause_touch.pressed = true
+	pause_touch.position = pause_button.get_global_transform_with_canvas() * (pause_button.size / 2.0)
+	_dispatch(pause_touch)
+	check(controller.scoring.score == 0 and controller.session.phase == GameState.Phase.PLAYING,
+		"touch on the pause control stays outside gameplay")
 	# Drive the actual lifecycle notifications through AppState.
 	app.notification(Node.NOTIFICATION_APPLICATION_PAUSED)
 	check(controller.session.phase == GameState.Phase.PAUSED, "background pauses active gameplay")
+	await get_tree().process_frame
+	await get_tree().process_frame
+	check(original_game.size == original_size, "paused navigation preserves arena geometry")
 	var remaining: int = controller.round.timer.remaining_ms()
 	_dispatch(_space())
 	app.notification(Node.NOTIFICATION_APPLICATION_RESUMED)
@@ -219,7 +233,7 @@ func _test_scene_flow(profile_path: String) -> void:
 	event.position = target.get_global_transform_with_canvas() * (target.size / 2.0)
 	_dispatch(event)
 	check(controller.session.phase == GameState.Phase.ROUND_SUCCESS and controller.scoring.score == 1,
-		"touch input completes the placeholder and scores once")
+		"touch input completes tap_target and scores once")
 	first.completed.emit({})
 	first.failed.emit(&"ROUND_TIMEOUT")
 	_dispatch(_space())
@@ -244,6 +258,15 @@ func _test_scene_flow(profile_path: String) -> void:
 	controller = get_tree().current_scene.get("controller") as GameController
 	check(controller.scoring.score == 0 and controller.session.round_id == 1,
 		"restart begins a fresh run immediately")
+	if not await _wait_phase(controller, GameState.Phase.PLAYING):
+		return
+	controller.round.timer.start(0)
+	if not await _wait_scene(GAME_OVER):
+		return
+	_press("ACTION_RESTART")
+	if not await _wait_scene(GAMEPLAY):
+		return
+	check(not is_instance_valid(controller), "second restart releases the previous gameplay controller")
 
 
 func _space() -> InputEventKey:
