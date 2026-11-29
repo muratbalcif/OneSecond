@@ -106,11 +106,17 @@ msgstr "Okun ters yönüne kaydır"
 msgid "CATCH_TARGET"
 msgstr "Hareketli hedefi yakala"
 
+msgid "PERFECT_TIMING"
+msgstr "İşaretli alanda durdur"
+
 msgid "ROUND_WRONG_DIRECTION"
 msgstr "×  Yanlış yön"
 
 msgid "ROUND_MISSED_TARGET"
 msgstr "×  Hedef kaçtı"
+
+msgid "ROUND_BAD_TIMING"
+msgstr "×  İşaretli alanın dışında"
 
 msgid "DIRECTION_UP"
 msgstr "Yukarı"

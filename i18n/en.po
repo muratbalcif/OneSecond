@@ -106,11 +106,17 @@ msgstr "Swipe the opposite way"
 msgid "CATCH_TARGET"
 msgstr "Catch the target"
 
+msgid "PERFECT_TIMING"
+msgstr "Stop in the zone"
+
 msgid "ROUND_WRONG_DIRECTION"
 msgstr "×  Wrong direction"
 
 msgid "ROUND_MISSED_TARGET"
 msgstr "×  Target missed"
+
+msgid "ROUND_BAD_TIMING"
+msgstr "×  Outside the zone"
 
 msgid "DIRECTION_UP"
 msgstr "Up"
