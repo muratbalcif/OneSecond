@@ -7,17 +7,25 @@ const SURFACE: Color = Color("#202231")
 var trajectory_phase: Vector2
 var _shown_center: Vector2
 var _shown_elapsed_usec: int
+var _speed_multiplier: float = 1.0
 
 
 func prepare() -> bool:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = context.seed_value
 	trajectory_phase = Vector2(rng.randf_range(0.0, TAU), rng.randf_range(0.0, TAU))
+	if context.modifier != null and context.modifier.kind == ChallengeModifierDefinition.Kind.MOVEMENT:
+		_speed_multiplier = 1.12
 	ChallengePrompt.mount(self, "CATCH_TARGET")
 	resized.connect(_layout)
 	set_process(false)
 	_layout()
 	return true
+
+
+func is_challenge_valid() -> bool:
+	# The trajectory is analytically bounded by the inset rectangle, including on resize.
+	return trajectory_phase.is_finite() and _speed_multiplier >= 1.0
 
 
 func start() -> void:
@@ -55,7 +63,8 @@ func center_at(elapsed_usec: int) -> Vector2:
 	var path: Rect2 = play_area().grow(-radius - 6.0)
 	if not path.has_area():
 		return play_area().get_center()
-	var speed: float = 3.0 + 0.55 * float(context.difficulty - 1)
+	var base_speed: float = minf(7.2, 3.0 + 0.55 * float(context.difficulty - 1))
+	var speed: float = minf(8.0, base_speed * _speed_multiplier)
 	var movement: float = elapsed_usec * 0.000001 * speed
 	var wave := Vector2(sin(trajectory_phase.x + movement),
 		sin(trajectory_phase.y + movement * 1.29))
