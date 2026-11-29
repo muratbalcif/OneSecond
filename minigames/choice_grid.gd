@@ -96,12 +96,57 @@ func draw_label(text: String, center: Vector2, font_size: int) -> void:
 		HORIZONTAL_ALIGNMENT_LEFT, -1, font_size)
 
 
-func submit_input(input: InputEvent) -> void:
-	var point: Vector2 = TouchTarget.press(self, input)
+func choice_index(point: Vector2) -> int:
 	for i: int in range(cells.size()):
 		if cells[i].has_point(point):
-			if i == correct_index:
-				finish()
-			else:
-				fail(&"ROUND_WRONG_CHOICE")
-			return
+			return i
+	return -1
+
+
+func submit_input(input: InputEvent) -> void:
+	var index: int = choice_index(TouchTarget.press(self, input))
+	if index < 0:
+		return
+	if index == correct_index:
+		finish()
+	else:
+		fail(&"ROUND_WRONG_CHOICE")
+
+
+func layout_choices(columns: int, rows: int, top: float) -> void:
+	cells.clear()
+	var area := Rect2(Vector2(0.0, size.y * top), Vector2(size.x, size.y * (0.98 - top)))
+	var step := area.size / Vector2(columns, rows)
+	var side: float = minf(step.x, step.y) * 0.91
+	for row: int in range(rows):
+		for column: int in range(columns):
+			var center: Vector2 = area.position + Vector2(column + 0.5, row + 0.5) * step
+			cells.append(Rect2(center - Vector2.ONE * side * 0.5, Vector2.ONE * side))
+	queue_redraw()
+
+
+func mount_reference(top: float, bottom: float, font_size: int) -> Label:
+	var reference := Label.new()
+	reference.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	reference.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	reference.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	reference.add_theme_font_size_override("font_size", font_size)
+	add_child(reference)
+	reference.anchor_right = 1.0
+	reference.anchor_top = top
+	reference.anchor_bottom = bottom
+	return reference
+
+
+func draw_card(cell: Rect2, border: Color = Color("#79A9FF")) -> void:
+	draw_rect(cell, SURFACE)
+	draw_rect(cell, border, false, 4.0)
+
+
+func draw_color_choice(color_index: int, cell: Rect2) -> void:
+	draw_card(cell)
+	var center: Vector2 = cell.get_center()
+	ProceduralShapeRenderer.draw_mark(self, color_index, center - Vector2(0, cell.size.y * 0.12),
+		cell.size.x * 0.22, COLORS[color_index])
+	draw_label(tr(COLOR_KEYS[color_index]), center + Vector2(0, cell.size.y * 0.27),
+		maxi(20, roundi(cell.size.x * 0.12)))

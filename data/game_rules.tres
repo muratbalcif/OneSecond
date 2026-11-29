@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="GameRules" load_steps=23 format=3]
+[gd_resource type="Resource" script_class="GameRules" load_steps=26 format=3]
 
 [ext_resource type="Script" path="res://core/game_rules.gd" id="1"]
 [ext_resource type="Script" path="res://core/mini_game_registry.gd" id="2"]
@@ -12,6 +12,8 @@
 [ext_resource type="PackedScene" path="res://minigames/moving_target.tscn" id="8"]
 [ext_resource type="PackedScene" path="res://minigames/perfect_timing.tscn" id="9"]
 [ext_resource type="PackedScene" path="res://minigames/missing_number.tscn" id="10"]
+
+[ext_resource type="PackedScene" path="res://minigames/memory_choice.tscn" id="11"]
 
 [sub_resource type="Resource" id="Tap"]
 script = ExtResource("3")
@@ -84,9 +86,25 @@ category = &"logic"
 minimum_difficulty = 3
 scene = ExtResource("10")
 
+[sub_resource type="Resource" id="ColorMemory"]
+script = ExtResource("3")
+id = &"color_memory"
+category = &"memory"
+minimum_difficulty = 3
+minimum_preview_ms = 1100
+scene = ExtResource("11")
+
+[sub_resource type="Resource" id="NumberMemory"]
+script = ExtResource("3")
+id = &"number_memory"
+category = &"memory"
+minimum_difficulty = 3
+minimum_preview_ms = 1100
+scene = ExtResource("11")
+
 [sub_resource type="Resource" id="Registry"]
 script = ExtResource("2")
-definitions = Array[ExtResource("3")]([SubResource("Tap"), SubResource("Color"), SubResource("Largest"), SubResource("Odd"), SubResource("Smallest"), SubResource("Swipe"), SubResource("Reverse"), SubResource("Moving"), SubResource("Timing"), SubResource("Missing")])
+definitions = Array[ExtResource("3")]([SubResource("Tap"), SubResource("Color"), SubResource("Largest"), SubResource("Odd"), SubResource("Smallest"), SubResource("Swipe"), SubResource("Reverse"), SubResource("Moving"), SubResource("Timing"), SubResource("Missing"), SubResource("ColorMemory"), SubResource("NumberMemory")])
 
 [sub_resource type="Resource" id="Difficulty"]
 script = ExtResource("4")

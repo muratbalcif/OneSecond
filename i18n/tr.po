@@ -132,3 +132,9 @@ msgstr "Sol"
 
 msgid "DIRECTION_RIGHT"
 msgstr "Sağ"
+
+msgid "REMEMBER_COLOR"
+msgstr "Rengi hatırla"
+
+msgid "REMEMBER_NUMBER"
+msgstr "Sayıyı hatırla"

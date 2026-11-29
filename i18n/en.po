@@ -132,3 +132,9 @@ msgstr "Left"
 
 msgid "DIRECTION_RIGHT"
 msgstr "Right"
+
+msgid "REMEMBER_COLOR"
+msgstr "Remember the color"
+
+msgid "REMEMBER_NUMBER"
+msgstr "Remember the number"
