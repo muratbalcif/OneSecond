@@ -21,3 +21,10 @@ The layout checks mount the gameplay scene in headless viewports at the canvas s
 The `tests/os042_*.gd` suites use controllable monotonic clocks for hold windows, drag ownership, dodge collisions, gravity endpoints, flash appearance, and rule transitions. They cover real input event types, off-arena releases, emulation filtering, multitouch capability and its desktop chord, and pause cancellation. Each procedural generator runs against 1,000 seeds. The headless stress check creates and disposes 1,200 rounds, validates each definition's deadline policy, flushes deferred frees, and checks weak references and the scene host for retained instances.
 
 On Android and iOS, verify touch indices with two real contacts, motion leaving the arena, USB or wireless input as applicable, safe-area insets, and background/resume during every gesture type. Profile sustained play on both platforms to measure frame pacing.
+
+
+## Duration and difficulty matrix
+
+`./tests/run.sh` launches a separate matrix process for the eligible combinations of 30 games, five durations and ten levels. The matrix prepares, validates, starts and disposes each scene and checks weak references for release. The main suite retains the 1,200-round stress test and 1,000-seed generator checks, including six new modifier variants.
+
+Fake-clock tests exercise each exact deadline, suspension at each duration, no-input completion, reaction cues and bounded invalid challenge retries. Navigation and storage tests verify profile migration, record isolation, persisted selection and Play Again. Balance tests cover the ten thresholds, seeded weighted selection, capability filters, bounded analytics, hysteresis and streak milestones.

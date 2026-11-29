@@ -22,4 +22,8 @@ Complete the thirty-game Classic catalog with shared physical-pointer tracking, 
 
 ## OS-05 Adaptive difficulty
 
-Extend the fixed score-based levels with the adaptive difficulty system.
+Ship five selectable durations, independent Classic records and ten fixed levels. Add Adaptive Practice, local performance summaries, streak feedback and compatible challenge modifiers.
+
+## OS-06
+
+Build on the existing menu, HUD and results model for the premium presentation pass. Profile on Android and iOS to tune layout and motion against physical-device input latency.
