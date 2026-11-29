@@ -193,6 +193,15 @@ msgstr "Sırayla dokun"
 msgid "FIND_MIRROR_IMAGE"
 msgstr "Ayna görüntüsünü bul"
 
+msgid "FIND_MISSING_PIECE"
+msgstr "Eksik parçayı bul"
+
+msgid "GUIDE_BALL"
+msgstr "Topu güvenli alana yönlendir"
+
+msgid "GRAVITY_REVERSE_HINT"
+msgstr "Yönü değiştirmek için bir kez dokun"
+
 msgid "ROUND_EARLY_RELEASE"
 msgstr "×  Çok erken bıraktın"
 

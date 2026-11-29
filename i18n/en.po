@@ -193,6 +193,15 @@ msgstr "Tap in order"
 msgid "FIND_MIRROR_IMAGE"
 msgstr "Find the mirror image"
 
+msgid "FIND_MISSING_PIECE"
+msgstr "Find the missing piece"
+
+msgid "GUIDE_BALL"
+msgstr "Guide the ball"
+
+msgid "GRAVITY_REVERSE_HINT"
+msgstr "Tap once to reverse"
+
 msgid "ROUND_EARLY_RELEASE"
 msgstr "×  Released too early"
 
