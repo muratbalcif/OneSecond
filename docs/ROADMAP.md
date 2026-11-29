@@ -31,3 +31,5 @@ Build on the existing menu, HUD and results model for the premium presentation p
 ## OS-07
 
 Build advanced motion, sound design and haptic feedback on the OS-06 screen and component system. Preserve the reduced-motion contract and profile on Android and iOS.
+
+OS-07 completes local audio, semantic haptics and bounded presentation feedback. Device QA should verify mixer balance, physical vibration and frame pacing before performance claims. The existing OS-08 mode implementation remains compatible.

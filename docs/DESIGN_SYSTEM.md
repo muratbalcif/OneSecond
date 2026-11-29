@@ -39,3 +39,5 @@ The project-authored SVG icons use a consistent 24-unit drawing grid and import 
 The primary, compact and monochrome wordmarks, splash art and stopwatch app mark are original project assets. Android has separate foreground, background and monochrome layers. The scaled foreground keeps essential marks around the center for launcher masks. The iOS source includes an opaque 1024-by-1024 PNG derived from the matching SVG.
 
 The bundled Open Sans font is copyright 2020 The Open Sans Project Authors under the SIL Open Font License 1.1. Godot's other bundled libraries and fallback fonts have their own notices. [Godot copyright and third-party notices](https://github.com/godotengine/godot/blob/master/COPYRIGHT.txt)
+
+Feedback rings, outlined failure marks and small bursts use the existing design tokens. An input-ignoring layer animates button decoration without changing hitboxes. [Game feel](GAME_FEEL.md)

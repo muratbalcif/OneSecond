@@ -30,3 +30,8 @@ Portrait and Compatibility are configured in the project. Android and iOS preset
 - [Accessibility](docs/ACCESSIBILITY.md)
 - [Navigation](docs/NAVIGATION.md)
 - [OS-06 screenshots](docs/screenshots/os-06/README.md)
+
+- [Game feel](docs/GAME_FEEL.md)
+- [Audio system](docs/AUDIO_SYSTEM.md)
+- [Haptic system](docs/HAPTIC_SYSTEM.md)
+- [Asset licenses](docs/ASSET_LICENSES.md)
