@@ -145,5 +145,14 @@ msgstr "Sakın dokunma!"
 msgid "TAP_TWICE"
 msgstr "İki kez dokun"
 
+msgid "CHOOSE_TEXT_COLOR"
+msgstr "Yazının rengini seç"
+
+msgid "INK_SYMBOL_HINT"
+msgstr "Ya da simgeyi eşleştir"
+
+msgid "QUICK_MATH"
+msgstr "İşlemi çöz!"
+
 msgid "ROUND_FORBIDDEN_TAP"
 msgstr "×  Dokundun"

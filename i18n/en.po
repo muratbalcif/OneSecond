@@ -145,5 +145,14 @@ msgstr "Don't tap!"
 msgid "TAP_TWICE"
 msgstr "Tap twice"
 
+msgid "CHOOSE_TEXT_COLOR"
+msgstr "Choose the text color"
+
+msgid "INK_SYMBOL_HINT"
+msgstr "Or match the symbol"
+
+msgid "QUICK_MATH"
+msgstr "Solve it!"
+
 msgid "ROUND_FORBIDDEN_TAP"
 msgstr "×  You tapped"
