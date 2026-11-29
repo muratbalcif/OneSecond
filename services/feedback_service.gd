@@ -67,11 +67,16 @@ func ui_click() -> void:
 	play(FeedbackEvent.Kind.UI_CLICK)
 
 
-func results(run_token: int, new_record: bool) -> bool:
+func results(run_token: int, new_record: bool, reason: StringName = &"") -> bool:
 	if run_token <= _last_result:
 		return false
 	_last_result = run_token
-	return play(FeedbackEvent.Kind.NEW_RECORD if new_record else FeedbackEvent.Kind.GAME_OVER)
+	if new_record:
+		return play(FeedbackEvent.Kind.NEW_RECORD)
+	match reason:
+		&"SESSION_COMPLETE": return play(FeedbackEvent.Kind.SESSION_COMPLETE)
+		&"PRACTICE_COMPLETE": return play(FeedbackEvent.Kind.PRACTICE_COMPLETE)
+	return play(FeedbackEvent.Kind.GAME_OVER)
 
 
 func _present(event: FeedbackEvent) -> bool:
