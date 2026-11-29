@@ -537,3 +537,42 @@ msgstr "Skipped"
 
 msgid "RETRY_CHALLENGE"
 msgstr "Retry"
+
+msgid "LEVEL_UP"
+msgstr "Level up · %d"
+
+msgid "SOUND_EFFECTS"
+msgstr "Sound effects"
+
+msgid "MUSIC"
+msgstr "Music"
+
+msgid "MASTER_VOLUME"
+msgstr "Master volume"
+
+msgid "SFX_VOLUME"
+msgstr "Effects volume"
+
+msgid "UI_VOLUME"
+msgstr "UI volume"
+
+msgid "MUSIC_VOLUME"
+msgstr "Music volume"
+
+msgid "TIME_WARNINGS"
+msgstr "Timer warning sounds"
+
+msgid "EFFECT_INTENSITY"
+msgstr "Effect intensity"
+
+msgid "EFFECT_MINIMAL"
+msgstr "Minimal"
+
+msgid "EFFECT_STANDARD"
+msgstr "Standard"
+
+msgid "EFFECT_ENHANCED"
+msgstr "Enhanced"
+
+msgid "VOLUME_PERCENT"
+msgstr "%d%%"

@@ -34,6 +34,7 @@ func end_round(token: int) -> void:
 		return
 	coordinator.cancel_round(token)
 	AudioService.cancel_round(token)
+	HapticService.cancel()
 	cancelled.emit(token)
 
 

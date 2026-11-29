@@ -271,6 +271,9 @@ func _refresh() -> void:
 
 
 func _present_phase(phase: GameState.Phase) -> void:
+	if _last_phase == GameState.Phase.PAUSED and phase != GameState.Phase.PAUSED:
+		AudioService.set_music_state(&"gameplay")
+		FeedbackService.resume_round(_feedback_token)
 	match phase:
 		GameState.Phase.PREPARING, GameState.Phase.GAME_OVER:
 			FeedbackService.end_round(_feedback_token)
@@ -293,6 +296,7 @@ func _present_phase(phase: GameState.Phase) -> void:
 				FeedbackService.play(FeedbackEvent.Kind.ROUND_START, _feedback_token)
 		GameState.Phase.PAUSED:
 			FeedbackService.pause_round(_feedback_token)
+			AudioService.set_music_state(&"")
 		GameState.Phase.ROUND_SUCCESS:
 			var hit: Vector2 = _input_point if controller.round.settled_by_input else Vector2.INF
 			var strength: int = _combo_strength()
@@ -300,12 +304,18 @@ func _present_phase(phase: GameState.Phase) -> void:
 			if strength > 0:
 				FeedbackService.play(FeedbackEvent.Kind.COMBO_MILESTONE, _feedback_token, Vector2.INF, strength)
 		GameState.Phase.ROUND_FAILED:
+			if controller.reason == &"PRACTICE_SKIPPED":
+				FeedbackService.end_round(_feedback_token)
+				return
 			var kind: FeedbackEvent.Kind = FeedbackEvent.Kind.ROUND_TIMEOUT if controller.reason == &"ROUND_TIMEOUT" else FeedbackEvent.Kind.ROUND_FAILURE
 			var hit: Vector2 = _input_point if controller.round.settled_by_input else Vector2.INF
 			FeedbackService.play(kind, _feedback_token, hit, _failure_variant(controller.reason))
 
 
 func _partial_success(token: int) -> void:
+	if token != _feedback_token or token != FeedbackService.coordinator.active_token \
+			or controller.session.phase != GameState.Phase.PLAYING or not is_instance_valid(controller.round.mini_game):
+		return
 	var kind: FeedbackEvent.Kind = FeedbackEvent.Kind.PARTIAL_SUCCESS
 	if controller.round.mini_game.context.definition.id == &"drag_to_target":
 		kind = FeedbackEvent.Kind.TARGET_HIT
@@ -369,6 +379,9 @@ func _update_timer(remaining_ms: int, phase: GameState.Phase) -> void:
 
 
 func _sync_arena_contrast() -> void:
+	if SettingsService.reduced_motion or SaveService.store.effect_intensity == 0:
+		_feedback_player.cancel()
+		_score_animator.cancel()
 	_arena_surface.high_contrast = SettingsService.high_contrast
 	_arena_surface.queue_redraw()
 

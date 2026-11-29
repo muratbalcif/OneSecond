@@ -33,20 +33,20 @@ func settings() -> void:
 
 
 func game_over(score: int, reason: StringName, configuration: RunConfiguration = null,
-		performance: RunPerformance = null, previous_best: int = -1, _result_token: int = 0) -> void:
-	_request("res://scenes/game_over.tscn", score, reason, configuration, performance, previous_best)
+		performance: RunPerformance = null, previous_best: int = -1, result_token: int = 0) -> void:
+	_request("res://scenes/game_over.tscn", score, reason, configuration, performance, previous_best, result_token)
 
 
 func _request(path: String, score: int = 0, reason: StringName = &"",
-		configuration: RunConfiguration = null, performance: RunPerformance = null, previous_best: int = -1) -> void:
+		configuration: RunConfiguration = null, performance: RunPerformance = null, previous_best: int = -1, result_token: int = 0) -> void:
 	if _pending:
 		return
 	_pending = true
-	_change.call_deferred(path, score, reason, configuration, performance, previous_best)
+	_change.call_deferred(path, score, reason, configuration, performance, previous_best, result_token)
 
 
 func _change(path: String, score: int, reason: StringName, configuration: RunConfiguration,
-		performance: RunPerformance, previous_best: int) -> void:
+		performance: RunPerformance, previous_best: int, result_token: int) -> void:
 	var packed := load(path) as PackedScene
 	if packed == null:
 		_pending = false
@@ -60,10 +60,31 @@ func _change(path: String, score: int, reason: StringName, configuration: RunCon
 		screen.run_configuration = configuration
 		screen.run_performance = performance
 		screen.previous_best = previous_best
+		screen.result_token = result_token
 	elif path == GAMEPLAY_PATH:
 		scene.set("run_configuration", configuration)
+	if scene is Control:
+		scene.ready.connect(_present_scene.bind(scene, path), CONNECT_ONE_SHOT)
+	var previous := get_tree().current_scene as Control
+	if previous != null:
+		TransitionController.cancel(previous)
+		ButtonFeedback.cancel_tree(previous)
 	var error: Error = get_tree().change_scene_to_node(scene)
 	if error != OK:
 		scene.free()
 		push_error("Could not open scene %s: %s" % [path, error_string(error)])
 	_pending = false
+
+
+func _present_scene(screen: Control, path: String) -> void:
+	ButtonFeedback.attach_tree(screen, FeedbackService.ui_click, _reduced_motion)
+	TransitionController.enter(screen, SettingsService.reduced_motion or SaveService.store.effect_intensity == 0,
+		path != GAMEPLAY_PATH)
+	match path:
+		GAMEPLAY_PATH: AudioService.set_music_state(&"gameplay")
+		"res://scenes/game_over.tscn": AudioService.set_music_state(&"game_over")
+		_: AudioService.set_music_state(&"menu")
+
+
+func _reduced_motion() -> bool:
+	return SettingsService.reduced_motion or SaveService.store.effect_intensity == 0
