@@ -69,3 +69,27 @@ msgstr "Oyun bitti"
 
 msgid "TARGET_TAP"
 msgstr "Dokun"
+
+msgid "CHOOSE_COLOR"
+msgstr "%s renge dokun"
+
+msgid "CHOOSE_LARGEST"
+msgstr "En büyüğüne dokun"
+
+msgid "CHOOSE_ODD"
+msgstr "Farklı şekle dokun"
+
+msgid "COLOR_RED"
+msgstr "Kırmızı"
+
+msgid "COLOR_GREEN"
+msgstr "Yeşil"
+
+msgid "COLOR_BLUE"
+msgstr "Mavi"
+
+msgid "COLOR_YELLOW"
+msgstr "Sarı"
+
+msgid "ROUND_WRONG_CHOICE"
+msgstr "Yanlış seçim"

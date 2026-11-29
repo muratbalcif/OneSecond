@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="GameRules" load_steps=9 format=3]
+[gd_resource type="Resource" script_class="GameRules" load_steps=13 format=3]
 
 [ext_resource type="Script" path="res://core/game_rules.gd" id="1"]
 [ext_resource type="Script" path="res://core/mini_game_registry.gd" id="2"]
@@ -6,15 +6,38 @@
 [ext_resource type="Script" path="res://core/difficulty_manager.gd" id="4"]
 [ext_resource type="PackedScene" path="res://minigames/tap_target.tscn" id="5"]
 
+[ext_resource type="PackedScene" path="res://minigames/choice_grid.tscn" id="6"]
+
 [sub_resource type="Resource" id="Tap"]
 script = ExtResource("3")
 id = &"tap_target"
 category = &"reaction"
 scene = ExtResource("5")
 
+[sub_resource type="Resource" id="Color"]
+script = ExtResource("3")
+id = &"color_choice"
+category = &"color"
+minimum_difficulty = 2
+scene = ExtResource("6")
+
+[sub_resource type="Resource" id="Largest"]
+script = ExtResource("3")
+id = &"largest_shape"
+category = &"shape"
+minimum_difficulty = 2
+scene = ExtResource("6")
+
+[sub_resource type="Resource" id="Odd"]
+script = ExtResource("3")
+id = &"odd_shape"
+category = &"shape"
+minimum_difficulty = 2
+scene = ExtResource("6")
+
 [sub_resource type="Resource" id="Registry"]
 script = ExtResource("2")
-definitions = Array[ExtResource("3")]([SubResource("Tap")])
+definitions = Array[ExtResource("3")]([SubResource("Tap"), SubResource("Color"), SubResource("Largest"), SubResource("Odd")])
 
 [sub_resource type="Resource" id="Difficulty"]
 script = ExtResource("4")
