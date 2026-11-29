@@ -8,7 +8,14 @@ const ADVANCED_IDS: Array[StringName] = [
 	&"color_memory", &"number_memory", &"dont_tap", &"double_tap", &"color_conflict",
 	&"quick_math", &"count_objects", &"find_pair", &"arrow_hunt", &"escape_gap",
 ]
-const LEVELS: Array[int] = [1, 2, 2, 2, 2, 2, 4, 3, 3, 3, 3, 3, 2, 2, 4, 3, 2, 3, 3, 3]
+const CATALOG_IDS: Array[StringName] = [
+	&"hold_release", &"drag_to_target", &"dodge_obstacle", &"multi_touch", &"sequence_tap",
+	&"mirror_match", &"missing_piece", &"gravity_switch", &"flash_target", &"rule_switch",
+]
+const LEVELS: Array[int] = [
+	1, 2, 2, 2, 2, 2, 4, 3, 3, 3, 3, 3, 2, 2, 4, 3, 2, 3, 3, 3,
+	3, 2, 3, 3, 3, 3, 3, 4, 2, 5,
+]
 const RESOLUTIONS: Array[Vector2i] = [
 	Vector2i(720, 1280), Vector2i(1080, 1920), Vector2i(1080, 2400),
 	Vector2i(1170, 2532), Vector2i(1440, 3200),
@@ -34,8 +41,8 @@ func run() -> void:
 	var ids: Array[StringName] = []
 	for definition: MiniGameDefinition in registry.definitions:
 		ids.append(definition.id)
-	_check.call(ids.size() == 20 and registry.is_valid() and (IDS + ADVANCED_IDS).all(ids.has),
-		"exactly twenty unique games are registered, including the original ten")
+	_check.call(ids.size() == 30 and registry.is_valid() and (IDS + ADVANCED_IDS + CATALOG_IDS).all(ids.has),
+		"exactly thirty unique games are registered, including the original twenty")
 	_test_difficulty(registry, rules.difficulty.maximum_level)
 
 	_host = Control.new()
@@ -49,7 +56,15 @@ func run() -> void:
 	_test_recognition()
 	_test_numbers(registry.definitions[ids.find(&"missing_number")])
 	var advanced := preload("res://tests/advanced_microgames.gd").new(_runner, _check)
-	await advanced.run(registry, ADVANCED_IDS)
+	var previous_catalog := MiniGameRegistry.new()
+	previous_catalog.definitions.assign(registry.definitions.filter(
+		func(definition: MiniGameDefinition) -> bool: return definition.id in IDS + ADVANCED_IDS))
+	await advanced.run(previous_catalog, ADVANCED_IDS)
+	var catalog := preload("res://tests/os042_catalog.gd").new()
+	await catalog.run(_runner, _check, registry)
+	await preload("res://tests/os042_gestures.gd").new().run(_runner, _check, registry)
+	await preload("res://tests/os042_motion.gd").new().run(_runner, _check, registry)
+	await preload("res://tests/os042_puzzles.gd").new().run(_runner, _check, registry)
 	await _test_layouts(registry, rules)
 	_host.queue_free()
 	await _runner.get_tree().process_frame
@@ -70,12 +85,17 @@ func _test_difficulty(registry: MiniGameRegistry, maximum_level: int) -> void:
 			previous = left.id
 	_check.call(valid, "all levels preserve seeded selection and avoid eligible back-to-back repeats")
 	for definition: MiniGameDefinition in registry.definitions:
-		var index: int = (IDS + ADVANCED_IDS).find(definition.id)
-		var swipe: bool = definition.id in [&"swipe_direction", &"reverse_swipe"]
+		var index: int = (IDS + ADVANCED_IDS + CATALOG_IDS).find(definition.id)
+		var expected: MiniGameDefinition.InputType = MiniGameDefinition.InputType.TAP
+		match definition.id:
+			&"swipe_direction", &"reverse_swipe", &"dodge_obstacle":
+				expected = MiniGameDefinition.InputType.SWIPE
+			&"drag_to_target": expected = MiniGameDefinition.InputType.DRAG
+			&"hold_release": expected = MiniGameDefinition.InputType.HOLD_RELEASE
+			&"multi_touch": expected = MiniGameDefinition.InputType.MULTITOUCH
 		_check.call(index >= 0 and definition.minimum_difficulty == LEVELS[index]
 			and definition.maximum_difficulty >= maximum_level and definition.time_limit_ms == 1000
-			and (definition.input_type == MiniGameDefinition.InputType.SWIPE if swipe
-				else definition.input_type == MiniGameDefinition.InputType.TAP),
+			and definition.input_type == expected,
 			"%s has the expected difficulty, input type and 1000 ms budget" % definition.id)
 
 
@@ -292,6 +312,8 @@ func _test_layouts(registry: MiniGameRegistry, rules: GameRules) -> void:
 	var viewport := SubViewport.new()
 	_runner.add_child(viewport)
 	var original_locale: String = TranslationServer.get_locale()
+	var original_one_handed: bool = SettingsService.one_handed
+	SettingsService.one_handed = false
 	var scene := load("res://scenes/gameplay.tscn") as PackedScene
 	for physical: Vector2i in RESOLUTIONS:
 		# Canvas-items stretch expands the 1080-wide portrait reference to the device aspect.
@@ -330,8 +352,9 @@ func _test_layouts(registry: MiniGameRegistry, rules: GameRules) -> void:
 						valid = valid and bounds.encloses(cell) and cell.size.x >= 180
 				screen.queue_free()
 				await _runner.get_tree().process_frame
-			_check.call(valid, "twenty %s layouts fit %s under SafeScreen" % [locale, physical])
+			_check.call(valid, "thirty %s layouts fit %s under SafeScreen" % [locale, physical])
 	TranslationServer.set_locale(original_locale)
+	SettingsService.one_handed = original_one_handed
 	viewport.queue_free()
 
 
