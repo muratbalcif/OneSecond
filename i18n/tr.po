@@ -181,6 +181,12 @@ msgstr "Basılı tut ve bırak"
 msgid "DRAG_TO_TARGET"
 msgstr "Hedefe sürükle"
 
+msgid "DODGE_OBSTACLE"
+msgstr "Engelden kaç"
+
+msgid "TOUCH_BOTH_TARGETS"
+msgstr "İki hedefe aynı anda dokun"
+
 msgid "ROUND_EARLY_RELEASE"
 msgstr "×  Çok erken bıraktın"
 
@@ -189,6 +195,12 @@ msgstr "×  Çok geç bıraktın"
 
 msgid "ROUND_WRONG_DROP"
 msgstr "×  Yanlış hedef"
+
+msgid "ROUND_COLLISION"
+msgstr "×  Çarpışma"
+
+msgid "ROUND_WRONG_TOUCH"
+msgstr "×  Yanlış dokunuş"
 
 msgid "SETTINGS_ONE_HANDED"
 msgstr "Tek elle oyna"

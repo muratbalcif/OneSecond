@@ -181,6 +181,12 @@ msgstr "Hold and release"
 msgid "DRAG_TO_TARGET"
 msgstr "Drag to the target"
 
+msgid "DODGE_OBSTACLE"
+msgstr "Dodge the obstacle"
+
+msgid "TOUCH_BOTH_TARGETS"
+msgstr "Touch both targets"
+
 msgid "ROUND_EARLY_RELEASE"
 msgstr "×  Released too early"
 
@@ -189,6 +195,12 @@ msgstr "×  Released too late"
 
 msgid "ROUND_WRONG_DROP"
 msgstr "×  Wrong destination"
+
+msgid "ROUND_COLLISION"
+msgstr "×  Collision"
+
+msgid "ROUND_WRONG_TOUCH"
+msgstr "×  Wrong touch"
 
 msgid "SETTINGS_ONE_HANDED"
 msgstr "One-handed play"
