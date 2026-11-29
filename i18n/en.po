@@ -109,6 +109,9 @@ msgstr "Catch the target"
 msgid "PERFECT_TIMING"
 msgstr "Stop in the zone"
 
+msgid "FIND_MISSING_NUMBER"
+msgstr "Find the missing number"
+
 msgid "ROUND_WRONG_DIRECTION"
 msgstr "×  Wrong direction"
 

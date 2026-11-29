@@ -109,6 +109,9 @@ msgstr "Hareketli hedefi yakala"
 msgid "PERFECT_TIMING"
 msgstr "İşaretli alanda durdur"
 
+msgid "FIND_MISSING_NUMBER"
+msgstr "Eksik sayıyı bul"
+
 msgid "ROUND_WRONG_DIRECTION"
 msgstr "×  Yanlış yön"
 
