@@ -24,10 +24,3 @@ custom_minimum_size = Vector2(440, 300)
 layout_mode = 2
 mouse_filter = 2
 theme_type_variation = &"TapTarget"
-
-[node name="Prompt" type="Label" parent="Center/Target"]
-layout_mode = 2
-theme_override_font_sizes/font_size = 76
-text = "TARGET_TAP"
-horizontal_alignment = 1
-vertical_alignment = 1

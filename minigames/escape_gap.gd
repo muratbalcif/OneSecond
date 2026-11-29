@@ -30,13 +30,13 @@ func _draw() -> void:
 		return
 	for index: int in range(LANES):
 		var lane: Rect2 = lane_rect(index)
-		draw_rect(lane.grow(-6.0), Color("#202231"))
+		draw_rect(lane.grow(-6.0), DesignTokens.SURFACE)
 		var barrier := Rect2(Vector2(lane.position.x + 6.0, size.y * 0.57), Vector2(lane.size.x - 12.0, size.y * 0.10))
 		if index == safe_lane:
 			DirectionIndicator.draw_arrow(self, barrier.get_center(), Vector2i.DOWN,
-				minf(barrier.size.y * 0.75, lane.size.x * 0.44), Color("#79E8B0"))
+				minf(barrier.size.y * 0.75, lane.size.x * 0.44), DesignTokens.PRIMARY)
 		elif barrier.has_area():
-			draw_rect(barrier, Color("#79A9FF"))
+			draw_rect(barrier, DesignTokens.ACCENT)
 	var start := Vector2(size.x * 0.5, size.y * 0.38)
 	var aligned := Vector2(lane_rect(safe_lane).get_center().x, start.y)
 	var bottom := Vector2(aligned.x, size.y * 0.83)
@@ -52,8 +52,11 @@ func submit_input(input: InputEvent) -> void:
 		if index != safe_lane:
 			fail(&"ROUND_WRONG_LANE")
 			return
-		_feedback = create_tween()
-		_feedback.tween_method(_animate, 0.0, 1.0, 0.32)
+		if reduced_motion:
+			_animate(1.0)
+		else:
+			_feedback = create_tween()
+			_feedback.tween_method(_animate, 0.0, 1.0, 0.32)
 		finish()
 		return
 
