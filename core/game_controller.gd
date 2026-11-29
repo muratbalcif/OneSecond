@@ -16,6 +16,9 @@ var current_difficulty: int = 1
 var lives: int = 3
 var session_clock: RoundTimer = RoundTimer.new()
 var _session_started: bool = false
+var _practice_definition: MiniGameDefinition
+var _practice_seed: int
+var _retry_practice: bool = false
 var _continue_after_failure: bool = false
 var configuration: RunConfigurationSnapshot:
 	get: return session.configuration
@@ -61,6 +64,10 @@ func _prepare_round() -> void:
 			while current_difficulty < 10 and rules.registry.eligible(current_difficulty, configuration.allow_multitouch, configuration.duration_ms, configuration.allow_color_only, configuration.selected_category).is_empty():
 				current_difficulty += 1
 		if configuration.mode_id == &"zen":
+			if _retry_practice and _practice_definition != null:
+				_retry_practice = false
+				if _mount_round(_practice_definition, _practice_seed, null):
+					return
 			var practice_games: Array[MiniGameDefinition] = []
 			for candidate: MiniGameDefinition in rules.registry.eligible(current_difficulty, configuration.allow_multitouch, configuration.duration_ms, configuration.allow_color_only):
 				if candidate.id in [&"tap_target", &"color_choice", &"largest_shape", &"odd_shape", &"smallest_shape", &"missing_number", &"quick_math", &"count_objects", &"mirror_match", &"missing_piece"]:
@@ -69,6 +76,8 @@ func _prepare_round() -> void:
 				var seed_value: int = _selector.next_seed()
 				var index: int = posmod(seed_value, practice_games.size())
 				if _mount_round(practice_games[index], seed_value, null):
+					_practice_definition = practice_games[index]
+					_practice_seed = seed_value
 					return
 			reason = &"ROUND_UNAVAILABLE"
 			_game_over()
@@ -151,6 +160,8 @@ func _process(_delta: float) -> void:
 				_prepare_round()
 		GameState.Phase.ROUND_FAILED:
 			if _phase_timer.expired() and _foreground:
+				if configuration.mode_id == &"zen" and reason != &"PRACTICE_SKIPPED" and not _retry_practice:
+					return
 				if _continue_after_failure:
 					_prepare_round()
 				else:
@@ -171,8 +182,7 @@ func set_foreground(active: bool) -> void:
 	if not active and session != null:
 		session_clock.pause()
 		pause_round()
-	elif active and session != null and session.phase != GameState.Phase.PAUSED:
-		session_clock.resume()
+	
 
 
 func submit_input(input: InputEvent) -> void:
@@ -190,7 +200,7 @@ func pause_round() -> void:
 			if session.phase != GameState.Phase.PLAYING:
 				return
 			round.pause()
-		GameState.Phase.COUNTDOWN:
+		GameState.Phase.COUNTDOWN, GameState.Phase.ROUND_SUCCESS, GameState.Phase.ROUND_FAILED:
 			_phase_timer.pause()
 		_:
 			return
@@ -267,7 +277,11 @@ func _exit_tree() -> void:
 
 
 func skip_practice() -> void:
-	if configuration.mode_id == &"zen" and session.phase == GameState.Phase.PLAYING:
+	if configuration.mode_id == &"zen" and session.phase in [GameState.Phase.PLAYING, GameState.Phase.ROUND_FAILED]:
+		if session.phase == GameState.Phase.ROUND_FAILED:
+			_retry_practice = false
+			reason = &"PRACTICE_SKIPPED"
+			return
 		reason = &"PRACTICE_SKIPPED"
 		_continue_after_failure = true
 		round.dispose()
@@ -276,6 +290,12 @@ func skip_practice() -> void:
 
 
 func end_practice() -> void:
-	if configuration.mode_id == &"zen" and session.phase in [GameState.Phase.PLAYING, GameState.Phase.COUNTDOWN]:
+	if configuration.mode_id == &"zen" and session.phase in [GameState.Phase.PLAYING, GameState.Phase.COUNTDOWN, GameState.Phase.ROUND_FAILED, GameState.Phase.ROUND_SUCCESS]:
+		round.dispose()
 		reason = &"PRACTICE_COMPLETE"
 		_game_over()
+
+
+func retry_practice() -> void:
+	if configuration.mode_id == &"zen" and session.phase == GameState.Phase.ROUND_FAILED:
+		_retry_practice = true

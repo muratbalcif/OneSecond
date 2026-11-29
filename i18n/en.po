@@ -534,3 +534,6 @@ msgstr "Practice complete"
 
 msgid "PRACTICE_SKIPPED"
 msgstr "Skipped"
+
+msgid "RETRY_CHALLENGE"
+msgstr "Retry"

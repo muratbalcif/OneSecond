@@ -534,3 +534,6 @@ msgstr "Antrenman tamamlandı"
 
 msgid "PRACTICE_SKIPPED"
 msgstr "Atlandı"
+
+msgid "RETRY_CHALLENGE"
+msgstr "Tekrar dene"

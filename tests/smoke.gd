@@ -51,6 +51,7 @@ func _run() -> void:
 	else:
 		_test_state_machine()
 		_test_timer()
+		_test_os08(directory)
 		var current_rules := load("res://data/game_rules.tres") as GameRules
 		check(current_rules.difficulty.level_for(300) == 10, "Classic reaches level ten at 300 points")
 		await preload("res://tests/os05_duration.gd").new().run(self, check, current_rules.registry)
@@ -331,3 +332,26 @@ func _wait_phase(controller: GameController, phase: GameState.Phase) -> bool:
 		await get_tree().process_frame
 	check(false, "entered phase " + GameState.Phase.keys()[phase])
 	return false
+
+
+func _test_os08(directory: String) -> void:
+	var timer := RoundTimer.new(_now)
+	timer.start_untimed()
+	_clock_usec += 10000000
+	check(not timer.expired() and timer.elapsed_usec() == 10000000, "Zen has no ordinary deadline")
+	timer.pause()
+	_clock_usec += 5000000
+	check(timer.elapsed_usec() == 10000000, "Zen pause freezes elapsed time")
+	timer.resume()
+	_clock_usec += 1000000
+	check(timer.elapsed_usec() == 11000000, "Zen resumes elapsed time")
+	timer.stop()
+	var profile := SaveStore.new(directory.path_join("os08-records.json"))
+	profile.record_mode(&"classic", 1000, &"", 7)
+	profile.record_mode(&"survival", 1000, &"", 9)
+	profile.record_mode(&"survival", 2000, &"", 12)
+	profile.record_mode(&"zen", 1000, &"", 99)
+	profile.set_preferred_mode(&"survival")
+	check(profile.persist() == OK, "mode records persist")
+	var restored := SaveStore.new(directory.path_join("os08-records.json"))
+	check(restored.load_data() == OK and restored.best_for_duration(1000) == 7 and restored.best_for_mode(&"survival", 1000) == 9 and restored.best_for_mode(&"survival", 2000) == 12 and restored.best_for_mode(&"zen", 1000) == 0 and restored.preferred_mode() == &"survival", "mode records and preferences remain isolated")

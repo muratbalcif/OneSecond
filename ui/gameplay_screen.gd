@@ -135,12 +135,15 @@ func _ready() -> void:
 		_time_label.hide()
 		var practice_actions := HBoxContainer.new()
 		content.add_child(practice_actions)
-		for key: String in ["SKIP_CHALLENGE", "END_PRACTICE"]:
+		for key: String in ["RETRY_CHALLENGE", "SKIP_CHALLENGE", "END_PRACTICE"]:
 			var action := Button.new()
 			action.text = key
 			action.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			action.custom_minimum_size.y = DesignTokens.TOUCH
-			action.pressed.connect(controller.skip_practice if key == "SKIP_CHALLENGE" else controller.end_practice)
+			match key:
+				"RETRY_CHALLENGE": action.pressed.connect(controller.retry_practice)
+				"SKIP_CHALLENGE": action.pressed.connect(controller.skip_practice)
+				_: action.pressed.connect(controller.end_practice)
 			practice_actions.add_child(action)
 	_previous_best = SaveService.store.best_for_mode(run_configuration.mode_id, run_configuration.duration_ms, run_configuration.selected_category)
 	controller.performance.restore_profiles(SaveService.store.local_performance)
@@ -152,7 +155,7 @@ func _process(_delta: float) -> void:
 		return
 	if controller.configuration.mode_id == &"marathon":
 		_mode_status.show()
-		_mode_status.text = tr("SESSION_TIME") % ceili(controller.session_clock.remaining_ms() / 1000.0)
+		_mode_status.text = tr("SESSION_TIME") % (ceili(controller.session_clock.remaining_ms() / 1000.0) if controller._session_started else 60)
 	if controller.session.phase == GameState.Phase.PLAYING and controller.configuration.mode_id != &"zen":
 		var remaining: int = controller.round.timer.remaining_ms()
 		_update_timer(remaining, GameState.Phase.PLAYING)
@@ -228,7 +231,7 @@ func _refresh() -> void:
 		_mode_status.text = tr("LIVES_REMAINING") % controller.lives
 	_level_badge.text = tr("CURRENT_LEVEL") % controller.current_difficulty
 	_duration_label.text = tr("MODE_ZEN") if controller.configuration.mode_id == &"zen" else tr("ROUND_DURATION") % tr(RoundDuration.label_key(duration))
-	pause_button.disabled = phase not in [GameState.Phase.COUNTDOWN, GameState.Phase.PLAYING]
+	pause_button.disabled = phase not in [GameState.Phase.COUNTDOWN, GameState.Phase.PLAYING, GameState.Phase.ROUND_SUCCESS, GameState.Phase.ROUND_FAILED, GameState.Phase.PAUSED]
 	var tone: Color = DesignTokens.TEXT_PRIMARY
 	match phase:
 		GameState.Phase.COUNTDOWN:
