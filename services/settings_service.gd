@@ -2,8 +2,17 @@ extends Node
 
 signal changed
 
-# Session-scoped capability. The saved profile schema stays version 1.
+# Session-scoped capability. This capability is independent of the saved profile.
 var one_handed: bool = true
+var adaptive_practice: bool = false
+
+
+func set_round_duration(duration_ms: int) -> void:
+	var validated: int = RoundDuration.normalize(duration_ms)
+	if SaveService.store.round_duration_ms == validated:
+		return
+	SaveService.store.round_duration_ms = validated
+	_save()
 
 
 func set_language(language: String) -> void:
