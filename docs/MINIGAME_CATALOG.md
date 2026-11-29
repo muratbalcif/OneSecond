@@ -1,6 +1,6 @@
 # Microgame catalog
 
-Classic rounds use a 1000 ms active budget. Difficulty starts at 1, increases every five points, and caps at 5. Definitions accept levels through 10 for compatibility with the configurable manager. The seeded selector excludes the previous game when another eligible game exists.
+Every listed base microgame supports 1000, 2000, 3000, 4000, and 5000 ms. Difficulty starts at 1 and follows the shared ten-level threshold resource. The seeded selector excludes the previous game when another eligible game exists.
 
 | # | Stable ID | Category | Input | Rule and success | Invalid input | Minimum level | Localization keys |
 |---|---|---|---|---|---|---:|---|
@@ -36,7 +36,7 @@ Classic rounds use a 1000 ms active budget. Difficulty starts at 1, increases ev
 | 30 | `rule_switch` | attention | Tap | Wait for the new rule, then choose the unique shape or size that matches it. | An early arena tap or a wrong final choice fails. | 5 | `FOLLOW_NEW_RULE`, `RULE_*`, `ROUND_EARLY_TAP`, `ROUND_WRONG_RULE` |
 
 
-Every entry uses the `FAILURE` deadline policy and `ROUND_TIMEOUT` except game 13, which uses `SUCCESS_IF_UNTOUCHED`. Don't Tap succeeds when the active deadline expires with no valid arena press. The memory games use a 1100 ms preview and the same 1000 ms active budget as Classic's other games.
+Every entry uses the `FAILURE` deadline policy and `ROUND_TIMEOUT` except game 13, which uses `SUCCESS_IF_UNTOUCHED`. Don't Tap succeeds when the active deadline expires with no valid arena press. The memory games use a 1100 ms preview and the active budget selected for the rest of the run.
 
 All definitions are tested for registry validity, scene construction, deterministic behavior, correct and incorrect inputs, deadline outcome, duplicate protection, and disposal. Procedural definitions are exercised across 1,000 seeds each. Focused tests cover preview hiding, multi-contact ownership, correct shape and arrow uniqueness, target bounds, object spacing, math answers, and Escape Gap feedback cleanup. [Testing](TESTING.md)
 
@@ -44,3 +44,5 @@ All definitions are tested for registry validity, scene construction, determinis
 The catalog uses text, marked regions, geometry, and symbols for its primary cues. Color Choice and Color Memory pair colors with text. Color Conflict offers symbol matching, and Moving Target, Perfect Timing, Dodge, Gravity, and Flash mark actionable regions with outlines, shapes, or stripes. Multitouch is the only challenge requiring simultaneous contacts and it is excluded when One-handed play is on.
 
 The OS-04.2 suites add tests for hold timing and ownership, drag offset and return, dodge and gravity collisions, multitouch overlap, sequence order, unique reflections and pieces, flash delay, and rule switch timing. The five-size bilingual layout harness covers all 30 games.
+
+The eligible game/duration/level matrix runs in a dedicated headless process. [Round duration](ROUND_DURATION.md)
