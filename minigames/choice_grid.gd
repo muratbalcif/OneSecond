@@ -72,7 +72,8 @@ func _layout() -> void:
 
 func _draw() -> void:
 	for i: int in range(cells.size()):
-		draw_choice(i, cells[i])
+		if cells[i].has_area():
+			draw_choice(i, cells[i])
 
 
 func draw_choice(index: int, cell: Rect2) -> void:
