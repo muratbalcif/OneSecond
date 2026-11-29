@@ -53,3 +53,7 @@ Classic sessions start with **One-handed play** enabled. Turning it off in Setti
 A `GameSession` snapshots duration, input capabilities and practice choice. `GameController` computes the level and seeded selection between rounds, then optionally applies one compatible modifier. A prepared scene must pass `ChallengeSolvabilityValidator` before it enters countdown. The controller tries at most three derived seeds, then the base game if modified, then the known eligible Tap Target fallback and remaining eligible base games once. A development warning identifies rejected content.
 
 Each settlement produces one local performance sample before feedback. The analyzer tracks current-run totals and a 20-round window for each duration. Classic uses a fixed resource progression, while explicitly selected Adaptive Practice can use the duration-specific profile between rounds. Performance profiles persist on results or leaving a paused run. [Performance analytics](PERFORMANCE_ANALYTICS.md)
+
+## Presentation
+
+SafeScreen owns viewport and safe-area margins. The theme and design tokens provide defaults, and screen-scoped resources hold contrast and tabular typography. The HUD observes round state and elapsed time. SceneRouter owns menu, results, settings, tutorial and statistics routes. Additive schema version 2 fields persist accessibility preferences, onboarding completion, and per-duration run aggregates without changing earlier records. [Navigation](NAVIGATION.md)
