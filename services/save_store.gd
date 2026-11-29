@@ -272,3 +272,12 @@ func record_mode(mode: StringName, duration: int, category: StringName, score: i
 		records = {}
 	records["%s:%s:%d" % [mode, category, RoundDuration.normalize(duration)]] = score
 	_profile_fields["mode_records"] = records
+
+
+func preferred_mode() -> StringName:
+	var value: StringName = StringName(str(_preference_fields.get("preferred_mode", "classic")))
+	return value if value in [&"classic", &"survival", &"marathon", &"zen", &"extreme", &"category_master"] else &"classic"
+
+
+func set_preferred_mode(mode: StringName) -> void:
+	_preference_fields["preferred_mode"] = String(mode)

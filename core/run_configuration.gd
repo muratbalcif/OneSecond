@@ -14,7 +14,7 @@ func _init(duration: int = 1000, multitouch: bool = false, practice: bool = fals
 	selected_category = category
 	duration_ms = 1000 if mode == &"extreme" else RoundDuration.normalize(duration)
 	allow_multitouch = multitouch
-	personalized = practice
+	personalized = mode == &"zen" or (practice and mode == &"classic")
 	allow_color_only = color_only
 
 

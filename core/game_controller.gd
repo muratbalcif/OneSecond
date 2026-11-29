@@ -37,6 +37,7 @@ func begin(config: GameRules, host: Control, run_seed: int, allow_multitouch: bo
 	var settings: RunConfiguration = run_configuration if run_configuration != null else RunConfiguration.new(1000, allow_multitouch)
 	session = GameSession.new(run_seed, settings)
 	_selector = MiniGameSelector.new(run_seed)
+	round.untimed = configuration.mode_id == &"zen"
 	session.phase_changed.connect(_on_phase_changed)
 	round.resolved.connect(_on_resolved)
 	_prepare_round()
@@ -59,6 +60,19 @@ func _prepare_round() -> void:
 		if configuration.mode_id == &"category_master":
 			while current_difficulty < 10 and rules.registry.eligible(current_difficulty, configuration.allow_multitouch, configuration.duration_ms, configuration.allow_color_only, configuration.selected_category).is_empty():
 				current_difficulty += 1
+		if configuration.mode_id == &"zen":
+			var practice_games: Array[MiniGameDefinition] = []
+			for candidate: MiniGameDefinition in rules.registry.eligible(current_difficulty, configuration.allow_multitouch, configuration.duration_ms, configuration.allow_color_only):
+				if candidate.id in [&"tap_target", &"color_choice", &"largest_shape", &"odd_shape", &"smallest_shape", &"missing_number", &"quick_math", &"count_objects", &"mirror_match", &"missing_piece"]:
+					practice_games.append(candidate)
+			if not practice_games.is_empty():
+				var seed_value: int = _selector.next_seed()
+				var index: int = posmod(seed_value, practice_games.size())
+				if _mount_round(practice_games[index], seed_value, null):
+					return
+			reason = &"ROUND_UNAVAILABLE"
+			_game_over()
+			return
 		var definition: MiniGameDefinition = _selector.pick(rules.registry, current_difficulty,
 			configuration.allow_multitouch, configuration.duration_ms, configuration.allow_color_only, profile, configuration.selected_category)
 		if definition != null and _prepare_candidate(definition):
@@ -230,7 +244,7 @@ func _on_resolved(id: int, success: bool, failure_reason: StringName) -> void:
 			round_scored.emit(scoring.score)
 	else:
 		combo.reset()
-		_continue_after_failure = configuration.mode_id == &"marathon"
+		_continue_after_failure = configuration.mode_id in [&"marathon", &"zen"]
 		if configuration.mode_id == &"survival":
 			lives = maxi(0, lives - 1)
 			_continue_after_failure = lives > 0
@@ -250,3 +264,18 @@ func _on_phase_changed(_phase: GameState.Phase) -> void:
 
 func _exit_tree() -> void:
 	round.dispose()
+
+
+func skip_practice() -> void:
+	if configuration.mode_id == &"zen" and session.phase == GameState.Phase.PLAYING:
+		reason = &"PRACTICE_SKIPPED"
+		_continue_after_failure = true
+		round.dispose()
+		_phase_timer.start(0)
+		session.advance(GameState.Phase.ROUND_FAILED)
+
+
+func end_practice() -> void:
+	if configuration.mode_id == &"zen" and session.phase in [GameState.Phase.PLAYING, GameState.Phase.COUNTDOWN]:
+		reason = &"PRACTICE_COMPLETE"
+		_game_over()

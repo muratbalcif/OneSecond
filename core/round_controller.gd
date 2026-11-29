@@ -3,6 +3,7 @@ extends RefCounted
 
 signal resolved(round_id: int, success: bool, reason: StringName)
 
+var untimed: bool = false
 var timer: RoundTimer
 var mini_game: BaseMiniGame
 var input_count: int
@@ -43,7 +44,10 @@ func prepare(context: MiniGameContext, host: Control) -> bool:
 
 func start() -> void:
 	mini_game.start()
-	timer.start(mini_game.context.duration_ms)
+	if untimed:
+		timer.start_untimed()
+	else:
+		timer.start(mini_game.context.duration_ms)
 	input_count = 0
 	reaction_usec = -1
 	_latest_press_reaction_usec = -1
@@ -58,11 +62,11 @@ func poll() -> void:
 	# A scheduled outcome strictly before the deadline still applies after a slow frame.
 	var elapsed: int = timer.elapsed_usec()
 	var duration: int = timer.duration_usec()
-	_event_elapsed_usec = mini(elapsed, maxi(0, duration - 1))
+	_event_elapsed_usec = elapsed if untimed else mini(elapsed, maxi(0, duration - 1))
 	_dispatching_active = true
 	mini_game.advance_active(_event_elapsed_usec)
 	_dispatching_active = false
-	if _accepting and elapsed >= duration:
+	if _accepting and not untimed and elapsed >= duration:
 		_resolve_deadline()
 
 

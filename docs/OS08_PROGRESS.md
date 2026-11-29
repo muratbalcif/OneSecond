@@ -1,3 +1,3 @@
 # OS-08 work in progress
 
-Adds mode selection for five modes, Survival/Marathon HUD, category selection and separate mode records using existing profile extension fields. Zen, full mode validation, mode-specific statistics, persisted mode selection, layout and runtime tests remain outstanding. Not release-ready.
+Six modes exposed in menu. Zen uses explicit untimed rounds with a conservative static challenge allowlist, skip/end controls and no competitive records. Last mode is persisted. Non-Classic runs excluded from legacy Classic aggregate statistics pending separate statistics. Retry-same-challenge, full mode statistics, category validation, lifecycle and automated/runtime tests remain outstanding. Not release-ready.

@@ -519,3 +519,18 @@ msgstr "Oturum: %d sn"
 
 msgid "SESSION_COMPLETE"
 msgstr "Oturum tamamlandı"
+
+msgid "MODE_ZEN"
+msgstr "Zen"
+
+msgid "SKIP_CHALLENGE"
+msgstr "Atla"
+
+msgid "END_PRACTICE"
+msgstr "Antrenmanı bitir"
+
+msgid "PRACTICE_COMPLETE"
+msgstr "Antrenman tamamlandı"
+
+msgid "PRACTICE_SKIPPED"
+msgstr "Atlandı"
