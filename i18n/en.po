@@ -519,3 +519,21 @@ msgstr "Session: %d s"
 
 msgid "SESSION_COMPLETE"
 msgstr "Session complete"
+
+msgid "MODE_ZEN"
+msgstr "Zen"
+
+msgid "SKIP_CHALLENGE"
+msgstr "Skip"
+
+msgid "END_PRACTICE"
+msgstr "End practice"
+
+msgid "PRACTICE_COMPLETE"
+msgstr "Practice complete"
+
+msgid "PRACTICE_SKIPPED"
+msgstr "Skipped"
+
+msgid "RETRY_CHALLENGE"
+msgstr "Retry"

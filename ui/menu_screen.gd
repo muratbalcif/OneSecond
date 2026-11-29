@@ -56,7 +56,7 @@ func _build_menu() -> void:
 	duration.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	var modes := OptionButton.new()
 	modes.custom_minimum_size.y = DesignTokens.TOUCH
-	for mode: String in ["classic", "survival", "marathon", "extreme", "category_master"]:
+	for mode: String in ["classic", "survival", "marathon", "zen", "extreme", "category_master"]:
 		modes.add_item("MODE_" + mode.to_upper())
 		modes.set_item_metadata(modes.item_count - 1, StringName(mode))
 	content.add_child(modes)
@@ -78,13 +78,20 @@ func _build_menu() -> void:
 		_mode = modes.get_item_metadata(index)
 		_category_picker.visible = _mode == &"category_master"
 		_category = _category_picker.get_item_metadata(_category_picker.selected) if _category_picker.visible and _category_picker.selected >= 0 else &""
-		_duration_picker.visible = _mode != &"extreme"
+		_duration_picker.visible = _mode not in [&"extreme", &"zen"]
+		SaveService.store.set_preferred_mode(_mode)
+		SaveService.persist()
 		_refresh_scores())
 	var selector := DurationSelector.new()
 	_duration_picker = selector
 	selector.selected_ms = SaveService.store.round_duration_ms
 	selector.duration_changed.connect(_on_duration_selected)
 	content.add_child(selector)
+	for index: int in range(modes.item_count):
+		if modes.get_item_metadata(index) == SaveService.store.preferred_mode():
+			modes.select(index)
+			modes.item_selected.emit(index)
+			break
 	var key: String = "ACTION_PLAY_PRACTICE" if SettingsService.adaptive_practice else "ACTION_PLAY"
 	_action(content, key, &"play", _play_mode, true)
 
@@ -258,7 +265,7 @@ func _refresh_scores() -> void:
 	var duration_label: String = tr(RoundDuration.label_key(duration_ms))
 	if _record_card != null:
 		var practice: bool = run_configuration.personalized if run_configuration != null else SettingsService.adaptive_practice
-		if practice:
+		if practice or mode == &"zen":
 			_record_card.configure(tr("PRACTICE_NO_RECORD"))
 		else:
 			var previous: String = tr("PREVIOUS_RECORD") % previous_best if is_new_record() and previous_best > 0 else ""
@@ -266,7 +273,9 @@ func _refresh_scores() -> void:
 				duration_label, SaveService.store.best_for_mode(mode, duration_ms, category),
 			], previous)
 	if _results_label != null:
-		var lines: PackedStringArray = [tr("ROUND_DURATION") % duration_label]
+		var lines: PackedStringArray = [tr("MODE_" + String(mode).to_upper())]
+		if mode != &"zen":
+			lines.append(tr("ROUND_DURATION") % duration_label)
 		if run_performance != null:
 			lines.append(tr("HIGHEST_LEVEL") % run_performance.highest_difficulty)
 			lines.append(tr("LONGEST_STREAK") % run_performance.longest_streak)

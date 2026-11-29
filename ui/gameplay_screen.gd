@@ -130,6 +130,21 @@ func _ready() -> void:
 			not SettingsService.one_handed,
 			SettingsService.adaptive_practice,
 		)
+	if run_configuration.mode_id == &"zen":
+		meter.hide()
+		_time_label.hide()
+		var practice_actions := HBoxContainer.new()
+		content.add_child(practice_actions)
+		for key: String in ["RETRY_CHALLENGE", "SKIP_CHALLENGE", "END_PRACTICE"]:
+			var action := Button.new()
+			action.text = key
+			action.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			action.custom_minimum_size.y = DesignTokens.TOUCH
+			match key:
+				"RETRY_CHALLENGE": action.pressed.connect(controller.retry_practice)
+				"SKIP_CHALLENGE": action.pressed.connect(controller.skip_practice)
+				_: action.pressed.connect(controller.end_practice)
+			practice_actions.add_child(action)
 	_previous_best = SaveService.store.best_for_mode(run_configuration.mode_id, run_configuration.duration_ms, run_configuration.selected_category)
 	controller.performance.restore_profiles(SaveService.store.local_performance)
 	controller.begin(rules, _host, randi(), run_configuration.allow_multitouch, run_configuration)
@@ -140,8 +155,8 @@ func _process(_delta: float) -> void:
 		return
 	if controller.configuration.mode_id == &"marathon":
 		_mode_status.show()
-		_mode_status.text = tr("SESSION_TIME") % ceili(controller.session_clock.remaining_ms() / 1000.0)
-	if controller.session.phase == GameState.Phase.PLAYING:
+		_mode_status.text = tr("SESSION_TIME") % (ceili(controller.session_clock.remaining_ms() / 1000.0) if controller._session_started else 60)
+	if controller.session.phase == GameState.Phase.PLAYING and controller.configuration.mode_id != &"zen":
 		var remaining: int = controller.round.timer.remaining_ms()
 		_update_timer(remaining, GameState.Phase.PLAYING)
 		FeedbackService.pressure(_feedback_token, controller.configuration.duration_ms, remaining)
@@ -215,8 +230,8 @@ func _refresh() -> void:
 		_mode_status.show()
 		_mode_status.text = tr("LIVES_REMAINING") % controller.lives
 	_level_badge.text = tr("CURRENT_LEVEL") % controller.current_difficulty
-	_duration_label.text = tr("ROUND_DURATION") % tr(RoundDuration.label_key(duration))
-	pause_button.disabled = phase not in [GameState.Phase.COUNTDOWN, GameState.Phase.PLAYING]
+	_duration_label.text = tr("MODE_ZEN") if controller.configuration.mode_id == &"zen" else tr("ROUND_DURATION") % tr(RoundDuration.label_key(duration))
+	pause_button.disabled = phase not in [GameState.Phase.COUNTDOWN, GameState.Phase.PLAYING, GameState.Phase.ROUND_SUCCESS, GameState.Phase.ROUND_FAILED, GameState.Phase.PAUSED]
 	var tone: Color = DesignTokens.TEXT_PRIMARY
 	match phase:
 		GameState.Phase.COUNTDOWN:
@@ -382,8 +397,9 @@ func _persist_performance() -> void:
 
 func _finish(score: int, reason: StringName) -> void:
 	var summary: RunPerformance = controller.performance.summary()
-	SaveService.record_completed_run(summary, controller.configuration.duration_ms,
-		controller.configuration.personalized)
+	if controller.configuration.mode_id == &"classic":
+		SaveService.record_completed_run(summary, controller.configuration.duration_ms,
+			controller.configuration.personalized)
 	_persist_performance()
 	SceneRouter.game_over(score, reason, _restart_configuration(), summary, _previous_best, _result_token)
 
