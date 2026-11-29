@@ -30,7 +30,18 @@ func prepare() -> bool:
 			Operation.MULTIPLY:
 				operands = Vector2i(rng.randi_range(2, 5), rng.randi_range(2, 5))
 				answer = operands.x * operands.y
-	answers = SeededChoiceGenerator.around(answer, 1 if counting else 0, rng)
+	if counting:
+		answers = SeededChoiceGenerator.around(answer, 1, rng)
+	else:
+		answers = _math_answers(rng)
+	if context.modifier != null and context.modifier.kind == ChallengeModifierDefinition.Kind.ADDITIONAL_DISTRACTOR:
+		var maximum: int = answers.max()
+		answers.append(maximum + 1)
+		answers.append(maximum + 2)
+		var expanded: Array[int] = []
+		for index: int in SeededChoiceGenerator.order(answers.size(), rng):
+			expanded.append(answers[index])
+		answers = expanded
 	correct_index = answers.find(answer)
 	build_grid("COUNT_OBJECTS" if counting else "QUICK_MATH")
 	if not counting:
@@ -40,8 +51,33 @@ func prepare() -> bool:
 	return true
 
 
+func _math_answers(rng: RandomNumberGenerator) -> Array[int]:
+	var gap: int = 2 if context.difficulty < 5 else 1
+	@warning_ignore("integer_division")
+	var offset: int = mini(rng.randi_range(0, 3), answer / gap)
+	var first: int = answer - offset * gap
+	var options: Array[int] = []
+	for index: int in SeededChoiceGenerator.order(4, rng):
+		options.append(first + index * gap)
+	return options
+
+
+func is_challenge_valid() -> bool:
+	if not super() or answers.count(answer) != 1 or answers[correct_index] != answer:
+		return false
+	for option: int in answers:
+		if answers.count(option) != 1:
+			return false
+	if counting and object_slots.size() != answer:
+		return false
+	for slot: int in object_slots:
+		if slot < 0 or slot >= 8 or object_slots.count(slot) != 1:
+			return false
+	return true
+
+
 func _layout() -> void:
-	layout_choices(2, 2, 0.47 if counting else 0.42)
+	layout_choices(3 if answers.size() == 6 else 2, 2, 0.47 if counting else 0.42)
 
 
 func object_rect(slot: int) -> Rect2:

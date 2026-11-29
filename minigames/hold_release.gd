@@ -15,9 +15,9 @@ var _pointer := PointerTracker.new()
 
 func prepare() -> bool:
 	var rng: RandomNumberGenerator = SeededChoiceGenerator.seeded(context.seed_value)
-	var duration_usec: int = context.definition.time_limit_ms * 1000
+	var duration_usec: int = mini(context.duration_ms, 1000) * 1000
 	var midpoint: int = roundi(rng.randf_range(0.35, 0.42) * duration_usec)
-	var difficulty: float = clampf(float(context.difficulty - 3) / 2.0, 0.0, 1.0)
+	var difficulty: float = clampf(float(context.difficulty - 3) / 7.0, 0.0, 1.0)
 	var tolerance: int = roundi(lerpf(0.16, 0.10, difficulty) * duration_usec)
 	window_usec = Vector2i(midpoint - tolerance, midpoint + tolerance)
 	_scale_usec = maxi(1, roundi(duration_usec * 0.72))
@@ -25,6 +25,14 @@ func prepare() -> bool:
 	resized.connect(queue_redraw)
 	set_process(false)
 	return true
+
+
+func reaction_cue_usec() -> int:
+	return -1
+
+
+func is_challenge_valid() -> bool:
+	return window_usec.x > 0 and window_usec.y < context.duration_ms * 1000 and window_usec.x < window_usec.y
 
 
 func target_center() -> Vector2:

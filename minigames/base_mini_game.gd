@@ -9,6 +9,7 @@ signal failed(reason: StringName)
 var context: MiniGameContext
 var _active: bool = false
 var _suspended: bool = false
+var observed_reaction_usec: int = -1
 
 
 func configure(round_context: MiniGameContext) -> void:
@@ -18,6 +19,22 @@ func configure(round_context: MiniGameContext) -> void:
 ## Override to build the challenge synchronously. Return false if setup fails.
 func prepare() -> bool:
 	return true
+
+
+func is_challenge_valid() -> bool:
+	return true
+
+
+## Return the first actionable cue in active microseconds, or -1 for forced waiting.
+func reaction_cue_usec() -> int:
+	return 0
+
+
+## Multi-step challenges can record the start of a recognized input.
+func note_reaction(active_usec: int) -> void:
+	var cue: int = reaction_cue_usec()
+	if observed_reaction_usec < 0 and cue >= 0 and active_usec >= cue:
+		observed_reaction_usec = active_usec - cue
 
 
 func begin_preview() -> void:

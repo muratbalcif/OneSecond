@@ -42,6 +42,16 @@ static func transform_motif(tiles: PackedInt32Array, orientation: int) -> Packed
 	return transformed
 
 
+func is_challenge_valid() -> bool:
+	var reflected: PackedInt32Array = transform_motif(reference, flip)
+	if reference == reflected or options.size() != 4 or correct_index not in range(4):
+		return false
+	for option: PackedInt32Array in options:
+		if options.count(option) != 1:
+			return false
+	return options[correct_index] == reflected
+
+
 func _layout() -> void:
 	layout_choices(2, 2, 0.45)
 

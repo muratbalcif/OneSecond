@@ -35,10 +35,12 @@ func submit_input(input: InputEvent) -> void:
 		return
 	if marks.count(marks[index]) != 2:
 		fail(&"ROUND_WRONG_PAIR")
-	elif selection.remember(index):
-		finish()
 	else:
-		queue_redraw()
+		note_reaction(context.active_elapsed_usec())
+		if selection.remember(index):
+			finish()
+		else:
+			queue_redraw()
 
 
 func set_suspended(suspended: bool) -> void:

@@ -3,6 +3,7 @@ extends BaseMiniGame
 
 const COLORS: Array[Color] = [Color("#FF647C"), Color("#79E8B0"), Color("#79A9FF"), Color("#FFDB68")]
 const COLOR_KEYS: Array[String] = ["COLOR_RED", "COLOR_GREEN", "COLOR_BLUE", "COLOR_YELLOW"]
+const SHAPE_KEYS: Array[String] = ["RULE_CIRCLE", "RULE_SQUARE", "RULE_TRIANGLE", "RULE_DIAMOND"]
 const SURFACE: Color = Color("#202231")
 
 var correct_index: int
@@ -11,6 +12,10 @@ var size_factors: Array[float] = []
 var _prompt: ChallengePrompt
 var _kind: StringName
 var _color: int
+var _choice_shapes: Array[int] = []
+var _choice_colors: Array[int] = []
+var _recall := MemoryPreviewController.new()
+var _mirrored: bool = false
 
 
 func prepare() -> bool:
@@ -31,6 +36,19 @@ func prepare() -> bool:
 			key = "CHOOSE_SMALLEST"
 		_:
 			return false
+	if context.modifier != null:
+		match context.modifier.kind:
+			ChallengeModifierDefinition.Kind.MIRROR_LAYOUT:
+				_mirrored = true
+			ChallengeModifierDefinition.Kind.MEMORY_PREVIEW:
+				key = "REMEMBER_SHAPE"
+				_choice_shapes = SeededChoiceGenerator.order(4, rng)
+				_recall.reference = mount_reference(0.29, 0.78, 210)
+				_recall.reference.text = ProceduralShapeRenderer.SYMBOLS[_choice_shapes[correct_index]]
+				_recall.reference.hide()
+			ChallengeModifierDefinition.Kind.DUAL_CONDITION:
+				key = "CHOOSE_COLOR_SHAPE"
+				_prepare_dual_condition(rng)
 	for index: int in range(4):
 		var factor: float = 1.0
 		if _kind == &"largest_shape":
@@ -40,6 +58,46 @@ func prepare() -> bool:
 		size_factors.append(factor)
 	build_grid(key)
 	return true
+
+
+func _prepare_dual_condition(rng: RandomNumberGenerator) -> void:
+	var colors: Array[int] = SeededChoiceGenerator.order(COLORS.size(), rng)
+	var shapes: Array[int] = SeededChoiceGenerator.order(SHAPE_KEYS.size(), rng)
+	_choice_colors = [colors[0], colors[0], colors[1], colors[1]]
+	_choice_shapes = [shapes[0], shapes[1], shapes[0], shapes[1]]
+	for values: Array in [_choice_colors, _choice_shapes]:
+		var temporary: int = values[correct_index]
+		values[correct_index] = values[0]
+		values[0] = temporary
+
+
+func is_challenge_valid() -> bool:
+	if correct_index < 0 or correct_index >= cells.size():
+		return false
+	if not _choice_colors.is_empty():
+		var correct_count: int = 0
+		for index: int in range(cells.size()):
+			if _choice_colors[index] == _choice_colors[correct_index] and _choice_shapes[index] == _choice_shapes[correct_index]:
+				correct_count += 1
+		return correct_count == 1
+	if not _choice_shapes.is_empty():
+		return _choice_shapes.count(_choice_shapes[correct_index]) == 1
+	if _kind == &"largest_shape" or _kind == &"smallest_shape":
+		var extreme: float = size_factors.max() if _kind == &"largest_shape" else size_factors.min()
+		return size_factors[correct_index] == extreme and size_factors.count(extreme) == 1
+	return true
+
+
+func begin_preview() -> void:
+	if _recall.reference != null:
+		_recall.begin()
+
+
+func start() -> void:
+	super()
+	if _recall.reference != null:
+		_recall.activate()
+		queue_redraw()
 
 
 func build_grid(key: String) -> void:
@@ -58,27 +116,47 @@ func _notification(what: int) -> void:
 func _refresh_prompt() -> void:
 	if _kind == &"color_choice":
 		_prompt.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
-		_prompt.text = tr("CHOOSE_COLOR") % tr(COLOR_KEYS[correct_index])
+		if _choice_colors.is_empty():
+			_prompt.text = tr("CHOOSE_COLOR") % tr(COLOR_KEYS[correct_index])
+		else:
+			_prompt.text = tr("CHOOSE_COLOR_SHAPE") % [
+				tr(COLOR_KEYS[_choice_colors[correct_index]]), tr(SHAPE_KEYS[_choice_shapes[correct_index]]),
+			]
 
 
 func _layout() -> void:
 	cells.clear()
 	var side: float = minf(size.x * 0.43, size.y * 0.34)
 	for i: int in range(4):
-		var center := Vector2(size.x * (0.25 if i % 2 == 0 else 0.75), size.y * (0.43 if i < 2 else 0.79))
+		var left: bool = (i % 2 == 0) != _mirrored
+		var center := Vector2(size.x * (0.25 if left else 0.75), size.y * (0.43 if i < 2 else 0.79))
 		cells.append(Rect2(center - Vector2.ONE * side / 2.0, Vector2.ONE * side))
 	queue_redraw()
 
 
 func _draw() -> void:
+	if _recall.reference != null and not _recall.showing_choices:
+		return
 	for i: int in range(cells.size()):
-		draw_choice(i, cells[i])
+		if cells[i].has_area():
+			draw_choice(i, cells[i])
 
 
 func draw_choice(index: int, cell: Rect2) -> void:
 	var center: Vector2 = cell.get_center()
 	var radius: float = cell.size.x * 0.32 * size_factors[index]
 	var color: Color = COLORS[index] if _kind == &"color_choice" else COLORS[_color]
+	if not _choice_shapes.is_empty():
+		if not _choice_colors.is_empty():
+			var color_index: int = _choice_colors[index]
+			draw_card(cell)
+			ProceduralShapeRenderer.draw_mark(self, _choice_shapes[index], center - Vector2(0, cell.size.y * 0.13),
+				cell.size.x * 0.22, COLORS[color_index])
+			draw_label(tr(COLOR_KEYS[color_index]), center + Vector2(0, cell.size.y * 0.26),
+				maxi(20, roundi(cell.size.x * 0.12)))
+		else:
+			ProceduralShapeRenderer.draw_mark(self, _choice_shapes[index], center, radius, color)
+		return
 	if _kind == &"odd_shape" and index == correct_index:
 		draw_rect(Rect2(center - Vector2.ONE * radius, Vector2.ONE * radius * 2.0), color)
 	else:

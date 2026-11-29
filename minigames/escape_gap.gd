@@ -16,6 +16,10 @@ func prepare() -> bool:
 	return true
 
 
+func is_challenge_valid() -> bool:
+	return safe_lane >= 0 and safe_lane < LANES
+
+
 func lane_rect(index: int) -> Rect2:
 	var width: float = size.x / LANES
 	return Rect2(Vector2(width * index, size.y * 0.24), Vector2(width, size.y * 0.71))

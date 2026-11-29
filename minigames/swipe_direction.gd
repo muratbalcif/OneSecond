@@ -15,7 +15,8 @@ func prepare() -> bool:
 	rng.seed = context.seed_value
 	var index: int = rng.randi_range(0, DIRECTIONS.size() - 1)
 	shown_direction = DIRECTIONS[index]
-	reverse = context.definition.id == &"reverse_swipe"
+	reverse = context.definition.id == &"reverse_swipe" or (
+		context.modifier != null and context.modifier.kind == ChallengeModifierDefinition.Kind.REVERSE_RULE)
 	ChallengePrompt.mount(self, "SWIPE_OPPOSITE" if reverse else "SWIPE_DIRECTION")
 	_caption = Label.new()
 	_caption.text = DIRECTION_KEYS[index]
@@ -31,6 +32,10 @@ func prepare() -> bool:
 	return true
 
 
+func is_challenge_valid() -> bool:
+	return shown_direction in DIRECTIONS
+
+
 func _draw() -> void:
 	if shown_direction == Vector2i.ZERO:
 		return
@@ -43,11 +48,12 @@ func _draw() -> void:
 
 
 func submit_input(input: InputEvent) -> void:
-	var direction: Vector2i = _recognizer.accept(input, self)
+	var direction: Vector2i = _recognizer.accept(input, self, context.active_elapsed_usec())
 	if direction == Vector2i.ZERO:
 		return
 	var expected: Vector2i = -shown_direction if reverse else shown_direction
 	if direction == expected:
+		note_reaction(_recognizer.accepted_start_usec)
 		finish()
 	else:
 		fail(&"ROUND_WRONG_DIRECTION")

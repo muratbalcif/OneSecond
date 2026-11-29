@@ -41,14 +41,27 @@ func _run() -> void:
 		var profile := SaveStore.new(profile_path)
 		check(profile.load_data() == OK and profile.high_score == 1 and profile.language == "tr",
 			"high score and language survive a second Godot process")
+		var duration_profile := SaveStore.new(directory.path_join("duration-navigation.json"))
+		check(duration_profile.load_data() == OK and duration_profile.round_duration_ms == 2000
+			and duration_profile.best_for_duration(4000) == 1 and duration_profile.high_score == 0
+			and duration_profile.local_performance.has("4000"), "duration, isolated record and analytics survive process restart")
+	elif arguments[0] == "matrix":
+		var matrix_rules := load("res://data/game_rules.tres") as GameRules
+		await preload("res://tests/os05_duration.gd").new().matrix(self, check, matrix_rules)
 	else:
 		_test_state_machine()
 		_test_timer()
+		var current_rules := load("res://data/game_rules.tres") as GameRules
+		check(current_rules.difficulty.level_for(300) == 10, "Classic reaches level ten at 300 points")
+		await preload("res://tests/os05_duration.gd").new().run(self, check, current_rules.registry)
+		preload("res://tests/os05_balance.gd").new().run(check, current_rules.registry)
+		preload("res://tests/os05_modifiers.gd").new().run(self, check, current_rules.registry)
 		_test_round_boundary()
 		_test_selection()
 		var microgame_tests := preload("res://tests/microgames.gd").new(self, check)
 		await microgame_tests.run()
 		_test_save(directory)
+		await preload("res://tests/os05_profile.gd").new().run(self, check, directory)
 		await _test_scene_flow(profile_path)
 	print("SMOKE: %d failure(s)" % failures)
 	get_tree().quit(1 if failures else 0)
@@ -157,7 +170,7 @@ func _test_save(directory: String) -> void:
 	_write(path, '{"version":1,"high_score":8,"preferences":{"language":"invalid","sound":1}}')
 	check(decoder.load_data() == OK and decoder.high_score == 8 and decoder.language == "en"
 		and decoder.sound and decoder.haptics, "invalid preferences fall back independently")
-	_write(path, '{"version":2,"high_score":99}')
+	_write(path, '{"version":3,"high_score":99}')
 	check(decoder.load_data() == ERR_UNAVAILABLE and decoder.persist() == ERR_UNAVAILABLE
 		and FileAccess.get_file_as_string(path).contains("99"), "preserve an unknown future save version")
 	_write(path, "{broken")

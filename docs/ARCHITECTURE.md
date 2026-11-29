@@ -37,7 +37,7 @@ The gameplay screen forwards pointer presses only inside the play area and also 
 
 ## Profile storage
 
-`user://profile.json` contains schema version 1, a nonnegative integral high score, and the language, sound, and vibration preferences. Writes flush a sibling temporary file and rename it over the profile in the same directory. Corrupt saves are renamed to a dated quarantine copy and defaults are restored. Individual invalid preferences fall back to defaults. Newer schemas are preserved in place and treated as read-only by this version. Gameplay and settings remain available in memory if persistence fails.
+`user://profile.json` contains schema version 2, five duration-specific Classic records, language, sound, vibration and duration preferences, plus bounded local performance windows. Version 1 scores migrate to the 1000 ms category. Writes flush a sibling temporary file and rename it over the profile. Corrupt profiles are quarantined, and newer schemas are preserved and treated as read-only. [Round duration](ROUND_DURATION.md)
 
 ## Gesture routing and active updates
 
@@ -46,3 +46,10 @@ Gameplay forwards physical presses inside the arena. Releases are routed so an o
 Classic sessions start with **One-handed play** enabled. Turning it off in Settings allows the selector to include Multitouch for subsequent runs. This session-scoped capability stays outside the existing saved profile. The same seeded selection and repetition rules apply after filtering. Desktop testers can hold A and L together. Mobile builds accept physical touch contacts only.
 
 `RoundController` samples the monotonic active clock and calls `advance_active()` for deterministic motion and scheduled outcomes. It passes the last in-budget sample when a frame crosses the deadline, so a collision or arrival scheduled strictly before expiry still resolves in order. The deadline retains priority over input received at or after expiry. Paused and disposed rounds receive no active updates.
+
+
+## Run configuration and challenge preparation
+
+A `GameSession` snapshots duration, input capabilities and practice choice. `GameController` computes the level and seeded selection between rounds, then optionally applies one compatible modifier. A prepared scene must pass `ChallengeSolvabilityValidator` before it enters countdown. The controller tries at most three derived seeds, then the base game if modified, then the known eligible Tap Target fallback and remaining eligible base games once. A development warning identifies rejected content.
+
+Each settlement produces one local performance sample before feedback. The analyzer tracks current-run totals and a 20-round window for each duration. Classic uses a fixed resource progression, while explicitly selected Adaptive Practice can use the duration-specific profile between rounds. Performance profiles persist on results or leaving a paused run. [Performance analytics](PERFORMANCE_ANALYTICS.md)

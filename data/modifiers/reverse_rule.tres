@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="ChallengeModifierDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/challenge_modifier_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+kind = 0
+game_ids = Array[StringName]([&"swipe_direction"])
+input_type = 1
+minimum_difficulty = 6
+minimum_duration_ms = 1000
+minimum_preview_ms = 0

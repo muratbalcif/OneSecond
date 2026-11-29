@@ -5,7 +5,7 @@ msgid "APP_TITLE"
 msgstr "ONE SECOND"
 
 msgid "MENU_TAGLINE"
-msgstr "Microgames. One second each."
+msgstr "Fast microgames"
 
 msgid "ACTION_PLAY"
 msgstr "Play"
@@ -258,3 +258,90 @@ msgstr "Triangle"
 
 msgid "RULE_DIAMOND"
 msgstr "Diamond"
+
+msgid "ROUND_DURATION"
+msgstr "Duration  %s"
+
+msgid "DURATION_ONE_SECOND"
+msgstr "1s"
+
+msgid "DURATION_TWO_SECONDS"
+msgstr "2s"
+
+msgid "DURATION_THREE_SECONDS"
+msgstr "3s"
+
+msgid "DURATION_FOUR_SECONDS"
+msgstr "4s"
+
+msgid "DURATION_FIVE_SECONDS"
+msgstr "5s"
+
+msgid "DIFFICULTY_EXTREME"
+msgstr "Extreme"
+
+msgid "DIFFICULTY_HARD"
+msgstr "Hard"
+
+msgid "DIFFICULTY_NORMAL"
+msgstr "Normal"
+
+msgid "DIFFICULTY_RELAXED"
+msgstr "Relaxed"
+
+msgid "DIFFICULTY_EASY"
+msgstr "Easy"
+
+msgid "DURATION_CHOICE_FORMAT"
+msgstr "%s · %s"
+
+msgid "CURRENT_LEVEL"
+msgstr "Level  %d"
+
+msgid "BEST_FOR_DURATION"
+msgstr "Best · %s  %d"
+
+msgid "REACTION_TIME"
+msgstr "Avg. reaction  %d ms"
+
+msgid "LONGEST_STREAK"
+msgstr "Longest streak  %d"
+
+msgid "HIGHEST_LEVEL"
+msgstr "Highest level  %d"
+
+msgid "REMAINING_TIME"
+msgstr "%d.%d s"
+
+msgid "COMBO_NICE"
+msgstr "Nice!"
+
+msgid "COMBO_GREAT"
+msgstr "Great!"
+
+msgid "COMBO_AMAZING"
+msgstr "Amazing!"
+
+msgid "COMBO_UNSTOPPABLE"
+msgstr "Unstoppable!"
+
+msgid "COMBO_LEGENDARY"
+msgstr "Legendary!"
+
+msgid "CHALLENGE_COMBINATION"
+msgstr "Combination"
+
+msgid "CHOOSE_COLOR_SHAPE"
+msgstr "Choose the %s %s"
+
+msgid "REMEMBER_SHAPE"
+msgstr "Remember the shape"
+
+msgid "SETTINGS_ADAPTIVE_PRACTICE"
+msgstr "Adaptive practice"
+
+msgid "ACTION_PLAY_PRACTICE"
+msgstr "Play adaptive practice"
+
+msgid "PRACTICE_NO_RECORD"
+msgstr "Practice · No Classic record"
