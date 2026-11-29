@@ -8,6 +8,10 @@ func prepare() -> bool:
 	return true
 
 
+func reaction_cue_usec() -> int:
+	return -1
+
+
 func deadline_policy() -> DeadlineOutcomePolicy:
 	return DeadlineOutcomePolicy.SUCCESS_IF_UNTOUCHED
 

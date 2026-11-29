@@ -2,6 +2,7 @@ class_name DoubleTap
 extends BaseMiniGame
 
 var taps: int = 0
+var _press_usec: int = -1
 var _tracker := MultiTapTracker.new()
 var _progress: Label
 
@@ -44,12 +45,16 @@ func submit_input(input: InputEvent) -> void:
 	var point: Vector2 = _tracker.press(self, input)
 	if _tracker.released:
 		if target_rect().has_point(TouchTarget.local_point(self, input.position)):
+			note_reaction(_press_usec)
 			taps += 1
 			_refresh_progress()
 			if taps == 2:
 				finish()
-	elif Rect2(Vector2.ZERO, size).has_point(point) and not target_rect().has_point(point):
-		fail(&"ROUND_WRONG_CHOICE")
+	elif Rect2(Vector2.ZERO, size).has_point(point):
+		if target_rect().has_point(point):
+			_press_usec = context.active_elapsed_usec()
+		else:
+			fail(&"ROUND_WRONG_CHOICE")
 
 
 func set_suspended(suspended: bool) -> void:

@@ -5,7 +5,7 @@ msgid "APP_TITLE"
 msgstr "ONE SECOND"
 
 msgid "MENU_TAGLINE"
-msgstr "Mikro oyunlar. Her biri bir saniye."
+msgstr "Hızlı mikro oyunlar"
 
 msgid "ACTION_PLAY"
 msgstr "Oyna"
@@ -258,3 +258,90 @@ msgstr "Üçgen"
 
 msgid "RULE_DIAMOND"
 msgstr "Baklava"
+
+msgid "ROUND_DURATION"
+msgstr "Süre  %s"
+
+msgid "DURATION_ONE_SECOND"
+msgstr "1 sn"
+
+msgid "DURATION_TWO_SECONDS"
+msgstr "2 sn"
+
+msgid "DURATION_THREE_SECONDS"
+msgstr "3 sn"
+
+msgid "DURATION_FOUR_SECONDS"
+msgstr "4 sn"
+
+msgid "DURATION_FIVE_SECONDS"
+msgstr "5 sn"
+
+msgid "DIFFICULTY_EXTREME"
+msgstr "Ekstrem"
+
+msgid "DIFFICULTY_HARD"
+msgstr "Zor"
+
+msgid "DIFFICULTY_NORMAL"
+msgstr "Normal"
+
+msgid "DIFFICULTY_RELAXED"
+msgstr "Rahat"
+
+msgid "DIFFICULTY_EASY"
+msgstr "Kolay"
+
+msgid "DURATION_CHOICE_FORMAT"
+msgstr "%s · %s"
+
+msgid "CURRENT_LEVEL"
+msgstr "Seviye  %d"
+
+msgid "BEST_FOR_DURATION"
+msgstr "Rekor · %s  %d"
+
+msgid "REACTION_TIME"
+msgstr "Ort. tepki  %d ms"
+
+msgid "LONGEST_STREAK"
+msgstr "En uzun seri  %d"
+
+msgid "HIGHEST_LEVEL"
+msgstr "En yüksek seviye  %d"
+
+msgid "REMAINING_TIME"
+msgstr "%d,%d sn"
+
+msgid "COMBO_NICE"
+msgstr "Güzel!"
+
+msgid "COMBO_GREAT"
+msgstr "Harika!"
+
+msgid "COMBO_AMAZING"
+msgstr "Muhteşem!"
+
+msgid "COMBO_UNSTOPPABLE"
+msgstr "Durdurulamaz!"
+
+msgid "COMBO_LEGENDARY"
+msgstr "Efsane!"
+
+msgid "CHALLENGE_COMBINATION"
+msgstr "Birleşik görev"
+
+msgid "CHOOSE_COLOR_SHAPE"
+msgstr "%s %s şeklini seç"
+
+msgid "REMEMBER_SHAPE"
+msgstr "Şekli hatırla"
+
+msgid "SETTINGS_ADAPTIVE_PRACTICE"
+msgstr "Uyarlanabilir alıştırma"
+
+msgid "ACTION_PLAY_PRACTICE"
+msgstr "Uyarlanabilir alıştırma oyna"
+
+msgid "PRACTICE_NO_RECORD"
+msgstr "Alıştırma · Classic rekoru tutulmaz"

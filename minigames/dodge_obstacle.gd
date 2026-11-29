@@ -20,11 +20,16 @@ func prepare() -> bool:
 	player_lane = starting_lane
 	if starting_lane == 1:
 		blocked_neighbor = 0 if rng.randi_range(0, 1) == 0 else 2
-	var duration_usec: int = context.definition.time_limit_ms * 1000
+	var duration_usec: int = mini(context.duration_ms, 2000) * 1000
 	collision_usec = roundi(duration_usec * rng.randf_range(0.82, 0.92))
 	ChallengePrompt.mount(self, "DODGE_OBSTACLE")
 	resized.connect(queue_redraw)
 	return true
+
+
+func is_challenge_valid() -> bool:
+	return collision_usec >= 600000 and collision_usec < context.duration_ms * 1000 \
+		and (is_safe(starting_lane - 1) or is_safe(starting_lane + 1))
 
 
 func advance_active(active_usec: int) -> void:
@@ -73,7 +78,7 @@ func _draw_obstacle(center: Vector2, radius: float) -> void:
 
 
 func submit_input(input: InputEvent) -> void:
-	var direction: Vector2i = _swipe.accept(input, self)
+	var direction: Vector2i = _swipe.accept(input, self, context.active_elapsed_usec())
 	if direction == Vector2i.ZERO:
 		return
 	if direction.x == 0 or player_lane + direction.x not in range(LANE_COUNT):
@@ -82,6 +87,7 @@ func submit_input(input: InputEvent) -> void:
 	player_lane += direction.x
 	queue_redraw()
 	if is_safe(player_lane):
+		note_reaction(_swipe.accepted_start_usec)
 		finish()
 	else:
 		fail(&"ROUND_COLLISION")

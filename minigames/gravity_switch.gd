@@ -19,7 +19,7 @@ func prepare() -> bool:
 	var rng: RandomNumberGenerator = SeededChoiceGenerator.seeded(context.seed_value)
 	safe_side = -1 if rng.randi_range(0, 1) == 0 else 1
 	initial_side = -1 if rng.randi_range(0, 1) == 0 else 1
-	var duration_usec: int = context.definition.time_limit_ms * 1000
+	var duration_usec: int = mini(context.duration_ms, 1800) * 1000
 	travel_usec = roundi(duration_usec * rng.randf_range(0.43, 0.50))
 	ChallengePrompt.mount(self, "GUIDE_BALL")
 	var hint: ChallengePrompt = ChallengePrompt.mount(self, "GRAVITY_REVERSE_HINT")
@@ -28,6 +28,14 @@ func prepare() -> bool:
 	hint.add_theme_font_size_override("font_size", 38)
 	resized.connect(queue_redraw)
 	return true
+
+
+func reaction_cue_usec() -> int:
+	return -1 if initial_side == safe_side else 0
+
+
+func is_challenge_valid() -> bool:
+	return travel_usec > 0 and travel_usec + ceili(2.0 * travel_usec / RETURN_SPEED) < context.duration_ms * 1000
 
 
 func direction() -> int:
@@ -96,4 +104,5 @@ func submit_input(input: InputEvent) -> void:
 	if reversed_at_usec >= 0 or not play_area().has_point(TouchTarget.press(self, input)):
 		return
 	reversed_at_usec = elapsed_usec
+	note_reaction(elapsed_usec)
 	queue_redraw()

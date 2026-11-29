@@ -10,18 +10,28 @@ var scoring: ScoreManager = ScoreManager.new()
 var round: RoundController = RoundController.new()
 var rules: GameRules
 var reason: StringName = &""
+var performance: PerformanceAnalyzer = PerformanceAnalyzer.new()
+var combo: ComboTracker = ComboTracker.new()
+var current_difficulty: int = 1
+var configuration: RunConfigurationSnapshot:
+	get: return session.configuration
+	set(_value): pass
+
+const GENERATION_ATTEMPTS: int = 3
 var _foreground: bool = true
-var _allow_multitouch: bool = false
+var _adaptive: AdaptiveDifficultyController = AdaptiveDifficultyController.new()
+var _previous_category: StringName
 var _host: Control
 var _selector: MiniGameSelector
 var _phase_timer: RoundTimer = RoundTimer.new()
 
 
-func begin(config: GameRules, host: Control, run_seed: int, allow_multitouch: bool = false) -> void:
+func begin(config: GameRules, host: Control, run_seed: int, allow_multitouch: bool = false,
+		run_configuration: RunConfiguration = null) -> void:
 	rules = config
-	_allow_multitouch = allow_multitouch
 	_host = host
-	session = GameSession.new(run_seed)
+	var settings: RunConfiguration = run_configuration if run_configuration != null else RunConfiguration.new(1000, allow_multitouch)
+	session = GameSession.new(run_seed, settings)
 	_selector = MiniGameSelector.new(run_seed)
 	session.phase_changed.connect(_on_phase_changed)
 	round.resolved.connect(_on_resolved)
@@ -31,19 +41,65 @@ func begin(config: GameRules, host: Control, run_seed: int, allow_multitouch: bo
 func _prepare_round() -> void:
 	session.advance(GameState.Phase.PREPARING)
 	round.dispose()
-	var definition: MiniGameDefinition
 	if rules.registry != null and rules.registry.is_valid() and rules.difficulty != null:
-		definition = _selector.pick(rules.registry, rules.difficulty.level_for(scoring.score), _allow_multitouch)
-	if definition != null:
-		var context := MiniGameContext.new(definition, session.round_id,
-			rules.difficulty.level_for(scoring.score), _selector.next_seed())
-		if round.prepare(context, _host):
-			_phase_timer.start(maxi(rules.countdown_ms, definition.minimum_preview_ms))
-			session.advance(GameState.Phase.COUNTDOWN)
+		var profile: PlayerSkillProfile
+		var baseline: int = rules.difficulty.level_for(scoring.score)
+		if configuration.personalized:
+			profile = performance.profile(configuration.duration_ms)
+			var adjusted: int = _adaptive.evaluate(baseline, profile, _previous_category)
+			current_difficulty = clampi(adjusted, current_difficulty - 1, current_difficulty + 1)
+		else:
+			current_difficulty = baseline
+		var definition: MiniGameDefinition = _selector.pick(rules.registry, current_difficulty,
+			configuration.allow_multitouch, configuration.duration_ms, configuration.allow_color_only, profile)
+		if definition != null and _prepare_candidate(definition):
 			return
 	round.dispose()
 	reason = &"ROUND_UNAVAILABLE"
 	_game_over()
+
+
+func _prepare_candidate(definition: MiniGameDefinition) -> bool:
+	var seed_value: int = _selector.next_seed()
+	var modifier: ChallengeModifierDefinition = ChallengeModifierRegistry.pick(
+		definition, current_difficulty, configuration.duration_ms, seed_value)
+	for attempt: int in range(GENERATION_ATTEMPTS):
+		var derived_seed: int = seed_value + attempt * 104729
+		if _mount_round(definition, derived_seed, modifier):
+			return true
+
+	if OS.is_debug_build():
+		push_warning("Challenge rejected after bounded retries: %s" % definition.id)
+	if modifier != null and _mount_round(definition, seed_value, null):
+		return true
+	var eligible: Array[MiniGameDefinition] = rules.registry.eligible(current_difficulty,
+		configuration.allow_multitouch, configuration.duration_ms, configuration.allow_color_only)
+	# Prefer the known static challenge, then try each other eligible definition once.
+	for fallback: MiniGameDefinition in eligible:
+		if fallback.id == &"tap_target" and fallback != definition:
+			if _mount_round(fallback, seed_value, null):
+				_selector.remember(fallback)
+				return true
+			break
+	for fallback: MiniGameDefinition in eligible:
+		if fallback != definition and fallback.id != &"tap_target" and _mount_round(fallback, seed_value, null):
+			_selector.remember(fallback)
+			return true
+	return false
+
+
+func _mount_round(definition: MiniGameDefinition, seed_value: int, modifier: ChallengeModifierDefinition) -> bool:
+	var context := MiniGameContext.new(definition, session.round_id, current_difficulty, seed_value,
+		configuration.duration_ms, modifier)
+	if not round.prepare(context, _host):
+		round.dispose()
+		return false
+	var preview_ms: int = maxi(rules.countdown_ms, definition.minimum_preview_ms)
+	if modifier != null:
+		preview_ms = maxi(preview_ms, modifier.minimum_preview_ms)
+	_phase_timer.start(preview_ms)
+	session.advance(GameState.Phase.COUNTDOWN)
+	return true
 
 
 func _process(_delta: float) -> void:
@@ -112,13 +168,30 @@ func _on_resolved(id: int, success: bool, failure_reason: StringName) -> void:
 	if session.phase != GameState.Phase.PLAYING or id != session.round_id:
 		return
 	reason = failure_reason
+	var sample := RoundPerformance.new()
+	var definition: MiniGameDefinition = round.mini_game.context.definition
+	sample.id = definition.id
+	sample.category = definition.category
+	sample.duration_ms = configuration.duration_ms
+	sample.difficulty = current_difficulty
+	sample.success = success
+	sample.reason = failure_reason
+	sample.active_usec = round.settled_elapsed_usec
+	sample.input_count = round.input_count
+	sample.reaction_usec = round.reaction_usec
+	sample.reaction_window_usec = round.reaction_window_usec
+	performance.record(sample)
+	_previous_category = definition.category
 	_phase_timer.start(rules.feedback_ms)
 	if success:
 		var awarded: bool = scoring.award(id)
+		if awarded:
+			combo.award()
 		session.advance(GameState.Phase.ROUND_SUCCESS)
 		if awarded:
 			round_scored.emit(scoring.score)
 	else:
+		combo.reset()
 		session.advance(GameState.Phase.ROUND_FAILED)
 
 

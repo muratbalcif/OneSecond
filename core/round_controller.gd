@@ -5,6 +5,12 @@ signal resolved(round_id: int, success: bool, reason: StringName)
 
 var timer: RoundTimer
 var mini_game: BaseMiniGame
+var input_count: int
+var reaction_usec: int = -1
+var reaction_window_usec: int
+var settled_elapsed_usec: int
+var _event_elapsed_usec: int
+var _latest_press_reaction_usec: int = -1
 var _id: int = 0
 var _accepting: bool = false
 var _dispatching_active: bool = false
@@ -27,7 +33,7 @@ func prepare(context: MiniGameContext, host: Control) -> bool:
 	mini_game.completed.connect(_on_completed.bind(_id))
 	mini_game.failed.connect(_on_failed.bind(_id))
 	host.add_child(mini_game)
-	if not mini_game.prepare():
+	if not mini_game.prepare() or not ChallengeSolvabilityValidator.validate(mini_game):
 		return false
 	mini_game.begin_preview()
 	return true
@@ -35,7 +41,12 @@ func prepare(context: MiniGameContext, host: Control) -> bool:
 
 func start() -> void:
 	mini_game.start()
-	timer.start(mini_game.context.definition.time_limit_ms)
+	timer.start(mini_game.context.duration_ms)
+	input_count = 0
+	reaction_usec = -1
+	_latest_press_reaction_usec = -1
+	var cue: int = mini_game.reaction_cue_usec()
+	reaction_window_usec = maxi(0, timer.duration_usec() - cue) if cue >= 0 else 0
 	_accepting = true
 
 
@@ -45,8 +56,9 @@ func poll() -> void:
 	# A scheduled outcome strictly before the deadline still applies after a slow frame.
 	var elapsed: int = timer.elapsed_usec()
 	var duration: int = timer.duration_usec()
+	_event_elapsed_usec = mini(elapsed, maxi(0, duration - 1))
 	_dispatching_active = true
-	mini_game.advance_active(mini(elapsed, maxi(0, duration - 1)))
+	mini_game.advance_active(_event_elapsed_usec)
 	_dispatching_active = false
 	if _accepting and elapsed >= duration:
 		_resolve_deadline()
@@ -54,10 +66,30 @@ func poll() -> void:
 
 func submit_input(input: InputEvent) -> void:
 	poll()
-	if _accepting and input.device != InputEvent.DEVICE_ID_EMULATION:
-		_dispatching_active = true
-		mini_game.submit_input(input)
-		_dispatching_active = false
+	if not _accepting or input.device == InputEvent.DEVICE_ID_EMULATION:
+		return
+	if timer.expired():
+		poll()
+		return
+	_observe_input(input)
+	_dispatching_active = true
+	mini_game.submit_input(input)
+	_dispatching_active = false
+
+
+func _observe_input(input: InputEvent) -> void:
+	if not (input is InputEventScreenTouch or input is InputEventMouseButton or input is InputEventKey):
+		return
+	if not input.pressed or input.is_echo():
+		return
+	if input is InputEventMouseButton and input.button_index != MOUSE_BUTTON_LEFT:
+		return
+	if (input is InputEventScreenTouch or input is InputEventMouseButton) and input.canceled:
+		return
+	input_count += 1
+	var cue: int = mini_game.reaction_cue_usec()
+	if cue >= 0 and _event_elapsed_usec >= cue:
+		_latest_press_reaction_usec = _event_elapsed_usec - cue
 
 
 func pause() -> void:
@@ -111,6 +143,11 @@ func _resolve_deadline() -> void:
 
 func _settle(success: bool, reason: StringName) -> void:
 	_accepting = false
+	settled_elapsed_usec = _event_elapsed_usec if _dispatching_active else timer.elapsed_usec()
+	if success:
+		reaction_usec = mini_game.observed_reaction_usec
+		if reaction_usec < 0:
+			reaction_usec = _latest_press_reaction_usec
 	mini_game.cancel()
 	timer.stop()
 	resolved.emit(_id, success, reason)

@@ -40,6 +40,15 @@ func prepare() -> bool:
 	return true
 
 
+func reaction_cue_usec() -> int:
+	return switch_usec
+
+
+func is_challenge_valid() -> bool:
+	return correct_index >= 0 and answer_for(initial_rule) != correct_index \
+		and switch_usec + 500000 <= context.duration_ms * 1000
+
+
 func answer_for(rule: int) -> int:
 	if rule == Rule.LARGEST:
 		return ranks.find(3)
