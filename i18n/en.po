@@ -69,3 +69,27 @@ msgstr "Game over"
 
 msgid "TARGET_TAP"
 msgstr "Tap"
+
+msgid "CHOOSE_COLOR"
+msgstr "Tap %s"
+
+msgid "CHOOSE_LARGEST"
+msgstr "Tap the largest"
+
+msgid "CHOOSE_ODD"
+msgstr "Tap the different shape"
+
+msgid "COLOR_RED"
+msgstr "Red"
+
+msgid "COLOR_GREEN"
+msgstr "Green"
+
+msgid "COLOR_BLUE"
+msgstr "Blue"
+
+msgid "COLOR_YELLOW"
+msgstr "Yellow"
+
+msgid "ROUND_WRONG_CHOICE"
+msgstr "Wrong choice"
