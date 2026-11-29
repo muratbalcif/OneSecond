@@ -187,6 +187,12 @@ msgstr "Dodge the obstacle"
 msgid "TOUCH_BOTH_TARGETS"
 msgstr "Touch both targets"
 
+msgid "TAP_IN_ORDER"
+msgstr "Tap in order"
+
+msgid "FIND_MIRROR_IMAGE"
+msgstr "Find the mirror image"
+
 msgid "ROUND_EARLY_RELEASE"
 msgstr "×  Released too early"
 
@@ -201,6 +207,9 @@ msgstr "×  Collision"
 
 msgid "ROUND_WRONG_TOUCH"
 msgstr "×  Wrong touch"
+
+msgid "ROUND_WRONG_SEQUENCE"
+msgstr "×  Wrong order"
 
 msgid "SETTINGS_ONE_HANDED"
 msgstr "One-handed play"

@@ -187,6 +187,12 @@ msgstr "Engelden kaç"
 msgid "TOUCH_BOTH_TARGETS"
 msgstr "İki hedefe aynı anda dokun"
 
+msgid "TAP_IN_ORDER"
+msgstr "Sırayla dokun"
+
+msgid "FIND_MIRROR_IMAGE"
+msgstr "Ayna görüntüsünü bul"
+
 msgid "ROUND_EARLY_RELEASE"
 msgstr "×  Çok erken bıraktın"
 
@@ -201,6 +207,9 @@ msgstr "×  Çarpışma"
 
 msgid "ROUND_WRONG_TOUCH"
 msgstr "×  Yanlış dokunuş"
+
+msgid "ROUND_WRONG_SEQUENCE"
+msgstr "×  Yanlış sıra"
 
 msgid "SETTINGS_ONE_HANDED"
 msgstr "Tek elle oyna"
