@@ -41,7 +41,7 @@ func poll() -> void:
 
 func submit_input(input: InputEvent) -> void:
 	poll()
-	if _accepting:
+	if _accepting and input.device != InputEvent.DEVICE_ID_EMULATION:
 		mini_game.submit_input(input)
 
 
