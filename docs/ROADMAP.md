@@ -18,7 +18,7 @@ Add memory preview, no-input deadline success, multi-tap input, and ten new dete
 
 ## OS-04.2
 
-Continue from the twenty-game Classic registry. Validate native touch, display cutouts, lifecycle transitions, and frame pacing on Android and iOS devices before release tuning.
+Complete the thirty-game Classic catalog with shared physical-pointer tracking, deterministic active updates, and optional multitouch. Validate native touch, display cutouts, lifecycle transitions, and frame pacing on Android and iOS devices before release tuning.
 
 ## OS-05 Adaptive difficulty
 

@@ -24,7 +24,23 @@ Classic rounds use a 1000 ms active budget. Difficulty starts at 1, increases ev
 | 18 | `find_pair` | memory | Tap | Select the two matching shapes. The first correct selection is outlined and marked. | A nonmatching selection fails. Pressing the same matching tile again is ignored. | 3 | `FIND_PAIR`, `ROUND_WRONG_PAIR` |
 | 19 | `arrow_hunt` | attention | Tap | Pick the single differently oriented arrow. Levels 3–5 use 2×2, 3×2, and 3×3 grids respectively. | A wrong choice fails. | 3 | `FIND_DIFFERENT_ARROW`, `ROUND_WRONG_CHOICE` |
 | 20 | `escape_gap` | reflex | Tap | Choose the open lane. The ball moves through it during result feedback. | Choosing a blocked lane fails. | 3 | `FIND_SAFE_GAP`, `ROUND_WRONG_LANE` |
+| 21 | `hold_release` | reflex | Hold and release | Press the target and release when the hand reaches the marked arc. | Early and late releases fail. Leaving the arena cancels the hold. | 3 | `HOLD_RELEASE`, `ROUND_EARLY_RELEASE`, `ROUND_LATE_RELEASE` |
+| 22 | `drag_to_target` | direction | Drag | Release the marked object in its matching destination. | The crossed destination fails. A drop outside both destinations resets the object. | 2 | `DRAG_TO_TARGET`, `ROUND_WRONG_DROP` |
+| 23 | `dodge_obstacle` | reflex | Swipe | Swipe horizontally into the adjacent lane outlined as safe. | A blocked lane, collision, or invalid direction fails. | 3 | `DODGE_OBSTACLE`, `ROUND_COLLISION`, `ROUND_WRONG_DIRECTION` |
+| 24 | `multi_touch` | reflex | Multitouch | Hold one touch on each marked target simultaneously. Enable it by turning off One-handed play. Desktop testing uses A+L. | An invalid combination fails. Leaving a target clears that contact. | 3 | `TOUCH_BOTH_TARGETS`, `SETTINGS_ONE_HANDED`, `ROUND_WRONG_TOUCH` |
+| 25 | `sequence_tap` | memory | Tap | Press the numbered targets in order. Level 5 uses three numbers. | An out-of-order press fails. A completed tile cannot count twice. | 3 | `TAP_IN_ORDER`, `ROUND_WRONG_SEQUENCE` |
+| 26 | `mirror_match` | logic | Tap | Select the reflected asymmetric pattern. The axis is marked and level 5 can use either axis. | A wrong choice fails. | 3 | `FIND_MIRROR_IMAGE`, `ROUND_WRONG_CHOICE` |
+| 27 | `missing_piece` | logic | Tap | Complete the alternating pattern with the unique matching piece. | A wrong choice fails. | 3 | `FIND_MISSING_PIECE`, `ROUND_WRONG_CHOICE` |
+| 28 | `gravity_switch` | direction | Tap | Wait when the ball points to the marked safe endpoint. Otherwise tap once to reverse it. | Reaching the crossed obstacle fails. | 4 | `GUIDE_BALL`, `GRAVITY_REVERSE_HINT`, `ROUND_COLLISION` |
+| 29 | `flash_target` | attention | Tap | Wait for the single fade-in, then hit the target. | An early arena tap or a miss fails. | 2 | `WAIT_THEN_TAP`, `ROUND_EARLY_TAP`, `ROUND_MISSED_TARGET` |
+| 30 | `rule_switch` | attention | Tap | Wait for the new rule, then choose the unique shape or size that matches it. | An early arena tap or a wrong final choice fails. | 5 | `FOLLOW_NEW_RULE`, `RULE_*`, `ROUND_EARLY_TAP`, `ROUND_WRONG_RULE` |
 
-The shared deadline fails ordinary games with `ROUND_TIMEOUT`. Don't Tap succeeds when the active deadline expires with no valid arena press. The memory games use a 1100 ms preview and the same 1000 ms active budget as Classic's other games.
+
+Every entry uses the `FAILURE` deadline policy and `ROUND_TIMEOUT` except game 13, which uses `SUCCESS_IF_UNTOUCHED`. Don't Tap succeeds when the active deadline expires with no valid arena press. The memory games use a 1100 ms preview and the same 1000 ms active budget as Classic's other games.
 
 All definitions are tested for registry validity, scene construction, deterministic behavior, correct and incorrect inputs, deadline outcome, duplicate protection, and disposal. Procedural definitions are exercised across 1,000 seeds each. Focused tests cover preview hiding, multi-contact ownership, correct shape and arrow uniqueness, target bounds, object spacing, math answers, and Escape Gap feedback cleanup. [Testing](TESTING.md)
+
+
+The catalog uses text, marked regions, geometry, and symbols for its primary cues. Color Choice and Color Memory pair colors with text. Color Conflict offers symbol matching, and Moving Target, Perfect Timing, Dodge, Gravity, and Flash mark actionable regions with outlines, shapes, or stripes. Multitouch is the only challenge requiring simultaneous contacts and it is excluded when One-handed play is on.
+
+The OS-04.2 suites add tests for hold timing and ownership, drag offset and return, dodge and gravity collisions, multitouch overlap, sequence order, unique reflections and pieces, flash delay, and rule switch timing. The five-size bilingual layout harness covers all 30 games.
