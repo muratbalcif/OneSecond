@@ -14,8 +14,9 @@ var configuration: RunConfigurationSnapshot:
 
 
 func _init(run_seed: int, config: RunConfiguration = null) -> void:
-	seed_value = run_seed
-	_configuration = (config if config != null else RunConfiguration.new()).snapshot()
+	var settings: RunConfiguration = config if config != null else RunConfiguration.new()
+	seed_value = settings.seed_override if settings.seed_override >= 0 else run_seed
+	_configuration = settings.snapshot(seed_value)
 
 
 func advance(next: GameState.Phase) -> bool:

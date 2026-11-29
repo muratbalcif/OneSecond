@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="GameModeDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/modes/game_mode_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"extreme"
+name_key = &"MODE_EXTREME"
+description_key = &"MODE_DESC_EXTREME"
+minimum_level = 5
+supported_durations = Array[int]([1000])
