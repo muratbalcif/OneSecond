@@ -160,8 +160,17 @@ msgstr "How many?"
 msgid "FIND_PAIR"
 msgstr "Find the matching pair"
 
+msgid "FIND_DIFFERENT_ARROW"
+msgstr "Find the different arrow"
+
+msgid "FIND_SAFE_GAP"
+msgstr "Find the safe gap"
+
 msgid "ROUND_FORBIDDEN_TAP"
 msgstr "×  You tapped"
 
 msgid "ROUND_WRONG_PAIR"
 msgstr "×  Wrong pair"
+
+msgid "ROUND_WRONG_LANE"
+msgstr "×  Lane blocked"

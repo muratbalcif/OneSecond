@@ -160,8 +160,17 @@ msgstr "Kaç tane?"
 msgid "FIND_PAIR"
 msgstr "Eşleşen iki şekli bul"
 
+msgid "FIND_DIFFERENT_ARROW"
+msgstr "Farklı oku bul"
+
+msgid "FIND_SAFE_GAP"
+msgstr "Güvenli boşluğu bul"
+
 msgid "ROUND_FORBIDDEN_TAP"
 msgstr "×  Dokundun"
 
 msgid "ROUND_WRONG_PAIR"
 msgstr "×  Yanlış eşleşme"
+
+msgid "ROUND_WRONG_LANE"
+msgstr "×  Yol kapalı"
