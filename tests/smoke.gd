@@ -30,6 +30,7 @@ func check(condition: bool, description: String) -> void:
 
 
 func _run() -> void:
+	AudioService.playback_output = func(_player: AudioStreamPlayer) -> void: pass
 	var arguments: PackedStringArray = OS.get_cmdline_user_args()
 	if arguments.size() != 2 or not arguments[1].is_absolute_path():
 		printerr("Expected mode and absolute test profile directory")
@@ -45,6 +46,8 @@ func _run() -> void:
 		check(duration_profile.load_data() == OK and duration_profile.round_duration_ms == 2000
 			and duration_profile.best_for_duration(4000) == 1 and duration_profile.high_score == 0
 			and duration_profile.local_performance.has("4000"), "duration, isolated record and analytics survive process restart")
+	elif arguments[0] == "feedback":
+		await preload("res://tests/os07_feedback.gd").new().stress(self, check)
 	elif arguments[0] == "matrix":
 		var matrix_rules := load("res://data/game_rules.tres") as GameRules
 		await preload("res://tests/os05_duration.gd").new().matrix(self, check, matrix_rules)
@@ -63,6 +66,9 @@ func _run() -> void:
 		await microgame_tests.run()
 		_test_save(directory)
 		await preload("res://tests/os05_profile.gd").new().run(self, check, directory)
+		preload("res://tests/os07_feedback.gd").new().run(self, check, directory)
+		preload("res://tests/os07_settings.gd").new().run(self, check, directory)
+		await preload("res://tests/os07_visual.gd").new().run(self, check)
 		await preload("res://tests/os06_ui.gd").new().run(self, check, directory)
 		await _test_scene_flow(profile_path)
 	print("SMOKE: %d failure(s)" % failures)
