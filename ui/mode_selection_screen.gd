@@ -3,17 +3,16 @@ extends SafeScreen
 
 func _ready() -> void:
 	super()
-	var back: Button = button("ACTION_MENU", SceneRouter.menu)
-	back.icon = ArcadeIcons.texture(&"back")
-	back.add_theme_constant_override("icon_max_width", DesignTokens.ICON)
-	label("SELECT_MODE", DesignTokens.HEADING)
+	header("HOME_GAME_MODES", SceneRouter.menu)
 	var scroll := ScrollContainer.new()
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	scroll.follow_focus = true
 	content.add_child(scroll)
-	var cards := VBoxContainer.new()
-	cards.add_theme_constant_override("separation", 24)
+	var cards := GridContainer.new()
+	cards.name = "ModeGrid"
+	cards.columns = 1
+	cards.add_theme_constant_override("v_separation", 24)
 	cards.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll.add_child(cards)
 	for definition: GameModeDefinition in GameModeRegistry.new().definitions:

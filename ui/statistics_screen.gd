@@ -11,16 +11,7 @@ var _analyzer := PerformanceAnalyzer.new()
 
 func _ready() -> void:
 	super()
-	var header := HBoxContainer.new()
-	content.add_child(header)
-	var back: Button = button("ACTION_MENU", SceneRouter.menu)
-	back.icon = ArcadeIcons.texture(&"back")
-	back.expand_icon = true
-	back.add_theme_constant_override("icon_max_width", 42)
-	back.reparent(header, false)
-	var heading: Label = label("STATISTICS", DesignTokens.HEADING)
-	heading.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	heading.reparent(header, false)
+	header("STATISTICS", SceneRouter.menu)
 	label("SELECT_DURATION", DesignTokens.CAPTION, DesignTokens.TEXT_SECONDARY)
 	_filter = DurationSelector.new()
 	_filter.selected_ms = SaveService.store.round_duration_ms
@@ -48,16 +39,46 @@ func _refresh(duration_ms: int) -> void:
 	for child: Node in _details.get_children():
 		_details.remove_child(child)
 		child.queue_free()
-	_build_scores()
 	var row: Dictionary = SaveService.store.statistics.snapshot(duration_ms)
 	var profile: PlayerSkillProfile = _analyzer.profile(duration_ms)
-	if row["runs"] == 0 and profile.sample_count == 0:
+	var total: int = int(row["runs"])
+	var successes: int = int(row["successes"])
+	var summary := GridContainer.new()
+	summary.columns = 2
+	summary.add_theme_constant_override("h_separation", 12)
+	summary.add_theme_constant_override("v_separation", 12)
+	_details.add_child(summary)
+	_add_metric(summary, "BEST_SCORE", str(SaveService.store.best_for_duration(duration_ms)), &"trophy")
+	_add_metric(summary, "STATS_TOTAL_RUNS", str(total), &"play")
+	_add_metric(summary, "SUCCESS_RATE", "%d%%" % (roundi(profile.success_rate * 100.0) if profile.sample_count > 0 else 0), &"check")
+	_add_metric(summary, "STATS_LONGEST_STREAK", str(row["streak"]), &"timer")
+	if total == 0 and profile.sample_count == 0:
 		_text(_details, "NO_STATISTICS_YET", DesignTokens.BODY, DesignTokens.TEXT_SECONDARY)
-		return
-	if row["runs"] > 0:
-		_text(_details, "STATS_RUNS_TITLE", DesignTokens.HEADING, DesignTokens.TEXT_PRIMARY)
-		_text(_details, tr("TOTAL_RUNS") % row["runs"])
-		_text(_details, tr("TOTAL_SUCCESSFUL_ROUNDS") % row["successes"])
+	var section := ArcadeCard.new()
+	section.name = "RecentPerformanceCard"
+	section.set_accent(DesignTokens.ACCENT)
+	_details.add_child(section)
+	var section_body := VBoxContainer.new()
+	section.add_child(section_body)
+	_text(section_body, "STATS_RECENT_CATEGORIES", DesignTokens.BODY, DesignTokens.TEXT_PRIMARY)
+	var chart := ArcadeBarChart.new()
+	chart.name = "ArcadeBarChart"
+	var entries: Array[Dictionary] = []
+	for category: StringName in CATEGORIES:
+		var count: int = profile.category_count(category)
+		if count == 0:
+			continue
+		entries.append({"label": tr("CATEGORY_" + String(category).to_upper()),
+			"rate": profile.category_rate(category), "count": count})
+	chart.set_entries(entries)
+	if entries.is_empty():
+		_text(section_body, "NO_STATISTICS_YET", DesignTokens.CAPTION, DesignTokens.TEXT_SECONDARY)
+		chart.visible = false
+	else:
+		chart.custom_minimum_size.y = 420
+	section_body.add_child(chart)
+	if total > 0:
+		_text(_details, tr("TOTAL_SUCCESSFUL_ROUNDS") % successes)
 		_text(_details, tr("HIGHEST_LEVEL") % row["level"])
 		_text(_details, tr("LONGEST_STREAK") % row["streak"])
 	if row["best_reaction_usec"] >= 0:
@@ -65,7 +86,16 @@ func _refresh(duration_ms: int) -> void:
 	if row["reaction_count"] >= PerformanceAnalyzer.MIN_REACTION_SAMPLES:
 		var mean: int = roundi(float(row["reaction_total_usec"]) / row["reaction_count"] / 1000.0)
 		_text(_details, tr("AVERAGE_REACTION_TIME") % mean)
-	_build_categories(profile)
+	_build_scores()
+
+
+func _add_metric(parent: Container, title_key: String, value: String, icon: StringName) -> void:
+	var metric := ArcadeMetricCard.new()
+	metric.title_key = title_key
+	metric.value_text = value
+	metric.icon_name = icon
+	metric.set_accent(DesignTokens.PRIMARY)
+	parent.add_child(metric)
 
 
 func _build_scores() -> void:

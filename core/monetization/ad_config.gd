@@ -21,6 +21,8 @@ enum AdEnvironment { DEVELOPMENT, STAGING, PRODUCTION }
 @export_range(0, 86400, 1) var rewarded_cooldown_seconds: int = 60
 @export_range(1, 120, 1) var load_timeout_seconds: int = 15
 @export_range(0, 10, 1) var retry_max_attempts: int = 3
+## Who the app targets, as declared in Play Console: "adult", "mixed", "child" or "unknown" (unknown blocks ads).
+@export_enum("unknown", "adult", "mixed", "child") var audience_classification: String = "unknown"
 @export var android_admob_app_id: String = ""
 @export var android_rewarded_ad_unit_id: String = ""
 @export var android_interstitial_ad_unit_id: String = ""

@@ -15,16 +15,19 @@ func _run() -> void:
 	root.add_child(screen)
 	await process_frame
 	var shop_content: Variant = screen.get("_content_list")
-	var checks: Array[bool] = [shop_content is VBoxContainer, screen.get("_wallet") is Label]
-	if shop_content is VBoxContainer:
-		checks.append((shop_content as VBoxContainer).get_child_count() == 124)
+	var checks: Array[bool] = [shop_content is GridContainer, screen.get("_wallet") is Label]
+	if shop_content is GridContainer:
+		var service: Node = screen.get_node("/root/CosmeticService")
+		var coin_items: int = service.catalog.all_items().filter(func(item: CosmeticDefinition) -> bool:
+			return item.unlock_policy == CosmeticDefinition.UnlockPolicy.COIN_PURCHASE).size()
+		checks.append((shop_content as GridContainer).get_child_count() == coin_items)
 	screen.set("page", &"customization")
 	screen.call("_refresh")
 	await process_frame
-	if shop_content is VBoxContainer:
-		checks.append((shop_content as VBoxContainer).get_child_count() == 120)
+	if shop_content is GridContainer:
+		checks.append((shop_content as GridContainer).get_child_count() == 120)
 	checks.append(screen.has_method("_preview_item"))
 	for index: int in checks.size():
-		if not checks[index]: printerr("OS-11 UI: check %d failed (shop rows=%d)" % [index, (shop_content as VBoxContainer).get_child_count() if shop_content is VBoxContainer else -1])
+		if not checks[index]: printerr("OS-11 UI: check %d failed (shop cards=%d)" % [index, (shop_content as GridContainer).get_child_count() if shop_content is GridContainer else -1])
 	print("OS-11 UI: %d checks, %d failures" % [checks.size(), checks.count(false)])
 	quit(1 if false in checks else 0)

@@ -153,7 +153,7 @@ func draw_choice(index: int, cell: Rect2) -> void:
 			ProceduralShapeRenderer.draw_mark(self, _choice_shapes[index], center - Vector2(0, cell.size.y * 0.13),
 				cell.size.x * 0.22, COLORS[color_index])
 			draw_label(tr(COLOR_KEYS[color_index]), center + Vector2(0, cell.size.y * 0.26),
-				maxi(20, roundi(cell.size.x * 0.12)))
+				maxi(30, roundi(cell.size.x * 0.14)))
 		else:
 			ProceduralShapeRenderer.draw_mark(self, _choice_shapes[index], center, radius, color)
 		return
@@ -163,7 +163,7 @@ func draw_choice(index: int, cell: Rect2) -> void:
 		draw_circle(center, radius, color, true, -1.0, true)
 	if _kind == &"color_choice":
 		draw_label(tr(COLOR_KEYS[index]), center + Vector2(0, radius + cell.size.x * 0.08),
-			maxi(16, int(cell.size.x * 0.10)))
+			maxi(28, int(cell.size.x * 0.13)))
 
 
 func draw_label(text: String, center: Vector2, font_size: int) -> void:
@@ -227,4 +227,4 @@ func draw_color_choice(color_index: int, cell: Rect2) -> void:
 	ProceduralShapeRenderer.draw_mark(self, color_index, center - Vector2(0, cell.size.y * 0.12),
 		cell.size.x * 0.22, COLORS[color_index])
 	draw_label(tr(COLOR_KEYS[color_index]), center + Vector2(0, cell.size.y * 0.27),
-		maxi(20, roundi(cell.size.x * 0.12)))
+		maxi(30, roundi(cell.size.x * 0.14)))

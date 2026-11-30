@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="660" height="300" viewBox="0 0 660 300">
+  <!-- sparkles -->
+  <g fill="#C9F7FF">
+    <path d="M28 150l5-14 5 14 14 5-14 5-5 14-5-14-14-5z" opacity=".7"/>
+    <path d="M630 60l3-9 3 9 9 3-9 3-3 9-3-9-9-3z" opacity=".6"/>
+    <path d="M612 250l4-11 4 11 11 4-11 4-4 11-4-11-11-4z" opacity=".55"/>
+  </g>
+  <g fill="none" stroke-linecap="round" stroke-linejoin="round" transform="translate(40 0) skewX(-12)">
+    <!-- ONE -->
+    <g transform="translate(110 34)">
+      <g id="one" stroke-width="27">
+        <rect x="14" y="14" width="66" height="90" rx="26"/>
+        <path d="M120 104V14l64 90V14"/>
+        <path d="M290 14h-66v90h66M224 59h56"/>
+      </g>
+    </g>
+    <g transform="translate(110 34)" stroke="#69F2C0" stroke-width="48" opacity=".14"><use href="#one"/></g>
+    <g transform="translate(116 42)" stroke="#0B2A27"><use href="#one"/></g>
+    <g transform="translate(110 34)" stroke="#69F2C0"><use href="#one"/></g>
+    <!-- SECOND -->
+    <g transform="translate(20 160)">
+      <g id="second" stroke-width="27">
+        <path d="M80 20q-8-6-30-6H38q-24 0-24 22t24 22h16q26 0 26 23t-26 23H38q-18 0-26-8"/>
+        <path d="M188 14h-70v90h70M118 59h58"/>
+        <path d="M286 22q-8-8-28-8h-8q-34 0-34 34v22q0 34 34 34h8q20 0 28-8"/>
+        <rect x="316" y="14" width="74" height="90" rx="30"/>
+        <path d="M420 104V14l66 90V14"/>
+        <path d="M518 14v90h28q38 0 38-38V52q0-38-38-38z"/>
+      </g>
+    </g>
+    <g transform="translate(20 160)" stroke="#FFFFFF" stroke-width="46" opacity=".08"><use href="#second"/></g>
+    <g transform="translate(26 168)" stroke="#1B1F3A"><use href="#second"/></g>
+    <g transform="translate(20 160)" stroke="#F6F7FC"><use href="#second"/></g>
+  </g>
+  <!-- stopwatch -->
+  <g transform="translate(470 10)" fill="none" stroke="#69F2C0" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="60" cy="80" r="56" stroke-width="40" opacity=".12"/>
+    <circle cx="60" cy="80" r="50" stroke-width="13"/>
+    <path d="M42 14h36M60 14v16M104 34l10-10" stroke-width="12"/>
+    <path d="M60 52v30l18 14" stroke-width="11"/>
+  </g>
+</svg>

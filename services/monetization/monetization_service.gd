@@ -1,9 +1,14 @@
 extends Node
 
 signal availability_changed
+## Emitted when a rewarded ad closes; granted is true when its SC reward was saved.
+signal reward_finished(reward_type: String, granted: bool)
 
 const AD_CONFIG_PATH: String = "res://data/monetization/ad_config.tres"
 const REWARD_CONFIG_PATH: String = "res://data/monetization/reward_config.tres"
+const PLACEMENT_GAME_OVER: String = "interstitial_natural_game_over"
+const PLACEMENT_SHOP_BONUS: String = "rewarded_shop_bonus"
+const PLACEMENT_DAILY_BONUS: String = "rewarded_daily_bonus"
 
 var ad_provider: AdProvider
 var purchase_provider: PurchaseProvider
@@ -23,12 +28,24 @@ func _ready() -> void:
 	_ad_config = load(AD_CONFIG_PATH) as AdConfig
 	if _ad_config == null:
 		_ad_config = AdConfig.new()
-	ad_provider = DisabledAdProvider.new()
-	ad_provider.initialize(_ad_config)
+	var reward_config: Resource = load(REWARD_CONFIG_PATH)
+	var admob: AdMobAdProvider = AdMobAdProvider.new() if _ad_config.ads_enabled and AdMobAdProvider.available() else null
+	if admob != null:
+		admob.rewards_by_placement = {
+			PLACEMENT_SHOP_BONUS: [RewardedAdService.SHOP_BONUS, int(reward_config.get("shop_bonus_sc"))],
+			PLACEMENT_DAILY_BONUS: [RewardedAdService.DAILY_BONUS, int(reward_config.get("daily_bonus_sc"))],
+		}
+		admob.initialization_completed.connect(_on_ads_initialized)
+		ad_provider = admob
+	else:
+		ad_provider = DisabledAdProvider.new()
+		ad_provider.initialize(_ad_config)
 	purchase_provider = DisabledPurchaseProvider.new()
 	purchase_provider.initialize()
-	consent = ConsentService.new()
-	consent.set_audience_classification("unknown", false, false)
+	consent = ConsentService.new(admob)
+	if admob != null:
+		admob.consent_result.connect(consent.apply_refresh)
+	consent.set_audience_classification(_ad_config.audience_classification, _ad_config.audience_classification != "unknown", false)
 	var saved: Dictionary = SaveService.store.monetization_payload()
 	var raw_frequency: Variant = saved.get("ad_frequency", {})
 	frequency = AdFrequencyPolicy.new(_ad_config, raw_frequency if raw_frequency is Dictionary else {})
@@ -37,7 +54,7 @@ func _ready() -> void:
 	var raw_transactions: Variant = saved.get("reward_transactions", {})
 	var reward_store := RewardTransactionStore.new(raw_transactions if raw_transactions is Dictionary else {}, CosmeticService.persist_reward_transactions)
 	rewarded_ads = RewardedAdService.new(ad_provider, frequency, reward_store,
-		CosmeticService.grant_monetization_reward, load(REWARD_CONFIG_PATH) as Resource,
+		CosmeticService.grant_monetization_reward, reward_config,
 		CosmeticService.persist_ad_frequency, fullscreen, _reward_request_allowed)
 	rewarded_ads.recover_pending()
 	var raw_entitlements: Variant = saved.get("purchase_entitlements", {})
@@ -50,6 +67,9 @@ func _ready() -> void:
 	purchases_enabled = false
 	consent.changed.connect(_on_consent_changed)
 	AppState.foreground_changed.connect(_on_foreground_changed)
+	fullscreen.presentation_finished.connect(_on_presentation_finished)
+	if admob != null:
+		consent.refresh.call_deferred()
 
 
 func _exit_tree() -> void:
@@ -148,11 +168,75 @@ func _update_active_profile() -> void:
 
 
 func _on_consent_changed() -> void:
+	if consent.ads_may_be_requested() and ad_provider is AdMobAdProvider and not ad_provider.is_initialized():
+		ad_provider.initialize(_ad_config)
 	availability_changed.emit()
 
 
+func _on_ads_initialized() -> void:
+	ads_enabled = true
+	availability_changed.emit()
+
+
+## Counts finished runs toward the interstitial grace period; call once per completed run.
+func record_run(game_mode: String, eligible: bool) -> void:
+	if frequency != null:
+		frequency.record_completed_run(_utc_day(), game_mode, eligible)
+
+
+## Shows an interstitial on a natural game over when frequency, consent and remove-ads rules allow it.
+func show_game_over_interstitial(game_mode: String, natural: bool) -> bool:
+	if interstitial_ads == null or not forced_ads_allowed():
+		return false
+	var context := AdRequestContext.create(PLACEMENT_GAME_OVER, "local-profile", "", game_mode)
+	context.foreground = AppState.foreground
+	context.result_presented = true
+	context.natural_game_over = natural
+	context.consent_permits_ads = consent.ads_may_be_requested()
+	context.ad_ready = ad_provider.is_interstitial_ready(PLACEMENT_GAME_OVER)
+	context.fullscreen_active = fullscreen.is_active()
+	return not interstitial_ads.request_interstitial(context, _utc_day(), Time.get_ticks_msec()).is_empty()
+
+
+func rewarded_ready() -> bool:
+	return can_request_ads() and _ad_config.rewarded_enabled and ad_provider.is_rewarded_ready(PLACEMENT_SHOP_BONUS)
+
+
+func shop_bonus_remaining() -> int:
+	if rewarded_ads == null:
+		return 0
+	var used: int = rewarded_ads.reward_count_today(RewardedAdService.SHOP_BONUS, _utc_day())
+	return maxi(0, int(load(REWARD_CONFIG_PATH).get("shop_bonus_daily_limit")) - used)
+
+
+## Starts a rewarded ad for the shop SC bonus; returns false when no ad can be shown right now.
+func show_shop_bonus_ad() -> bool:
+	if rewarded_ads == null or not rewarded_ready():
+		return false
+	var context := AdRequestContext.create(PLACEMENT_SHOP_BONUS, "local-profile")
+	context.foreground = AppState.foreground
+	context.consent_permits_ads = consent.ads_may_be_requested()
+	context.ad_ready = true
+	context.fullscreen_active = fullscreen.is_active()
+	var amount: int = int(load(REWARD_CONFIG_PATH).get("shop_bonus_sc"))
+	return not rewarded_ads.request_reward(context, RewardedAdService.SHOP_BONUS, amount, _utc_day(),
+		Time.get_ticks_msec()).is_empty()
+
+
+func _on_presentation_finished(kind: String, request_id: String) -> void:
+	if kind != "rewarded" or rewarded_ads == null:
+		return
+	var transaction: Dictionary = rewarded_ads.transaction(request_id)
+	reward_finished.emit(str(transaction.get("reward_type", "")), transaction.get("grant_status") == "GRANTED")
+
+
+func _utc_day() -> String:
+	return Time.get_date_string_from_system(true)
+
+
 func _on_foreground_changed(active: bool) -> void:
-	if active:
+	# A full-screen ad is its own Android activity, so Godot loses focus while it plays.
+	if active or ad_provider != null and ad_provider.is_presenting():
 		return
 	if rewarded_ads != null:
 		rewarded_ads.cancel_active()

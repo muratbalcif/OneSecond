@@ -5,7 +5,7 @@ msgid "APP_TITLE"
 msgstr "ONE SECOND"
 
 msgid "MENU_TAGLINE"
-msgstr "Hızlı mikro oyunlar"
+msgstr "Hızlı Refleks Oyunları"
 
 msgid "ACTION_PLAY"
 msgstr "Oyna"
@@ -611,7 +611,7 @@ msgid "MODE_DURATION_RANGE"
 msgstr "%s–%s"
 
 msgid "MODE_BEST_SCORE"
-msgstr "Rekor · %d"
+msgstr "Rekor: %d"
 
 msgid "SELECT_CATEGORY"
 msgstr "Kategori seç"
@@ -2250,3 +2250,147 @@ msgstr "Tek seferlik 10.000 Saniye Parası paketi."
 
 msgid "BUNDLE_ROYAL_COLLECTION_DESC"
 msgstr "Listelenen kozmetiklerden oluşan sabit bir set. Sahip olunan ürünler tekrar ücretlendirilmez."
+
+msgid "NAV_HOME"
+msgstr "Ana Sayfa"
+
+msgid "NAV_CHALLENGES"
+msgstr "Görevler"
+
+msgid "NAV_SHOP"
+msgstr "Mağaza"
+
+msgid "NAV_PROFILE"
+msgstr "Profil"
+
+msgid "SUCCESS_RATE"
+msgstr "Başarı oranı"
+
+msgid "BEST_SCORE"
+msgstr "En iyi skor"
+
+msgid "STATS_TOTAL_RUNS"
+msgstr "Toplam oyun"
+
+msgid "STATS_LONGEST_STREAK"
+msgstr "En uzun seri"
+
+msgid "HOME_LEVEL"
+msgstr "Sv. %d"
+
+msgid "HOME_WALLET"
+msgstr "%s SC"
+
+msgid "HOME_GAME_MODES"
+msgstr "Oyun Modları"
+
+msgid "HOME_DAILY"
+msgstr "Günlük Mücadele"
+
+msgid "MODE_PRACTICE_TAG"
+msgstr "Pratik"
+
+msgid "PROG_TAB_DAILY"
+msgstr "Günlük"
+
+msgid "PROG_TAB_WEEKLY"
+msgstr "Haftalık"
+
+msgid "PROG_RESETS_IN"
+msgstr "Sıfırlanma: %s"
+
+msgid "PROG_CLAIM_ALL_COUNT"
+msgstr "Tümünü Al (%d)"
+
+msgid "PROG_XP_REWARD"
+msgstr "+%d XP"
+
+msgid "PROG_DAILY_COMPLETION"
+msgstr "Günlük Tamamlama"
+
+msgid "PROG_WEEKLY_COMPLETION"
+msgstr "Haftalık Tamamlama"
+
+msgid "PROG_COMPLETE_ALL_DAILY"
+msgstr "Tüm günlük görevleri tamamla."
+
+msgid "PROG_COMPLETE_ALL_WEEKLY"
+msgstr "Tüm haftalık görevleri tamamla."
+
+msgid "PROG_TAB_MILESTONES"
+msgstr "Seviyeler"
+
+msgid "PROG_TAB_STREAK"
+msgstr "Seri"
+
+msgid "PROG_TAB_CLAIMED"
+msgstr "Alınanlar"
+
+msgid "PROG_STREAK_DAYS"
+msgstr "%d Günlük Seri"
+
+msgid "PROG_PILL_TITLE_SPEEDSTER"
+msgstr "Hızlı"
+
+msgid "PROG_PILL_TITLE_MASTER"
+msgstr "Usta"
+
+msgid "COS_OWNED"
+msgstr "Sahipsin"
+
+msgid "COS_CATEGORY_ALL"
+msgstr "Tümü"
+
+msgid "COS_POPULAR_ITEMS"
+msgstr "Popüler Ürünler"
+
+msgid "COS_KIND_THEME"
+msgstr "Tema"
+
+msgid "COS_KIND_SHAPE"
+msgstr "Şekil"
+
+msgid "COS_KIND_EFFECT"
+msgstr "Efekt"
+
+msgid "COS_KIND_SOUND"
+msgstr "Ses"
+
+msgid "COS_KIND_AVATAR"
+msgstr "Avatar"
+
+msgid "COS_KIND_FRAME"
+msgstr "Çerçeve"
+
+msgid "COS_KIND_TITLE"
+msgstr "Unvan"
+
+msgid "COS_KIND_BADGE"
+msgstr "Rozet"
+
+msgid "PROG_DAYS_CLOCK"
+msgstr "%dg %s"
+
+msgid "AD_FREE_SC"
+msgstr "Ücretsiz SC"
+
+msgid "AD_REWARD_AMOUNT"
+msgstr "+%d SC"
+
+msgid "AD_REMAINING_TODAY"
+msgstr "Reklam izle · bugün %d hak"
+
+msgid "AD_LIMIT_REACHED"
+msgstr "Yarın yeni haklar gelecek"
+
+msgid "AD_LOADING"
+msgstr "Reklam hazırlanıyor…"
+
+msgid "AD_UNAVAILABLE"
+msgstr "Şu an reklam yok. Birazdan tekrar dene."
+
+msgid "AD_REWARD_GRANTED"
+msgstr "%d SC kazandın!"
+
+msgid "AD_REWARD_SKIPPED"
+msgstr "Reklam erken kapandığı için ödül verilmedi."

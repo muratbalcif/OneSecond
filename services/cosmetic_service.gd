@@ -306,12 +306,18 @@ func purchase(offer_id: String) -> Dictionary:
 	var key: String = "local-%s-%s" % [offer_id, str(Time.get_ticks_usec())]
 	var result: Dictionary = _service.purchase(offer_id, key, catalog, {"schema_version": 1, "entitlements": inventory.entitlements()},
 		economy, int(ProgressionService.progression.data["profile"].get("player_level", 1)),
-		ProgressionService.progression.data.get("unlocked_achievements", []), maxi(1, int(Time.get_unix_time_from_system())))
+		_unlocked_achievement_ids(), maxi(1, int(Time.get_unix_time_from_system())))
 	if result.get("status") == EconomyService.RESULT_SUCCESS and not bool(result.get("duplicate", false)):
 		if not _commit_state(result["inventory"], result["economy"]):
 			result["status"] = EconomyService.RESULT_TRANSACTION_FAILED
 	purchase_completed.emit(result)
 	return result
+
+
+## Progression stores unlocks as {achievement_id: unlocked_at}; eligibility checks need the IDs.
+func _unlocked_achievement_ids() -> Array:
+	var unlocked: Variant = ProgressionService.progression.data.get("unlocked_achievements", {})
+	return unlocked.keys() if unlocked is Dictionary else []
 
 
 func equip(cosmetic_id: String) -> bool:

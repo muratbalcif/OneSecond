@@ -25,7 +25,7 @@ func prepare() -> bool:
 	var hint: ChallengePrompt = ChallengePrompt.mount(self, "GRAVITY_REVERSE_HINT")
 	hint.anchor_top = 0.22
 	hint.anchor_bottom = 0.38
-	hint.add_theme_font_size_override("font_size", 38)
+	hint.add_theme_font_size_override("font_size", 50)
 	resized.connect(queue_redraw)
 	return true
 

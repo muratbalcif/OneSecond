@@ -16,7 +16,7 @@ func prepare() -> bool:
 	build_grid("CHOOSE_TEXT_COLOR")
 	_word = mount_reference(0.22, 0.36, 86)
 	_word.add_theme_color_override("font_color", COLORS[ink_index])
-	var hint: Label = mount_reference(0.40, 0.47, 32)
+	var hint: Label = mount_reference(0.40, 0.47, 42)
 	hint.text = "INK_SYMBOL_HINT"
 	_refresh_prompt()
 	return true

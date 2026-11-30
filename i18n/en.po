@@ -5,7 +5,7 @@ msgid "APP_TITLE"
 msgstr "ONE SECOND"
 
 msgid "MENU_TAGLINE"
-msgstr "Fast microgames"
+msgstr "Fast Reflex Games"
 
 msgid "ACTION_PLAY"
 msgstr "Play"
@@ -611,7 +611,7 @@ msgid "MODE_DURATION_RANGE"
 msgstr "%s–%s"
 
 msgid "MODE_BEST_SCORE"
-msgstr "Best · %d"
+msgstr "Best: %d"
 
 msgid "SELECT_CATEGORY"
 msgstr "Select category"
@@ -677,10 +677,10 @@ msgid "PROG_REWARDS"
 msgstr "Rewards"
 
 msgid "PROG_DAILY_MISSIONS"
-msgstr "Daily missions"
+msgstr "Daily Missions"
 
 msgid "PROG_WEEKLY_MISSIONS"
-msgstr "Weekly missions"
+msgstr "Weekly Missions"
 
 msgid "PROG_OPEN_DAILY"
 msgstr "Open challenge"
@@ -1289,37 +1289,37 @@ msgid "PROG_MISSION_PERSONAL_BEST"
 msgstr "Improve %d competitive records."
 
 msgid "PROG_REWARD_BADGE_ROOKIE"
-msgstr "Rookie badge"
+msgstr "Rookie Badge"
 
 msgid "PROG_REWARD_BADGE_REFLEX"
-msgstr "Reflex badge"
+msgstr "Reflex Badge"
 
 msgid "PROG_REWARD_AVATAR_NEON"
-msgstr "Neon avatar"
+msgstr "Neon Avatar"
 
 msgid "PROG_REWARD_TITLE_SPEEDSTER"
-msgstr "Speedster title"
+msgstr "Speedster Title"
 
 msgid "PROG_REWARD_BADGE_SILVER"
-msgstr "Silver badge"
+msgstr "Silver Badge"
 
 msgid "PROG_REWARD_BADGE_GOLD"
-msgstr "Gold badge"
+msgstr "Gold Badge"
 
 msgid "PROG_REWARD_TITLE_MASTER"
-msgstr "Master title"
+msgstr "Master Title"
 
 msgid "PROG_REWARD_BADGE_LEGENDARY"
-msgstr "Legendary badge"
+msgstr "Legendary Badge"
 
 msgid "PROG_REWARD_BADGE_CONSISTENT"
-msgstr "Consistency badge"
+msgstr "Consistency Badge"
 
 msgid "PROG_REWARD_BADGE_DEDICATED"
-msgstr "Dedication badge"
+msgstr "Dedication Badge"
 
 msgid "PROG_REWARD_AVATAR_SUNRISE"
-msgstr "Sunrise avatar"
+msgstr "Sunrise Avatar"
 
 msgid "PROG_CHEST_CONTENTS"
 msgstr "Milestone chest contents: %s"
@@ -2250,3 +2250,147 @@ msgstr "A one-time pack of 10,000 Second Coins."
 
 msgid "BUNDLE_ROYAL_COLLECTION_DESC"
 msgstr "A fixed collection of the listed cosmetics. Owned items are never charged twice."
+
+msgid "NAV_HOME"
+msgstr "Home"
+
+msgid "NAV_CHALLENGES"
+msgstr "Challenges"
+
+msgid "NAV_SHOP"
+msgstr "Shop"
+
+msgid "NAV_PROFILE"
+msgstr "Profile"
+
+msgid "SUCCESS_RATE"
+msgstr "Success rate"
+
+msgid "BEST_SCORE"
+msgstr "Best score"
+
+msgid "STATS_TOTAL_RUNS"
+msgstr "Total runs"
+
+msgid "STATS_LONGEST_STREAK"
+msgstr "Longest streak"
+
+msgid "HOME_LEVEL"
+msgstr "Lv. %d"
+
+msgid "HOME_WALLET"
+msgstr "%s SC"
+
+msgid "HOME_GAME_MODES"
+msgstr "Game Modes"
+
+msgid "HOME_DAILY"
+msgstr "Daily Challenge"
+
+msgid "MODE_PRACTICE_TAG"
+msgstr "Practice"
+
+msgid "PROG_TAB_DAILY"
+msgstr "Daily"
+
+msgid "PROG_TAB_WEEKLY"
+msgstr "Weekly"
+
+msgid "PROG_RESETS_IN"
+msgstr "Resets in %s"
+
+msgid "PROG_CLAIM_ALL_COUNT"
+msgstr "Claim All (%d)"
+
+msgid "PROG_XP_REWARD"
+msgstr "+%d XP"
+
+msgid "PROG_DAILY_COMPLETION"
+msgstr "Daily Completion"
+
+msgid "PROG_WEEKLY_COMPLETION"
+msgstr "Weekly Completion"
+
+msgid "PROG_COMPLETE_ALL_DAILY"
+msgstr "Complete all daily missions."
+
+msgid "PROG_COMPLETE_ALL_WEEKLY"
+msgstr "Complete all weekly missions."
+
+msgid "PROG_TAB_MILESTONES"
+msgstr "Milestones"
+
+msgid "PROG_TAB_STREAK"
+msgstr "Streak"
+
+msgid "PROG_TAB_CLAIMED"
+msgstr "Claimed"
+
+msgid "PROG_STREAK_DAYS"
+msgstr "%d-Day Streak"
+
+msgid "PROG_PILL_TITLE_SPEEDSTER"
+msgstr "Speedster"
+
+msgid "PROG_PILL_TITLE_MASTER"
+msgstr "Master"
+
+msgid "COS_OWNED"
+msgstr "Owned"
+
+msgid "COS_CATEGORY_ALL"
+msgstr "All"
+
+msgid "COS_POPULAR_ITEMS"
+msgstr "Popular Items"
+
+msgid "COS_KIND_THEME"
+msgstr "Theme"
+
+msgid "COS_KIND_SHAPE"
+msgstr "Shape"
+
+msgid "COS_KIND_EFFECT"
+msgstr "Effect"
+
+msgid "COS_KIND_SOUND"
+msgstr "Sound"
+
+msgid "COS_KIND_AVATAR"
+msgstr "Avatar"
+
+msgid "COS_KIND_FRAME"
+msgstr "Frame"
+
+msgid "COS_KIND_TITLE"
+msgstr "Title"
+
+msgid "COS_KIND_BADGE"
+msgstr "Badge"
+
+msgid "PROG_DAYS_CLOCK"
+msgstr "%dd %s"
+
+msgid "AD_FREE_SC"
+msgstr "Free SC"
+
+msgid "AD_REWARD_AMOUNT"
+msgstr "+%d SC"
+
+msgid "AD_REMAINING_TODAY"
+msgstr "Watch an ad · %d left today"
+
+msgid "AD_LIMIT_REACHED"
+msgstr "Come back tomorrow for more"
+
+msgid "AD_LOADING"
+msgstr "Preparing an ad…"
+
+msgid "AD_UNAVAILABLE"
+msgstr "No ad is available right now. Try again soon."
+
+msgid "AD_REWARD_GRANTED"
+msgstr "You earned %d SC!"
+
+msgid "AD_REWARD_SKIPPED"
+msgstr "The ad was closed early, so no reward was given."

@@ -19,6 +19,9 @@ const PATHS: Dictionary[StringName, String] = {
 	&"close": "res://assets/icons/close.svg",
 	&"check": "res://assets/icons/check.svg",
 	&"warning": "res://assets/icons/warning.svg",
+	&"challenges": "res://assets/icons/challenges.svg",
+	&"shop": "res://assets/icons/shop.svg",
+	&"profile": "res://assets/icons/profile.svg",
 }
 
 

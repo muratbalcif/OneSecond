@@ -47,7 +47,7 @@ func _ready() -> void:
 	badge.size_flags_vertical = SIZE_SHRINK_CENTER
 	badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	navigation.add_child(badge)
-	_level_badge = _hud_label(badge, "", DesignTokens.BODY, DesignTokens.ACCENT)
+	_level_badge = _hud_label(badge, "", DesignTokens.HUD_LABEL, DesignTokens.ACCENT)
 	var navigation_space := Control.new()
 	navigation_space.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	navigation_space.size_flags_horizontal = SIZE_EXPAND_FILL
@@ -56,8 +56,8 @@ func _ready() -> void:
 	pause_button.text = "ACTION_PAUSE"
 	pause_button.icon = ArcadeIcons.texture(&"pause")
 	pause_button.expand_icon = true
-	pause_button.add_theme_constant_override("icon_max_width", 36)
-	pause_button.add_theme_font_size_override("font_size", DesignTokens.BODY)
+	pause_button.add_theme_constant_override("icon_max_width", 44)
+	pause_button.add_theme_font_size_override("font_size", DesignTokens.HUD_LABEL)
 	pause_button.custom_minimum_size.y = DesignTokens.TOUCH
 	pause_button.pressed.connect(_toggle_pause)
 	navigation.add_child(pause_button)
@@ -71,8 +71,8 @@ func _ready() -> void:
 	score_group.size_flags_horizontal = SIZE_EXPAND_FILL
 	score_group.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	scoreboard.add_child(score_group)
-	_hud_label(score_group, "HUD_SCORE", DesignTokens.CAPTION, DesignTokens.TEXT_SECONDARY)
-	score_label = _hud_label(score_group, "0", DesignTokens.SCORE, DesignTokens.TEXT_PRIMARY)
+	_hud_label(score_group, "HUD_SCORE", DesignTokens.HUD_LABEL, DesignTokens.TEXT_SECONDARY)
+	score_label = _hud_label(score_group, "0", DesignTokens.HUD_SCORE, DesignTokens.TEXT_PRIMARY)
 	ArcadeTypography.use_tabular(score_label)
 	_score_animator.attach(score_label)
 
@@ -81,18 +81,18 @@ func _ready() -> void:
 	time_group.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	time_group.alignment = BoxContainer.ALIGNMENT_END
 	scoreboard.add_child(time_group)
-	_duration_label = _hud_label(time_group, "", DesignTokens.CAPTION, DesignTokens.TEXT_SECONDARY)
+	_duration_label = _hud_label(time_group, "", DesignTokens.HUD_LABEL, DesignTokens.TEXT_SECONDARY)
 	_duration_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	_time_label = _hud_label(time_group, "", DesignTokens.HEADING, DesignTokens.TEXT_PRIMARY)
+	_time_label = _hud_label(time_group, "", DesignTokens.HUD_TIME, DesignTokens.TEXT_PRIMARY)
 	_time_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	ArcadeTypography.use_tabular(_time_label)
 
-	_mode_label = _hud_label(score_group, "", DesignTokens.CAPTION, DesignTokens.ACCENT)
-	_mode_status = _hud_label(content, "", DesignTokens.CAPTION, DesignTokens.ACCENT)
+	_mode_label = _hud_label(score_group, "", DesignTokens.HUD_LABEL, DesignTokens.ACCENT)
+	_mode_status = _hud_label(content, "", DesignTokens.HUD_LABEL, DesignTokens.ACCENT)
 	_mode_status.hide()
 	meter = RoundTimeIndicator.new()
 	content.add_child(meter)
-	status_label = _hud_label(content, "", DesignTokens.HEADING, DesignTokens.TEXT_PRIMARY)
+	status_label = _hud_label(content, "", DesignTokens.TITLE, DesignTokens.TEXT_PRIMARY)
 	status_label.custom_minimum_size.y = 80
 	status_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	status_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -475,6 +475,7 @@ func _finish(score: int, reason: StringName) -> void:
 		CosmeticService.earn("daily:" + run_configuration.daily_challenge.id + ":first_complete", 75, "daily_challenge")
 	for achievement_id: String in summary.progression_achievements:
 		CosmeticService.earn("achievement:" + achievement_id, 10 + posmod(achievement_id.hash(), 91), "achievement")
+	MonetizationService.record_run(String(controller.configuration.mode_id), true)
 	if controller.configuration.daily_challenge == null:
 		SaveService.record_completed_run(summary, controller.configuration.duration_ms,
 			controller.configuration.personalized)

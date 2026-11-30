@@ -1,25 +1,36 @@
 class_name DesignTokens
 extends RefCounted
 
-const BACKGROUND: Color = Color("#141521")
-const SURFACE: Color = Color("#202231")
-const SURFACE_ELEVATED: Color = Color("#2C2F43")
-const PRIMARY: Color = Color("#79E8B0")
-const ACCENT: Color = Color("#79A9FF")
+const BACKGROUND: Color = Color("#111426")
+const SURFACE: Color = Color("#1B2033")
+const SURFACE_ELEVATED: Color = Color("#252C42")
+const PRIMARY: Color = Color("#69F2C0")
+const ACCENT: Color = Color("#7AA8FF")
 const ERROR: Color = Color("#FF647C")
 const REWARD: Color = Color("#FFDB68")
-const TEXT_PRIMARY: Color = Color("#F5F6FA")
-const TEXT_SECONDARY: Color = Color("#A0A3B8")
-const BORDER: Color = Color("#393D52")
+const TEXT_PRIMARY: Color = Color("#F6F7FC")
+const TEXT_SECONDARY: Color = Color("#B2BCD3")
+const BORDER: Color = Color("#39435E")
 
 const SPACING: Array[int] = [4, 8, 12, 16, 24, 32, 48, 64]
 const CORNERS: Array[int] = [8, 12, 16, 24, 32]
 
 const TOUCH: int = 144
-const INSET: int = 56
-const TITLE: int = 84
-const SCORE: int = 112
-const HEADING: int = 46
-const BODY: int = 36
-const CAPTION: int = 29
-const ICON: int = 56
+const INSET: int = 40
+const TITLE: int = 58
+const SCORE: int = 96
+const HEADING: int = 42
+const BODY: int = 28
+const CAPTION: int = 20
+const ICON: int = 48
+const METRIC: int = 38
+const CHART_LABEL: int = 18
+const NAV_LABEL: int = 28
+const NAV_HEIGHT: int = 188
+const NAV_ICON: int = 68
+const SWITCH_GAP: int = 20
+## Gameplay is read at a glance mid-round, so its text runs larger than menu text.
+const GAME_PROMPT: int = 66
+const HUD_LABEL: int = 38
+const HUD_SCORE: int = 128
+const HUD_TIME: int = 64

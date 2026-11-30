@@ -23,7 +23,7 @@ func prepare() -> bool:
 	_caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_caption.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_caption.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_caption.add_theme_font_size_override("font_size", 42)
+	_caption.add_theme_font_size_override("font_size", 54)
 	add_child(_caption)
 	_caption.anchor_top = 0.76
 	_caption.anchor_right = 1.0
