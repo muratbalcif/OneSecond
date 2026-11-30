@@ -111,7 +111,8 @@ func _validate(transaction: Dictionary) -> Dictionary:
 	if not (amount_value is int or amount_value is float) or int(amount_value) <= 0 \
 			or int(amount_value) > MAX_AMOUNT or floorf(float(amount_value)) != float(amount_value):
 		return {}
-	if not created is int or created <= 0:
+	if not (created is int or created is float) or not is_finite(float(created)) \
+			or created <= 0 or floorf(float(created)) != float(created):
 		return {}
 	if transaction.get("currency_code") != "SC" or transaction.get("schema_version") != SCHEMA_VERSION:
 		return {}
@@ -126,6 +127,7 @@ func _validate(transaction: Dictionary) -> Dictionary:
 		return {}
 	var result: Dictionary = transaction.duplicate(true)
 	result["amount"] = int(amount_value)
+	result["created_at"] = int(created)
 	result["synchronization_status"] = sync
 	if bool(result.get("repeatable", false)):
 		if kind != "EARN" or not _valid_day(result.get("utc_day")):

@@ -44,6 +44,9 @@ model Player {
   cosmeticEntitlements CosmeticEntitlement[]
   cosmeticLoadout   CosmeticLoadout?
   shopPurchases     ShopPurchase[]
+  monetizationPurchases MonetizationPurchase[]
+  monetizationEntitlements MonetizationEntitlement[]
+  rewardedAdGrants RewardedAdGrant[]
 }
 
 model PlayerIdentity {
@@ -244,5 +247,94 @@ model AuditLog {
   player     Player?  @relation(fields: [playerId], references: [id], onDelete: SetNull)
 
   @@index([createdAt])
+  @@index([playerId, createdAt])
+}
+
+model StoreProduct {
+  id                String   @id @db.VarChar(128)
+  platform          String   @db.VarChar(16)
+  productType       String   @db.VarChar(24)
+  enabled           Boolean  @default(false)
+  catalogVersion    Int      @default(1)
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+  purchases         MonetizationPurchase[]
+
+  @@unique([platform, id])
+  @@index([platform, enabled])
+}
+
+model MonetizationPurchase {
+  id                    String   @id @default(uuid()) @db.Uuid
+  playerId              String   @db.Uuid
+  productId             String   @db.VarChar(128)
+  platform              String   @db.VarChar(16)
+  transactionId         String   @db.VarChar(256)
+  originalTransactionId String?  @db.VarChar(256)
+  status                String   @default("PENDING") @db.VarChar(16)
+  environment           String   @default("UNKNOWN") @db.VarChar(16)
+  verifiedAt            DateTime?
+  revokedAt             DateTime?
+  createdAt             DateTime @default(now())
+  updatedAt             DateTime @updatedAt
+  player                Player   @relation(fields: [playerId], references: [id], onDelete: Cascade)
+  product               StoreProduct @relation(fields: [platform, productId], references: [platform, id], onDelete: Restrict)
+
+  @@unique([platform, transactionId])
+  @@index([playerId, createdAt])
+  @@index([playerId, productId, status])
+}
+
+model MonetizationEntitlement {
+  id            String   @id @default(uuid()) @db.Uuid
+  playerId      String   @db.Uuid
+  entitlementId String   @db.VarChar(128)
+  productId     String   @db.VarChar(128)
+  transactionId String   @db.VarChar(256)
+  grantedAt     DateTime @default(now())
+  revokedAt     DateTime?
+  player        Player   @relation(fields: [playerId], references: [id], onDelete: Cascade)
+
+  @@unique([playerId, entitlementId, transactionId])
+  @@index([playerId, entitlementId, revokedAt])
+}
+
+model StorePurchaseVerification {
+  id            String   @id @default(uuid()) @db.Uuid
+  platform      String   @db.VarChar(16)
+  transactionId String   @db.VarChar(256)
+  status        String   @db.VarChar(16)
+  errorCode     String?  @db.VarChar(64)
+  createdAt     DateTime @default(now())
+
+  @@index([platform, transactionId, createdAt])
+}
+
+model StoreNotification {
+  id             String   @id @default(uuid()) @db.Uuid
+  platform       String   @db.VarChar(16)
+  notificationId String   @db.VarChar(256)
+  notificationType String @db.VarChar(64)
+  status         String   @default("RECEIVED") @db.VarChar(16)
+  createdAt      DateTime @default(now())
+  processedAt    DateTime?
+
+  @@unique([platform, notificationId])
+  @@index([platform, createdAt])
+}
+
+model RewardedAdGrant {
+  id                 String   @id @default(uuid()) @db.Uuid
+  playerId           String   @db.Uuid
+  requestId          String   @unique @db.VarChar(128)
+  placementId        String   @db.VarChar(64)
+  rewardType         String   @db.VarChar(32)
+  rewardAmount       Int
+  providerTransactionId String? @unique @db.VarChar(128)
+  status             String   @default("PENDING") @db.VarChar(16)
+  createdAt          DateTime @default(now())
+  grantedAt          DateTime?
+  player             Player   @relation(fields: [playerId], references: [id], onDelete: Cascade)
+
   @@index([playerId, createdAt])
 }

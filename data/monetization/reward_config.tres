@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="MonetizationRewardConfig" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/monetization/reward_config.gd" id="1_reward"]
+
+[resource]
+script = ExtResource("1_reward")
+daily_bonus_sc = 50
+double_coins_max_sc = 100
+shop_bonus_sc = 25
+shop_bonus_daily_limit = 3
+cosmetic_trial_daily_limit = 1
+cosmetic_trial_seconds = 1800
+rewarded_max_per_day = 8
+rewarded_cooldown_seconds = 60

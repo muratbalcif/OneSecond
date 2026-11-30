@@ -105,6 +105,129 @@ func earn(event_id: String, amount: int, source_type: String, repeatable: bool =
 	return true
 
 
+func grant_monetization_reward(transaction: Dictionary) -> bool:
+	if not OnlineService.player.is_empty():
+		return false
+	var request_id: Variant = transaction.get("request_id")
+	var transaction_id: Variant = transaction.get("reward_transaction_id")
+	var profile_id: Variant = transaction.get("local_profile_id")
+	var reward_type: Variant = transaction.get("reward_type")
+	var amount: Variant = transaction.get("reward_amount")
+	if not request_id is String or not transaction_id is String or transaction_id != "reward:" + request_id \
+			or profile_id != "local-profile" or not reward_type is String or not amount is int or amount <= 0 or amount > 100:
+		return false
+	if reward_type not in ["daily_bonus", "double_coins", "shop_bonus"]:
+		return false
+	var economy_payload: Dictionary = economy.duplicate(true)
+	var raw_ledger: Variant = economy_payload.get("ledger", {})
+	var ledger := CurrencyLedger.new(raw_ledger if raw_ledger is Dictionary else {})
+	var digests: Dictionary = ledger.export_data().get("transaction_digests", {})
+	var day: Variant = transaction.get("utc_day")
+	if not day is String or day.length() != 10:
+		return false
+	var currency_transaction: Dictionary = {
+		"transaction_id": transaction_id,
+		"player_id": "local-profile",
+		"currency_code": "SC",
+		"transaction_type": "EARN",
+		"amount": amount,
+		"source_type": "rewarded_ad_" + reward_type,
+		"source_id": request_id,
+		"created_at": maxi(1, int(Time.get_unix_time_from_system())),
+		"schema_version": 1,
+		"synchronization_status": "LOCAL_ONLY",
+	}
+	if digests.has(transaction_id):
+		if not _reward_transaction_matches(ledger.export_data(), currency_transaction):
+			return false
+	else:
+		if not ledger.apply(currency_transaction):
+			return false
+	economy_payload["schema_version"] = 1
+	economy_payload["ledger"] = ledger.export_data()
+	var cosmetics: Dictionary = SaveService.store.cosmetic_payload()
+	if cosmetics.is_empty():
+		cosmetics = {"schema_version": 1, "inventory": inventory.export_data(),
+			"equipped_loadout": loadout.to_dictionary(), "catalog_version": catalog.catalog_version}
+	var monetization: Dictionary = SaveService.store.monetization_payload()
+	if monetization.is_empty():
+		monetization = {"schema_version": 1, "reward_transactions": {"schema_version": 1, "transactions": []}}
+	var reward_data: Variant = monetization.get("reward_transactions", {})
+	if reward_data is Dictionary:
+		var rows: Variant = reward_data.get("transactions", [])
+		if rows is Array:
+			for row: Variant in rows:
+				if row is Dictionary and row.get("request_id") == request_id:
+					row["state"] = "GRANTED"
+					row["grant_status"] = "GRANTED"
+	monetization["schema_version"] = 1
+	if SaveService.store.commit_monetization_state(cosmetics, economy_payload, monetization) != OK:
+		return false
+	economy = economy_payload
+	changed.emit()
+	return true
+
+
+func persist_reward_transactions(payload: Dictionary) -> bool:
+	var cosmetics: Dictionary = SaveService.store.cosmetic_payload()
+	if cosmetics.is_empty() and inventory != null and loadout != null and catalog != null:
+		cosmetics = {"schema_version": 1, "inventory": inventory.export_data(),
+			"equipped_loadout": loadout.to_dictionary(), "catalog_version": catalog.catalog_version}
+	if cosmetics.is_empty():
+		return false
+	var monetization: Dictionary = SaveService.store.monetization_payload()
+	if monetization.is_empty():
+		monetization = {"schema_version": 1}
+	monetization["schema_version"] = 1
+	monetization["reward_transactions"] = payload.duplicate(true)
+	return SaveService.store.commit_monetization_state(cosmetics, economy, monetization) == OK
+
+
+func persist_ad_frequency(payload: Dictionary) -> bool:
+	var cosmetics: Dictionary = SaveService.store.cosmetic_payload()
+	if cosmetics.is_empty() and inventory != null and loadout != null and catalog != null:
+		cosmetics = {"schema_version": 1, "inventory": inventory.export_data(),
+			"equipped_loadout": loadout.to_dictionary(), "catalog_version": catalog.catalog_version}
+	if cosmetics.is_empty():
+		return false
+	var monetization: Dictionary = SaveService.store.monetization_payload()
+	if monetization.is_empty():
+		monetization = {"schema_version": 1}
+	monetization["schema_version"] = 1
+	monetization["ad_frequency"] = payload.duplicate(true)
+	return SaveService.store.commit_monetization_state(cosmetics, economy, monetization) == OK
+
+
+func persist_purchase_entitlements(payload: Dictionary) -> bool:
+	var cosmetics: Dictionary = SaveService.store.cosmetic_payload()
+	if cosmetics.is_empty() and inventory != null and loadout != null and catalog != null:
+		cosmetics = {"schema_version": 1, "inventory": inventory.export_data(),
+			"equipped_loadout": loadout.to_dictionary(), "catalog_version": catalog.catalog_version}
+	if cosmetics.is_empty():
+		return false
+	var monetization: Dictionary = SaveService.store.monetization_payload()
+	if monetization.is_empty():
+		monetization = {"schema_version": 1}
+	monetization["schema_version"] = 1
+	monetization["purchase_entitlements"] = payload.duplicate(true)
+	return SaveService.store.commit_monetization_state(cosmetics, economy, monetization) == OK
+
+
+func _reward_transaction_matches(ledger_data: Dictionary, expected: Dictionary) -> bool:
+	for field: String in ["transaction_id", "player_id", "currency_code", "transaction_type", "amount", "source_type", "source_id"]:
+		var expected_value: Variant = expected.get(field)
+		for collection_name: String in ["transactions", "archived_transactions"]:
+			var rows: Variant = ledger_data.get(collection_name, [])
+			if not rows is Array:
+				continue
+			for row: Variant in rows:
+				if row is Dictionary and row.get("transaction_id") == expected.get("transaction_id"):
+					if row.get(field) != expected_value:
+						return false
+					break
+	return true
+
+
 func owned(cosmetic_id: String) -> bool:
 	return inventory != null and inventory.owns(cosmetic_id, catalog)
 

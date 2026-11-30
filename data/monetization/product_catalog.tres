@@ -1,0 +1,75 @@
+[gd_resource type="Resource" script_class="MonetizationProductCatalog" load_steps=10 format=3]
+
+[ext_resource type="Script" path="res://core/monetization/product_catalog.gd" id="1_catalog"]
+[ext_resource type="Script" path="res://core/monetization/purchase_product.gd" id="2_product"]
+
+[sub_resource type="Resource" id="Product_remove_ads"]
+script = ExtResource("2_product")
+product_id = "onesecond_remove_ads"
+product_type = "NON_CONSUMABLE"
+entitlement_ids = PackedStringArray("entitlement_remove_ads")
+display_name_key = &"MONETIZATION_REMOVE_ADS"
+description_key = &"MONETIZATION_REMOVE_ADS_DESCRIPTION"
+
+[sub_resource type="Resource" id="Product_themes"]
+script = ExtResource("2_product")
+product_id = "onesecond_premium_themes"
+product_type = "NON_CONSUMABLE"
+entitlement_ids = PackedStringArray("entitlement_premium_themes")
+display_name_key = &"MONETIZATION_PREMIUM_THEMES"
+description_key = &"MONETIZATION_PREMIUM_THEMES_DESCRIPTION"
+
+[sub_resource type="Resource" id="Product_cosmetics"]
+script = ExtResource("2_product")
+product_id = "onesecond_premium_cosmetics"
+product_type = "NON_CONSUMABLE"
+entitlement_ids = PackedStringArray("entitlement_premium_cosmetics")
+display_name_key = &"MONETIZATION_PREMIUM_COSMETICS"
+description_key = &"MONETIZATION_PREMIUM_COSMETICS_DESCRIPTION"
+
+[sub_resource type="Resource" id="Product_supporter"]
+script = ExtResource("2_product")
+product_id = "onesecond_supporter_pack"
+product_type = "NON_CONSUMABLE"
+entitlement_ids = PackedStringArray("entitlement_remove_ads", "frame_supporter", "title_supporter")
+display_name_key = &"MONETIZATION_SUPPORTER_PACK"
+description_key = &"MONETIZATION_SUPPORTER_PACK_DESCRIPTION"
+
+[sub_resource type="Resource" id="Product_coins_500"]
+script = ExtResource("2_product")
+product_id = "onesecond_coins_500"
+product_type = "CONSUMABLE"
+coin_amount = 500
+display_name_key = &"MONETIZATION_COIN_PACK_SMALL"
+description_key = &"MONETIZATION_COIN_PACK_SMALL_DESCRIPTION"
+
+[sub_resource type="Resource" id="Product_coins_1500"]
+script = ExtResource("2_product")
+product_id = "onesecond_coins_1500"
+product_type = "CONSUMABLE"
+coin_amount = 1500
+display_name_key = &"MONETIZATION_COIN_PACK_MEDIUM"
+description_key = &"MONETIZATION_COIN_PACK_MEDIUM_DESCRIPTION"
+
+[sub_resource type="Resource" id="Product_coins_4000"]
+script = ExtResource("2_product")
+product_id = "onesecond_coins_4000"
+product_type = "CONSUMABLE"
+coin_amount = 4000
+display_name_key = &"MONETIZATION_COIN_PACK_LARGE"
+description_key = &"MONETIZATION_COIN_PACK_LARGE_DESCRIPTION"
+
+[sub_resource type="Resource" id="Product_coins_10000"]
+script = ExtResource("2_product")
+product_id = "onesecond_coins_10000"
+product_type = "CONSUMABLE"
+coin_amount = 10000
+display_name_key = &"MONETIZATION_COIN_PACK_XL"
+description_key = &"MONETIZATION_COIN_PACK_XL_DESCRIPTION"
+
+[resource]
+script = ExtResource("1_catalog")
+catalog_version = 1
+mock_prices_enabled = false
+product_ids = PackedStringArray("onesecond_remove_ads", "onesecond_premium_themes", "onesecond_premium_cosmetics", "onesecond_supporter_pack", "onesecond_coins_500", "onesecond_coins_1500", "onesecond_coins_4000", "onesecond_coins_10000")
+products = [SubResource("Product_remove_ads"), SubResource("Product_themes"), SubResource("Product_cosmetics"), SubResource("Product_supporter"), SubResource("Product_coins_500"), SubResource("Product_coins_1500"), SubResource("Product_coins_4000"), SubResource("Product_coins_10000")]

@@ -67,3 +67,13 @@ bundles. Backend `npm test` runs unit/build tests. `backend/test/run-isolated.sh
 starts temporary PostgreSQL and Redis, applies all Prisma migrations, then runs
 backend e2e tests including concurrent purchase retries. Device visual and
 touch QA is still required.
+
+## OS-12 monetization
+
+The OS-12 suite checks ad/purchase provider contracts, product catalog IDs,
+frequency caps, consent fail-closed behavior, offline play, reward callback
+idempotency and persistence through JSON, verified entitlements, service
+defaults, and the settings/shop UI. Real SDK, mediation, store sandbox,
+server-side receipt, SSV signature, and device-lifecycle verification are not
+available until native adapters and publisher credentials are added. See
+[monetization testing](MONETIZATION_TESTING.md).

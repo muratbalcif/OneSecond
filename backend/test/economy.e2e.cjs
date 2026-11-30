@@ -13,7 +13,8 @@ test('online cosmetics economy grants starter SC once and processes purchases id
   const created = [];
   const service = new EconomyService(db, flags);
   async function player() {
-    const suffix = Math.random().toString(36).slice(2, 8).toUpperCase().padEnd(6, '0');
+  const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  const suffix = Array.from({ length: 6 }, () => alphabet[Math.floor(Math.random() * alphabet.length)]).join('');
     const row = await db.player.create({ data: { publicCode: `OS-${suffix}` } });
     created.push(row.id);
     return row.id;

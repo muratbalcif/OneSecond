@@ -8,11 +8,12 @@ import { ModerationModule } from './moderation/moderation.module';
 import { PlayersModule } from './players/players.module';
 import { SocialModule } from './social/social.module';
 import { EconomyModule } from './economy/economy.module';
+import { MonetizationModule } from './monetization/monetization.module';
 
 @Module({
   imports: [
     CommonModule, AuthModule, PlayersModule, ModerationModule, HealthModule,
-    CompetitionModule, SocialModule, CloudSyncModule, EconomyModule,
+    CompetitionModule, SocialModule, CloudSyncModule, EconomyModule, MonetizationModule,
   ],
 })
 export class AppModule {}

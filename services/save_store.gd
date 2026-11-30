@@ -1,7 +1,7 @@
 class_name SaveStore
 extends RefCounted
 
-const VERSION: int = 5
+const VERSION: int = 6
 const MODE_RECORDS_VERSION: int = 3
 const PROGRESSION_VERSION: int = 4
 const DURATION_RECORDS_VERSION: int = 2
@@ -122,7 +122,7 @@ func load_data() -> Error:
 		_read_only = true
 		return ERR_UNAVAILABLE
 	if float(version) != floorf(float(version)) or int(version) not in [LEGACY_VERSION,
-			DURATION_RECORDS_VERSION, MODE_RECORDS_VERSION, PROGRESSION_VERSION, VERSION]:
+			DURATION_RECORDS_VERSION, MODE_RECORDS_VERSION, PROGRESSION_VERSION, 5, VERSION]:
 		return _recover_corrupt()
 
 	if version == LEGACY_VERSION and not _valid_score(data.get("high_score")):
@@ -257,12 +257,18 @@ func economy_payload() -> Dictionary:
 	return payload.duplicate(true) if payload is Dictionary else {}
 
 
+func monetization_payload() -> Dictionary:
+	var payload: Variant = _profile_fields.get("monetization")
+	return payload.duplicate(true) if payload is Dictionary else {}
+
+
 func commit_cosmetic_state(cosmetics: Dictionary, economy: Dictionary) -> Error:
 	if not is_writable() or not _valid_os11_section(cosmetics) or not _valid_os11_section(economy):
 		return ERR_UNAVAILABLE
 	var previous_cosmetics: Variant = _profile_fields.get("cosmetics")
 	var previous_economy: Variant = _profile_fields.get("economy")
-	if _future_section(previous_cosmetics) or _future_section(previous_economy):
+	if _future_section(previous_cosmetics) or _future_section(previous_economy) \
+			or _future_section(_profile_fields.get("monetization")):
 		return ERR_UNAVAILABLE
 	var old_cosmetics: bool = _profile_fields.has("cosmetics")
 	var old_economy: bool = _profile_fields.has("economy")
@@ -281,7 +287,41 @@ func commit_cosmetic_state(cosmetics: Dictionary, economy: Dictionary) -> Error:
 	return error
 
 
+func commit_monetization_state(cosmetics: Dictionary, economy: Dictionary, monetization: Dictionary) -> Error:
+	if not is_writable() or not _valid_os11_section(cosmetics) or not _valid_os11_section(economy) \
+			or not _valid_os12_section(monetization):
+		return ERR_UNAVAILABLE
+	var previous_cosmetics: Variant = _profile_fields.get("cosmetics")
+	var previous_economy: Variant = _profile_fields.get("economy")
+	var previous_monetization: Variant = _profile_fields.get("monetization")
+	if _future_section(previous_cosmetics) or _future_section(previous_economy) or _future_section(previous_monetization):
+		return ERR_UNAVAILABLE
+	var old_cosmetics: bool = _profile_fields.has("cosmetics")
+	var old_economy: bool = _profile_fields.has("economy")
+	var old_monetization: bool = _profile_fields.has("monetization")
+	_profile_fields["cosmetics"] = cosmetics.duplicate(true)
+	_profile_fields["economy"] = economy.duplicate(true)
+	_profile_fields["monetization"] = monetization.duplicate(true)
+	var error: Error = persist()
+	if error != OK:
+		_restore_field("cosmetics", old_cosmetics, previous_cosmetics)
+		_restore_field("economy", old_economy, previous_economy)
+		_restore_field("monetization", old_monetization, previous_monetization)
+	return error
+
+
+func _restore_field(key: String, existed: bool, previous: Variant) -> void:
+	if existed:
+		_profile_fields[key] = previous
+	else:
+		_profile_fields.erase(key)
+
+
 func _valid_os11_section(section: Dictionary) -> bool:
+	return section.get("schema_version") is int and int(section["schema_version"]) == 1
+
+
+func _valid_os12_section(section: Dictionary) -> bool:
 	return section.get("schema_version") is int and int(section["schema_version"]) == 1
 
 

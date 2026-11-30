@@ -1,0 +1,4 @@
+class_name AdState
+extends RefCounted
+
+enum Value { DISABLED, UNINITIALIZED, INITIALIZING, IDLE, LOADING, READY, SHOWING, COOLDOWN, FAILED }
