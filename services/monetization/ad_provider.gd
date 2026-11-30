@@ -16,6 +16,11 @@ func is_initialized() -> bool:
 	return _initialized
 
 
+## True while a full-screen ad owns the screen (Godot is backgrounded during that time).
+func is_presenting() -> bool:
+	return false
+
+
 func load_rewarded(_placement_id: String) -> void:
 	push_error("AdProvider.load_rewarded must be implemented by a provider")
 

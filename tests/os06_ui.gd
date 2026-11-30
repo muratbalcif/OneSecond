@@ -6,6 +6,11 @@ const STATISTICS: String = "res://scenes/statistics.tscn"
 const TUTORIAL: String = "res://scenes/tutorial.tscn"
 const GAME_OVER: String = "res://scenes/game_over.tscn"
 const GAMEPLAY: String = "res://scenes/gameplay.tscn"
+const MODE_SELECTION: String = "res://scenes/mode_selection.tscn"
+const MODE_CONFIGURATION: String = "res://scenes/mode_configuration.tscn"
+const PROGRESSION: String = "res://scenes/progression.tscn"
+const SHOP: String = "res://scenes/cosmetic_shop.tscn"
+const ONLINE: String = "res://scenes/online.tscn"
 const SIZES: Array[Vector2i] = [
 	Vector2i(360, 640), Vector2i(390, 844), Vector2i(412, 915), Vector2i(540, 960),
 	Vector2i(720, 1280), Vector2i(1080, 1920), Vector2i(1080, 2400),
@@ -39,7 +44,7 @@ func _routes(tree: SceneTree, check: Callable) -> void:
 		check.call(false, "skip opens main menu")
 		return
 	check.call(SaveService.store.onboarding_complete, "skipping onboarding persists completion")
-	_press(tree.current_scene, "ACTION_SETTINGS")
+	SceneRouter.settings()
 	if not await _wait(tree, SETTINGS):
 		check.call(false, "settings route opens")
 		return
@@ -54,7 +59,7 @@ func _routes(tree: SceneTree, check: Callable) -> void:
 		check.call(false, "all three tutorial pages finish")
 		return
 	check.call(true, "tutorial can be replayed and completed")
-	_press(tree.current_scene, "STATISTICS")
+	SceneRouter.statistics()
 	SceneRouter.settings() # A second request before the router's deferred change is ignored.
 	if not await _wait(tree, STATISTICS):
 		check.call(false, "statistics opens through coalesced navigator")
@@ -64,7 +69,7 @@ func _routes(tree: SceneTree, check: Callable) -> void:
 	if not await _wait(tree, MENU):
 		check.call(false, "Android back leaves statistics")
 		return
-	_press(tree.current_scene, "STATISTICS")
+	SceneRouter.statistics()
 	if not await _wait(tree, STATISTICS):
 		check.call(false, "statistics reopens for controller navigation")
 		return
@@ -165,23 +170,36 @@ func _layout(runner: Node, check: Callable) -> void:
 		view.size = Vector2i(1080, roundi(1080.0 * physical.y / physical.x))
 		for locale: String in ["en", "tr"]:
 			TranslationServer.set_locale(locale)
-			for path: String in [MENU, SETTINGS, STATISTICS, TUTORIAL, GAME_OVER]:
+			for path: String in [MENU, MODE_SELECTION, MODE_CONFIGURATION, SETTINGS, STATISTICS,
+					PROGRESSION, SHOP, ONLINE, TUTORIAL, GAME_OVER]:
 				var screen := (load(path) as PackedScene).instantiate() as SafeScreen
+				if path == PROGRESSION:
+					screen.set("page", &"profile")
+				elif path == SHOP:
+					screen.set("page", &"customization")
 				view.add_child(screen)
-				var bounds := Rect2(Vector2.ZERO, view.size)
+				screen.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
+				screen.size = Vector2(view.size)
+				var bounds := Rect2(Vector2.ZERO, Vector2(view.size))
 				# Simulated status and gesture regions exercise the native safe-rect conversion result.
 				screen._apply_safe_rect(Rect2(12.0, 54.0, view.size.x - 24.0, view.size.y - 98.0), bounds)
 				await runner.get_tree().process_frame
 				await runner.get_tree().process_frame
+				bounds = Rect2(Vector2.ZERO, screen.content.size)
 				for item: Node in screen.content.get_children():
 					if item is Control and item.visible:
-						var rect: Rect2 = item.get_global_rect()
+						var rect: Rect2 = item.get_rect()
 						var fits: bool = bounds.encloses(rect)
 						if not fits:
-							print("LAYOUT ", path, " ", locale, " ", physical, " ", item.name, " ", rect)
+							print("LAYOUT ", path, " ", locale, " ", physical, " ", item.name, " ", rect, " CONTENT ", bounds)
 						valid = valid and fits
 						if item is Button:
 							valid = valid and item.size.y * physical.x / 1080.0 >= 47.5
+				if screen._navigation != null:
+					var nav_rect: Rect2 = screen._navigation.get_rect()
+					var shell_bounds := Rect2(Vector2.ZERO, screen._shell.size)
+					valid = valid and shell_bounds.encloses(nav_rect)
+					valid = valid and nav_rect.size.y * physical.x / 1080.0 >= 47.5
 				screen.queue_free()
 				await runner.get_tree().process_frame
 		check.call(valid, "OS-06 English and Turkish routes fit %s with simulated mobile insets" % physical)

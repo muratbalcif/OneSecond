@@ -61,4 +61,4 @@ environment/defaults/default_clear_color=Color(0.0784314, 0.0823529, 0.129412, 1
 
 [editor_plugins]
 
-enabled=PackedStringArray("res://addons/mobile_firebase/plugin.cfg")
+enabled=PackedStringArray("res://addons/mobile_firebase/plugin.cfg", "res://addons/onesecond_ads/plugin.cfg")

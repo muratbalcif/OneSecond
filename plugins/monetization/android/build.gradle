@@ -1,0 +1,35 @@
+plugins {
+    id 'com.android.library' version '8.6.1'
+    id 'org.jetbrains.kotlin.android' version '2.1.21'
+}
+
+// Keep these in sync with addons/onesecond_ads/ads_export.gd, which adds them to the exported app.
+ext.adsVersion = '24.7.0'
+ext.umpVersion = '3.2.0'
+
+android {
+    namespace 'com.mzglabs.onesecond.monetization'
+    compileSdk 36
+    defaultConfig {
+        minSdk 24
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+    kotlinOptions {
+        jvmTarget = '17'
+    }
+}
+
+dependencies {
+    compileOnly 'org.godotengine:godot:4.7.2.stable'
+    compileOnly "com.google.android.gms:play-services-ads:$adsVersion"
+    compileOnly "com.google.android.ump:user-messaging-platform:$umpVersion"
+}
+
+tasks.register('installPlugin', Copy) {
+    dependsOn 'assembleRelease'
+    from layout.buildDirectory.file('outputs/aar/onesecond-monetization-release.aar')
+    into '../../../addons/onesecond_ads/bin'
+}

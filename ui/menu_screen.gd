@@ -15,6 +15,9 @@ var _mode: StringName = &"classic"
 var _score_label: Label
 var _record_card: RecordCard
 var _results_label: Label
+var _mode_chips: HBoxContainer
+var _stat_grid: GridContainer
+var _reward_row: HBoxContainer
 var _version_label: Label
 
 
@@ -31,79 +34,106 @@ func _ready() -> void:
 
 
 func _build_menu() -> void:
-	var navigation := HBoxContainer.new()
-	navigation.add_theme_constant_override("separation", 16)
-	content.add_child(navigation)
-	_action(navigation, "STATISTICS", &"statistics", SceneRouter.statistics)
-	_action(navigation, "ACTION_SETTINGS", &"settings", SceneRouter.settings)
-	_cosmetic_shortcuts()
-	spacer()
-
+	content.add_theme_constant_override("separation", 24)
+	_build_progress_header()
 	var brand := TextureRect.new()
-	brand.texture = load("res://assets/branding/wordmark.svg") as Texture2D
+	brand.texture = load("res://assets/home/logo.svg") as Texture2D
 	brand.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	brand.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	brand.custom_minimum_size.y = 270.0
+	brand.custom_minimum_size.y = 420.0
 	brand.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	content.add_child(brand)
-	label("MENU_TAGLINE", DesignTokens.BODY, DesignTokens.TEXT_SECONDARY)
+	label("MENU_TAGLINE", DesignTokens.HEADING, DesignTokens.TEXT_SECONDARY)
 	spacer()
-
-	_record_card = RecordCard.new()
-	content.add_child(_record_card)
 	var configuration: RunConfiguration = SceneRouter.preferred_configuration()
 	_mode = configuration.mode_id
-	var definition: GameModeDefinition = GameModeRegistry.by_id(_mode)
-	if definition != null:
-		label(String(definition.name_key), DesignTokens.BODY, ModePresentation.color_for(_mode))
-	if _mode not in [&"zen", &"extreme"]:
-		var duration: Label = label("SELECT_DURATION", DesignTokens.CAPTION, DesignTokens.TEXT_SECONDARY)
-		duration.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-		var selector := DurationSelector.new()
-		selector.selected_ms = configuration.duration_ms
-		selector.duration_changed.connect(_on_duration_selected)
-		content.add_child(selector)
-	elif _mode == &"extreme":
-		label(tr("ROUND_DURATION") % tr(RoundDuration.label_key(1000)), DesignTokens.CAPTION)
-	else:
-		label("UNLIMITED_TIME", DesignTokens.CAPTION)
 	var key: String = "ACTION_PLAY_PRACTICE" if configuration.personalized and _mode == &"classic" else "ACTION_PLAY"
-	var quick := _action(content, key, &"play", _play_mode, true)
-	quick.tooltip_text = tr("QUICK_PLAY")
-	var more := HBoxContainer.new()
-	more.add_theme_constant_override("separation", 16)
-	content.add_child(more)
-	_action(more, "GAME_MODES", &"settings", SceneRouter.modes)
-	_action(more, "PROG_DAILY", &"timer", SceneRouter.progression.bind(&"daily"))
-	_build_progress_header()
+	var play := _action(content, key, &"play", _play_mode, true)
+	play.tooltip_text = tr("QUICK_PLAY")
+	_style_play(play, &"play", 250, 92)
+	var tiles := HBoxContainer.new()
+	tiles.add_theme_constant_override("separation", 24)
+	content.add_child(tiles)
+	_home_tile(tiles, "HOME_GAME_MODES", "tile_modes", Color("#3FE59A"), SceneRouter.modes)
+	_home_tile(tiles, "HOME_DAILY", "tile_daily", Color("#A98BFF"), SceneRouter.progression.bind(&"daily"))
+	_home_tile(tiles, "PROG_MISSIONS", "tile_missions", Color("#FF6B86"), SceneRouter.progression.bind(&"missions"))
 	_build_online_menu()
+	spacer()
 
 
-func _cosmetic_shortcuts() -> void:
-	var row := HBoxContainer.new()
-	row.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-	row.offset_left = -560.0
-	row.offset_right = -56.0
-	row.offset_top = 260.0
-	row.offset_bottom = 404.0
-	row.add_theme_constant_override("separation", 12)
-	add_child(row)
-	var wallet := Label.new()
-	wallet.text = tr("OS11_WALLET_BALANCE") % CosmeticService.wallet_balance()
-	wallet.add_theme_font_size_override("font_size", DesignTokens.CAPTION)
-	wallet.add_theme_color_override("font_color", DesignTokens.REWARD)
-	wallet.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	row.add_child(wallet)
-	var shop := Button.new()
-	shop.text = tr("COS_SHOP_TITLE")
-	shop.custom_minimum_size = Vector2(190, DesignTokens.TOUCH)
-	shop.pressed.connect(SceneRouter.shop)
-	row.add_child(shop)
-	var customization := Button.new()
-	customization.text = tr("COS_CUSTOMIZATION_TITLE")
-	customization.custom_minimum_size = Vector2(190, DesignTokens.TOUCH)
-	customization.pressed.connect(SceneRouter.customization)
-	row.add_child(customization)
+func _style_play(play: Button, glyph_name: StringName, height: int, font_size: int) -> void:
+	play.custom_minimum_size.y = height
+	play.icon = null
+	# The button keeps its text for accessibility; a centered icon+label row draws it like the mockup.
+	for state: String in ["", "_hover", "_pressed", "_focus", "_hover_pressed"]:
+		play.add_theme_color_override("font%s_color" % state, Color.TRANSPARENT)
+	var face := HBoxContainer.new()
+	face.alignment = BoxContainer.ALIGNMENT_CENTER
+	face.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	face.add_theme_constant_override("separation", 28)
+	play.add_child(face)
+	face.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var ink := Color("#0B1F1A")
+	var glyph := TextureRect.new()
+	glyph.texture = ArcadeIcons.texture(glyph_name)
+	glyph.custom_minimum_size = Vector2(font_size, font_size) * 0.87
+	glyph.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	glyph.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	glyph.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	glyph.modulate = ink
+	face.add_child(glyph)
+	var caption := Label.new()
+	caption.text = play.text
+	caption.add_theme_font_override("font", _bold_font(play))
+	caption.add_theme_font_size_override("font_size", font_size)
+	caption.add_theme_color_override("font_color", ink)
+	face.add_child(caption)
+	for state: StringName in [&"normal", &"hover", &"pressed", &"hover_pressed", &"focus"]:
+		var fill := StyleBoxFlat.new()
+		fill.bg_color = Color("#7CF7C4") if state in [&"hover", &"focus"] else Color("#5BEBB0")
+		if state in [&"pressed", &"hover_pressed"]:
+			fill.bg_color = Color("#43C994")
+		fill.border_color = Color("#B6FFE2")
+		fill.border_width_top = 4
+		fill.set_corner_radius_all(height / 2)
+		fill.shadow_color = Color(0.36, 0.92, 0.69, 0.35)
+		fill.shadow_size = 36
+		play.add_theme_stylebox_override(state, fill)
+
+
+func _home_tile(parent: Container, key: String, art: String, tone: Color, run: Callable) -> void:
+	var tile := ArcadeButton.new()
+	tile.text = key
+	tile.icon = load("res://assets/home/%s.svg" % art) as Texture2D
+	tile.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	tile.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP
+	tile.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	tile.custom_minimum_size.y = 300
+	tile.size_flags_stretch_ratio = 1.0
+	tile.add_theme_constant_override("icon_max_width", 112)
+	tile.add_theme_constant_override("h_separation", 18)
+	tile.add_theme_font_override("font", _bold_font(tile))
+	for state: StringName in [&"normal", &"hover", &"pressed", &"hover_pressed", &"focus"]:
+		var panel := StyleBoxFlat.new()
+		panel.bg_color = tone.darkened(0.78 if state == &"normal" else 0.68)
+		panel.border_color = Color(tone, 0.85 if state == &"normal" else 1.0)
+		panel.set_border_width_all(3)
+		panel.set_corner_radius_all(32)
+		panel.set_content_margin_all(20)
+		panel.content_margin_top = 34
+		panel.shadow_color = Color(tone, 0.18)
+		panel.shadow_size = 16
+		tile.add_theme_stylebox_override(state, panel)
+	tile.pressed.connect(run)
+	parent.add_child(tile)
+	tile.add_theme_font_size_override("font_size", 34)
+
+
+func _bold_font(host: Control) -> FontVariation:
+	var bold := FontVariation.new()
+	bold.base_font = host.get_theme_default_font()
+	bold.variation_embolden = 0.9
+	return bold
 
 
 func _build_online_menu() -> void:
@@ -135,17 +165,51 @@ func _build_progress_header() -> void:
 	var domain: PlayerProgression = ProgressionService.progression
 	var level: Dictionary = domain.level_progress()
 	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 16)
+	row.add_theme_constant_override("separation", 24)
 	content.add_child(row)
-	ProgressionWidgets.avatar(row, domain.data["profile"]["avatar_id"])
+	var portrait := TextureRect.new()
+	var avatar_path: String = "res://assets/cosmetics/icons/%s.svg" % CosmeticService.loadout.avatar_id
+	portrait.texture = load(avatar_path if ResourceLoader.exists(avatar_path)
+		else "res://assets/cosmetics/icons/avatar_default.svg") as Texture2D
+	portrait.custom_minimum_size = Vector2(150, 150)
+	portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	portrait.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	row.add_child(portrait)
+	var ring := TextureRect.new()
+	ring.texture = load("res://assets/home/avatar_ring.svg") as Texture2D
+	ring.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	portrait.add_child(ring)
+	ring.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var column := VBoxContainer.new()
 	column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	column.alignment = BoxContainer.ALIGNMENT_CENTER
+	column.add_theme_constant_override("separation", 8)
 	row.add_child(column)
-	ProgressionWidgets.action(column, tr("PROG_MENU_LEVEL") % level["level"], SceneRouter.progression)
-	ProgressionWidgets.meter(column, int(level["earned"]), int(level["required"]))
-	var streak: int = int(domain.data["profile"]["current_daily_streak"])
-	if streak > 0:
-		ProgressionWidgets.text(column, tr("PROG_CURRENT_STREAK") % streak, DesignTokens.CAPTION)
+	var level_label := Label.new()
+	level_label.text = tr("HOME_LEVEL") % level["level"]
+	level_label.add_theme_font_size_override("font_size", DesignTokens.HEADING)
+	level_label.add_theme_font_override("font", _bold_font(row))
+	column.add_child(level_label)
+	var player_name: String = domain.data["profile"]["display_name"]
+	if not player_name.is_empty():
+		var name_label := Label.new()
+		name_label.text = player_name
+		name_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		name_label.add_theme_font_size_override("font_size", DesignTokens.CAPTION)
+		name_label.add_theme_color_override("font_color", DesignTokens.TEXT_SECONDARY)
+		var pill := StyleBoxFlat.new()
+		pill.bg_color = Color("#0C0F1E")
+		pill.set_corner_radius_all(16)
+		pill.content_margin_left = 16
+		pill.content_margin_right = 16
+		name_label.add_theme_stylebox_override("normal", pill)
+		name_label.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+		column.add_child(name_label)
+	var meter: ProgressBar = ProgressionWidgets.meter(column, int(level["earned"]), int(level["required"]))
+	meter.custom_minimum_size = Vector2(240, 16)
+	meter.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	row.add_child(WalletChip.new())
 
 
 func _build_daily_result() -> void:
@@ -204,27 +268,85 @@ func _build_game_over() -> void:
 	if run_configuration != null and run_configuration.daily_challenge != null and run_performance != null:
 		_build_daily_result()
 		return
-	spacer()
 	var record: bool = is_new_record()
-	label("NEW_RECORD" if record else "GAME_OVER_TITLE", DesignTokens.TITLE,
-		DesignTokens.REWARD if record else DesignTokens.TEXT_PRIMARY)
-	_score_label = label("", DesignTokens.SCORE,
-		DesignTokens.REWARD if record else DesignTokens.TEXT_PRIMARY)
+	var tone: Color = DesignTokens.REWARD if record else DesignTokens.TEXT_PRIMARY
+	var hero := PanelContainer.new()
+	var hero_style := StyleBoxFlat.new()
+	hero_style.bg_color = Color("#1A1F3A")
+	hero_style.border_color = DesignTokens.REWARD if record else Color("#2C3452")
+	hero_style.set_border_width_all(3)
+	hero_style.set_corner_radius_all(44)
+	hero_style.set_content_margin_all(32)
+	hero_style.shadow_color = Color(DesignTokens.REWARD, 0.25) if record else Color(0, 0, 0, 0.3)
+	hero_style.shadow_size = 28
+	hero.add_theme_stylebox_override("panel", hero_style)
+	content.add_child(hero)
+	var stack := VBoxContainer.new()
+	stack.alignment = BoxContainer.ALIGNMENT_CENTER
+	stack.add_theme_constant_override("separation", 8)
+	hero.add_child(stack)
+	var heading := HBoxContainer.new()
+	heading.alignment = BoxContainer.ALIGNMENT_CENTER
+	heading.add_theme_constant_override("separation", 16)
+	stack.add_child(heading)
+	if record:
+		heading.add_child(ProgressionWidgets.art("res://assets/missions/trophy.svg", 72))
+	var title := Label.new()
+	title.text = "NEW_RECORD" if record else "GAME_OVER_TITLE"
+	title.add_theme_font_override("font", _bold_font(title))
+	title.add_theme_font_size_override("font_size", DesignTokens.TITLE)
+	title.add_theme_color_override("font_color", tone)
+	heading.add_child(title)
+	_score_label = Label.new()
+	_score_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_score_label.add_theme_font_override("font", _bold_font(_score_label))
+	_score_label.add_theme_font_size_override("font_size", 190)
+	_score_label.add_theme_color_override("font_color", tone)
 	ArcadeTypography.use_tabular(_score_label)
+	stack.add_child(_score_label)
 	if not failure_reason.is_empty():
-		label(failure_reason, DesignTokens.BODY, DesignTokens.ERROR)
+		var reason: Label = ProgressionWidgets.pill(stack, tr(failure_reason), DesignTokens.ERROR)
+		reason.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	_mode_chips = HBoxContainer.new()
+	_mode_chips.alignment = BoxContainer.ALIGNMENT_CENTER
+	_mode_chips.add_theme_constant_override("separation", 12)
+	stack.add_child(_mode_chips)
 	_record_card = RecordCard.new()
 	content.add_child(_record_card)
-	_results_label = label("", DesignTokens.BODY, DesignTokens.TEXT_SECONDARY)
-	ArcadeTypography.use_tabular(_results_label)
-	spacer()
-	_action(content, "ACTION_RESTART", &"restart", _restart, true)
+	var scroll := ScrollContainer.new()
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	content.add_child(scroll)
+	var details := VBoxContainer.new()
+	details.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	details.add_theme_constant_override("separation", 16)
+	scroll.add_child(details)
+	_stat_grid = GridContainer.new()
+	_stat_grid.columns = 2
+	_stat_grid.add_theme_constant_override("h_separation", 16)
+	_stat_grid.add_theme_constant_override("v_separation", 16)
+	details.add_child(_stat_grid)
+	_reward_row = HBoxContainer.new()
+	_reward_row.add_theme_constant_override("separation", 16)
+	details.add_child(_reward_row)
+	var again := ArcadeButton.new()
+	again.text = "ACTION_RESTART"
+	again.primary = true
+	again.pressed.connect(_restart)
+	content.add_child(again)
+	_style_play(again, &"restart", 170, 60)
 	var navigation := HBoxContainer.new()
 	navigation.add_theme_constant_override("separation", 16)
 	content.add_child(navigation)
 	_action(navigation, "CHANGE_MODE", &"settings", SceneRouter.modes)
 	_action(navigation, "ACTION_MENU", &"home", SceneRouter.menu)
-	if FeedbackService.results(result_token, record, failure_reason) and record:
+	var first_presentation: bool = FeedbackService.results(result_token, record, failure_reason)
+	if first_presentation and run_configuration != null:
+		# Let the score land before an eligible interstitial covers it.
+		get_tree().create_timer(1.2).timeout.connect(func() -> void:
+			if is_inside_tree():
+				MonetizationService.show_game_over_interstitial(String(run_configuration.mode_id), not failure_reason.is_empty()))
+	if first_presentation and record:
 		var celebration := FeedbackPlayer.new()
 		add_child(celebration)
 		celebration.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -234,20 +356,19 @@ func _build_game_over() -> void:
 
 
 func _build_settings() -> void:
-	_action(content, "ACTION_MENU", &"back", SceneRouter.menu)
-	var screen_title: Label = label("ACTION_SETTINGS", DesignTokens.TITLE, DesignTokens.TEXT_PRIMARY)
-	screen_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	header("ACTION_SETTINGS", SceneRouter.menu)
 	var scroll := ScrollContainer.new()
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	scroll.follow_focus = true
 	content.add_child(scroll)
 	var sections := VBoxContainer.new()
-	sections.add_theme_constant_override("separation", 32)
+	sections.add_theme_constant_override("separation", 16)
 	sections.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll.add_child(sections)
 
 	var gameplay: VBoxContainer = _section(sections, "SETTINGS_GAMEPLAY")
+	_detail(gameplay, "SELECT_DURATION").add_theme_font_size_override("font_size", DesignTokens.CAPTION + 4)
 	var selector := DurationSelector.new()
 	selector.selected_ms = SaveService.store.round_duration_ms
 	selector.duration_changed.connect(_on_duration_selected)
@@ -306,7 +427,7 @@ func _build_settings() -> void:
 
 
 func _action(parent: Container, key: String, icon: StringName, run: Callable, primary: bool = false) -> Button:
-	var item := Button.new()
+	var item := ArcadeButton.new()
 	item.text = key
 	item.icon = ArcadeIcons.texture(icon)
 	item.add_theme_constant_override("icon_max_width", DesignTokens.ICON)
@@ -314,19 +435,34 @@ func _action(parent: Container, key: String, icon: StringName, run: Callable, pr
 	item.custom_minimum_size.y = DesignTokens.TOUCH
 	item.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	item.icon_alignment = HORIZONTAL_ALIGNMENT_LEFT
-	if primary:
-		item.theme_type_variation = &"PrimaryButton"
+	item.primary = primary
 	item.pressed.connect(run)
 	parent.add_child(item)
 	return item
 
 
 func _section(parent: VBoxContainer, key: String) -> VBoxContainer:
-	var section := VBoxContainer.new()
-	section.add_theme_constant_override("separation", 12)
-	parent.add_child(section)
-	var title := _detail(section, key)
+	var title := Label.new()
+	title.text = key
+	title.add_theme_font_size_override("font_size", DesignTokens.HEADING)
+	title.add_theme_font_override("font", _bold_font(parent))
 	title.add_theme_color_override("font_color", DesignTokens.ACCENT)
+	parent.add_child(title)
+	var card := PanelContainer.new()
+	var panel := StyleBoxFlat.new()
+	panel.bg_color = Color("#161B2E")
+	panel.border_color = Color("#2C3452")
+	panel.set_border_width_all(2)
+	panel.set_corner_radius_all(26)
+	panel.content_margin_left = 24
+	panel.content_margin_right = 24
+	panel.content_margin_top = 16
+	panel.content_margin_bottom = 16
+	card.add_theme_stylebox_override("panel", panel)
+	parent.add_child(card)
+	var section := VBoxContainer.new()
+	section.add_theme_constant_override("separation", 8)
+	card.add_child(section)
 	return section
 
 
@@ -341,13 +477,22 @@ func _detail(parent: VBoxContainer, message: String) -> Label:
 
 
 func _toggle(parent: VBoxContainer, key: String, icon: StringName, enabled: bool, update: Callable) -> void:
-	var item := CheckButton.new()
+	var item := ArcadeSwitch.new()
 	item.text = key
 	item.icon = ArcadeIcons.texture(icon)
-	item.add_theme_constant_override("icon_max_width", DesignTokens.ICON)
 	item.add_theme_font_size_override("font_size", DesignTokens.BODY)
 	item.custom_minimum_size.y = DesignTokens.TOUCH
 	item.set_pressed_no_signal(enabled)
+	item.custom_minimum_size.y = 112
+	item.add_theme_stylebox_override("normal", StyleBoxEmpty.new())
+	var hover := StyleBoxFlat.new()
+	hover.bg_color = Color(1, 1, 1, 0.04)
+	hover.set_corner_radius_all(16)
+	item.add_theme_stylebox_override("pressed", StyleBoxEmpty.new())
+	for state: StringName in [&"hover", &"hover_pressed"]:
+		item.add_theme_stylebox_override(state, hover)
+	item.add_theme_color_override("font_pressed_color", DesignTokens.TEXT_PRIMARY)
+	item.add_theme_color_override("font_hover_pressed_color", DesignTokens.TEXT_PRIMARY)
 	item.toggled.connect(update)
 	parent.add_child(item)
 
@@ -400,40 +545,60 @@ func _refresh_scores() -> void:
 			_record_card.configure(tr("BEST_FOR_DURATION") % [
 				duration_label, SaveService.store.best_for_mode(mode, duration_ms, category),
 			], previous)
-	if _results_label != null:
-		var lines: PackedStringArray = [tr("MODE_" + String(mode).to_upper())]
-		if mode != &"zen":
-			lines.append(tr("ROUND_DURATION") % duration_label)
-		if not category.is_empty():
-			lines.append(tr(ModePresentation.category_key(category)))
-		if run_performance != null:
-			_append_mode_details(lines, mode)
-			lines.append(tr("HIGHEST_LEVEL") % run_performance.highest_difficulty)
-			lines.append(tr("LONGEST_STREAK") % run_performance.longest_streak)
-			if run_performance.average_reaction_ms >= 0:
-				lines.append(tr("REACTION_TIME") % run_performance.average_reaction_ms)
-			_append_progression_details(lines)
-		_results_label.text = "\n".join(lines)
+	if _stat_grid != null:
+		_refresh_result_details(mode, duration_label, category)
 
 
+func _refresh_result_details(mode: StringName, duration_label: String, category: StringName) -> void:
+	for holder: Container in [_mode_chips, _stat_grid, _reward_row]:
+		for child: Node in holder.get_children():
+			child.queue_free()
+	ProgressionWidgets.pill(_mode_chips, tr("MODE_" + String(mode).to_upper()), DesignTokens.ACCENT)
+	if mode != &"zen":
+		ProgressionWidgets.pill(_mode_chips, duration_label, DesignTokens.ACCENT)
+	if not category.is_empty():
+		ProgressionWidgets.pill(_mode_chips, tr(ModePresentation.category_key(category)), DesignTokens.ACCENT)
+	if run_performance == null:
+		return
+	var stats: Array[Array] = _mode_stats(mode)
+	stats.append(["HIGHEST_LEVEL", run_performance.highest_difficulty, &"bolt"])
+	stats.append(["LONGEST_STREAK", run_performance.longest_streak, &"target"])
+	if run_performance.average_reaction_ms >= 0:
+		stats.append(["REACTION_TIME", run_performance.average_reaction_ms, &"clock"])
+	for stat: Array in stats:
+		ProgressionWidgets.stat_tile(_stat_grid, tr(stat[0]), stat[1], stat[2], DesignTokens.TEXT_PRIMARY, _bold_font(_stat_grid))
+	var rewards: Array[Array] = []
+	if run_performance.progression_xp > 0:
+		rewards.append(["PROG_DAILY_XP_RESULT", run_performance.progression_xp, &"xp"])
+	if run_performance.progression_missions > 0:
+		rewards.append(["PROG_EVENT_MISSION_COMPLETE", run_performance.progression_missions, &"check"])
+	if not run_performance.progression_achievements.is_empty():
+		rewards.append(["PROG_EVENT_ACHIEVEMENT_UNLOCKED", run_performance.progression_achievements.size(), &"trophy"])
+	for reward: Array in rewards:
+		ProgressionWidgets.stat_tile(_reward_row, tr(reward[0]), reward[1], reward[2], DesignTokens.REWARD, _bold_font(_reward_row))
+
+
+## Mode-specific result stats as [format key, value, icon].
 @warning_ignore("integer_division")
-func _append_mode_details(lines: PackedStringArray, mode: StringName) -> void:
+func _mode_stats(mode: StringName) -> Array[Array]:
+	var stats: Array[Array] = []
 	match mode:
 		&"survival":
-			lines.append(tr("LIVES_CONSUMED") % run_performance.lives_consumed)
-			lines.append(tr("TOTAL_SUCCESSFUL_ROUNDS") % run_performance.successful_rounds)
+			stats.append(["LIVES_CONSUMED", run_performance.lives_consumed, &"target"])
+			stats.append(["TOTAL_SUCCESSFUL_ROUNDS", run_performance.successful_rounds, &"check"])
 		&"marathon":
 			var elapsed_seconds: int = run_performance.session_active_ms / 1000
-			lines.append(tr("SESSION_PLAYED_TIME") % [elapsed_seconds / 60, elapsed_seconds % 60])
-			lines.append(tr("SESSION_COMPLETED_ROUNDS") % run_performance.round_count)
-			lines.append(tr("SESSION_FAILED_ROUNDS") % run_performance.failed_rounds)
+			stats.append(["SESSION_PLAYED_TIME", [elapsed_seconds / 60, elapsed_seconds % 60], &"clock"])
+			stats.append(["SESSION_COMPLETED_ROUNDS", run_performance.round_count, &"check"])
+			stats.append(["SESSION_FAILED_ROUNDS", run_performance.failed_rounds, &"target"])
 		&"zen":
-			lines.append(tr("TOTAL_SUCCESSFUL_ROUNDS") % run_performance.successful_rounds)
+			stats.append(["TOTAL_SUCCESSFUL_ROUNDS", run_performance.successful_rounds, &"check"])
 			var categories := PackedStringArray()
 			for practiced: StringName in run_performance.practiced_categories:
 				categories.append(tr(ModePresentation.category_key(practiced)))
 			if not categories.is_empty():
-				lines.append(tr("PRACTICED_CATEGORIES") % ", ".join(categories))
+				stats.append(["PRACTICED_CATEGORIES", ", ".join(categories), &"play"])
+	return stats
 
 
 func _on_duration_selected(duration_ms: int) -> void:

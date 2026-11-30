@@ -103,6 +103,18 @@ func handle_callback(result: AdResult) -> bool:
 	return _store.update(result.request_id, {"state": "GRANTED", "grant_status": "GRANTED", "verification_status": "LOCAL_ONLY"})
 
 
+func reward_count_today(reward_type: String, utc_day: String) -> int:
+	if _store == null:
+		return 0
+	return _store.transactions().filter(func(transaction: Dictionary) -> bool:
+		return transaction.get("reward_type") == reward_type and transaction.get("utc_day") == utc_day \
+			and transaction.get("state") not in ["FAILED", "EXPIRED"]).size()
+
+
+func transaction(request_id: String) -> Dictionary:
+	return _store.find_by_request(request_id) if _store != null else {}
+
+
 func recover_pending() -> int:
 	var expired: int
 	for transaction: Dictionary in _store.transactions():

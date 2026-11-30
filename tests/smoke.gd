@@ -55,6 +55,10 @@ func _run() -> void:
 	elif arguments[0] == "sessions":
 		var mode_rules := load("res://data/game_rules.tres") as GameRules
 		await preload("res://tests/os08_modes.gd").new().stress(self, check, mode_rules.registry)
+	elif arguments[0] == "ui_redesign":
+		await preload("res://tests/ui_redesign.gd").new().run(self, check)
+	elif arguments[0] == "layout":
+		await preload("res://tests/os06_ui.gd").new()._layout(self, check)
 	elif arguments[0] == "matrix":
 		var matrix_rules := load("res://data/game_rules.tres") as GameRules
 		await preload("res://tests/os05_duration.gd").new().matrix(self, check, matrix_rules)
@@ -83,6 +87,7 @@ func _run() -> void:
 		await preload("res://tests/os08_ui.gd").new().run(self, check, directory)
 		await preload("res://tests/os09_ui.gd").new().run(self, check)
 		await preload("res://tests/os06_ui.gd").new().run(self, check, directory)
+		await preload("res://tests/shop_purchase.gd").new().run(self, check, directory)
 		await _test_scene_flow(profile_path)
 	print("SMOKE: %d failure(s)" % failures)
 	get_tree().quit(1 if failures else 0)
@@ -221,14 +226,14 @@ func _test_scene_flow(profile_path: String) -> void:
 	check(bootstrap.is_inside_tree(), "bootstrap can be loaded")
 	if not await _wait_scene(MENU):
 		return
-	_press("ACTION_SETTINGS")
+	SceneRouter.settings()
 	if not await _wait_scene(SETTINGS):
 		return
 	var language := _find(get_tree().current_scene, "OptionButton") as OptionButton
 	language.select(1)
 	language.item_selected.emit(1)
 	check(TranslationServer.translate(&"ACTION_PLAY") == &"Oyna", "settings activate the Turkish catalog")
-	_press("ACTION_MENU")
+	SceneRouter.menu()
 	if not await _wait_scene(MENU):
 		return
 	_press("ACTION_PLAY")

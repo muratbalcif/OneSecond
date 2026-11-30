@@ -31,9 +31,9 @@ func prepare() -> bool:
 	correct_index = answer_for(final_rule)
 	switch_usec = rng.randi_range(170, 240) * 1000
 	build_grid("FOLLOW_NEW_RULE")
-	_rule_label = mount_reference(0.22, 0.33, 56)
+	_rule_label = mount_reference(0.22, 0.33, 66)
 	_rule_label.text = KEYS[initial_rule]
-	_state_label = mount_reference(0.33, 0.43, 46)
+	_state_label = mount_reference(0.33, 0.43, 54)
 	_state_label.text = "RULE_WAIT"
 	_state_label.add_theme_color_override("font_color", COLORS[3])
 	set_process(false)

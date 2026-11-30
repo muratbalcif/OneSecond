@@ -80,8 +80,7 @@ func _survival_result(tree: SceneTree, check: Callable) -> void:
 		check.call(false, "Survival result opens")
 		return
 	var result := tree.current_scene as MenuScreen
-	var details := result.get("_results_label") as Label
-	check.call(result.is_new_record() and result.run_score == 8 and details.text.contains(tr("LIVES_CONSUMED") % 3),
+	check.call(result.is_new_record() and result.run_score == 8 and _has_stat(result, tr("LIVES_CONSUMED") % 3),
 		"Survival results show lives used and evaluate their own record")
 	var again: Button = _button(result, &"ACTION_RESTART")
 	if again == null:
@@ -153,5 +152,14 @@ func _has_duration(parent: Node) -> bool:
 		return true
 	for child: Node in parent.get_children():
 		if _has_duration(child):
+			return true
+	return false
+
+
+func _has_stat(node: Node, stat: String) -> bool:
+	if node is Control and (node as Control).accessibility_name == stat:
+		return true
+	for child: Node in node.get_children():
+		if _has_stat(child, stat):
 			return true
 	return false

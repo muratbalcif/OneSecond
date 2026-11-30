@@ -75,22 +75,26 @@ func _test_routes(tree: SceneTree, check: Callable, path: String) -> void:
 
 
 func _visit_duration_routes(tree: SceneTree, check: Callable) -> void:
-	SceneRouter.menu()
-	if not await _wait_scene(tree, MENU):
-		check.call(false, "duration main menu opens")
+	SceneRouter.settings()
+	if not await _wait_scene(tree, "res://scenes/settings.tscn"):
+		check.call(false, "duration settings open")
 		return
 	var selector := _selector(tree.current_scene)
-	var menu_button: Button = _button(tree.current_scene, &"ACTION_PLAY")
-	if selector == null or menu_button == null:
-		check.call(false, "main menu offers duration choices and Play")
-		return
-	var option: Button = _button(selector, RoundDuration.label_key(4000))
+	var option: Button = _button(selector, RoundDuration.label_key(4000)) if selector != null else null
 	if option == null:
 		check.call(false, "duration selector offers 4s")
 		return
 	option.pressed.emit()
 	check.call(selector.selected_ms == 4000 and SaveService.store.round_duration_ms == 4000,
 		"selecting the 4s button updates the persisted duration preference")
+	SceneRouter.menu()
+	if not await _wait_scene(tree, MENU):
+		check.call(false, "duration main menu opens")
+		return
+	var menu_button: Button = _button(tree.current_scene, &"ACTION_PLAY")
+	if menu_button == null:
+		check.call(false, "main menu offers Play")
+		return
 	menu_button.pressed.emit()
 	if not await _wait_scene(tree, GAMEPLAY):
 		check.call(false, "duration gameplay route opens")

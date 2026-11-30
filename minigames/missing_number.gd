@@ -34,7 +34,7 @@ func prepare() -> bool:
 	_sequence_label.text = "   ·   ".join(tokens)
 	_sequence_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_sequence_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	_sequence_label.add_theme_font_size_override("font_size", 60)
+	_sequence_label.add_theme_font_size_override("font_size", 78)
 	_sequence_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_sequence_label)
 	_sequence_label.anchor_top = 0.22

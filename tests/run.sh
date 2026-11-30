@@ -25,6 +25,7 @@ run_godot() {
 run_godot --editor --import --quit
 run_godot --quit-after 10
 run_godot res://tests/smoke.tscn -- smoke "$test_directory"
+run_godot res://tests/smoke.tscn -- ui_redesign "$test_directory"
 run_godot res://tests/smoke.tscn -- reload "$test_directory"
 run_godot res://tests/smoke.tscn -- matrix "$test_directory"
 run_godot res://tests/smoke.tscn -- feedback "$test_directory"
@@ -52,3 +53,4 @@ run_godot --script res://tests/os12_consent.gd
 run_godot --script res://tests/os12_reward_economy.gd
 run_godot --script res://tests/os12_monetization_service.gd
 run_godot --script res://tests/os12_ui.gd
+run_godot --script res://tests/os12_admob_provider.gd
