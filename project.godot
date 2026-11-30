@@ -17,6 +17,7 @@ compatibility/default_parent_skeleton_in_mesh_instance_3d=true
 config/name="ONE SECOND"
 config/version="1.0"
 run/main_scene="res://scenes/bootstrap.tscn"
+run/max_fps=60
 config/features=PackedStringArray("4.7", "GL Compatibility")
 boot_splash/bg_color=Color(0.0784314, 0.0823529, 0.129412, 1)
 boot_splash/image="res://assets/branding/splash_wordmark.png"

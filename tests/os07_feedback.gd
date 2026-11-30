@@ -54,7 +54,8 @@ func _test_audio(check: Callable) -> void:
 	var original_sound: bool = SaveService.store.sound
 	var original_music: bool = SaveService.store.music_enabled
 	var original_warnings: bool = SaveService.store.time_warnings
-	_now = 10000000
+	# Keep the injected clock monotonic relative to voices created before this test.
+	_now = Time.get_ticks_usec() + 10000000
 	AudioService.clock = _clock
 	AudioService._last_cue_usec.clear()
 	AudioService.clear_round()

@@ -58,4 +58,5 @@ Portrait and Compatibility are configured in the project. Android and iOS preset
 - [OS-12 monetization architecture](docs/MONETIZATION_ARCHITECTURE.md)
 - [Ad placements and frequency](docs/AD_PLACEMENTS.md) · [frequency policy](docs/AD_FREQUENCY_POLICY.md)
 - [Consent and privacy](docs/CONSENT_AND_PRIVACY.md) · [purchase verification](docs/PURCHASE_VERIFICATION.md)
+- [OS-13 release checklist](docs/OS13_RELEASE_CHECKLIST.md) · [security](docs/SECURITY.md) · [testing](docs/TESTING.md)
 - [Monetization testing](docs/MONETIZATION_TESTING.md)
