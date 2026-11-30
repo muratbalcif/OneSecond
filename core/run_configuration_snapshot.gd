@@ -3,6 +3,11 @@ extends RefCounted
 
 const RULESET_VERSION: int = 1
 
+var _daily_challenge: DailyChallenge
+var daily_challenge: DailyChallenge:
+	get: return _daily_challenge
+	set(_value): pass
+
 var _practice_difficulty: int
 var _seed: int
 var practice_difficulty: int:
@@ -61,7 +66,8 @@ var allow_color_only: bool:
 	set(_value): pass
 
 
-func _init(duration: int, multitouch: bool, practice: bool, color_only: bool, mode: StringName = &"classic", category: StringName = &"", practice_level: int = 0, run_seed: int = 0) -> void:
+func _init(duration: int, multitouch: bool, practice: bool, color_only: bool, mode: StringName = &"classic", category: StringName = &"", practice_level: int = 0, run_seed: int = 0, challenge: DailyChallenge = null) -> void:
+	_daily_challenge = challenge
 	_practice_difficulty = practice_level
 	_seed = run_seed
 	_mode_id = mode
@@ -75,5 +81,5 @@ func _init(duration: int, multitouch: bool, practice: bool, color_only: bool, mo
 	if definition != null:
 		_session_duration_ms = definition.session_duration_ms
 		_initial_lives = definition.initial_lives
-		_record_eligible = definition.record_eligible and not _personalized
+		_record_eligible = definition.record_eligible and not _personalized and challenge == null
 	_difficulty_policy = &"fixed_practice" if _practice_difficulty > 0 else (&"adaptive" if _personalized else &"competitive")

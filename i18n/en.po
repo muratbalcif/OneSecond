@@ -654,3 +654,678 @@ msgstr "Practice mode"
 
 msgid "UNLIMITED_TIME"
 msgstr "Untimed"
+
+msgid "PROG_DASHBOARD"
+msgstr "Player progression"
+
+msgid "PROG_DAILY"
+msgstr "Daily challenge"
+
+msgid "PROG_WEEKLY"
+msgstr "Weekly challenge"
+
+msgid "PROG_MISSIONS"
+msgstr "Missions"
+
+msgid "PROG_ACHIEVEMENTS"
+msgstr "Achievements"
+
+msgid "PROG_PROFILE"
+msgstr "Player profile"
+
+msgid "PROG_REWARDS"
+msgstr "Rewards"
+
+msgid "PROG_DAILY_MISSIONS"
+msgstr "Daily missions"
+
+msgid "PROG_WEEKLY_MISSIONS"
+msgstr "Weekly missions"
+
+msgid "PROG_OPEN_DAILY"
+msgstr "Open challenge"
+
+msgid "PROG_LOCAL_PLAYER"
+msgstr "Local player"
+
+msgid "PROG_LEVEL"
+msgstr "Level %d"
+
+msgid "PROG_MENU_LEVEL"
+msgstr "Level %d · Progression"
+
+msgid "PROG_XP_TOTAL"
+msgstr "%d XP total"
+
+msgid "PROG_XP_REMAINING"
+msgstr "%d XP to the next level"
+
+msgid "PROG_LEVEL_MAX"
+msgstr "Maximum level reached"
+
+msgid "PROG_CURRENT_STREAK"
+msgstr "Daily streak: %d days"
+
+msgid "PROG_DAILY_RULES"
+msgstr "%d rounds. Earn 1 point per correct answer. The run continues after a miss."
+
+msgid "PROG_LOCAL_RECORDS"
+msgstr "Records are stored on this device."
+
+msgid "PROG_CHALLENGE_DATE"
+msgstr "%s (UTC)"
+
+msgid "PROG_DAILY_BEST"
+msgstr "Personal best: %d/10"
+
+msgid "PROG_NO_DAILY_RECORD"
+msgstr "No score recorded for this configuration."
+
+msgid "PROG_DAILY_AWARDED"
+msgstr "Daily completion reward earned."
+
+msgid "PROG_DAILY_ALREADY_AWARDED"
+msgstr "The daily completion reward was earned in an earlier run."
+
+msgid "PROG_DAILY_NO_REWARD"
+msgstr "No completion reward earned."
+
+msgid "PROG_DAILY_AVAILABLE"
+msgstr "First completion reward: %d XP"
+
+msgid "PROG_DAILY_XP_RESULT"
+msgstr "Earned this run: %d XP"
+
+msgid "PROG_DAILY_ROUND"
+msgstr "%d / %d"
+
+msgid "PROG_UTC_RESET"
+msgstr "Next reset: %s, 00:00 UTC"
+
+msgid "PROG_WEEK_ID"
+msgstr "ISO week %s"
+
+msgid "PROG_EMPTY"
+msgstr "Nothing here yet."
+
+msgid "PROG_EMPTY_FILTER"
+msgstr "No achievements match these filters."
+
+msgid "PROG_OBJECTIVE_META"
+msgstr "%d / %d · %d remaining · %d XP"
+
+msgid "PROG_COUNTER"
+msgstr "%d / %d"
+
+msgid "PROG_CLAIM"
+msgstr "Claim reward"
+
+msgid "PROG_CLAIM_ALL"
+msgstr "Claim all"
+
+msgid "PROG_CLAIMED"
+msgstr "Claimed"
+
+msgid "PROG_COMPLETED"
+msgstr "Completed"
+
+msgid "PROG_LOCKED"
+msgstr "Locked"
+
+msgid "PROG_UNLOCKED"
+msgstr "Unlocked"
+
+msgid "PROG_ACHIEVEMENT_META"
+msgstr "%s · %s · %d XP"
+
+msgid "PROG_ACHIEVEMENT_COUNT"
+msgstr "%d / %d unlocked · %d%% complete"
+
+msgid "PROG_ACHIEVEMENT_TOTAL"
+msgstr "Achievements unlocked: %d"
+
+msgid "PROG_ALL_CATEGORIES"
+msgstr "All categories"
+
+msgid "PROG_ALL_RARITIES"
+msgstr "All rarities"
+
+msgid "PROG_ALL_STATES"
+msgstr "All statuses"
+
+msgid "PROG_RARITY_COMMON"
+msgstr "Common"
+
+msgid "PROG_RARITY_RARE"
+msgstr "Rare"
+
+msgid "PROG_RARITY_EPIC"
+msgstr "Epic"
+
+msgid "PROG_RARITY_LEGENDARY"
+msgstr "Legendary"
+
+msgid "PROG_CATEGORY_FIRST_STEPS"
+msgstr "First steps"
+
+msgid "PROG_CATEGORY_REFLEX_MASTERY"
+msgstr "Reflex mastery"
+
+msgid "PROG_CATEGORY_CORRECT_STREAKS"
+msgstr "Correct streaks"
+
+msgid "PROG_CATEGORY_CLASSIC_MASTERY"
+msgstr "Classic mastery"
+
+msgid "PROG_CATEGORY_MODE_EXPLORATION"
+msgstr "Mode exploration"
+
+msgid "PROG_CATEGORY_DURATION_MASTERY"
+msgstr "Duration mastery"
+
+msgid "PROG_CATEGORY_DAILY_CHALLENGES"
+msgstr "Daily challenges"
+
+msgid "PROG_CATEGORY_WEEKLY_CHALLENGES"
+msgstr "Weekly challenges"
+
+msgid "PROG_CATEGORY_PLAYER_PROGRESSION"
+msgstr "Player progression"
+
+msgid "PROG_CATEGORY_PLAYING_CONSISTENCY"
+msgstr "Playing consistency"
+
+msgid "PROG_PREVIOUS"
+msgstr "Previous"
+
+msgid "PROG_NEXT"
+msgstr "Next"
+
+msgid "PROG_PAGE_COUNT"
+msgstr "Page %d of %d"
+
+msgid "PROG_BACK_LIST"
+msgstr "Back to achievements"
+
+msgid "PROG_UNLOCK_DATE"
+msgstr "Unlocked on %s (UTC)"
+
+msgid "PROG_DISPLAY_NAME"
+msgstr "Display name"
+
+msgid "PROG_OPTIONAL_NAME"
+msgstr "Optional local name"
+
+msgid "PROG_SAVE_NAME"
+msgstr "Save name"
+
+msgid "PROG_AVATAR"
+msgstr "Avatar"
+
+msgid "PROG_REWARD_AVATAR_DEFAULT"
+msgstr "Original avatar"
+
+msgid "PROG_SELECTED_AVATAR"
+msgstr "%s · Selected"
+
+msgid "PROG_UPDATE_FAILED"
+msgstr "The change could not be saved."
+
+msgid "PROG_PROFILE_STATS"
+msgstr "Gameplay statistics"
+
+msgid "PROG_PROFILE_TOTAL_COMPLETED_RUNS"
+msgstr "Eligible runs completed: %d"
+
+msgid "PROG_PROFILE_TOTAL_SUCCESSFUL_ROUNDS"
+msgstr "Successful rounds: %d"
+
+msgid "PROG_PROFILE_TOTAL_FAILED_ROUNDS"
+msgstr "Failed rounds: %d"
+
+msgid "PROG_PROFILE_LONGEST_CORRECT_STREAK"
+msgstr "Longest correct streak: %d"
+
+msgid "PROG_PROFILE_LONGEST_DAILY_STREAK"
+msgstr "Longest daily streak: %d days"
+
+msgid "PROG_PROFILE_COMPLETED_DAILY_CHALLENGES"
+msgstr "Daily challenges completed: %d"
+
+msgid "PROG_PROFILE_COMPLETED_WEEKLY_CHALLENGES"
+msgstr "Weekly challenges completed: %d"
+
+msgid "PROG_PLAYTIME"
+msgstr "Active playtime: %d min %02d sec"
+
+msgid "PROG_MODE_RECORDS"
+msgstr "Mode and duration records"
+
+msgid "PROG_CATEGORY_RECORD"
+msgstr "%s · %s · Best %d"
+
+msgid "PROG_AVAILABLE"
+msgstr "Available rewards"
+
+msgid "PROG_ENTITLEMENTS"
+msgstr "Unlocked cosmetics"
+
+msgid "PROG_MILESTONES"
+msgstr "Milestone rewards"
+
+msgid "PROG_LEVEL_MILESTONE"
+msgstr "Level %d: %s"
+
+msgid "PROG_STREAK_REWARD"
+msgstr "%d-day streak: %s"
+
+msgid "PROG_RECENT_CLAIMS"
+msgstr "Recently claimed"
+
+msgid "PROG_REWARD_XP"
+msgstr "Reward: %d XP"
+
+msgid "PROG_EVENT_XP_GAINED"
+msgstr "+%d XP"
+
+msgid "PROG_EVENT_MISSION_COMPLETE"
+msgstr "Missions completed: %d"
+
+msgid "PROG_EVENT_ACHIEVEMENT_UNLOCKED"
+msgstr "Achievements unlocked: %d"
+
+msgid "PROG_EVENT_PLAYER_LEVEL_UP"
+msgstr "Level %d reached"
+
+msgid "PROG_EVENT_REWARD_CLAIMED"
+msgstr "Rewards claimed: %d"
+
+msgid "PROG_EVENT_DAILY_CHALLENGE_COMPLETE"
+msgstr "Daily challenges completed: %d"
+
+msgid "PROG_EVENT_WEEKLY_CHALLENGE_COMPLETE"
+msgstr "Weekly challenges completed: %d"
+
+msgid "PROG_EVENT_STREAK_MILESTONE"
+msgstr "%d-day streak reached"
+
+msgid "DAILY_CHALLENGE_COMPLETE"
+msgstr "Daily challenge complete"
+
+msgid "ACH_001_TITLE"
+msgstr "First Success"
+
+msgid "ACH_001_DESC"
+msgstr "Complete 1 successful rounds."
+
+msgid "ACH_002_TITLE"
+msgstr "First Run"
+
+msgid "ACH_002_DESC"
+msgstr "Complete an eligible run."
+
+msgid "ACH_003_TITLE"
+msgstr "10 Correct"
+
+msgid "ACH_003_DESC"
+msgstr "Complete 10 successful rounds."
+
+msgid "ACH_004_TITLE"
+msgstr "50 Correct"
+
+msgid "ACH_004_DESC"
+msgstr "Complete 50 successful rounds."
+
+msgid "ACH_005_TITLE"
+msgstr "100 Correct"
+
+msgid "ACH_005_DESC"
+msgstr "Complete 100 successful rounds."
+
+msgid "ACH_006_TITLE"
+msgstr "250 Correct"
+
+msgid "ACH_006_DESC"
+msgstr "Complete 250 successful rounds."
+
+msgid "ACH_007_TITLE"
+msgstr "500 Correct"
+
+msgid "ACH_007_DESC"
+msgstr "Complete 500 successful rounds."
+
+msgid "ACH_008_TITLE"
+msgstr "1000 Correct"
+
+msgid "ACH_008_DESC"
+msgstr "Complete 1000 successful rounds."
+
+msgid "ACH_009_TITLE"
+msgstr "5000 Correct"
+
+msgid "ACH_009_DESC"
+msgstr "Complete 5000 successful rounds."
+
+msgid "ACH_010_TITLE"
+msgstr "10000 Correct"
+
+msgid "ACH_010_DESC"
+msgstr "Complete 10000 successful rounds."
+
+msgid "ACH_011_TITLE"
+msgstr "Correct Streak 5"
+
+msgid "ACH_011_DESC"
+msgstr "Complete 5 rounds correctly in a row."
+
+msgid "ACH_012_TITLE"
+msgstr "Correct Streak 10"
+
+msgid "ACH_012_DESC"
+msgstr "Complete 10 rounds correctly in a row."
+
+msgid "ACH_013_TITLE"
+msgstr "Correct Streak 25"
+
+msgid "ACH_013_DESC"
+msgstr "Complete 25 rounds correctly in a row."
+
+msgid "ACH_014_TITLE"
+msgstr "Correct Streak 50"
+
+msgid "ACH_014_DESC"
+msgstr "Complete 50 rounds correctly in a row."
+
+msgid "ACH_015_TITLE"
+msgstr "Correct Streak 100"
+
+msgid "ACH_015_DESC"
+msgstr "Complete 100 rounds correctly in a row."
+
+msgid "ACH_016_TITLE"
+msgstr "Classic 10"
+
+msgid "ACH_016_DESC"
+msgstr "Score 10 points in Classic mode."
+
+msgid "ACH_017_TITLE"
+msgstr "Classic 25"
+
+msgid "ACH_017_DESC"
+msgstr "Score 25 points in Classic mode."
+
+msgid "ACH_018_TITLE"
+msgstr "Classic 50"
+
+msgid "ACH_018_DESC"
+msgstr "Score 50 points in Classic mode."
+
+msgid "ACH_019_TITLE"
+msgstr "Classic 100"
+
+msgid "ACH_019_DESC"
+msgstr "Score 100 points in Classic mode."
+
+msgid "ACH_020_TITLE"
+msgstr "Classic 200"
+
+msgid "ACH_020_DESC"
+msgstr "Score 200 points in Classic mode."
+
+msgid "ACH_021_TITLE"
+msgstr "Survival Debut"
+
+msgid "ACH_021_DESC"
+msgstr "Complete a run in Survival."
+
+msgid "ACH_022_TITLE"
+msgstr "Marathon Debut"
+
+msgid "ACH_022_DESC"
+msgstr "Complete a run in Marathon."
+
+msgid "ACH_023_TITLE"
+msgstr "Zen Debut"
+
+msgid "ACH_023_DESC"
+msgstr "Complete a run in Zen."
+
+msgid "ACH_024_TITLE"
+msgstr "Extreme Debut"
+
+msgid "ACH_024_DESC"
+msgstr "Complete a run in Extreme."
+
+msgid "ACH_025_TITLE"
+msgstr "Category Master Debut"
+
+msgid "ACH_025_DESC"
+msgstr "Complete a run in Category Master."
+
+msgid "ACH_026_TITLE"
+msgstr "1-Second Classic"
+
+msgid "ACH_026_DESC"
+msgstr "Score 10 points in 1-second Classic."
+
+msgid "ACH_027_TITLE"
+msgstr "2-Second Classic"
+
+msgid "ACH_027_DESC"
+msgstr "Score 10 points in 2-second Classic."
+
+msgid "ACH_028_TITLE"
+msgstr "3-Second Classic"
+
+msgid "ACH_028_DESC"
+msgstr "Score 10 points in 3-second Classic."
+
+msgid "ACH_029_TITLE"
+msgstr "4-Second Classic"
+
+msgid "ACH_029_DESC"
+msgstr "Score 10 points in 4-second Classic."
+
+msgid "ACH_030_TITLE"
+msgstr "5-Second Classic"
+
+msgid "ACH_030_DESC"
+msgstr "Score 10 points in 5-second Classic."
+
+msgid "ACH_031_TITLE"
+msgstr "1 Daily Challenges"
+
+msgid "ACH_031_DESC"
+msgstr "Complete 1 daily challenges on different days."
+
+msgid "ACH_032_TITLE"
+msgstr "5 Daily Challenges"
+
+msgid "ACH_032_DESC"
+msgstr "Complete 5 daily challenges on different days."
+
+msgid "ACH_033_TITLE"
+msgstr "10 Daily Challenges"
+
+msgid "ACH_033_DESC"
+msgstr "Complete 10 daily challenges on different days."
+
+msgid "ACH_034_TITLE"
+msgstr "30 Daily Challenges"
+
+msgid "ACH_034_DESC"
+msgstr "Complete 30 daily challenges on different days."
+
+msgid "ACH_035_TITLE"
+msgstr "Perfect Day"
+
+msgid "ACH_035_DESC"
+msgstr "Solve all 10 rounds in a daily challenge."
+
+msgid "ACH_036_TITLE"
+msgstr "1 Weekly Challenges"
+
+msgid "ACH_036_DESC"
+msgstr "Complete 1 weekly challenges."
+
+msgid "ACH_037_TITLE"
+msgstr "3 Weekly Challenges"
+
+msgid "ACH_037_DESC"
+msgstr "Complete 3 weekly challenges."
+
+msgid "ACH_038_TITLE"
+msgstr "5 Weekly Challenges"
+
+msgid "ACH_038_DESC"
+msgstr "Complete 5 weekly challenges."
+
+msgid "ACH_039_TITLE"
+msgstr "10 Weekly Challenges"
+
+msgid "ACH_039_DESC"
+msgstr "Complete 10 weekly challenges."
+
+msgid "ACH_040_TITLE"
+msgstr "20 Weekly Challenges"
+
+msgid "ACH_040_DESC"
+msgstr "Complete 20 weekly challenges."
+
+msgid "ACH_041_TITLE"
+msgstr "Level 5"
+
+msgid "ACH_041_DESC"
+msgstr "Reach player level 5."
+
+msgid "ACH_042_TITLE"
+msgstr "Level 10"
+
+msgid "ACH_042_DESC"
+msgstr "Reach player level 10."
+
+msgid "ACH_043_TITLE"
+msgstr "Level 25"
+
+msgid "ACH_043_DESC"
+msgstr "Reach player level 25."
+
+msgid "ACH_044_TITLE"
+msgstr "Level 50"
+
+msgid "ACH_044_DESC"
+msgstr "Reach player level 50."
+
+msgid "ACH_045_TITLE"
+msgstr "Level 100"
+
+msgid "ACH_045_DESC"
+msgstr "Reach player level 100."
+
+msgid "ACH_046_TITLE"
+msgstr "3-Day Streak"
+
+msgid "ACH_046_DESC"
+msgstr "Play on 3 consecutive days."
+
+msgid "ACH_047_TITLE"
+msgstr "7-Day Streak"
+
+msgid "ACH_047_DESC"
+msgstr "Play on 7 consecutive days."
+
+msgid "ACH_048_TITLE"
+msgstr "14-Day Streak"
+
+msgid "ACH_048_DESC"
+msgstr "Play on 14 consecutive days."
+
+msgid "ACH_049_TITLE"
+msgstr "30-Day Streak"
+
+msgid "ACH_049_DESC"
+msgstr "Play on 30 consecutive days."
+
+msgid "ACH_050_TITLE"
+msgstr "100-Day Streak"
+
+msgid "ACH_050_DESC"
+msgstr "Play on 100 consecutive days."
+
+msgid "PROG_MISSION_SUCCESS"
+msgstr "Complete %d successful rounds."
+
+msgid "PROG_MISSION_RUNS"
+msgstr "Complete %d eligible runs."
+
+msgid "PROG_MISSION_STREAK"
+msgstr "Get %d correct answers in a row."
+
+msgid "PROG_MISSION_MODES"
+msgstr "Complete runs in %d different modes."
+
+msgid "PROG_MISSION_CATEGORIES"
+msgstr "Win rounds in %d different categories."
+
+msgid "PROG_MISSION_DAILY"
+msgstr "Complete %d daily challenges."
+
+msgid "PROG_MISSION_SURVIVAL"
+msgstr "Complete %d Survival runs."
+
+msgid "PROG_MISSION_MARATHON"
+msgstr "Complete %d Marathon runs."
+
+msgid "PROG_MISSION_CATEGORY_MASTER"
+msgstr "Complete %d Category Master runs."
+
+msgid "PROG_MISSION_PLAY_MINUTES"
+msgstr "Play actively for %d minutes."
+
+msgid "PROG_MISSION_DURATION"
+msgstr "Complete runs at the %d-second setting (%d total)."
+
+msgid "PROG_MISSION_PERSONAL_BEST"
+msgstr "Improve %d competitive records."
+
+msgid "PROG_REWARD_BADGE_ROOKIE"
+msgstr "Rookie badge"
+
+msgid "PROG_REWARD_BADGE_REFLEX"
+msgstr "Reflex badge"
+
+msgid "PROG_REWARD_AVATAR_NEON"
+msgstr "Neon avatar"
+
+msgid "PROG_REWARD_TITLE_SPEEDSTER"
+msgstr "Speedster title"
+
+msgid "PROG_REWARD_BADGE_SILVER"
+msgstr "Silver badge"
+
+msgid "PROG_REWARD_BADGE_GOLD"
+msgstr "Gold badge"
+
+msgid "PROG_REWARD_TITLE_MASTER"
+msgstr "Master title"
+
+msgid "PROG_REWARD_BADGE_LEGENDARY"
+msgstr "Legendary badge"
+
+msgid "PROG_REWARD_BADGE_CONSISTENT"
+msgstr "Consistency badge"
+
+msgid "PROG_REWARD_BADGE_DEDICATED"
+msgstr "Dedication badge"
+
+msgid "PROG_REWARD_AVATAR_SUNRISE"
+msgstr "Sunrise avatar"
+
+msgid "PROG_CHEST_CONTENTS"
+msgstr "Milestone chest contents: %s"
+
+msgid "PROG_CLOCK_ROLLBACK"
+msgstr "The device date is earlier than the latest progression date."
+
+msgid "PROG_OBJECTIVE_COUNTER"
+msgstr "%d / %d · %d remaining"

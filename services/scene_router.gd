@@ -1,6 +1,7 @@
 extends Node
 
 const GAMEPLAY_PATH: String = "res://scenes/gameplay.tscn"
+const PROGRESSION_PATH: String = "res://scenes/progression.tscn"
 
 var _pending: bool = false
 
@@ -27,7 +28,10 @@ func play(configuration: RunConfiguration = null) -> void:
 	var registry: MiniGameRegistry = (load("res://data/game_rules.tres") as GameRules).registry
 	var validated: RunConfiguration = requested.validated(registry) as RunConfiguration
 	if validated == null:
-		configure_mode(requested.mode_id)
+		if requested.daily_challenge != null:
+			progression(&"daily")
+		else:
+			configure_mode(requested.mode_id)
 		return
 	_request(GAMEPLAY_PATH, 0, &"", validated)
 
@@ -45,6 +49,10 @@ func configure_mode(mode: StringName) -> void:
 
 func statistics() -> void:
 	_request("res://scenes/statistics.tscn")
+
+
+func progression(page: StringName = &"dashboard") -> void:
+	_request(PROGRESSION_PATH, 0, page)
 
 
 func tutorial() -> void:
@@ -86,6 +94,8 @@ func _change(path: String, score: int, reason: StringName, configuration: RunCon
 		screen.result_token = result_token
 	elif path == GAMEPLAY_PATH:
 		scene.set("run_configuration", configuration)
+	elif path == PROGRESSION_PATH:
+		scene.set("page", reason)
 	elif path == "res://scenes/mode_configuration.tscn":
 		scene.set("mode_id", reason)
 	if scene is Control:

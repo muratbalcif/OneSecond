@@ -22,6 +22,7 @@ var _duration_label: Label
 var _time_label: Label
 var _shown_tenths: int = -1
 var _previous_best: int = -1
+var _progression_at_start: Dictionary = {}
 var _leaving: bool = false
 var _feedback_player: FeedbackPlayer
 var _score_animator := ScoreAnimator.new()
@@ -127,6 +128,8 @@ func _ready() -> void:
 	controller.changed.connect(_refresh)
 	controller.round_scored.connect(_record_score)
 	controller.finished.connect(_finish)
+	controller.progression_event.connect(_queue_progression)
+	controller.progression_clock = ProgressionService.clock
 	controller.set_foreground(AppState.foreground)
 	AppState.foreground_changed.connect(controller.set_foreground)
 	if run_configuration == null:
@@ -154,8 +157,13 @@ func _ready() -> void:
 		_hearts = LifeIndicators.new()
 		time_group.add_child(_hearts)
 	_previous_best = SaveService.store.best_for_mode(run_configuration.mode_id, run_configuration.duration_ms, run_configuration.selected_category)
-	controller.performance.restore_profiles(SaveService.store.performance_for(run_configuration.snapshot()),
-		run_configuration.mode_id == &"zen")
+	ProgressionService.flush()
+	_progression_at_start = ProgressionService.progression.data.duplicate(true)
+	if run_configuration.daily_challenge != null:
+		_previous_best = int(_progression_at_start["daily_challenges"].get(run_configuration.daily_challenge.id, 0))
+	else:
+		controller.performance.restore_profiles(SaveService.store.performance_for(run_configuration.snapshot()),
+			run_configuration.mode_id == &"zen")
 	controller.begin(rules, _host, randi(), run_configuration.allow_multitouch, run_configuration)
 
 
@@ -253,7 +261,11 @@ func _refresh() -> void:
 	score_label.text = str(controller.scoring.score)
 	var definition: GameModeDefinition = GameModeRegistry.by_id(controller.configuration.mode_id)
 	_mode_label.text = String(definition.name_key) if definition != null else ""
-	if controller.configuration.mode_id == &"survival":
+	if controller.configuration.daily_challenge != null:
+		_mode_label.text = "PROG_DAILY"
+		_mode_status.show()
+		_mode_status.text = tr("PROG_DAILY_ROUND") % [mini(controller.session.round_id, DailyChallenge.ROUND_COUNT), DailyChallenge.ROUND_COUNT]
+	elif controller.configuration.mode_id == &"survival":
 		_mode_status.show()
 		_mode_status.text = tr("LIVES_REMAINING") % controller.lives
 		_hearts.display(controller.lives)
@@ -438,21 +450,50 @@ func _record_score(score: int) -> void:
 	SaveService.record_competitive_round(controller.configuration, score)
 
 
+func _queue_progression(event: ProgressionEvent) -> void:
+	if event.kind == ProgressionEvent.Kind.RUN_COMPLETED and controller.configuration.record_eligible:
+		event.personal_best = event.score > _previous_best
+	ProgressionService.enqueue(event)
+
+
 func _persist_performance() -> void:
+	if controller.configuration.daily_challenge != null:
+		return
 	SaveService.store.set_performance_for(controller.configuration, controller.performance.export_profiles())
 	SaveService.persist()
 
 
 func _finish(score: int, reason: StringName) -> void:
 	var summary: RunPerformance = controller.performance.summary()
-	SaveService.record_completed_run(summary, controller.configuration.duration_ms,
-		controller.configuration.personalized)
-	_persist_performance()
+	ProgressionService.flush()
+	if controller.configuration.daily_challenge == null:
+		SaveService.record_completed_run(summary, controller.configuration.duration_ms,
+			controller.configuration.personalized)
+		_persist_performance()
+	else:
+		summary.challenge_id = controller.configuration.daily_challenge.id
+	_collect_progression(summary)
 	SceneRouter.game_over(score, reason, _restart_configuration(), summary, _previous_best, _result_token)
+
+
+func _collect_progression(summary: RunPerformance) -> void:
+	var current: Dictionary = ProgressionService.progression.data
+	var profile: Dictionary = current["profile"]
+	var previous: Dictionary = _progression_at_start["profile"]
+	summary.progression_xp = int(profile["total_xp"]) - int(previous["total_xp"])
+	summary.progression_first_daily = int(profile["completed_daily_challenges"]) > int(previous["completed_daily_challenges"])
+	for id: String in current["unlocked_achievements"]:
+		if not _progression_at_start["unlocked_achievements"].has(id):
+			summary.progression_achievements.append(id)
+	for id: String in current["reward_ledger"]:
+		if id.begins_with("mission:") and not _progression_at_start["reward_ledger"].has(id):
+			summary.progression_missions += 1
 
 
 func _restart_configuration() -> RunConfiguration:
 	var snapshot: RunConfigurationSnapshot = controller.configuration
+	if snapshot.daily_challenge != null:
+		return snapshot.daily_challenge.configuration()
 	return RunConfiguration.new(snapshot.duration_ms, snapshot.allow_multitouch,
 		snapshot.personalized, snapshot.allow_color_only, snapshot.mode_id, snapshot.selected_category, snapshot.practice_difficulty, snapshot.seed)
 
