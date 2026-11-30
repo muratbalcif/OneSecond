@@ -1,5 +1,5 @@
 import 'reflect-metadata';
-import { Logger, type LogLevel } from '@nestjs/common';
+import { ConsoleLogger, type LogLevel } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
@@ -70,8 +70,8 @@ export async function createApi(): Promise<NestExpressApplication> {
   return app;
 }
 
-class StructuredLogger extends Logger {
-  constructor(private readonly levels?: LogLevel[]) { super(); }
+class StructuredLogger extends ConsoleLogger {
+  constructor(private readonly levels?: LogLevel[]) { super({ json: true, logLevels: levels }); }
 
   override log(message: unknown, ..._optional: unknown[]): void { this.write('log', message); }
   override error(message: unknown, ..._optional: unknown[]): void { this.write('error', message); }

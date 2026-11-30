@@ -11,7 +11,7 @@ const config = { require() {}, ticketSigningKey: Buffer.from('local-e2e-key-at-l
 
 test('friend request races, ownership, duel attempt isolation, and sync idempotency', { skip: !url }, async () => {
   const db = new PrismaClient({ datasourceUrl: url });
-  const competition = new CompetitionService(db, config);
+  const competition = new CompetitionService(db, config, { rate: async () => {} });
   const social = new SocialService(db, config, competition);
   const sync = new CloudSyncService(db, config);
   const created = [];
@@ -38,7 +38,8 @@ test('friend request races, ownership, duel attempt isolation, and sync idempote
     await social.respondDuel(b.id, invite.id, 'ACCEPTED');
     const starts = await Promise.allSettled([social.startDuel(a.id, invite.id), social.startDuel(a.id, invite.id)]);
     const accepted = starts.filter((result) => result.status === 'fulfilled');
-    assert.equal(accepted.length, 1);
+    assert.equal(accepted.length, 1, JSON.stringify(starts.map((result) => result.status === 'rejected'
+      ? String(result.reason) : result.value)));
     const opponent = await social.startDuel(b.id, invite.id);
     assert.equal(accepted[0].value.seed, opponent.seed);
     await db.competitiveRun.update({ where: { id: opponent.run_id }, data: {
