@@ -318,15 +318,25 @@ func _restore_field(key: String, existed: bool, previous: Variant) -> void:
 
 
 func _valid_os11_section(section: Dictionary) -> bool:
-	return section.get("schema_version") is int and int(section["schema_version"]) == 1
+	return _schema_version(section) == 1
 
 
 func _valid_os12_section(section: Dictionary) -> bool:
-	return section.get("schema_version") is int and int(section["schema_version"]) == 1
+	return _schema_version(section) == 1
 
 
 func _future_section(value: Variant) -> bool:
-	return value is Dictionary and value.get("schema_version") is int and int(value["schema_version"]) > 1
+	return value is Dictionary and _schema_version(value) > 1
+
+
+## JSON reloads every number as a float, so a saved schema_version of 1 comes back as 1.0.
+static func _schema_version(section: Dictionary) -> int:
+	var version: Variant = section.get("schema_version")
+	if version is int:
+		return version
+	if version is float and is_finite(version) and version == floorf(version):
+		return int(version)
+	return -1
 
 
 func commit_progression(payload: Dictionary) -> Error:
