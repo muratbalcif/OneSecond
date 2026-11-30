@@ -1,0 +1,9 @@
+[gd_resource type="Resource" script_class="EffectPackDefinition" load_steps=2 format=3]
+[ext_resource type="Script" path="res://core/cosmetics/effect_pack_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+pack_id = "effect_galaxy_dust"
+renderer_style = 4
+duration_seconds = 0.22
+maximum_particles = 18

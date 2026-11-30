@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="EconomyRules" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/economy/economy_rules.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+initial_profile_grant = 200
+successful_round_reward = 1
+competitive_run_reward = 5
+daily_challenge_reward = 75
+daily_mission_minimum = 10
+daily_mission_maximum = 30
+weekly_mission_minimum = 30
+weekly_mission_maximum = 100
+weekly_challenge_reward = 250
+achievement_minimum = 10
+achievement_maximum = 100
+daily_repeatable_limit = 250

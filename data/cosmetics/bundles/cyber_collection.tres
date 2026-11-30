@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="ShopBundle" load_steps=2 format=3]
+[ext_resource type="Script" path="res://core/cosmetics/shop_bundle.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+bundle_id = "CYBER_COLLECTION"
+title_key = "BUNDLE_CYBER_COLLECTION_TITLE"
+description_key = "BUNDLE_CYBER_COLLECTION_DESC"
+item_ids = PackedStringArray("theme_cyberpunk", "shape_neon", "effect_electric", "avatar_neon")
+price_sc = 4030
+catalog_version = 1
+enabled = true

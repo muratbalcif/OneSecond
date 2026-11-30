@@ -64,6 +64,13 @@ func display(event: StringName, point: Vector2 = Vector2.INF, reduced: bool = fa
 			tone = DesignTokens.PRIMARY if event == &"round_start" else DesignTokens.ACCENT
 		_:
 			return
+	var pack: EffectPackDefinition = CosmeticService.effect_configuration()
+	if pack != null:
+		if not pack.supported_events.has(String(event)):
+			return
+		duration = pack.duration_seconds
+		var low_motion: bool = SettingsService.reduced_motion or SaveService.store.effect_intensity == SaveStore.EffectIntensity.MINIMAL
+		count = mini(count, pack.particle_count(low_motion, OS.has_feature("low_processor")))
 
 	var slot: Slot = _available_slot()
 	slot.active = false

@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="ShapeSkinDefinition" load_steps=2 format=3]
+[ext_resource type="Script" path="res://core/cosmetics/shape_skin_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+skin_id = "shape_neon"
+renderer_style = 1
+accent = Color(0.474510, 0.909804, 0.690196, 1.0)
+decoration_strength = 0
+compatible_games = PackedStringArray("*")
+incompatible_games = PackedStringArray()

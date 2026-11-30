@@ -1,8 +1,9 @@
 class_name SaveStore
 extends RefCounted
 
-const VERSION: int = 4
+const VERSION: int = 5
 const MODE_RECORDS_VERSION: int = 3
+const PROGRESSION_VERSION: int = 4
 const DURATION_RECORDS_VERSION: int = 2
 const LEGACY_VERSION: int = 1
 const CLASSIC_DURATION_MS: int = 1000
@@ -120,7 +121,8 @@ func load_data() -> Error:
 	if version > VERSION:
 		_read_only = true
 		return ERR_UNAVAILABLE
-	if float(version) != floorf(float(version)) or int(version) not in [LEGACY_VERSION, DURATION_RECORDS_VERSION, MODE_RECORDS_VERSION, VERSION]:
+	if float(version) != floorf(float(version)) or int(version) not in [LEGACY_VERSION,
+			DURATION_RECORDS_VERSION, MODE_RECORDS_VERSION, PROGRESSION_VERSION, VERSION]:
 		return _recover_corrupt()
 
 	if version == LEGACY_VERSION and not _valid_score(data.get("high_score")):
@@ -243,6 +245,48 @@ func is_writable() -> bool:
 func progression_payload() -> Dictionary:
 	var payload: Variant = _profile_fields.get("progression")
 	return payload.duplicate(true) if payload is Dictionary else {}
+
+
+func cosmetic_payload() -> Dictionary:
+	var payload: Variant = _profile_fields.get("cosmetics")
+	return payload.duplicate(true) if payload is Dictionary else {}
+
+
+func economy_payload() -> Dictionary:
+	var payload: Variant = _profile_fields.get("economy")
+	return payload.duplicate(true) if payload is Dictionary else {}
+
+
+func commit_cosmetic_state(cosmetics: Dictionary, economy: Dictionary) -> Error:
+	if not is_writable() or not _valid_os11_section(cosmetics) or not _valid_os11_section(economy):
+		return ERR_UNAVAILABLE
+	var previous_cosmetics: Variant = _profile_fields.get("cosmetics")
+	var previous_economy: Variant = _profile_fields.get("economy")
+	if _future_section(previous_cosmetics) or _future_section(previous_economy):
+		return ERR_UNAVAILABLE
+	var old_cosmetics: bool = _profile_fields.has("cosmetics")
+	var old_economy: bool = _profile_fields.has("economy")
+	_profile_fields["cosmetics"] = cosmetics.duplicate(true)
+	_profile_fields["economy"] = economy.duplicate(true)
+	var error: Error = persist()
+	if error != OK:
+		if old_cosmetics:
+			_profile_fields["cosmetics"] = previous_cosmetics
+		else:
+			_profile_fields.erase("cosmetics")
+		if old_economy:
+			_profile_fields["economy"] = previous_economy
+		else:
+			_profile_fields.erase("economy")
+	return error
+
+
+func _valid_os11_section(section: Dictionary) -> bool:
+	return section.get("schema_version") is int and int(section["schema_version"]) == 1
+
+
+func _future_section(value: Variant) -> bool:
+	return value is Dictionary and value.get("schema_version") is int and int(value["schema_version"]) > 1
 
 
 func commit_progression(payload: Dictionary) -> Error:

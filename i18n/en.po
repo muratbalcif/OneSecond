@@ -1329,3 +1329,861 @@ msgstr "The device date is earlier than the latest progression date."
 
 msgid "PROG_OBJECTIVE_COUNTER"
 msgstr "%d / %d · %d remaining"
+
+msgid "OS11_WALLET_BALANCE"
+msgstr "%d SC"
+
+msgid "COS_SHOP_TITLE"
+msgstr "Shop"
+
+msgid "COS_CUSTOMIZATION_TITLE"
+msgstr "Customize"
+
+msgid "COS_EARN_INFO"
+msgstr "Earn SC through play. Daily repeatable rewards are capped at 250 SC."
+
+msgid "COS_CATEGORY_FEATURED"
+msgstr "Featured"
+
+msgid "COS_CATEGORY_THEMES"
+msgstr "Themes"
+
+msgid "COS_CATEGORY_SHAPES"
+msgstr "Shapes"
+
+msgid "COS_CATEGORY_EFFECTS"
+msgstr "Effects"
+
+msgid "COS_CATEGORY_SOUNDS"
+msgstr "Sounds"
+
+msgid "COS_CATEGORY_AVATARS"
+msgstr "Avatars"
+
+msgid "COS_CATEGORY_FRAMES"
+msgstr "Frames"
+
+msgid "COS_CATEGORY_TITLES"
+msgstr "Titles"
+
+msgid "COS_CATEGORY_BADGES"
+msgstr "Badges"
+
+msgid "COS_CATEGORY_BUNDLES"
+msgstr "Bundles"
+
+msgid "COS_BUY_FOR"
+msgstr "Buy for %d SC"
+
+msgid "COS_EQUIP"
+msgstr "Equip"
+
+msgid "COS_EQUIPPED"
+msgstr "Equipped"
+
+msgid "COS_PREVIEW"
+msgstr "Preview"
+
+msgid "COS_PREVIEWING"
+msgstr "Previewing %s"
+
+msgid "COS_ALREADY_OWNED"
+msgstr "Already owned"
+
+msgid "COS_CONFIRM_PURCHASE"
+msgstr "Spend %d SC? Your balance will be %d SC before this purchase and %d SC after it."
+
+msgid "COS_PURCHASE_SUCCESS"
+msgstr "Purchase complete. Equip your new cosmetic when ready."
+
+msgid "COS_PURCHASE_INSUFFICIENT_FUNDS"
+msgstr "Not enough SC."
+
+msgid "COS_PURCHASE_ALREADY_OWNED"
+msgstr "You already own this cosmetic."
+
+msgid "COS_PURCHASE_ITEM_UNAVAILABLE"
+msgstr "This cosmetic is unavailable."
+
+msgid "COS_PURCHASE_REQUIREMENT_NOT_MET"
+msgstr "Unlock the required achievement or level first."
+
+msgid "COS_PURCHASE_SYNC_REQUIRED"
+msgstr "Connect to sync this purchase."
+
+msgid "COS_PURCHASE_TRANSACTION_FAILED"
+msgstr "The purchase could not be saved. No SC was spent."
+
+msgid "COS_RESET"
+msgstr "Reset appearance"
+
+msgid "COS_GO_TO_SHOP"
+msgstr "Open shop"
+
+msgid "COS_METHOD_DEFAULT"
+msgstr "Default"
+
+msgid "COS_METHOD_COIN_PURCHASE"
+msgstr "Available with SC"
+
+msgid "COS_METHOD_PLAYER_LEVEL"
+msgstr "Unlock at player level"
+
+msgid "COS_METHOD_ACHIEVEMENT"
+msgstr "Achievement reward"
+
+msgid "COS_METHOD_DAILY_REWARD"
+msgstr "Daily challenge reward"
+
+msgid "COS_METHOD_WEEKLY_REWARD"
+msgstr "Weekly challenge reward"
+
+msgid "COS_METHOD_SEASON_REWARD"
+msgstr "Season reward"
+
+msgid "COS_METHOD_BUNDLE"
+msgstr "Available in a bundle"
+
+msgid "COS_THEME_ORIGINAL_TITLE"
+msgstr "Original"
+
+msgid "COS_THEME_ORIGINAL_DESC"
+msgstr "A complete menu color palette. Gameplay answer colors stay unchanged."
+
+msgid "COS_THEME_CYBERPUNK_TITLE"
+msgstr "Cyberpunk"
+
+msgid "COS_THEME_CYBERPUNK_DESC"
+msgstr "A complete menu color palette. Gameplay answer colors stay unchanged."
+
+msgid "COS_THEME_OCEAN_TITLE"
+msgstr "Ocean"
+
+msgid "COS_THEME_OCEAN_DESC"
+msgstr "A complete menu color palette. Gameplay answer colors stay unchanged."
+
+msgid "COS_THEME_SUNSET_TITLE"
+msgstr "Sunset"
+
+msgid "COS_THEME_SUNSET_DESC"
+msgstr "A complete menu color palette. Gameplay answer colors stay unchanged."
+
+msgid "COS_THEME_MINIMAL_LIGHT_TITLE"
+msgstr "Minimal Light"
+
+msgid "COS_THEME_MINIMAL_LIGHT_DESC"
+msgstr "A complete menu color palette. Gameplay answer colors stay unchanged."
+
+msgid "COS_THEME_MINIMAL_DARK_TITLE"
+msgstr "Minimal Dark"
+
+msgid "COS_THEME_MINIMAL_DARK_DESC"
+msgstr "A complete menu color palette. Gameplay answer colors stay unchanged."
+
+msgid "COS_THEME_GOLD_TITLE"
+msgstr "Gold"
+
+msgid "COS_THEME_GOLD_DESC"
+msgstr "A complete menu color palette. Gameplay answer colors stay unchanged."
+
+msgid "COS_THEME_FOREST_TITLE"
+msgstr "Forest"
+
+msgid "COS_THEME_FOREST_DESC"
+msgstr "A complete menu color palette. Gameplay answer colors stay unchanged."
+
+msgid "COS_THEME_GALAXY_TITLE"
+msgstr "Galaxy"
+
+msgid "COS_THEME_GALAXY_DESC"
+msgstr "A complete menu color palette. Gameplay answer colors stay unchanged."
+
+msgid "COS_THEME_ICE_TITLE"
+msgstr "Ice"
+
+msgid "COS_THEME_ICE_DESC"
+msgstr "A complete menu color palette. Gameplay answer colors stay unchanged."
+
+msgid "COS_THEME_VOLCANO_TITLE"
+msgstr "Volcano"
+
+msgid "COS_THEME_VOLCANO_DESC"
+msgstr "A complete menu color palette. Gameplay answer colors stay unchanged."
+
+msgid "COS_THEME_CANDY_TITLE"
+msgstr "Candy"
+
+msgid "COS_THEME_CANDY_DESC"
+msgstr "A complete menu color palette. Gameplay answer colors stay unchanged."
+
+msgid "COS_THEME_RETRO_TITLE"
+msgstr "Retro"
+
+msgid "COS_THEME_RETRO_DESC"
+msgstr "A complete menu color palette. Gameplay answer colors stay unchanged."
+
+msgid "COS_THEME_MIDNIGHT_TITLE"
+msgstr "Midnight"
+
+msgid "COS_THEME_MIDNIGHT_DESC"
+msgstr "A complete menu color palette. Gameplay answer colors stay unchanged."
+
+msgid "COS_THEME_AURORA_TITLE"
+msgstr "Aurora"
+
+msgid "COS_THEME_AURORA_DESC"
+msgstr "A complete menu color palette. Gameplay answer colors stay unchanged."
+
+msgid "COS_SHAPE_CLASSIC_TITLE"
+msgstr "Classic"
+
+msgid "COS_SHAPE_CLASSIC_DESC"
+msgstr "A decorative shape rendering style. Hitboxes and logical dimensions stay unchanged."
+
+msgid "COS_SHAPE_NEON_TITLE"
+msgstr "Neon"
+
+msgid "COS_SHAPE_NEON_DESC"
+msgstr "A decorative shape rendering style. Hitboxes and logical dimensions stay unchanged."
+
+msgid "COS_SHAPE_CRYSTAL_TITLE"
+msgstr "Crystal"
+
+msgid "COS_SHAPE_CRYSTAL_DESC"
+msgstr "A decorative shape rendering style. Hitboxes and logical dimensions stay unchanged."
+
+msgid "COS_SHAPE_PIXEL_TITLE"
+msgstr "Pixel"
+
+msgid "COS_SHAPE_PIXEL_DESC"
+msgstr "A decorative shape rendering style. Hitboxes and logical dimensions stay unchanged."
+
+msgid "COS_SHAPE_CANDY_TITLE"
+msgstr "Candy"
+
+msgid "COS_SHAPE_CANDY_DESC"
+msgstr "A decorative shape rendering style. Hitboxes and logical dimensions stay unchanged."
+
+msgid "COS_SHAPE_METAL_TITLE"
+msgstr "Metal"
+
+msgid "COS_SHAPE_METAL_DESC"
+msgstr "A decorative shape rendering style. Hitboxes and logical dimensions stay unchanged."
+
+msgid "COS_SHAPE_OUTLINE_TITLE"
+msgstr "Outline"
+
+msgid "COS_SHAPE_OUTLINE_DESC"
+msgstr "A decorative shape rendering style. Hitboxes and logical dimensions stay unchanged."
+
+msgid "COS_SHAPE_GLASS_TITLE"
+msgstr "Glass"
+
+msgid "COS_SHAPE_GLASS_DESC"
+msgstr "A decorative shape rendering style. Hitboxes and logical dimensions stay unchanged."
+
+msgid "COS_SHAPE_RETRO_TITLE"
+msgstr "Retro"
+
+msgid "COS_SHAPE_RETRO_DESC"
+msgstr "A decorative shape rendering style. Hitboxes and logical dimensions stay unchanged."
+
+msgid "COS_SHAPE_SPACE_TITLE"
+msgstr "Space"
+
+msgid "COS_SHAPE_SPACE_DESC"
+msgstr "A decorative shape rendering style. Hitboxes and logical dimensions stay unchanged."
+
+msgid "COS_EFFECT_DEFAULT_TITLE"
+msgstr "Default"
+
+msgid "COS_EFFECT_DEFAULT_DESC"
+msgstr "A bounded cosmetic celebration style. It never delays input or changes timing."
+
+msgid "COS_EFFECT_STAR_BURST_TITLE"
+msgstr "Star Burst"
+
+msgid "COS_EFFECT_STAR_BURST_DESC"
+msgstr "A bounded cosmetic celebration style. It never delays input or changes timing."
+
+msgid "COS_EFFECT_ELECTRIC_TITLE"
+msgstr "Electric"
+
+msgid "COS_EFFECT_ELECTRIC_DESC"
+msgstr "A bounded cosmetic celebration style. It never delays input or changes timing."
+
+msgid "COS_EFFECT_CONFETTI_TITLE"
+msgstr "Confetti"
+
+msgid "COS_EFFECT_CONFETTI_DESC"
+msgstr "A bounded cosmetic celebration style. It never delays input or changes timing."
+
+msgid "COS_EFFECT_GALAXY_DUST_TITLE"
+msgstr "Galaxy Dust"
+
+msgid "COS_EFFECT_GALAXY_DUST_DESC"
+msgstr "A bounded cosmetic celebration style. It never delays input or changes timing."
+
+msgid "COS_EFFECT_PIXEL_BURST_TITLE"
+msgstr "Pixel Burst"
+
+msgid "COS_EFFECT_PIXEL_BURST_DESC"
+msgstr "A bounded cosmetic celebration style. It never delays input or changes timing."
+
+msgid "COS_EFFECT_FIREWORKS_TITLE"
+msgstr "Fireworks"
+
+msgid "COS_EFFECT_FIREWORKS_DESC"
+msgstr "A bounded cosmetic celebration style. It never delays input or changes timing."
+
+msgid "COS_EFFECT_ICE_SHARDS_TITLE"
+msgstr "Ice Shards"
+
+msgid "COS_EFFECT_ICE_SHARDS_DESC"
+msgstr "A bounded cosmetic celebration style. It never delays input or changes timing."
+
+msgid "COS_EFFECT_GOLD_SPARK_TITLE"
+msgstr "Gold Spark"
+
+msgid "COS_EFFECT_GOLD_SPARK_DESC"
+msgstr "A bounded cosmetic celebration style. It never delays input or changes timing."
+
+msgid "COS_EFFECT_SOFT_RIPPLE_TITLE"
+msgstr "Soft Ripple"
+
+msgid "COS_EFFECT_SOFT_RIPPLE_DESC"
+msgstr "A bounded cosmetic celebration style. It never delays input or changes timing."
+
+msgid "COS_SOUND_DEFAULT_TITLE"
+msgstr "Default"
+
+msgid "COS_SOUND_DEFAULT_DESC"
+msgstr "A cosmetic sound palette. Game settings and audio limits remain in effect."
+
+msgid "COS_SOUND_ARCADE_TITLE"
+msgstr "Arcade"
+
+msgid "COS_SOUND_ARCADE_DESC"
+msgstr "A cosmetic sound palette. Game settings and audio limits remain in effect."
+
+msgid "COS_SOUND_SOFT_TITLE"
+msgstr "Soft"
+
+msgid "COS_SOUND_SOFT_DESC"
+msgstr "A cosmetic sound palette. Game settings and audio limits remain in effect."
+
+msgid "COS_SOUND_RETRO_TITLE"
+msgstr "Retro"
+
+msgid "COS_SOUND_RETRO_DESC"
+msgstr "A cosmetic sound palette. Game settings and audio limits remain in effect."
+
+msgid "COS_SOUND_SPACE_TITLE"
+msgstr "Space"
+
+msgid "COS_SOUND_SPACE_DESC"
+msgstr "A cosmetic sound palette. Game settings and audio limits remain in effect."
+
+msgid "COS_AVATAR_DEFAULT_TITLE"
+msgstr "Default"
+
+msgid "COS_AVATAR_DEFAULT_DESC"
+msgstr "An original profile illustration."
+
+msgid "COS_AVATAR_ROBOT_TITLE"
+msgstr "Robot"
+
+msgid "COS_AVATAR_ROBOT_DESC"
+msgstr "An original profile illustration."
+
+msgid "COS_AVATAR_FOX_TITLE"
+msgstr "Fox"
+
+msgid "COS_AVATAR_FOX_DESC"
+msgstr "An original profile illustration."
+
+msgid "COS_AVATAR_CAT_TITLE"
+msgstr "Cat"
+
+msgid "COS_AVATAR_CAT_DESC"
+msgstr "An original profile illustration."
+
+msgid "COS_AVATAR_DOG_TITLE"
+msgstr "Dog"
+
+msgid "COS_AVATAR_DOG_DESC"
+msgstr "An original profile illustration."
+
+msgid "COS_AVATAR_PANDA_TITLE"
+msgstr "Panda"
+
+msgid "COS_AVATAR_PANDA_DESC"
+msgstr "An original profile illustration."
+
+msgid "COS_AVATAR_OWL_TITLE"
+msgstr "Owl"
+
+msgid "COS_AVATAR_OWL_DESC"
+msgstr "An original profile illustration."
+
+msgid "COS_AVATAR_PENGUIN_TITLE"
+msgstr "Penguin"
+
+msgid "COS_AVATAR_PENGUIN_DESC"
+msgstr "An original profile illustration."
+
+msgid "COS_AVATAR_LION_TITLE"
+msgstr "Lion"
+
+msgid "COS_AVATAR_LION_DESC"
+msgstr "An original profile illustration."
+
+msgid "COS_AVATAR_TIGER_TITLE"
+msgstr "Tiger"
+
+msgid "COS_AVATAR_TIGER_DESC"
+msgstr "An original profile illustration."
+
+msgid "COS_AVATAR_BEAR_TITLE"
+msgstr "Bear"
+
+msgid "COS_AVATAR_BEAR_DESC"
+msgstr "An original profile illustration."
+
+msgid "COS_AVATAR_RABBIT_TITLE"
+msgstr "Rabbit"
+
+msgid "COS_AVATAR_RABBIT_DESC"
+msgstr "An original profile illustration."
+
+msgid "COS_AVATAR_FROG_TITLE"
+msgstr "Frog"
+
+msgid "COS_AVATAR_FROG_DESC"
+msgstr "An original profile illustration."
+
+msgid "COS_AVATAR_OCTOPUS_TITLE"
+msgstr "Octopus"
+
+msgid "COS_AVATAR_OCTOPUS_DESC"
+msgstr "An original profile illustration."
+
+msgid "COS_AVATAR_ALIEN_TITLE"
+msgstr "Alien"
+
+msgid "COS_AVATAR_ALIEN_DESC"
+msgstr "An original profile illustration."
+
+msgid "COS_AVATAR_ASTRONAUT_TITLE"
+msgstr "Astronaut"
+
+msgid "COS_AVATAR_ASTRONAUT_DESC"
+msgstr "An original profile illustration."
+
+msgid "COS_AVATAR_GHOST_TITLE"
+msgstr "Ghost"
+
+msgid "COS_AVATAR_GHOST_DESC"
+msgstr "An original profile illustration."
+
+msgid "COS_AVATAR_NINJA_TITLE"
+msgstr "Ninja"
+
+msgid "COS_AVATAR_NINJA_DESC"
+msgstr "An original profile illustration."
+
+msgid "COS_AVATAR_KNIGHT_TITLE"
+msgstr "Knight"
+
+msgid "COS_AVATAR_KNIGHT_DESC"
+msgstr "An original profile illustration."
+
+msgid "COS_AVATAR_WIZARD_TITLE"
+msgstr "Wizard"
+
+msgid "COS_AVATAR_WIZARD_DESC"
+msgstr "An original profile illustration."
+
+msgid "COS_AVATAR_DRAGON_TITLE"
+msgstr "Dragon"
+
+msgid "COS_AVATAR_DRAGON_DESC"
+msgstr "An original profile illustration."
+
+msgid "COS_AVATAR_PHOENIX_TITLE"
+msgstr "Phoenix"
+
+msgid "COS_AVATAR_PHOENIX_DESC"
+msgstr "An original profile illustration."
+
+msgid "COS_AVATAR_PIXEL_TITLE"
+msgstr "Pixel"
+
+msgid "COS_AVATAR_PIXEL_DESC"
+msgstr "An original profile illustration."
+
+msgid "COS_AVATAR_CRYSTAL_TITLE"
+msgstr "Crystal"
+
+msgid "COS_AVATAR_CRYSTAL_DESC"
+msgstr "An original profile illustration."
+
+msgid "COS_AVATAR_NEON_TITLE"
+msgstr "Neon"
+
+msgid "COS_AVATAR_NEON_DESC"
+msgstr "An original profile illustration."
+
+msgid "COS_AVATAR_SUN_TITLE"
+msgstr "Sun"
+
+msgid "COS_AVATAR_SUN_DESC"
+msgstr "An original profile illustration."
+
+msgid "COS_AVATAR_MOON_TITLE"
+msgstr "Moon"
+
+msgid "COS_AVATAR_MOON_DESC"
+msgstr "An original profile illustration."
+
+msgid "COS_AVATAR_STAR_TITLE"
+msgstr "Star"
+
+msgid "COS_AVATAR_STAR_DESC"
+msgstr "An original profile illustration."
+
+msgid "COS_AVATAR_LIGHTNING_TITLE"
+msgstr "Lightning"
+
+msgid "COS_AVATAR_LIGHTNING_DESC"
+msgstr "An original profile illustration."
+
+msgid "COS_AVATAR_CROWN_TITLE"
+msgstr "Crown"
+
+msgid "COS_AVATAR_CROWN_DESC"
+msgstr "An original profile illustration."
+
+msgid "COS_FRAME_DEFAULT_TITLE"
+msgstr "Default"
+
+msgid "COS_FRAME_DEFAULT_DESC"
+msgstr "A decorative profile frame."
+
+msgid "COS_FRAME_BRONZE_TITLE"
+msgstr "Bronze"
+
+msgid "COS_FRAME_BRONZE_DESC"
+msgstr "A decorative profile frame."
+
+msgid "COS_FRAME_SILVER_TITLE"
+msgstr "Silver"
+
+msgid "COS_FRAME_SILVER_DESC"
+msgstr "A decorative profile frame."
+
+msgid "COS_FRAME_GOLD_TITLE"
+msgstr "Gold"
+
+msgid "COS_FRAME_GOLD_DESC"
+msgstr "A decorative profile frame."
+
+msgid "COS_FRAME_PLATINUM_TITLE"
+msgstr "Platinum"
+
+msgid "COS_FRAME_PLATINUM_DESC"
+msgstr "A decorative profile frame."
+
+msgid "COS_FRAME_DIAMOND_TITLE"
+msgstr "Diamond"
+
+msgid "COS_FRAME_DIAMOND_DESC"
+msgstr "A decorative profile frame."
+
+msgid "COS_FRAME_NEON_TITLE"
+msgstr "Neon"
+
+msgid "COS_FRAME_NEON_DESC"
+msgstr "A decorative profile frame."
+
+msgid "COS_FRAME_GALAXY_TITLE"
+msgstr "Galaxy"
+
+msgid "COS_FRAME_GALAXY_DESC"
+msgstr "A decorative profile frame."
+
+msgid "COS_FRAME_FIRE_TITLE"
+msgstr "Fire"
+
+msgid "COS_FRAME_FIRE_DESC"
+msgstr "A decorative profile frame."
+
+msgid "COS_FRAME_ICE_TITLE"
+msgstr "Ice"
+
+msgid "COS_FRAME_ICE_DESC"
+msgstr "A decorative profile frame."
+
+msgid "COS_FRAME_FOREST_TITLE"
+msgstr "Forest"
+
+msgid "COS_FRAME_FOREST_DESC"
+msgstr "A decorative profile frame."
+
+msgid "COS_FRAME_PIXEL_TITLE"
+msgstr "Pixel"
+
+msgid "COS_FRAME_PIXEL_DESC"
+msgstr "A decorative profile frame."
+
+msgid "COS_FRAME_CRYSTAL_TITLE"
+msgstr "Crystal"
+
+msgid "COS_FRAME_CRYSTAL_DESC"
+msgstr "A decorative profile frame."
+
+msgid "COS_FRAME_ROYAL_TITLE"
+msgstr "Royal"
+
+msgid "COS_FRAME_ROYAL_DESC"
+msgstr "A decorative profile frame."
+
+msgid "COS_FRAME_LEGENDARY_TITLE"
+msgstr "Legendary"
+
+msgid "COS_FRAME_LEGENDARY_DESC"
+msgstr "A decorative profile frame."
+
+msgid "COS_TITLE_ROOKIE_TITLE"
+msgstr "Rookie"
+
+msgid "COS_TITLE_ROOKIE_DESC"
+msgstr "A profile title displayed beside your player name."
+
+msgid "COS_TITLE_QUICK_FINGER_TITLE"
+msgstr "Quick Finger"
+
+msgid "COS_TITLE_QUICK_FINGER_DESC"
+msgstr "A profile title displayed beside your player name."
+
+msgid "COS_TITLE_REFLEX_MASTER_TITLE"
+msgstr "Reflex Master"
+
+msgid "COS_TITLE_REFLEX_MASTER_DESC"
+msgstr "A profile title displayed beside your player name."
+
+msgid "COS_TITLE_SPEEDSTER_TITLE"
+msgstr "Speedster"
+
+msgid "COS_TITLE_SPEEDSTER_DESC"
+msgstr "A profile title displayed beside your player name."
+
+msgid "COS_TITLE_UNSTOPPABLE_TITLE"
+msgstr "Unstoppable"
+
+msgid "COS_TITLE_UNSTOPPABLE_DESC"
+msgstr "A profile title displayed beside your player name."
+
+msgid "COS_TITLE_ONE_SECOND_TITLE"
+msgstr "One Second"
+
+msgid "COS_TITLE_ONE_SECOND_DESC"
+msgstr "A profile title displayed beside your player name."
+
+msgid "COS_TITLE_SURVIVOR_TITLE"
+msgstr "Survivor"
+
+msgid "COS_TITLE_SURVIVOR_DESC"
+msgstr "A profile title displayed beside your player name."
+
+msgid "COS_TITLE_MARATHON_RUNNER_TITLE"
+msgstr "Marathon Runner"
+
+msgid "COS_TITLE_MARATHON_RUNNER_DESC"
+msgstr "A profile title displayed beside your player name."
+
+msgid "COS_TITLE_ZEN_MASTER_TITLE"
+msgstr "Zen Master"
+
+msgid "COS_TITLE_ZEN_MASTER_DESC"
+msgstr "A profile title displayed beside your player name."
+
+msgid "COS_TITLE_EXTREME_PLAYER_TITLE"
+msgstr "Extreme Player"
+
+msgid "COS_TITLE_EXTREME_PLAYER_DESC"
+msgstr "A profile title displayed beside your player name."
+
+msgid "COS_TITLE_SHAPE_MASTER_TITLE"
+msgstr "Shape Master"
+
+msgid "COS_TITLE_SHAPE_MASTER_DESC"
+msgstr "A profile title displayed beside your player name."
+
+msgid "COS_TITLE_COLOR_MASTER_TITLE"
+msgstr "Color Master"
+
+msgid "COS_TITLE_COLOR_MASTER_DESC"
+msgstr "A profile title displayed beside your player name."
+
+msgid "COS_TITLE_DAILY_CHAMPION_TITLE"
+msgstr "Daily Champion"
+
+msgid "COS_TITLE_DAILY_CHAMPION_DESC"
+msgstr "A profile title displayed beside your player name."
+
+msgid "COS_TITLE_WEEKLY_CHAMPION_TITLE"
+msgstr "Weekly Champion"
+
+msgid "COS_TITLE_WEEKLY_CHAMPION_DESC"
+msgstr "A profile title displayed beside your player name."
+
+msgid "COS_TITLE_STREAK_MASTER_TITLE"
+msgstr "Streak Master"
+
+msgid "COS_TITLE_STREAK_MASTER_DESC"
+msgstr "A profile title displayed beside your player name."
+
+msgid "COS_TITLE_NEON_RUNNER_TITLE"
+msgstr "Neon Runner"
+
+msgid "COS_TITLE_NEON_RUNNER_DESC"
+msgstr "A profile title displayed beside your player name."
+
+msgid "COS_TITLE_PRECISION_MASTER_TITLE"
+msgstr "Precision Master"
+
+msgid "COS_TITLE_PRECISION_MASTER_DESC"
+msgstr "A profile title displayed beside your player name."
+
+msgid "COS_TITLE_ELITE_TITLE"
+msgstr "Elite"
+
+msgid "COS_TITLE_ELITE_DESC"
+msgstr "A profile title displayed beside your player name."
+
+msgid "COS_TITLE_LEGEND_TITLE"
+msgstr "Legend"
+
+msgid "COS_TITLE_LEGEND_DESC"
+msgstr "A profile title displayed beside your player name."
+
+msgid "COS_TITLE_GRANDMASTER_TITLE"
+msgstr "Grandmaster"
+
+msgid "COS_TITLE_GRANDMASTER_DESC"
+msgstr "A profile title displayed beside your player name."
+
+msgid "COS_BADGE_ROOKIE_TITLE"
+msgstr "Rookie"
+
+msgid "COS_BADGE_ROOKIE_DESC"
+msgstr "A profile emblem with no gameplay effect."
+
+msgid "COS_BADGE_REFLEX_TITLE"
+msgstr "Reflex"
+
+msgid "COS_BADGE_REFLEX_DESC"
+msgstr "A profile emblem with no gameplay effect."
+
+msgid "COS_BADGE_SPEED_TITLE"
+msgstr "Speed"
+
+msgid "COS_BADGE_SPEED_DESC"
+msgstr "A profile emblem with no gameplay effect."
+
+msgid "COS_BADGE_PRECISION_TITLE"
+msgstr "Precision"
+
+msgid "COS_BADGE_PRECISION_DESC"
+msgstr "A profile emblem with no gameplay effect."
+
+msgid "COS_BADGE_SURVIVAL_TITLE"
+msgstr "Survival"
+
+msgid "COS_BADGE_SURVIVAL_DESC"
+msgstr "A profile emblem with no gameplay effect."
+
+msgid "COS_BADGE_MARATHON_TITLE"
+msgstr "Marathon"
+
+msgid "COS_BADGE_MARATHON_DESC"
+msgstr "A profile emblem with no gameplay effect."
+
+msgid "COS_BADGE_ZEN_TITLE"
+msgstr "Zen"
+
+msgid "COS_BADGE_ZEN_DESC"
+msgstr "A profile emblem with no gameplay effect."
+
+msgid "COS_BADGE_EXTREME_TITLE"
+msgstr "Extreme"
+
+msgid "COS_BADGE_EXTREME_DESC"
+msgstr "A profile emblem with no gameplay effect."
+
+msgid "COS_BADGE_DAILY_TITLE"
+msgstr "Daily"
+
+msgid "COS_BADGE_DAILY_DESC"
+msgstr "A profile emblem with no gameplay effect."
+
+msgid "COS_BADGE_WEEKLY_TITLE"
+msgstr "Weekly"
+
+msgid "COS_BADGE_WEEKLY_DESC"
+msgstr "A profile emblem with no gameplay effect."
+
+msgid "COS_BADGE_STREAK_TITLE"
+msgstr "Streak"
+
+msgid "COS_BADGE_STREAK_DESC"
+msgstr "A profile emblem with no gameplay effect."
+
+msgid "COS_BADGE_SILVER_TITLE"
+msgstr "Silver"
+
+msgid "COS_BADGE_SILVER_DESC"
+msgstr "A profile emblem with no gameplay effect."
+
+msgid "COS_BADGE_GOLD_TITLE"
+msgstr "Gold"
+
+msgid "COS_BADGE_GOLD_DESC"
+msgstr "A profile emblem with no gameplay effect."
+
+msgid "COS_BADGE_DIAMOND_TITLE"
+msgstr "Diamond"
+
+msgid "COS_BADGE_DIAMOND_DESC"
+msgstr "A profile emblem with no gameplay effect."
+
+msgid "COS_BADGE_LEGENDARY_TITLE"
+msgstr "Legendary"
+
+msgid "COS_BADGE_LEGENDARY_DESC"
+msgstr "A profile emblem with no gameplay effect."
+
+msgid "BUNDLE_CYBER_COLLECTION_TITLE"
+msgstr "Cyber Collection"
+
+msgid "BUNDLE_CYBER_COLLECTION_DESC"
+msgstr "A fixed collection of the listed cosmetics. Owned items are never charged twice."
+
+msgid "BUNDLE_GALAXY_COLLECTION_TITLE"
+msgstr "Galaxy Collection"
+
+msgid "BUNDLE_GALAXY_COLLECTION_DESC"
+msgstr "A fixed collection of the listed cosmetics. Owned items are never charged twice."
+
+msgid "BUNDLE_RETRO_COLLECTION_TITLE"
+msgstr "Retro Collection"
+
+msgid "BUNDLE_RETRO_COLLECTION_DESC"
+msgstr "A fixed collection of the listed cosmetics. Owned items are never charged twice."
+
+msgid "BUNDLE_ROYAL_COLLECTION_TITLE"
+msgstr "Royal Collection"
+
+msgid "BUNDLE_ROYAL_COLLECTION_DESC"
+msgstr "A fixed collection of the listed cosmetics. Owned items are never charged twice."

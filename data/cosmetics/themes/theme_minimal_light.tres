@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="ThemeDefinition" load_steps=2 format=3]
+[ext_resource type="Script" path="res://core/cosmetics/theme_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+theme_id = "theme_minimal_light"
+background = Color(0.956863, 0.960784, 0.968627, 1.0)
+surface = Color(1.000000, 1.000000, 1.000000, 1.0)
+elevated_surface = Color(1.000000, 1.000000, 1.000000, 1.0)
+primary_accent = Color(0.149020, 0.490196, 0.384314, 1.0)
+secondary_accent = Color(0.192157, 0.372549, 0.674510, 1.0)
+text_primary = Color(0.090196, 0.098039, 0.137255, 1.0)
+text_secondary = Color(0.286275, 0.294118, 0.345098, 1.0)
+border = Color(0.270588, 0.286275, 0.368627, 1.0)
+reward = Color(1.000000, 0.858824, 0.407843, 1.0)
+success = Color(0.149020, 0.490196, 0.384314, 1.0)
+error = Color(1.000000, 0.392157, 0.486275, 1.0)
+focus = Color(0.662745, 0.800000, 1.000000, 1.0)
+timer_track = Color(1.000000, 1.000000, 1.000000, 1.0)
+timer_foreground = Color(0.149020, 0.490196, 0.384314, 1.0)

@@ -7,11 +7,12 @@ import { HealthModule } from './health/health.module';
 import { ModerationModule } from './moderation/moderation.module';
 import { PlayersModule } from './players/players.module';
 import { SocialModule } from './social/social.module';
+import { EconomyModule } from './economy/economy.module';
 
 @Module({
   imports: [
     CommonModule, AuthModule, PlayersModule, ModerationModule, HealthModule,
-    CompetitionModule, SocialModule, CloudSyncModule,
+    CompetitionModule, SocialModule, CloudSyncModule, EconomyModule,
   ],
 })
 export class AppModule {}

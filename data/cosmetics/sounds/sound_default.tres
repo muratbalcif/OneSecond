@@ -1,0 +1,7 @@
+[gd_resource type="Resource" script_class="SoundPackDefinition" load_steps=2 format=3]
+[ext_resource type="Script" path="res://core/cosmetics/sound_pack_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+pack_id = "sound_default"
+event_streams = {"ui_click": "res://assets/cosmetics/audio/default/ui_click.wav", "round_start": "res://assets/cosmetics/audio/default/round_start.wav", "correct": "res://assets/cosmetics/audio/default/correct.wav", "incorrect": "res://assets/cosmetics/audio/default/incorrect.wav", "timeout": "res://assets/cosmetics/audio/default/timeout.wav", "combo": "res://assets/cosmetics/audio/default/combo.wav", "level_up": "res://assets/cosmetics/audio/default/level_up.wav", "new_record": "res://assets/cosmetics/audio/default/new_record.wav", "reward_claim": "res://assets/cosmetics/audio/default/reward_claim.wav"}

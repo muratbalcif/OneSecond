@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="CosmeticDefinition" load_steps=2 format=3]
+[ext_resource type="Script" path="res://core/cosmetics/cosmetic_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+cosmetic_id = "badge_gold"
+category = 7
+rarity = 0
+title_key = "COS_BADGE_GOLD_TITLE"
+description_key = "COS_BADGE_GOLD_DESC"
+asset_reference = "res://assets/cosmetics/icons/badge_gold.svg"
+preview_reference = "res://assets/cosmetics/icons/badge_gold.svg"
+unlock_policy = 2
+price_sc = 0
+required_player_level = 50
+required_achievement_id = ""
+availability_policy = 0
+catalog_version = 1
+enabled = true
+sort_order = 117
