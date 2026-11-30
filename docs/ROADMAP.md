@@ -46,3 +46,8 @@ record partitions. [Player progression](PLAYER_PROGRESSION.md)
 
 Define the authoritative calendar and challenge verification integration.
 OS-09 exposes an injectable UTC clock and records all challenge scores locally.
+
+OS-10 adds the first optional online client and backend. The ranked server
+validates a versioned Tap Target ruleset. Native provider linking, secure
+storage verification and verified cross-device progression remain release
+gates. [Online architecture](ONLINE_ARCHITECTURE.md)

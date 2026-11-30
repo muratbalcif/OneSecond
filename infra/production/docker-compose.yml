@@ -1,0 +1,67 @@
+name: onesecond
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: onesecond
+      POSTGRES_USER: onesecond
+      POSTGRES_PASSWORD_FILE: /run/secrets/database_password
+    secrets: [database_password]
+    volumes: [postgres_data:/var/lib/postgresql/data]
+    networks: [storage]
+    healthcheck:
+      test: [CMD, pg_isready, -U, onesecond, -d, onesecond]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+    mem_limit: 1g
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    networks: [storage]
+    healthcheck:
+      test: [CMD, redis-cli, ping]
+      interval: 10s
+      timeout: 3s
+      retries: 6
+    mem_limit: 192m
+    command: [redis-server, --maxmemory, 96mb, --maxmemory-policy, allkeys-lru]
+
+  api:
+    build: ../../backend
+    env_file: ${ONESECOND_ENV_FILE:-.env}
+    environment:
+      PORT: 3500
+      FIREBASE_SERVICE_ACCOUNT_PATH: /run/secrets/firebase_service_account
+    secrets: [firebase_service_account]
+    restart: unless-stopped
+    ports: ['127.0.0.1:${HOST_API_PORT:-3501}:3500']
+    networks: [storage, public_edge]
+    depends_on:
+      postgres: { condition: service_healthy }
+      redis: { condition: service_healthy }
+    healthcheck:
+      test: [CMD, node, -e, "fetch('http://127.0.0.1:3500/api/v1/health/ready').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+    init: true
+    mem_limit: 768m
+    stop_grace_period: 20s
+
+networks:
+  storage:
+    internal: true
+  public_edge: {}
+
+volumes:
+  postgres_data: {}
+
+secrets:
+  database_password:
+    file: ${ONESECOND_DATABASE_PASSWORD_FILE:-./secrets/database-password}
+  firebase_service_account:
+    file: ${ONESECOND_FIREBASE_ACCOUNT_FILE:-./secrets/firebase-service-account.json}

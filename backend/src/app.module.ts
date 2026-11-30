@@ -1,0 +1,17 @@
+import { Module } from '@nestjs/common';
+import { AuthModule } from './auth/auth.module';
+import { CloudSyncModule } from './cloud-sync/cloud-sync.module';
+import { CommonModule } from './common/common.module';
+import { CompetitionModule } from './competitive-runs/competition.module';
+import { HealthModule } from './health/health.module';
+import { ModerationModule } from './moderation/moderation.module';
+import { PlayersModule } from './players/players.module';
+import { SocialModule } from './social/social.module';
+
+@Module({
+  imports: [
+    CommonModule, AuthModule, PlayersModule, ModerationModule, HealthModule,
+    CompetitionModule, SocialModule, CloudSyncModule,
+  ],
+})
+export class AppModule {}

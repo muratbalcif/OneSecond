@@ -1,0 +1,243 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Player {
+  id                String                   @id @default(uuid()) @db.Uuid
+  publicCode        String                   @unique @db.VarChar(9)
+  createdAt         DateTime                 @default(now())
+  deletingAt        DateTime?
+  identity          PlayerIdentity?
+  profile           PlayerProfile?
+  settings          PlayerSettings?
+  devices           PlayerDevice[]
+  progression       PlayerProgression?
+  achievements      PlayerAchievement[]
+  entitlements      PlayerEntitlement[]
+  transactions      ProgressionTransaction[]
+  competitiveRuns   CompetitiveRun[]
+  competitiveScores CompetitiveScore[]
+  dailyCompetitionCompletions DailyCompetitionCompletion[]
+  seasonRewards SeasonReward[]
+  sentRequests      FriendRequest[]          @relation("FriendSender")
+  receivedRequests  FriendRequest[]          @relation("FriendRecipient")
+  lowFriendships    Friendship[]             @relation("FriendLow")
+  highFriendships   Friendship[]             @relation("FriendHigh")
+  issuedBlocks      PlayerBlock[]            @relation("BlockIssuer")
+  receivedBlocks    PlayerBlock[]            @relation("BlockTarget")
+  reports           PlayerReport[]           @relation("ReportIssuer")
+  reportsAgainst    PlayerReport[]           @relation("ReportTarget")
+  createdDuels      Duel[]                   @relation("DuelCreator")
+  invitedDuels      Duel[]                   @relation("DuelInvitee")
+  duelParticipants  DuelParticipant[]
+  wonDuels          DuelResult[]
+  syncOperations    SyncOperation[]
+  moderationActions ModerationAction[]
+  auditLogs         AuditLog[]
+}
+
+model PlayerIdentity {
+  firebaseUid String  @id @db.VarChar(128)
+  playerId    String  @unique @db.Uuid
+  player      Player  @relation(fields: [playerId], references: [id], onDelete: Cascade)
+}
+
+model PlayerProfile {
+  playerId       String   @id @db.Uuid
+  displayName    String?  @db.VarChar(24)
+  avatarId       String   @default("avatar_default") @db.VarChar(64)
+  country        String?  @db.Char(2)
+  publicProfile  Boolean  @default(true)
+  friendRequests Boolean  @default(true)
+  duelInvites    Boolean  @default(true)
+  updatedAt      DateTime @updatedAt
+  player         Player   @relation(fields: [playerId], references: [id], onDelete: Cascade)
+
+  @@index([country, publicProfile])
+}
+
+model PlayerSettings {
+  playerId String @id @db.Uuid
+  values   Json   @default("{}")
+  player   Player @relation(fields: [playerId], references: [id], onDelete: Cascade)
+}
+
+model PlayerDevice {
+  playerId  String   @db.Uuid
+  deviceId  String   @db.VarChar(128)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  player    Player   @relation(fields: [playerId], references: [id], onDelete: Cascade)
+
+  @@id([playerId, deviceId])
+}
+
+model PlayerProgression {
+  playerId String @id @db.Uuid
+  revision Int    @default(0)
+  snapshot Json   @default("{}")
+  player   Player @relation(fields: [playerId], references: [id], onDelete: Cascade)
+}
+
+model PlayerAchievement {
+  playerId      String   @db.Uuid
+  achievementId String   @db.VarChar(64)
+  unlockedAt    DateTime @default(now())
+  player        Player   @relation(fields: [playerId], references: [id], onDelete: Cascade)
+
+  @@id([playerId, achievementId])
+}
+
+model PlayerEntitlement {
+  playerId      String   @db.Uuid
+  entitlementId String   @db.VarChar(64)
+  earnedAt      DateTime @default(now())
+  player        Player   @relation(fields: [playerId], references: [id], onDelete: Cascade)
+
+  @@id([playerId, entitlementId])
+}
+
+model ProgressionTransaction {
+  id        String   @db.VarChar(160)
+  playerId  String   @db.Uuid
+  kind      String   @db.VarChar(32)
+  payload   Json
+  createdAt DateTime @default(now())
+  player    Player   @relation(fields: [playerId], references: [id], onDelete: Cascade)
+
+  @@id([playerId, id])
+}
+
+model FriendRequest {
+  id          String   @id @default(uuid()) @db.Uuid
+  senderId    String   @db.Uuid
+  recipientId String   @db.Uuid
+  pairKey     String   @unique @db.VarChar(73)
+  state       String   @default("PENDING") @db.VarChar(16)
+  expiresAt   DateTime
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  sender      Player   @relation("FriendSender", fields: [senderId], references: [id], onDelete: Cascade)
+  recipient   Player   @relation("FriendRecipient", fields: [recipientId], references: [id], onDelete: Cascade)
+
+  @@index([senderId, state, createdAt])
+  @@index([recipientId, state, createdAt])
+}
+
+model Friendship {
+  id        String @id @default(uuid()) @db.Uuid
+  lowId     String @db.Uuid
+  highId    String @db.Uuid
+  createdAt DateTime @default(now())
+  low       Player @relation("FriendLow", fields: [lowId], references: [id], onDelete: Cascade)
+  high      Player @relation("FriendHigh", fields: [highId], references: [id], onDelete: Cascade)
+
+  @@unique([lowId, highId])
+  @@index([highId])
+}
+
+model PlayerBlock {
+  blockerId String   @db.Uuid
+  blockedId String   @db.Uuid
+  createdAt DateTime @default(now())
+  blocker   Player   @relation("BlockIssuer", fields: [blockerId], references: [id], onDelete: Cascade)
+  blocked   Player   @relation("BlockTarget", fields: [blockedId], references: [id], onDelete: Cascade)
+
+  @@id([blockerId, blockedId])
+  @@index([blockedId])
+}
+
+model PlayerReport {
+  id         String   @id @default(uuid()) @db.Uuid
+  reporterId String   @db.Uuid
+  targetId   String   @db.Uuid
+  category   String   @db.VarChar(32)
+  detail     String?  @db.VarChar(500)
+  createdAt  DateTime @default(now())
+  reporter   Player   @relation("ReportIssuer", fields: [reporterId], references: [id], onDelete: Cascade)
+  target     Player   @relation("ReportTarget", fields: [targetId], references: [id], onDelete: Cascade)
+
+  @@index([targetId, createdAt])
+  @@index([reporterId, createdAt])
+}
+
+model Duel {
+  id             String            @id @default(uuid()) @db.Uuid
+  creatorId      String            @db.Uuid
+  inviteeId      String            @db.Uuid
+  state          String            @default("PENDING") @db.VarChar(20)
+  seed           String            @db.VarChar(96)
+  durationMs     Int
+  capability     String            @db.VarChar(64)
+  rulesetVersion Int
+  expiresAt      DateTime
+  createdAt      DateTime          @default(now())
+  creator        Player            @relation("DuelCreator", fields: [creatorId], references: [id], onDelete: Cascade)
+  invitee        Player            @relation("DuelInvitee", fields: [inviteeId], references: [id], onDelete: Cascade)
+  participants   DuelParticipant[]
+  result         DuelResult?
+
+  @@index([creatorId, state, createdAt])
+  @@index([inviteeId, state, createdAt])
+}
+
+model DuelParticipant {
+  duelId   String  @db.Uuid
+  playerId String  @db.Uuid
+  runId    String? @unique @db.Uuid
+  score    Int?
+  duel     Duel    @relation(fields: [duelId], references: [id], onDelete: Cascade)
+  player   Player  @relation(fields: [playerId], references: [id], onDelete: Cascade)
+
+  @@id([duelId, playerId])
+  @@index([playerId])
+}
+
+model DuelResult {
+  duelId     String   @id @db.Uuid
+  winnerId   String?  @db.Uuid
+  resolvedAt DateTime @default(now())
+  duel       Duel     @relation(fields: [duelId], references: [id], onDelete: Cascade)
+  winner     Player?  @relation(fields: [winnerId], references: [id], onDelete: SetNull)
+}
+
+model SyncOperation {
+  id        String   @db.VarChar(128)
+  playerId  String   @db.Uuid
+  deviceId  String   @db.VarChar(128)
+  digest    String   @db.Char(64)
+  revision  Int
+  payload   Json
+  createdAt DateTime @default(now())
+  player    Player   @relation(fields: [playerId], references: [id], onDelete: Cascade)
+
+  @@id([playerId, id])
+  @@index([playerId, revision])
+}
+
+model ModerationAction {
+  id           String   @id @default(uuid()) @db.Uuid
+  targetId     String   @db.Uuid
+  operation    String   @db.VarChar(32)
+  player       Player   @relation(fields: [targetId], references: [id], onDelete: Cascade)
+  createdAt    DateTime @default(now())
+
+  @@index([targetId, createdAt])
+}
+
+model AuditLog {
+  id         String   @id @default(uuid()) @db.Uuid
+  playerId   String?  @db.Uuid
+  action     String   @db.VarChar(64)
+  requestId  String?  @db.VarChar(64)
+  createdAt  DateTime @default(now())
+  player     Player?  @relation(fields: [playerId], references: [id], onDelete: SetNull)
+
+  @@index([createdAt])
+  @@index([playerId, createdAt])
+}

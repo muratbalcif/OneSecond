@@ -1,0 +1,102 @@
+import { Injectable } from '@nestjs/common';
+import { readFileSync } from 'node:fs';
+import { ApiError } from '../common/http';
+import { FEATURES, type Feature } from '../common/features';
+
+function envBoolean(name: string, fallback = false): boolean {
+  const value = process.env[name];
+  if (value === undefined || value === '') return fallback;
+  if (value === 'true' || value === '1') return true;
+  if (value === 'false' || value === '0') return false;
+  throw new Error(`${name} must be true or false`);
+}
+
+function envInt(name: string, fallback: number, minimum: number, maximum: number): number {
+  const value = process.env[name] || String(fallback);
+  if (!/^\d+$/.test(value) || Number(value) < minimum || Number(value) > maximum) {
+    throw new Error(`${name} is outside the allowed range`);
+  }
+  return Number(value);
+}
+
+function envUrl(name: string, protocols: string[], required = true): string {
+  const value = process.env[name]?.trim() ?? '';
+  if (!value && !required) return '';
+  let url: URL;
+  try { url = new URL(value); } catch { throw new Error(`${name} must be a valid URL`); }
+  if (!protocols.includes(url.protocol) || !url.hostname) {
+    throw new Error(`${name} uses an unsupported URL scheme`);
+  }
+  return value;
+}
+
+@Injectable()
+export class Config {
+  readonly production = process.env.NODE_ENV === 'production';
+  readonly port = envInt('PORT', 3500, 1, 65535);
+  readonly bodyLimit = envInt('BODY_LIMIT_BYTES', 131_072, 4096, 1_048_576);
+  readonly databaseUrl = envUrl('DATABASE_URL', ['postgresql:', 'postgres:']);
+  readonly redisUrl = envUrl('REDIS_URL', ['redis:', 'rediss:']);
+  readonly firebaseProjectId = process.env.FIREBASE_PROJECT_ID?.trim() ?? '';
+  readonly firebaseServiceAccountPath = process.env.FIREBASE_SERVICE_ACCOUNT_PATH?.trim() ?? '';
+  readonly publicApiBaseUrl = envUrl('PUBLIC_API_BASE_URL', this.production ? ['https:'] : ['https:', 'http:'], this.production);
+  readonly logLevel = process.env.LOG_LEVEL || 'info';
+  readonly rateLimitEnabled = envBoolean('RATE_LIMIT_ENABLED', true);
+  readonly ipRequestsPerMinute = envInt('RATE_LIMIT_IP_PER_MINUTE', 180, 1, 10000);
+  readonly uidRequestsPerMinute = envInt('RATE_LIMIT_UID_PER_MINUTE', 120, 1, 10000);
+  readonly lookupRequestsPerMinute = envInt('RATE_LIMIT_LOOKUP_PER_MINUTE', 15, 1, 1000);
+  readonly submissionRequestsPerMinute = envInt('RATE_LIMIT_SUBMISSION_PER_MINUTE', 12, 1, 1000);
+  readonly trustProxy = process.env.TRUST_PROXY?.trim() ?? '';
+  readonly allowedOrigins = (process.env.ALLOWED_ORIGINS ?? '').split(',').map((v) => v.trim()).filter(Boolean);
+  readonly flags = this.readFlags();
+  readonly ticketSigningKey: Buffer;
+
+  constructor() {
+    const keyPath = process.env.COMPETITIVE_TICKET_SIGNING_KEY_PATH;
+    const supplied = keyPath
+      ? readFileSync(keyPath, 'utf8').trim()
+      : process.env.COMPETITIVE_TICKET_SIGNING_KEY ?? '';
+    this.ticketSigningKey = Buffer.from(supplied, 'utf8');
+    if ((this.enabled('FEATURE_RANKED_PLAY') || this.enabled('FEATURE_DUELS')
+        || this.enabled('FEATURE_ONLINE_DAILY_CHALLENGES')) && this.ticketSigningKey.length < 32) {
+      throw new Error('COMPETITIVE_TICKET_SIGNING_KEY requires at least 32 bytes');
+    }
+    if (this.production && process.env.FIREBASE_AUTH_EMULATOR_HOST) {
+      throw new Error('FIREBASE_AUTH_EMULATOR_HOST is forbidden in production');
+    }
+    if (this.enabled('FEATURE_ONLINE_AUTH') && !/^[a-z0-9][a-z0-9-]{2,62}$/.test(this.firebaseProjectId)) {
+      throw new Error('FIREBASE_PROJECT_ID is required for online authentication');
+    }
+    if (!['trace', 'debug', 'info', 'warn', 'error'].includes(this.logLevel)) {
+      throw new Error('LOG_LEVEL is invalid');
+    }
+    if (this.trustProxy && !/^(loopback|linklocal|uniquelocal|[0-9a-fA-F.:]+(?:\/\d{1,3})?)(?:\s*,\s*(loopback|linklocal|uniquelocal|[0-9a-fA-F.:]+(?:\/\d{1,3})?))*$/.test(this.trustProxy)) {
+      throw new Error('TRUST_PROXY must list trusted network addresses');
+    }
+    for (const origin of this.allowedOrigins) {
+      let parsed: URL;
+      try { parsed = new URL(origin); } catch { throw new Error('ALLOWED_ORIGINS contains an invalid origin'); }
+      if (parsed.origin !== origin || !(this.production ? ['https:'] : ['https:', 'http:']).includes(parsed.protocol)) {
+        throw new Error('ALLOWED_ORIGINS contains an invalid origin');
+      }
+    }
+  }
+
+  private readFlags(): Readonly<Record<Feature, boolean>> {
+    const flags = {} as Record<Feature, boolean>;
+    for (const feature of FEATURES) flags[feature] = envBoolean(feature);
+    const auth = flags.FEATURE_ONLINE_AUTH;
+    for (const feature of FEATURES) flags[feature] = flags[feature] && auth;
+    return Object.freeze(flags);
+  }
+
+  enabled(feature: Feature): boolean {
+    return this.flags[feature];
+  }
+
+  require(feature: Feature): void {
+    if (!this.enabled(feature)) {
+      throw new ApiError(404, 'FEATURE_DISABLED', 'This feature is currently unavailable.');
+    }
+  }
+}

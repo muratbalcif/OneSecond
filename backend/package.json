@@ -1,0 +1,38 @@
+{
+  "name": "onesecond-online",
+  "version": "0.1.0",
+  "private": true,
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "build": "prisma generate --schema prisma && tsc -p tsconfig.json",
+    "start": "node dist/main.js",
+    "test": "npm run build && node --test test/*.test.cjs",
+    "migrate:deploy": "prisma migrate deploy --schema prisma",
+    "seed": "node dist/seed.js",
+    "lint": "tsc --noEmit -p tsconfig.json",
+    "test:e2e": "npm run build && node --test test/*.e2e.cjs"
+  },
+  "dependencies": {
+    "@nestjs/common": "11.1.6",
+    "@nestjs/core": "11.1.6",
+    "@nestjs/platform-express": "11.1.6",
+    "@nestjs/swagger": "11.2.0",
+    "@prisma/client": "6.19.0",
+    "class-transformer": "0.5.1",
+    "class-validator": "0.14.2",
+    "firebase-admin": "13.5.0",
+    "helmet": "8.1.0",
+    "redis": "5.8.2",
+    "reflect-metadata": "0.2.2",
+    "rxjs": "7.8.2",
+    "express": "5.1.0"
+  },
+  "devDependencies": {
+    "@types/express": "5.0.3",
+    "@types/node": "22.18.6",
+    "prisma": "6.19.0",
+    "typescript": "5.9.3"
+  }
+}

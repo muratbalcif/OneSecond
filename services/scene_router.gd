@@ -2,6 +2,8 @@ extends Node
 
 const GAMEPLAY_PATH: String = "res://scenes/gameplay.tscn"
 const PROGRESSION_PATH: String = "res://scenes/progression.tscn"
+const RANKED_PATH: String = "res://scenes/ranked.tscn"
+const ONLINE_PATH: String = "res://scenes/online.tscn"
 
 var _pending: bool = false
 
@@ -55,6 +57,19 @@ func progression(page: StringName = &"dashboard") -> void:
 	_request(PROGRESSION_PATH, 0, page)
 
 
+func online(page: StringName = &"account") -> void:
+	_request(ONLINE_PATH, 0, page)
+
+
+
+func ranked(data: Dictionary) -> bool:
+	var ticket: RankedTicket = RankedTicket.parse(data)
+	if ticket == null or _pending:
+		return false
+	_request(RANKED_PATH, 0, &"", null, null, -1, 0, ticket)
+	return true
+
+
 func tutorial() -> void:
 	_request("res://scenes/tutorial.tscn")
 
@@ -69,15 +84,15 @@ func game_over(score: int, reason: StringName, configuration: RunConfiguration =
 
 
 func _request(path: String, score: int = 0, reason: StringName = &"",
-		configuration: RunConfiguration = null, performance: RunPerformance = null, previous_best: int = -1, result_token: int = 0) -> void:
+		configuration: RunConfiguration = null, performance: RunPerformance = null, previous_best: int = -1, result_token: int = 0, ticket: RankedTicket = null) -> void:
 	if _pending:
 		return
 	_pending = true
-	_change.call_deferred(path, score, reason, configuration, performance, previous_best, result_token)
+	_change.call_deferred(path, score, reason, configuration, performance, previous_best, result_token, ticket)
 
 
 func _change(path: String, score: int, reason: StringName, configuration: RunConfiguration,
-		performance: RunPerformance, previous_best: int, result_token: int) -> void:
+		performance: RunPerformance, previous_best: int, result_token: int, ticket: RankedTicket) -> void:
 	var packed := load(path) as PackedScene
 	if packed == null:
 		_pending = false
@@ -94,7 +109,9 @@ func _change(path: String, score: int, reason: StringName, configuration: RunCon
 		screen.result_token = result_token
 	elif path == GAMEPLAY_PATH:
 		scene.set("run_configuration", configuration)
-	elif path == PROGRESSION_PATH:
+	elif path == RANKED_PATH:
+		scene.set("ticket", ticket)
+	elif path in [PROGRESSION_PATH, ONLINE_PATH]:
 		scene.set("page", reason)
 	elif path == "res://scenes/mode_configuration.tscn":
 		scene.set("mode_id", reason)

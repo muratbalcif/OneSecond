@@ -1,0 +1,63 @@
+model CompetitiveRun {
+  id            String   @id @default(uuid()) @db.Uuid
+  playerId      String   @db.Uuid
+  player        Player   @relation(fields: [playerId], references: [id], onDelete: Cascade)
+  partition     String
+  config        Json
+  seed          String
+  issuedAt      DateTime @default(now())
+  expiresAt     DateTime
+  evidence      Json?
+  status        String   @default("PENDING")
+  receipt       Json?
+  submissionKey String?
+  score         CompetitiveScore?
+
+  @@index([playerId, issuedAt])
+}
+
+model CompetitiveScore {
+  runId      String   @id @db.Uuid
+  run        CompetitiveRun @relation(fields: [runId], references: [id], onDelete: Cascade)
+  playerId   String   @db.Uuid
+  player     Player   @relation(fields: [playerId], references: [id], onDelete: Cascade)
+  partition  String
+  score      Int
+  acceptedAt DateTime @default(now())
+
+  @@index([partition, acceptedAt])
+  @@index([playerId, partition])
+}
+
+model CompetitiveSeason {
+  id                  String   @id @db.Uuid
+  nameKey             String
+  startsAt            DateTime
+  endsAt              DateTime
+  rulesetVersion      Int      @default(1)
+  status              String   @default("UPCOMING")
+  rewardPolicyVersion Int      @default(1)
+  rewards             SeasonReward[]
+
+  @@index([startsAt, endsAt])
+}
+
+model DailyCompetitionCompletion {
+  playerId String @db.Uuid
+  player Player @relation(fields: [playerId], references: [id], onDelete: Cascade)
+  utcDate String @db.Char(10)
+  completedAt DateTime @default(now())
+
+  @@id([playerId, utcDate])
+}
+
+model SeasonReward {
+  seasonId String @db.Uuid
+  season CompetitiveSeason @relation(fields: [seasonId], references: [id], onDelete: Cascade)
+  playerId String @db.Uuid
+  player Player @relation(fields: [playerId], references: [id], onDelete: Cascade)
+  entitlementId String @db.VarChar(64)
+  claimedAt DateTime?
+
+  @@id([seasonId, playerId])
+}

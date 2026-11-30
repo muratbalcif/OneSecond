@@ -1,3 +1,14 @@
 .godot/
 .DS_Store
 export/
+/android/build/
+/android/.build_version
+/mobile/firebase/google-services.json
+/mobile/firebase/GoogleService-Info.plist
+/mobile/firebase/ios-sdk/
+/backend/node_modules/
+/backend/dist/
+/backend/.env*
+/infra/production/.env*
+!/infra/production/.env.example
+/infra/production/secrets/

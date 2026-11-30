@@ -43,3 +43,7 @@ Portrait and Compatibility are configured in the project. Android and iOS preset
 - [Player progression](docs/PLAYER_PROGRESSION.md)
 - [Daily challenges](docs/DAILY_CHALLENGES.md)
 - [Save migration](docs/SAVE_MIGRATION.md)
+- [Mobile Firebase Core setup](docs/MOBILE_FIREBASE.md)
+- [Online competition architecture](docs/ONLINE_ARCHITECTURE.md)
+- [Online API](docs/API.md)
+- [Deployment](docs/DEPLOYMENT.md)

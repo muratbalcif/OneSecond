@@ -75,6 +75,32 @@ func _build_menu() -> void:
 	_action(more, "GAME_MODES", &"settings", SceneRouter.modes)
 	_action(more, "PROG_DAILY", &"timer", SceneRouter.progression.bind(&"daily"))
 	_build_progress_header()
+	_build_online_menu()
+
+
+func _build_online_menu() -> void:
+	if not OnlineService.configured():
+		return
+	var row := HBoxContainer.new()
+	content.add_child(row)
+	var status: Label = label(OnlineService.status_key(), DesignTokens.CAPTION)
+	_online_menu_update(row, status)
+	OnlineService.changed.connect(_online_menu_update.bind(row, status))
+	var boards: Button = _action(row, "OS10_LEADERBOARDS", &"statistics", SceneRouter.online.bind(&"leaderboards"))
+	var friends: Button = _action(row, "OS10_FRIENDS", &"home", SceneRouter.online.bind(&"friends"))
+	_action(row, "OS10_ACCOUNT", &"settings", SceneRouter.online.bind(&"account"))
+	_online_buttons_update(boards, friends)
+	OnlineService.changed.connect(_online_buttons_update.bind(boards, friends))
+
+
+func _online_menu_update(row: HBoxContainer, status: Label) -> void:
+	status.text = OnlineService.status_key()
+	row.visible = OnlineService.enabled("FEATURE_ONLINE_AUTH")
+
+
+func _online_buttons_update(boards: Button, friends: Button) -> void:
+	boards.visible = OnlineService.enabled("FEATURE_GLOBAL_LEADERBOARDS")
+	friends.visible = OnlineService.enabled("FEATURE_FRIENDS")
 
 
 func _build_progress_header() -> void:

@@ -1,0 +1,348 @@
+extends Node
+
+signal changed
+
+enum State { OFFLINE, CONNECTING, AUTHENTICATING, ONLINE, DEGRADED, SESSION_EXPIRED }
+
+const PREFIX: String = "/api/v1"
+const AUTH_FEATURE: String = "FEATURE_ONLINE_AUTH"
+
+var state: State = State.OFFLINE
+var features: Dictionary = {}
+var player: Dictionary = {}
+var last_code: String
+var _base: String
+var _http: OnlineHttp
+var _auth: OnlineAuth
+var _epoch: int
+
+
+func _ready() -> void:
+	_http = OnlineHttp.new()
+	_auth = OnlineAuth.new()
+	add_child(_http)
+	add_child(_auth)
+	_base = _setting("ONESECOND_API_BASE_URL", "online/api_base_url").trim_suffix("/")
+	if not valid_origin(_base, OS.is_debug_build()):
+		_base = ""
+	_auth.api_key = _setting("ONESECOND_FIREBASE_API_KEY", "online/firebase_api_key")
+	_load_ranked()
+	if configured():
+		discover.call_deferred()
+
+
+static func valid_origin(origin: String, debug: bool = false) -> bool:
+	var parts: PackedStringArray = origin.split("://", false, 1)
+	if parts.size() != 2 or parts[1].is_empty() or parts[1].contains("@") \
+			or parts[1].contains("?") or parts[1].contains("#") or parts[1].contains("/") \
+			or parts[1].contains("\\") or parts[1].contains(" ") or parts[1].contains("\n") or parts[1].contains("\r"):
+		return false
+	if parts[0] == "https":
+		return true
+	return debug and parts[0] == "http" and parts[1].get_slice(":", 0) in ["127.0.0.1", "localhost"]
+
+
+func configured() -> bool:
+	return not _base.is_empty()
+
+
+func enabled(feature: String) -> bool:
+	return configured() and features.get(feature, false) == true
+
+
+func discover() -> bool:
+	if not configured() or state in [State.CONNECTING, State.AUTHENTICATING]:
+		return false
+	var epoch: int = _epoch
+	_update(State.CONNECTING)
+	var reply: OnlineHttp.Reply = await _request("/config", HTTPClient.METHOD_GET, {})
+	if epoch != _epoch:
+		return false
+	if not reply.ok() or not reply.data is Dictionary or not reply.data.get("features") is Dictionary:
+		_update(State.DEGRADED, reply.code)
+		return false
+	features = reply.data["features"].duplicate()
+	_update(State.ONLINE if enabled(AUTH_FEATURE) and not player.is_empty() else State.OFFLINE)
+	return true
+
+
+func sign_in() -> bool:
+	if not enabled(AUTH_FEATURE) or state in [State.CONNECTING, State.AUTHENTICATING]:
+		return false
+	var epoch: int = _epoch
+	_update(State.AUTHENTICATING)
+	var authenticated: bool = await _auth.anonymous()
+	if epoch != _epoch:
+		return false
+	if not authenticated:
+		_update(State.SESSION_EXPIRED, _auth.error_code)
+		return false
+	var reply: OnlineHttp.Reply = await _request("/auth/bootstrap", HTTPClient.METHOD_POST, {}, _auth.id_token)
+	if epoch != _epoch:
+		return false
+	if not reply.ok() or not reply.data is Dictionary or not reply.data.get("id") is String:
+		_update(State.DEGRADED, reply.code)
+		return false
+	player = reply.data
+	_update(State.ONLINE)
+	retry_ranked.call_deferred()
+	return true
+
+
+func sign_out() -> void:
+	_epoch += 1
+	_auth.sign_out()
+	player = {}
+	_update(State.OFFLINE)
+
+
+func provider_available(provider: String) -> bool:
+	return _auth.identity.supported(provider)
+
+
+func link(provider: String) -> bool:
+	if player.is_empty() or state != State.ONLINE:
+		return false
+	var epoch: int = _epoch
+	var linked: bool = await _auth.link(provider)
+	if epoch != _epoch:
+		return false
+	if not linked:
+		_update(state, _auth.error_code)
+		return false
+	var reply: OnlineHttp.Reply = await call_api("/auth/bootstrap", HTTPClient.METHOD_POST)
+	if epoch != _epoch or not reply.ok() or not reply.data is Dictionary:
+		return false
+	player = reply.data
+	changed.emit()
+	return true
+
+
+func call_api(path: String, method: HTTPClient.Method = HTTPClient.METHOD_GET,
+		payload: Dictionary = {}, authenticated: bool = true) -> OnlineHttp.Reply:
+	var rejected := OnlineHttp.Reply.new()
+	if not configured() or not path.begins_with("/") or path.begins_with("//"):
+		rejected.code = "OFFLINE"
+		return rejected
+	var epoch: int = _epoch
+	var token: String = await _auth.token() if authenticated else ""
+	if epoch != _epoch:
+		rejected.code = "CANCELLED"
+		return rejected
+	if authenticated and token.is_empty():
+		rejected.code = "AUTH_REQUIRED"
+		if not player.is_empty():
+			_update(State.SESSION_EXPIRED, rejected.code)
+		return rejected
+	var reply: OnlineHttp.Reply = await _request(path, method, payload, token)
+	if epoch != _epoch:
+		rejected.code = "CANCELLED"
+		return rejected
+	if authenticated and reply.status == 401:
+		token = await _auth.token(true)
+		if not token.is_empty() and epoch == _epoch:
+			reply = await _request(path, method, payload, token)
+	if epoch != _epoch:
+		rejected.code = "CANCELLED"
+		return rejected
+	if authenticated:
+		if reply.status == 401:
+			_update(State.SESSION_EXPIRED, reply.code)
+		elif reply.status == 0:
+			_update(State.DEGRADED, reply.code)
+		elif reply.ok() and not player.is_empty():
+			_update(State.ONLINE)
+	return reply
+
+
+func _request(path: String, method: HTTPClient.Method, payload: Dictionary,
+		token: String = "") -> OnlineHttp.Reply:
+	var headers := PackedStringArray(["Accept: application/json"])
+	if not token.is_empty():
+		headers.append("Authorization: Bearer " + token)
+	var body: String = ""
+	if method in [HTTPClient.METHOD_POST, HTTPClient.METHOD_PATCH, HTTPClient.METHOD_PUT]:
+		headers.append("Content-Type: application/json")
+		body = JSON.stringify(payload)
+	return await _http.send(_base + PREFIX + path, method, headers, body,
+		method == HTTPClient.METHOD_GET)
+
+
+static func query(parameters: Dictionary) -> String:
+	var parts := PackedStringArray()
+	for key: Variant in parameters:
+		parts.append(str(key).uri_encode() + "=" + str(parameters[key]).uri_encode())
+	return "?" + "&".join(parts) if not parts.is_empty() else ""
+
+
+func _update(next: State, code: String = "") -> void:
+	state = next
+	last_code = code
+	changed.emit()
+
+
+static func _setting(environment: String, project: String) -> String:
+	var value: String = OS.get_environment(environment).strip_edges()
+	return value if not value.is_empty() else str(ProjectSettings.get_setting(project, "")).strip_edges()
+
+
+func status_key() -> String:
+	match state:
+		State.CONNECTING: return "OS10_CONNECTING"
+		State.AUTHENTICATING: return "OS10_AUTHENTICATING"
+		State.ONLINE: return "OS10_ONLINE"
+		State.DEGRADED: return "OS10_DEGRADED"
+		State.SESSION_EXPIRED: return "OS10_SESSION_EXPIRED"
+	return "OS10_OFFLINE"
+
+
+const RANKED_QUEUE: String = "user://ranked-pending-v1.json"
+const MAX_QUEUED_RUNS: int = 8
+var _ranked_queue: Array = []
+var _ranked_receipts: Dictionary = {}
+var _uploading: bool
+
+
+func queue_ranked(ticket: RankedTicket, rounds: Array[Dictionary], score: int, session_ms: int) -> bool:
+	if player.is_empty() or _ranked_queue.size() >= MAX_QUEUED_RUNS:
+		return false
+	var entry: Dictionary = {
+		"owner": player["id"], "id": ticket.id, "expiry": ticket.expires_at,
+		"payload": {"ticket": ticket.proof, "ruleset_version": 1, "final_score": score,
+			"rounds": rounds.duplicate(true), "session_duration_ms": session_ms,
+			"completion_reason": "completed" if ticket.uses_fixed_round_count() else "failed",
+			"idempotency_key": Crypto.new().generate_random_bytes(16).hex_encode()},
+	}
+	_ranked_queue.append(entry)
+	if not _persist_ranked():
+		_ranked_queue.pop_back()
+		return false
+	retry_ranked.call_deferred()
+	return true
+
+
+func ranked_status(run_id: String) -> String:
+	return str(_ranked_receipts.get(run_id, "PENDING"))
+
+
+func retry_ranked() -> void:
+	if _uploading or player.is_empty():
+		return
+	_uploading = true
+	var epoch: int = _epoch
+	var owner: String = player["id"]
+	for entry: Variant in _ranked_queue.duplicate():
+		if epoch != _epoch:
+			break
+		if not entry is Dictionary or entry.get("owner") != owner:
+			continue
+		var id: String = str(entry.get("id", ""))
+		if not id.replace("-", "").is_valid_hex_number() or id.length() != 36 or not entry.get("payload") is Dictionary:
+			_ranked_queue.erase(entry)
+			continue
+		var status: String = await _upload_ranked(entry)
+		if epoch != _epoch:
+			break
+		if status == "PENDING":
+			break
+		_ranked_receipts[id] = status
+		if _ranked_receipts.size() > 16:
+			_ranked_receipts.erase(_ranked_receipts.keys()[0])
+		_ranked_queue.erase(entry)
+	_persist_ranked()
+	_uploading = false
+	changed.emit()
+
+
+func _upload_ranked(entry: Dictionary) -> String:
+	var path: String = "/competitive-runs/" + String(entry["id"]).uri_encode()
+	var saved: Dictionary = entry["payload"]
+	var all_rounds: Variant = saved.get("rounds")
+	if not all_rounds is Array or all_rounds.size() > RankedTicket.MAX_ROUNDS:
+		return "REJECTED"
+	var epoch: int = _epoch
+	var start: int = 0
+	var chunk_index: int = 0
+	var previous_digest: String = ""
+	while all_rounds.size() - start > 64:
+		var rounds: Array = all_rounds.slice(start, start + 64)
+		var digest: String = JSON.stringify([previous_digest, chunk_index, rounds]).sha256_text()
+		var chunk: OnlineHttp.Reply = await call_api(path + "/evidence", HTTPClient.METHOD_POST, {
+			"ticket": saved["ticket"], "index": chunk_index, "previous_digest": previous_digest,
+			"digest": digest, "rounds": rounds,
+		})
+		if epoch != _epoch:
+			return "PENDING"
+		if not chunk.ok():
+			if chunk.code == "TICKET_USED":
+				return await _ranked_receipt(path)
+			return _ranked_failure(chunk)
+		previous_digest = digest
+		start += 64
+		chunk_index += 1
+	var payload: Dictionary = saved.duplicate()
+	payload["rounds"] = all_rounds.slice(start)
+	var reply: OnlineHttp.Reply = await call_api(path + "/submit", HTTPClient.METHOD_POST, payload)
+	if epoch != _epoch:
+		return "PENDING"
+	if not reply.ok():
+		return _ranked_failure(reply)
+	if reply.data is Dictionary:
+		return _receipt_value(reply.data)
+	return "REJECTED"
+
+
+func _ranked_receipt(path: String) -> String:
+	var reply: OnlineHttp.Reply = await call_api(path + "/status")
+	return _receipt_value(reply.data) if reply.ok() and reply.data is Dictionary else _ranked_failure(reply)
+
+
+static func _receipt_value(data: Dictionary) -> String:
+	var value: String = str(data.get("status", ""))
+	return value if value in ["ACCEPTED", "REJECTED", "PENDING", "REVIEW_REQUIRED"] else "REJECTED"
+
+
+static func _ranked_failure(reply: OnlineHttp.Reply) -> String:
+	return "PENDING" if reply.status in [0, 401, 429, 500, 502, 503, 504] else "REJECTED"
+
+
+func _persist_ranked() -> bool:
+	if _ranked_queue.is_empty():
+		if FileAccess.file_exists(RANKED_QUEUE):
+			return DirAccess.remove_absolute(RANKED_QUEUE) == OK
+		return true
+	var temporary: String = RANKED_QUEUE + ".tmp"
+	var file := FileAccess.open(temporary, FileAccess.WRITE)
+	if file == null:
+		return false
+	file.store_string(JSON.stringify(_ranked_queue))
+	file.flush()
+	var error: Error = file.get_error()
+	file.close()
+	if error != OK:
+		return false
+	return DirAccess.rename_absolute(temporary, RANKED_QUEUE) == OK
+
+
+func _load_ranked() -> void:
+	if not FileAccess.file_exists(RANKED_QUEUE) or FileAccess.get_file_as_bytes(RANKED_QUEUE).size() > 4_000_000:
+		return
+	var decoded: Variant = JSON.parse_string(FileAccess.get_file_as_string(RANKED_QUEUE))
+	if decoded is Array and decoded.size() <= MAX_QUEUED_RUNS:
+		_ranked_queue = decoded
+
+
+var _cloud: OnlineCloudProjection
+
+
+func sync_cloud() -> String:
+	if not enabled("FEATURE_CLOUD_SYNC") or player.is_empty():
+		return "FEATURE_DISABLED"
+	if _cloud == null:
+		_cloud = OnlineCloudProjection.new()
+	var epoch: int = _epoch
+	return await _cloud.sync(player["id"], func() -> bool: return epoch == _epoch)
+
+
+func apply_cloud_preferences() -> bool:
+	return _cloud != null and not player.is_empty() and _cloud.apply_preferences(player["id"])
