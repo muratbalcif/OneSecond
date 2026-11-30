@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="CosmeticDefinition" load_steps=2 format=3]
+[ext_resource type="Script" path="res://core/cosmetics/cosmetic_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+cosmetic_id = "badge_diamond"
+category = 7
+rarity = 0
+title_key = "COS_BADGE_DIAMOND_TITLE"
+description_key = "COS_BADGE_DIAMOND_DESC"
+asset_reference = "res://assets/cosmetics/icons/badge_diamond.svg"
+preview_reference = "res://assets/cosmetics/icons/badge_diamond.svg"
+unlock_policy = 3
+price_sc = 0
+required_player_level = 1
+required_achievement_id = "ACH_050"
+availability_policy = 0
+catalog_version = 1
+enabled = true
+sort_order = 118

@@ -451,8 +451,12 @@ func _record_score(score: int) -> void:
 
 
 func _queue_progression(event: ProgressionEvent) -> void:
+	if event.kind == ProgressionEvent.Kind.ROUND_SUCCEEDED and controller.configuration.record_eligible:
+		CosmeticService.earn(event.event_id, 1, "competitive_round", true)
 	if event.kind == ProgressionEvent.Kind.RUN_COMPLETED and controller.configuration.record_eligible:
 		event.personal_best = event.score > _previous_best
+		if event.rounds > 0:
+			CosmeticService.earn(event.event_id, 5, "competitive_run", true)
 	ProgressionService.enqueue(event)
 
 
@@ -466,13 +470,17 @@ func _persist_performance() -> void:
 func _finish(score: int, reason: StringName) -> void:
 	var summary: RunPerformance = controller.performance.summary()
 	ProgressionService.flush()
+	_collect_progression(summary)
+	if summary.progression_first_daily and run_configuration != null and run_configuration.daily_challenge != null:
+		CosmeticService.earn("daily:" + run_configuration.daily_challenge.id + ":first_complete", 75, "daily_challenge")
+	for achievement_id: String in summary.progression_achievements:
+		CosmeticService.earn("achievement:" + achievement_id, 10 + posmod(achievement_id.hash(), 91), "achievement")
 	if controller.configuration.daily_challenge == null:
 		SaveService.record_completed_run(summary, controller.configuration.duration_ms,
 			controller.configuration.personalized)
 		_persist_performance()
 	else:
 		summary.challenge_id = controller.configuration.daily_challenge.id
-	_collect_progression(summary)
 	SceneRouter.game_over(score, reason, _restart_configuration(), summary, _previous_best, _result_token)
 
 

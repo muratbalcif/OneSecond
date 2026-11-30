@@ -1329,3 +1329,861 @@ msgstr "Cihaz tarihi son ilerleme tarihinden önce."
 
 msgid "PROG_OBJECTIVE_COUNTER"
 msgstr "%d / %d · %d kaldı"
+
+msgid "OS11_WALLET_BALANCE"
+msgstr "%d SC"
+
+msgid "COS_SHOP_TITLE"
+msgstr "Mağaza"
+
+msgid "COS_CUSTOMIZATION_TITLE"
+msgstr "Görünüm"
+
+msgid "COS_EARN_INFO"
+msgstr "SC’yi oynayarak kazan. Günlük tekrarlanabilir ödül sınırı 250 SC’dir."
+
+msgid "COS_CATEGORY_FEATURED"
+msgstr "Öne çıkanlar"
+
+msgid "COS_CATEGORY_THEMES"
+msgstr "Temalar"
+
+msgid "COS_CATEGORY_SHAPES"
+msgstr "Şekiller"
+
+msgid "COS_CATEGORY_EFFECTS"
+msgstr "Efektler"
+
+msgid "COS_CATEGORY_SOUNDS"
+msgstr "Sesler"
+
+msgid "COS_CATEGORY_AVATARS"
+msgstr "Avatarlar"
+
+msgid "COS_CATEGORY_FRAMES"
+msgstr "Çerçeveler"
+
+msgid "COS_CATEGORY_TITLES"
+msgstr "Unvanlar"
+
+msgid "COS_CATEGORY_BADGES"
+msgstr "Rozetler"
+
+msgid "COS_CATEGORY_BUNDLES"
+msgstr "Paketler"
+
+msgid "COS_BUY_FOR"
+msgstr "%d SC karşılığında al"
+
+msgid "COS_EQUIP"
+msgstr "Kuşan"
+
+msgid "COS_EQUIPPED"
+msgstr "Kuşanıldı"
+
+msgid "COS_PREVIEW"
+msgstr "Önizle"
+
+msgid "COS_PREVIEWING"
+msgstr "%s önizleniyor"
+
+msgid "COS_ALREADY_OWNED"
+msgstr "Zaten sahip olundu"
+
+msgid "COS_CONFIRM_PURCHASE"
+msgstr "%d SC harcansın mı? Mevcut bakiyen %d SC, satın alma sonrasında %d SC olacak."
+
+msgid "COS_PURCHASE_SUCCESS"
+msgstr "Satın alma tamamlandı. Yeni kozmetiğini istediğinde kuşanabilirsin."
+
+msgid "COS_PURCHASE_INSUFFICIENT_FUNDS"
+msgstr "Yeterli SC yok."
+
+msgid "COS_PURCHASE_ALREADY_OWNED"
+msgstr "Bu kozmetiğe zaten sahipsin."
+
+msgid "COS_PURCHASE_ITEM_UNAVAILABLE"
+msgstr "Bu kozmetik şu anda kullanılamıyor."
+
+msgid "COS_PURCHASE_REQUIREMENT_NOT_MET"
+msgstr "Önce gereken başarıyı veya seviyeyi aç."
+
+msgid "COS_PURCHASE_SYNC_REQUIRED"
+msgstr "Bu satın almayı eşitlemek için bağlan."
+
+msgid "COS_PURCHASE_TRANSACTION_FAILED"
+msgstr "Satın alma kaydedilemedi. SC harcanmadı."
+
+msgid "COS_RESET"
+msgstr "Görünümü sıfırla"
+
+msgid "COS_GO_TO_SHOP"
+msgstr "Mağazayı aç"
+
+msgid "COS_METHOD_DEFAULT"
+msgstr "Varsayılan"
+
+msgid "COS_METHOD_COIN_PURCHASE"
+msgstr "SC ile alınabilir"
+
+msgid "COS_METHOD_PLAYER_LEVEL"
+msgstr "Oyuncu seviyesinde açılır"
+
+msgid "COS_METHOD_ACHIEVEMENT"
+msgstr "Başarı ödülü"
+
+msgid "COS_METHOD_DAILY_REWARD"
+msgstr "Günlük meydan okuma ödülü"
+
+msgid "COS_METHOD_WEEKLY_REWARD"
+msgstr "Haftalık meydan okuma ödülü"
+
+msgid "COS_METHOD_SEASON_REWARD"
+msgstr "Sezon ödülü"
+
+msgid "COS_METHOD_BUNDLE"
+msgstr "Paket içinde mevcut"
+
+msgid "COS_THEME_ORIGINAL_TITLE"
+msgstr "Tema Orijinal"
+
+msgid "COS_THEME_ORIGINAL_DESC"
+msgstr "Menü renk paleti. Oyun içindeki cevap renkleri değişmez."
+
+msgid "COS_THEME_CYBERPUNK_TITLE"
+msgstr "Tema Siberpunk"
+
+msgid "COS_THEME_CYBERPUNK_DESC"
+msgstr "Menü renk paleti. Oyun içindeki cevap renkleri değişmez."
+
+msgid "COS_THEME_OCEAN_TITLE"
+msgstr "Tema Okyanus"
+
+msgid "COS_THEME_OCEAN_DESC"
+msgstr "Menü renk paleti. Oyun içindeki cevap renkleri değişmez."
+
+msgid "COS_THEME_SUNSET_TITLE"
+msgstr "Tema Gün Batımı"
+
+msgid "COS_THEME_SUNSET_DESC"
+msgstr "Menü renk paleti. Oyun içindeki cevap renkleri değişmez."
+
+msgid "COS_THEME_MINIMAL_LIGHT_TITLE"
+msgstr "Tema Açık Minimal"
+
+msgid "COS_THEME_MINIMAL_LIGHT_DESC"
+msgstr "Menü renk paleti. Oyun içindeki cevap renkleri değişmez."
+
+msgid "COS_THEME_MINIMAL_DARK_TITLE"
+msgstr "Tema Koyu Minimal"
+
+msgid "COS_THEME_MINIMAL_DARK_DESC"
+msgstr "Menü renk paleti. Oyun içindeki cevap renkleri değişmez."
+
+msgid "COS_THEME_GOLD_TITLE"
+msgstr "Tema Altın"
+
+msgid "COS_THEME_GOLD_DESC"
+msgstr "Menü renk paleti. Oyun içindeki cevap renkleri değişmez."
+
+msgid "COS_THEME_FOREST_TITLE"
+msgstr "Tema Orman"
+
+msgid "COS_THEME_FOREST_DESC"
+msgstr "Menü renk paleti. Oyun içindeki cevap renkleri değişmez."
+
+msgid "COS_THEME_GALAXY_TITLE"
+msgstr "Tema Galaksi"
+
+msgid "COS_THEME_GALAXY_DESC"
+msgstr "Menü renk paleti. Oyun içindeki cevap renkleri değişmez."
+
+msgid "COS_THEME_ICE_TITLE"
+msgstr "Tema Buz"
+
+msgid "COS_THEME_ICE_DESC"
+msgstr "Menü renk paleti. Oyun içindeki cevap renkleri değişmez."
+
+msgid "COS_THEME_VOLCANO_TITLE"
+msgstr "Tema Yanardağ"
+
+msgid "COS_THEME_VOLCANO_DESC"
+msgstr "Menü renk paleti. Oyun içindeki cevap renkleri değişmez."
+
+msgid "COS_THEME_CANDY_TITLE"
+msgstr "Tema Şeker"
+
+msgid "COS_THEME_CANDY_DESC"
+msgstr "Menü renk paleti. Oyun içindeki cevap renkleri değişmez."
+
+msgid "COS_THEME_RETRO_TITLE"
+msgstr "Tema Retro"
+
+msgid "COS_THEME_RETRO_DESC"
+msgstr "Menü renk paleti. Oyun içindeki cevap renkleri değişmez."
+
+msgid "COS_THEME_MIDNIGHT_TITLE"
+msgstr "Tema Gece Yarısı"
+
+msgid "COS_THEME_MIDNIGHT_DESC"
+msgstr "Menü renk paleti. Oyun içindeki cevap renkleri değişmez."
+
+msgid "COS_THEME_AURORA_TITLE"
+msgstr "Tema Kutup Işığı"
+
+msgid "COS_THEME_AURORA_DESC"
+msgstr "Menü renk paleti. Oyun içindeki cevap renkleri değişmez."
+
+msgid "COS_SHAPE_CLASSIC_TITLE"
+msgstr "Şekil paketi Klasik"
+
+msgid "COS_SHAPE_CLASSIC_DESC"
+msgstr "Dekoratif şekil görünümü. Vuruş alanı ve mantıksal boyut değişmez."
+
+msgid "COS_SHAPE_NEON_TITLE"
+msgstr "Şekil paketi Neon"
+
+msgid "COS_SHAPE_NEON_DESC"
+msgstr "Dekoratif şekil görünümü. Vuruş alanı ve mantıksal boyut değişmez."
+
+msgid "COS_SHAPE_CRYSTAL_TITLE"
+msgstr "Şekil paketi Kristal"
+
+msgid "COS_SHAPE_CRYSTAL_DESC"
+msgstr "Dekoratif şekil görünümü. Vuruş alanı ve mantıksal boyut değişmez."
+
+msgid "COS_SHAPE_PIXEL_TITLE"
+msgstr "Şekil paketi Piksel"
+
+msgid "COS_SHAPE_PIXEL_DESC"
+msgstr "Dekoratif şekil görünümü. Vuruş alanı ve mantıksal boyut değişmez."
+
+msgid "COS_SHAPE_CANDY_TITLE"
+msgstr "Şekil paketi Şeker"
+
+msgid "COS_SHAPE_CANDY_DESC"
+msgstr "Dekoratif şekil görünümü. Vuruş alanı ve mantıksal boyut değişmez."
+
+msgid "COS_SHAPE_METAL_TITLE"
+msgstr "Şekil paketi Metal"
+
+msgid "COS_SHAPE_METAL_DESC"
+msgstr "Dekoratif şekil görünümü. Vuruş alanı ve mantıksal boyut değişmez."
+
+msgid "COS_SHAPE_OUTLINE_TITLE"
+msgstr "Şekil paketi Kontur"
+
+msgid "COS_SHAPE_OUTLINE_DESC"
+msgstr "Dekoratif şekil görünümü. Vuruş alanı ve mantıksal boyut değişmez."
+
+msgid "COS_SHAPE_GLASS_TITLE"
+msgstr "Şekil paketi Cam"
+
+msgid "COS_SHAPE_GLASS_DESC"
+msgstr "Dekoratif şekil görünümü. Vuruş alanı ve mantıksal boyut değişmez."
+
+msgid "COS_SHAPE_RETRO_TITLE"
+msgstr "Şekil paketi Retro"
+
+msgid "COS_SHAPE_RETRO_DESC"
+msgstr "Dekoratif şekil görünümü. Vuruş alanı ve mantıksal boyut değişmez."
+
+msgid "COS_SHAPE_SPACE_TITLE"
+msgstr "Şekil paketi Uzay"
+
+msgid "COS_SHAPE_SPACE_DESC"
+msgstr "Dekoratif şekil görünümü. Vuruş alanı ve mantıksal boyut değişmez."
+
+msgid "COS_EFFECT_DEFAULT_TITLE"
+msgstr "Efekt paketi Varsayılan"
+
+msgid "COS_EFFECT_DEFAULT_DESC"
+msgstr "Sınırlı kozmetik kutlama efekti. Girdiyi veya zamanlamayı etkilemez."
+
+msgid "COS_EFFECT_STAR_BURST_TITLE"
+msgstr "Efekt paketi Yıldız Patlaması"
+
+msgid "COS_EFFECT_STAR_BURST_DESC"
+msgstr "Sınırlı kozmetik kutlama efekti. Girdiyi veya zamanlamayı etkilemez."
+
+msgid "COS_EFFECT_ELECTRIC_TITLE"
+msgstr "Efekt paketi Elektrik"
+
+msgid "COS_EFFECT_ELECTRIC_DESC"
+msgstr "Sınırlı kozmetik kutlama efekti. Girdiyi veya zamanlamayı etkilemez."
+
+msgid "COS_EFFECT_CONFETTI_TITLE"
+msgstr "Efekt paketi Konfeti"
+
+msgid "COS_EFFECT_CONFETTI_DESC"
+msgstr "Sınırlı kozmetik kutlama efekti. Girdiyi veya zamanlamayı etkilemez."
+
+msgid "COS_EFFECT_GALAXY_DUST_TITLE"
+msgstr "Efekt paketi Galaksi Tozu"
+
+msgid "COS_EFFECT_GALAXY_DUST_DESC"
+msgstr "Sınırlı kozmetik kutlama efekti. Girdiyi veya zamanlamayı etkilemez."
+
+msgid "COS_EFFECT_PIXEL_BURST_TITLE"
+msgstr "Efekt paketi Piksel Patlaması"
+
+msgid "COS_EFFECT_PIXEL_BURST_DESC"
+msgstr "Sınırlı kozmetik kutlama efekti. Girdiyi veya zamanlamayı etkilemez."
+
+msgid "COS_EFFECT_FIREWORKS_TITLE"
+msgstr "Efekt paketi Havai Fişek"
+
+msgid "COS_EFFECT_FIREWORKS_DESC"
+msgstr "Sınırlı kozmetik kutlama efekti. Girdiyi veya zamanlamayı etkilemez."
+
+msgid "COS_EFFECT_ICE_SHARDS_TITLE"
+msgstr "Efekt paketi Buz Kristalleri"
+
+msgid "COS_EFFECT_ICE_SHARDS_DESC"
+msgstr "Sınırlı kozmetik kutlama efekti. Girdiyi veya zamanlamayı etkilemez."
+
+msgid "COS_EFFECT_GOLD_SPARK_TITLE"
+msgstr "Efekt paketi Altın Kıvılcım"
+
+msgid "COS_EFFECT_GOLD_SPARK_DESC"
+msgstr "Sınırlı kozmetik kutlama efekti. Girdiyi veya zamanlamayı etkilemez."
+
+msgid "COS_EFFECT_SOFT_RIPPLE_TITLE"
+msgstr "Efekt paketi Yumuşak Dalga"
+
+msgid "COS_EFFECT_SOFT_RIPPLE_DESC"
+msgstr "Sınırlı kozmetik kutlama efekti. Girdiyi veya zamanlamayı etkilemez."
+
+msgid "COS_SOUND_DEFAULT_TITLE"
+msgstr "Ses paketi Varsayılan"
+
+msgid "COS_SOUND_DEFAULT_DESC"
+msgstr "Kozmetik ses paleti. Oyun ayarları ve ses sınırları geçerlidir."
+
+msgid "COS_SOUND_ARCADE_TITLE"
+msgstr "Ses paketi Atari"
+
+msgid "COS_SOUND_ARCADE_DESC"
+msgstr "Kozmetik ses paleti. Oyun ayarları ve ses sınırları geçerlidir."
+
+msgid "COS_SOUND_SOFT_TITLE"
+msgstr "Ses paketi Yumuşak"
+
+msgid "COS_SOUND_SOFT_DESC"
+msgstr "Kozmetik ses paleti. Oyun ayarları ve ses sınırları geçerlidir."
+
+msgid "COS_SOUND_RETRO_TITLE"
+msgstr "Ses paketi Retro"
+
+msgid "COS_SOUND_RETRO_DESC"
+msgstr "Kozmetik ses paleti. Oyun ayarları ve ses sınırları geçerlidir."
+
+msgid "COS_SOUND_SPACE_TITLE"
+msgstr "Ses paketi Uzay"
+
+msgid "COS_SOUND_SPACE_DESC"
+msgstr "Kozmetik ses paleti. Oyun ayarları ve ses sınırları geçerlidir."
+
+msgid "COS_AVATAR_DEFAULT_TITLE"
+msgstr "Varsayılan"
+
+msgid "COS_AVATAR_DEFAULT_DESC"
+msgstr "Özgün profil çizimi."
+
+msgid "COS_AVATAR_ROBOT_TITLE"
+msgstr "Robot"
+
+msgid "COS_AVATAR_ROBOT_DESC"
+msgstr "Özgün profil çizimi."
+
+msgid "COS_AVATAR_FOX_TITLE"
+msgstr "Tilki"
+
+msgid "COS_AVATAR_FOX_DESC"
+msgstr "Özgün profil çizimi."
+
+msgid "COS_AVATAR_CAT_TITLE"
+msgstr "Kedi"
+
+msgid "COS_AVATAR_CAT_DESC"
+msgstr "Özgün profil çizimi."
+
+msgid "COS_AVATAR_DOG_TITLE"
+msgstr "Köpek"
+
+msgid "COS_AVATAR_DOG_DESC"
+msgstr "Özgün profil çizimi."
+
+msgid "COS_AVATAR_PANDA_TITLE"
+msgstr "Panda"
+
+msgid "COS_AVATAR_PANDA_DESC"
+msgstr "Özgün profil çizimi."
+
+msgid "COS_AVATAR_OWL_TITLE"
+msgstr "Baykuş"
+
+msgid "COS_AVATAR_OWL_DESC"
+msgstr "Özgün profil çizimi."
+
+msgid "COS_AVATAR_PENGUIN_TITLE"
+msgstr "Penguen"
+
+msgid "COS_AVATAR_PENGUIN_DESC"
+msgstr "Özgün profil çizimi."
+
+msgid "COS_AVATAR_LION_TITLE"
+msgstr "Aslan"
+
+msgid "COS_AVATAR_LION_DESC"
+msgstr "Özgün profil çizimi."
+
+msgid "COS_AVATAR_TIGER_TITLE"
+msgstr "Kaplan"
+
+msgid "COS_AVATAR_TIGER_DESC"
+msgstr "Özgün profil çizimi."
+
+msgid "COS_AVATAR_BEAR_TITLE"
+msgstr "Ayı"
+
+msgid "COS_AVATAR_BEAR_DESC"
+msgstr "Özgün profil çizimi."
+
+msgid "COS_AVATAR_RABBIT_TITLE"
+msgstr "Tavşan"
+
+msgid "COS_AVATAR_RABBIT_DESC"
+msgstr "Özgün profil çizimi."
+
+msgid "COS_AVATAR_FROG_TITLE"
+msgstr "Kurbağa"
+
+msgid "COS_AVATAR_FROG_DESC"
+msgstr "Özgün profil çizimi."
+
+msgid "COS_AVATAR_OCTOPUS_TITLE"
+msgstr "Ahtapot"
+
+msgid "COS_AVATAR_OCTOPUS_DESC"
+msgstr "Özgün profil çizimi."
+
+msgid "COS_AVATAR_ALIEN_TITLE"
+msgstr "Uzaylı"
+
+msgid "COS_AVATAR_ALIEN_DESC"
+msgstr "Özgün profil çizimi."
+
+msgid "COS_AVATAR_ASTRONAUT_TITLE"
+msgstr "Astronot"
+
+msgid "COS_AVATAR_ASTRONAUT_DESC"
+msgstr "Özgün profil çizimi."
+
+msgid "COS_AVATAR_GHOST_TITLE"
+msgstr "Hayalet"
+
+msgid "COS_AVATAR_GHOST_DESC"
+msgstr "Özgün profil çizimi."
+
+msgid "COS_AVATAR_NINJA_TITLE"
+msgstr "Ninja"
+
+msgid "COS_AVATAR_NINJA_DESC"
+msgstr "Özgün profil çizimi."
+
+msgid "COS_AVATAR_KNIGHT_TITLE"
+msgstr "Şövalye"
+
+msgid "COS_AVATAR_KNIGHT_DESC"
+msgstr "Özgün profil çizimi."
+
+msgid "COS_AVATAR_WIZARD_TITLE"
+msgstr "Büyücü"
+
+msgid "COS_AVATAR_WIZARD_DESC"
+msgstr "Özgün profil çizimi."
+
+msgid "COS_AVATAR_DRAGON_TITLE"
+msgstr "Ejderha"
+
+msgid "COS_AVATAR_DRAGON_DESC"
+msgstr "Özgün profil çizimi."
+
+msgid "COS_AVATAR_PHOENIX_TITLE"
+msgstr "Anka Kuşu"
+
+msgid "COS_AVATAR_PHOENIX_DESC"
+msgstr "Özgün profil çizimi."
+
+msgid "COS_AVATAR_PIXEL_TITLE"
+msgstr "Piksel"
+
+msgid "COS_AVATAR_PIXEL_DESC"
+msgstr "Özgün profil çizimi."
+
+msgid "COS_AVATAR_CRYSTAL_TITLE"
+msgstr "Kristal"
+
+msgid "COS_AVATAR_CRYSTAL_DESC"
+msgstr "Özgün profil çizimi."
+
+msgid "COS_AVATAR_NEON_TITLE"
+msgstr "Neon"
+
+msgid "COS_AVATAR_NEON_DESC"
+msgstr "Özgün profil çizimi."
+
+msgid "COS_AVATAR_SUN_TITLE"
+msgstr "Güneş"
+
+msgid "COS_AVATAR_SUN_DESC"
+msgstr "Özgün profil çizimi."
+
+msgid "COS_AVATAR_MOON_TITLE"
+msgstr "Ay"
+
+msgid "COS_AVATAR_MOON_DESC"
+msgstr "Özgün profil çizimi."
+
+msgid "COS_AVATAR_STAR_TITLE"
+msgstr "Yıldız"
+
+msgid "COS_AVATAR_STAR_DESC"
+msgstr "Özgün profil çizimi."
+
+msgid "COS_AVATAR_LIGHTNING_TITLE"
+msgstr "Şimşek"
+
+msgid "COS_AVATAR_LIGHTNING_DESC"
+msgstr "Özgün profil çizimi."
+
+msgid "COS_AVATAR_CROWN_TITLE"
+msgstr "Taç"
+
+msgid "COS_AVATAR_CROWN_DESC"
+msgstr "Özgün profil çizimi."
+
+msgid "COS_FRAME_DEFAULT_TITLE"
+msgstr "Profil çerçevesi Varsayılan"
+
+msgid "COS_FRAME_DEFAULT_DESC"
+msgstr "Dekoratif profil çerçevesi."
+
+msgid "COS_FRAME_BRONZE_TITLE"
+msgstr "Profil çerçevesi Bronz"
+
+msgid "COS_FRAME_BRONZE_DESC"
+msgstr "Dekoratif profil çerçevesi."
+
+msgid "COS_FRAME_SILVER_TITLE"
+msgstr "Profil çerçevesi Gümüş"
+
+msgid "COS_FRAME_SILVER_DESC"
+msgstr "Dekoratif profil çerçevesi."
+
+msgid "COS_FRAME_GOLD_TITLE"
+msgstr "Profil çerçevesi Altın"
+
+msgid "COS_FRAME_GOLD_DESC"
+msgstr "Dekoratif profil çerçevesi."
+
+msgid "COS_FRAME_PLATINUM_TITLE"
+msgstr "Profil çerçevesi Platin"
+
+msgid "COS_FRAME_PLATINUM_DESC"
+msgstr "Dekoratif profil çerçevesi."
+
+msgid "COS_FRAME_DIAMOND_TITLE"
+msgstr "Profil çerçevesi Elmas"
+
+msgid "COS_FRAME_DIAMOND_DESC"
+msgstr "Dekoratif profil çerçevesi."
+
+msgid "COS_FRAME_NEON_TITLE"
+msgstr "Profil çerçevesi Neon"
+
+msgid "COS_FRAME_NEON_DESC"
+msgstr "Dekoratif profil çerçevesi."
+
+msgid "COS_FRAME_GALAXY_TITLE"
+msgstr "Profil çerçevesi Galaksi"
+
+msgid "COS_FRAME_GALAXY_DESC"
+msgstr "Dekoratif profil çerçevesi."
+
+msgid "COS_FRAME_FIRE_TITLE"
+msgstr "Profil çerçevesi Ateş"
+
+msgid "COS_FRAME_FIRE_DESC"
+msgstr "Dekoratif profil çerçevesi."
+
+msgid "COS_FRAME_ICE_TITLE"
+msgstr "Profil çerçevesi Buz"
+
+msgid "COS_FRAME_ICE_DESC"
+msgstr "Dekoratif profil çerçevesi."
+
+msgid "COS_FRAME_FOREST_TITLE"
+msgstr "Profil çerçevesi Orman"
+
+msgid "COS_FRAME_FOREST_DESC"
+msgstr "Dekoratif profil çerçevesi."
+
+msgid "COS_FRAME_PIXEL_TITLE"
+msgstr "Profil çerçevesi Piksel"
+
+msgid "COS_FRAME_PIXEL_DESC"
+msgstr "Dekoratif profil çerçevesi."
+
+msgid "COS_FRAME_CRYSTAL_TITLE"
+msgstr "Profil çerçevesi Kristal"
+
+msgid "COS_FRAME_CRYSTAL_DESC"
+msgstr "Dekoratif profil çerçevesi."
+
+msgid "COS_FRAME_ROYAL_TITLE"
+msgstr "Profil çerçevesi Kraliyet"
+
+msgid "COS_FRAME_ROYAL_DESC"
+msgstr "Dekoratif profil çerçevesi."
+
+msgid "COS_FRAME_LEGENDARY_TITLE"
+msgstr "Profil çerçevesi Efsanevi"
+
+msgid "COS_FRAME_LEGENDARY_DESC"
+msgstr "Dekoratif profil çerçevesi."
+
+msgid "COS_TITLE_ROOKIE_TITLE"
+msgstr "Çaylak"
+
+msgid "COS_TITLE_ROOKIE_DESC"
+msgstr "Oyuncu adının yanında görünen profil unvanı."
+
+msgid "COS_TITLE_QUICK_FINGER_TITLE"
+msgstr "Çevik Parmak"
+
+msgid "COS_TITLE_QUICK_FINGER_DESC"
+msgstr "Oyuncu adının yanında görünen profil unvanı."
+
+msgid "COS_TITLE_REFLEX_MASTER_TITLE"
+msgstr "Refleks Ustası"
+
+msgid "COS_TITLE_REFLEX_MASTER_DESC"
+msgstr "Oyuncu adının yanında görünen profil unvanı."
+
+msgid "COS_TITLE_SPEEDSTER_TITLE"
+msgstr "Hızlı Oyuncu"
+
+msgid "COS_TITLE_SPEEDSTER_DESC"
+msgstr "Oyuncu adının yanında görünen profil unvanı."
+
+msgid "COS_TITLE_UNSTOPPABLE_TITLE"
+msgstr "Durdurulamaz"
+
+msgid "COS_TITLE_UNSTOPPABLE_DESC"
+msgstr "Oyuncu adının yanında görünen profil unvanı."
+
+msgid "COS_TITLE_ONE_SECOND_TITLE"
+msgstr "Bir Saniye"
+
+msgid "COS_TITLE_ONE_SECOND_DESC"
+msgstr "Oyuncu adının yanında görünen profil unvanı."
+
+msgid "COS_TITLE_SURVIVOR_TITLE"
+msgstr "Hayatta Kalan"
+
+msgid "COS_TITLE_SURVIVOR_DESC"
+msgstr "Oyuncu adının yanında görünen profil unvanı."
+
+msgid "COS_TITLE_MARATHON_RUNNER_TITLE"
+msgstr "Maraton Koşucusu"
+
+msgid "COS_TITLE_MARATHON_RUNNER_DESC"
+msgstr "Oyuncu adının yanında görünen profil unvanı."
+
+msgid "COS_TITLE_ZEN_MASTER_TITLE"
+msgstr "Zen Ustası"
+
+msgid "COS_TITLE_ZEN_MASTER_DESC"
+msgstr "Oyuncu adının yanında görünen profil unvanı."
+
+msgid "COS_TITLE_EXTREME_PLAYER_TITLE"
+msgstr "Ekstrem Oyuncu"
+
+msgid "COS_TITLE_EXTREME_PLAYER_DESC"
+msgstr "Oyuncu adının yanında görünen profil unvanı."
+
+msgid "COS_TITLE_SHAPE_MASTER_TITLE"
+msgstr "Şekil Ustası"
+
+msgid "COS_TITLE_SHAPE_MASTER_DESC"
+msgstr "Oyuncu adının yanında görünen profil unvanı."
+
+msgid "COS_TITLE_COLOR_MASTER_TITLE"
+msgstr "Renk Ustası"
+
+msgid "COS_TITLE_COLOR_MASTER_DESC"
+msgstr "Oyuncu adının yanında görünen profil unvanı."
+
+msgid "COS_TITLE_DAILY_CHAMPION_TITLE"
+msgstr "Günlük Şampiyon"
+
+msgid "COS_TITLE_DAILY_CHAMPION_DESC"
+msgstr "Oyuncu adının yanında görünen profil unvanı."
+
+msgid "COS_TITLE_WEEKLY_CHAMPION_TITLE"
+msgstr "Haftalık Şampiyon"
+
+msgid "COS_TITLE_WEEKLY_CHAMPION_DESC"
+msgstr "Oyuncu adının yanında görünen profil unvanı."
+
+msgid "COS_TITLE_STREAK_MASTER_TITLE"
+msgstr "Seri Ustası"
+
+msgid "COS_TITLE_STREAK_MASTER_DESC"
+msgstr "Oyuncu adının yanında görünen profil unvanı."
+
+msgid "COS_TITLE_NEON_RUNNER_TITLE"
+msgstr "Neon Koşucusu"
+
+msgid "COS_TITLE_NEON_RUNNER_DESC"
+msgstr "Oyuncu adının yanında görünen profil unvanı."
+
+msgid "COS_TITLE_PRECISION_MASTER_TITLE"
+msgstr "Hassasiyet Ustası"
+
+msgid "COS_TITLE_PRECISION_MASTER_DESC"
+msgstr "Oyuncu adının yanında görünen profil unvanı."
+
+msgid "COS_TITLE_ELITE_TITLE"
+msgstr "Elit"
+
+msgid "COS_TITLE_ELITE_DESC"
+msgstr "Oyuncu adının yanında görünen profil unvanı."
+
+msgid "COS_TITLE_LEGEND_TITLE"
+msgstr "Efsane"
+
+msgid "COS_TITLE_LEGEND_DESC"
+msgstr "Oyuncu adının yanında görünen profil unvanı."
+
+msgid "COS_TITLE_GRANDMASTER_TITLE"
+msgstr "Büyük Usta"
+
+msgid "COS_TITLE_GRANDMASTER_DESC"
+msgstr "Oyuncu adının yanında görünen profil unvanı."
+
+msgid "COS_BADGE_ROOKIE_TITLE"
+msgstr "Profil rozeti Çaylak"
+
+msgid "COS_BADGE_ROOKIE_DESC"
+msgstr "Oynanışı etkilemeyen profil simgesi."
+
+msgid "COS_BADGE_REFLEX_TITLE"
+msgstr "Profil rozeti Refleks"
+
+msgid "COS_BADGE_REFLEX_DESC"
+msgstr "Oynanışı etkilemeyen profil simgesi."
+
+msgid "COS_BADGE_SPEED_TITLE"
+msgstr "Profil rozeti Hız"
+
+msgid "COS_BADGE_SPEED_DESC"
+msgstr "Oynanışı etkilemeyen profil simgesi."
+
+msgid "COS_BADGE_PRECISION_TITLE"
+msgstr "Profil rozeti Hassasiyet"
+
+msgid "COS_BADGE_PRECISION_DESC"
+msgstr "Oynanışı etkilemeyen profil simgesi."
+
+msgid "COS_BADGE_SURVIVAL_TITLE"
+msgstr "Profil rozeti Hayatta Kalma"
+
+msgid "COS_BADGE_SURVIVAL_DESC"
+msgstr "Oynanışı etkilemeyen profil simgesi."
+
+msgid "COS_BADGE_MARATHON_TITLE"
+msgstr "Profil rozeti Maraton"
+
+msgid "COS_BADGE_MARATHON_DESC"
+msgstr "Oynanışı etkilemeyen profil simgesi."
+
+msgid "COS_BADGE_ZEN_TITLE"
+msgstr "Profil rozeti Zen"
+
+msgid "COS_BADGE_ZEN_DESC"
+msgstr "Oynanışı etkilemeyen profil simgesi."
+
+msgid "COS_BADGE_EXTREME_TITLE"
+msgstr "Profil rozeti Extreme"
+
+msgid "COS_BADGE_EXTREME_DESC"
+msgstr "Oynanışı etkilemeyen profil simgesi."
+
+msgid "COS_BADGE_DAILY_TITLE"
+msgstr "Profil rozeti Günlük"
+
+msgid "COS_BADGE_DAILY_DESC"
+msgstr "Oynanışı etkilemeyen profil simgesi."
+
+msgid "COS_BADGE_WEEKLY_TITLE"
+msgstr "Profil rozeti Haftalık"
+
+msgid "COS_BADGE_WEEKLY_DESC"
+msgstr "Oynanışı etkilemeyen profil simgesi."
+
+msgid "COS_BADGE_STREAK_TITLE"
+msgstr "Profil rozeti Streak"
+
+msgid "COS_BADGE_STREAK_DESC"
+msgstr "Oynanışı etkilemeyen profil simgesi."
+
+msgid "COS_BADGE_SILVER_TITLE"
+msgstr "Profil rozeti Gümüş"
+
+msgid "COS_BADGE_SILVER_DESC"
+msgstr "Oynanışı etkilemeyen profil simgesi."
+
+msgid "COS_BADGE_GOLD_TITLE"
+msgstr "Profil rozeti Altın"
+
+msgid "COS_BADGE_GOLD_DESC"
+msgstr "Oynanışı etkilemeyen profil simgesi."
+
+msgid "COS_BADGE_DIAMOND_TITLE"
+msgstr "Profil rozeti Elmas"
+
+msgid "COS_BADGE_DIAMOND_DESC"
+msgstr "Oynanışı etkilemeyen profil simgesi."
+
+msgid "COS_BADGE_LEGENDARY_TITLE"
+msgstr "Profil rozeti Efsanevi"
+
+msgid "COS_BADGE_LEGENDARY_DESC"
+msgstr "Oynanışı etkilemeyen profil simgesi."
+
+msgid "BUNDLE_CYBER_COLLECTION_TITLE"
+msgstr "Cyber Collection"
+
+msgid "BUNDLE_CYBER_COLLECTION_DESC"
+msgstr "Listelenen kozmetiklerden oluşan sabit bir set. Sahip olunan ürünler tekrar ücretlendirilmez."
+
+msgid "BUNDLE_GALAXY_COLLECTION_TITLE"
+msgstr "Galaxy Collection"
+
+msgid "BUNDLE_GALAXY_COLLECTION_DESC"
+msgstr "Listelenen kozmetiklerden oluşan sabit bir set. Sahip olunan ürünler tekrar ücretlendirilmez."
+
+msgid "BUNDLE_RETRO_COLLECTION_TITLE"
+msgstr "Retro Collection"
+
+msgid "BUNDLE_RETRO_COLLECTION_DESC"
+msgstr "Listelenen kozmetiklerden oluşan sabit bir set. Sahip olunan ürünler tekrar ücretlendirilmez."
+
+msgid "BUNDLE_ROYAL_COLLECTION_TITLE"
+msgstr "Royal Collection"
+
+msgid "BUNDLE_ROYAL_COLLECTION_DESC"
+msgstr "Listelenen kozmetiklerden oluşan sabit bir set. Sahip olunan ürünler tekrar ücretlendirilmez."

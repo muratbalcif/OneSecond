@@ -4,6 +4,7 @@ const GAMEPLAY_PATH: String = "res://scenes/gameplay.tscn"
 const PROGRESSION_PATH: String = "res://scenes/progression.tscn"
 const RANKED_PATH: String = "res://scenes/ranked.tscn"
 const ONLINE_PATH: String = "res://scenes/online.tscn"
+const SHOP_PATH: String = "res://scenes/cosmetic_shop.tscn"
 
 var _pending: bool = false
 
@@ -78,6 +79,14 @@ func settings() -> void:
 	_request("res://scenes/settings.tscn")
 
 
+func shop() -> void:
+	_request(SHOP_PATH)
+
+
+func customization() -> void:
+	_request(SHOP_PATH, 0, &"customization")
+
+
 func game_over(score: int, reason: StringName, configuration: RunConfiguration = null,
 		performance: RunPerformance = null, previous_best: int = -1, result_token: int = 0) -> void:
 	_request("res://scenes/game_over.tscn", score, reason, configuration, performance, previous_best, result_token)
@@ -113,6 +122,8 @@ func _change(path: String, score: int, reason: StringName, configuration: RunCon
 		scene.set("ticket", ticket)
 	elif path in [PROGRESSION_PATH, ONLINE_PATH]:
 		scene.set("page", reason)
+	elif path == SHOP_PATH:
+		scene.set("page", reason)
 	elif path == "res://scenes/mode_configuration.tscn":
 		scene.set("mode_id", reason)
 	if scene is Control:
@@ -129,6 +140,7 @@ func _change(path: String, score: int, reason: StringName, configuration: RunCon
 
 
 func _present_scene(screen: Control, path: String) -> void:
+	CosmeticService.apply_to_tree(screen)
 	ButtonFeedback.attach_tree(screen, FeedbackService.ui_click, _reduced_motion)
 	TransitionController.enter(screen, SettingsService.reduced_motion or SaveService.store.effect_intensity == 0,
 		path != GAMEPLAY_PATH)

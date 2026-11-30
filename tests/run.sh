@@ -32,3 +32,11 @@ run_godot res://tests/smoke.tscn -- sessions "$test_directory"
 run_godot --script res://tests/os09_domain.gd
 run_godot --script res://tests/os09_daily.gd
 run_godot --script res://tests/os09_migration.gd -- "$test_directory"
+run_godot --script res://tests/os11_catalog.gd
+run_godot --script res://tests/os11_appearance.gd
+run_godot --script res://tests/os11_economy_rules.gd
+run_godot --script res://tests/os11_inventory.gd
+run_godot --script res://tests/os11_migration.gd -- "$test_directory"
+run_godot --script res://tests/os11_purchases.gd
+run_godot --script res://tests/os11_ui.gd
+run_godot --script res://tests/os11_wallet.gd

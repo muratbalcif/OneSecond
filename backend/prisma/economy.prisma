@@ -1,0 +1,109 @@
+model CurrencyWallet {
+  playerId  String   @id @db.Uuid
+  balance   Int      @default(0)
+  revision  Int      @default(0)
+  updatedAt DateTime @updatedAt
+  player    Player   @relation(fields: [playerId], references: [id], onDelete: Cascade)
+}
+
+model CurrencyTransaction {
+  id                    String   @db.VarChar(180)
+  playerId              String   @db.Uuid
+  currencyCode          String   @default("SC") @db.VarChar(8)
+  transactionType       String   @db.VarChar(16)
+  amount                Int
+  sourceType            String   @db.VarChar(48)
+  sourceId              String   @db.VarChar(180)
+  synchronizationStatus String   @default("SERVER_CONFIRMED") @db.VarChar(24)
+  createdAt             DateTime @default(now())
+  player                Player   @relation(fields: [playerId], references: [id], onDelete: Cascade)
+
+  @@id([playerId, id])
+  @@index([playerId, createdAt])
+}
+
+model CosmeticCatalogItem {
+  id                    String   @id @db.VarChar(64)
+  category              String   @db.VarChar(24)
+  rarity                String   @db.VarChar(16)
+  titleKey              String   @db.VarChar(96)
+  descriptionKey        String   @db.VarChar(96)
+  unlockPolicy          String   @db.VarChar(24)
+  priceSc               Int      @default(0)
+  requiredPlayerLevel   Int      @default(1)
+  requiredAchievementId String?  @db.VarChar(64)
+  availabilityPolicy    String   @default("ALWAYS") @db.VarChar(24)
+  catalogVersion        Int      @default(1)
+  enabled               Boolean  @default(true)
+  sortOrder             Int      @default(0)
+  entitlements          CosmeticEntitlement[]
+  bundleItems           ShopBundleItem[]
+
+  @@index([category, enabled, sortOrder])
+}
+
+model CosmeticEntitlement {
+  playerId          String             @db.Uuid
+  cosmeticId        String             @db.VarChar(64)
+  acquisitionSource String             @db.VarChar(48)
+  sourceTransactionId String?          @db.VarChar(180)
+  ownershipScope    String             @default("SERVER_CONFIRMED") @db.VarChar(24)
+  catalogVersion    Int                @default(1)
+  acquiredAt        DateTime           @default(now())
+  player            Player             @relation(fields: [playerId], references: [id], onDelete: Cascade)
+  cosmetic          CosmeticCatalogItem @relation(fields: [cosmeticId], references: [id], onDelete: Restrict)
+
+  @@id([playerId, cosmeticId])
+  @@index([playerId, acquiredAt])
+}
+
+model CosmeticLoadout {
+  playerId  String   @id @db.Uuid
+  revision  Int      @default(0)
+  payload   Json     @default("{}")
+  updatedAt DateTime @updatedAt
+  player    Player   @relation(fields: [playerId], references: [id], onDelete: Cascade)
+}
+
+model ShopBundle {
+  id             String           @id @db.VarChar(64)
+  titleKey       String           @db.VarChar(96)
+  descriptionKey String           @db.VarChar(96)
+  priceSc        Int
+  catalogVersion Int              @default(1)
+  enabled        Boolean          @default(true)
+  items          ShopBundleItem[]
+}
+
+model ShopBundleItem {
+  bundleId  String             @db.VarChar(64)
+  cosmeticId String            @db.VarChar(64)
+  bundle    ShopBundle         @relation(fields: [bundleId], references: [id], onDelete: Cascade)
+  cosmetic  CosmeticCatalogItem @relation(fields: [cosmeticId], references: [id], onDelete: Restrict)
+
+  @@id([bundleId, cosmeticId])
+}
+
+model ShopPurchase {
+  id             String              @id @default(uuid()) @db.Uuid
+  playerId       String              @db.Uuid
+  idempotencyKey String              @db.VarChar(96)
+  offerId        String              @db.VarChar(64)
+  offerType      String              @db.VarChar(16)
+  priceSc        Int
+  catalogVersion Int
+  createdAt      DateTime            @default(now())
+  player         Player              @relation(fields: [playerId], references: [id], onDelete: Cascade)
+  items          ShopPurchaseItem[]
+
+  @@unique([playerId, idempotencyKey])
+  @@index([playerId, createdAt])
+}
+
+model ShopPurchaseItem {
+  purchaseId String      @db.Uuid
+  cosmeticId String      @db.VarChar(64)
+  purchase   ShopPurchase @relation(fields: [purchaseId], references: [id], onDelete: Cascade)
+
+  @@id([purchaseId, cosmeticId])
+}

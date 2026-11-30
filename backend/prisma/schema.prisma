@@ -39,6 +39,11 @@ model Player {
   syncOperations    SyncOperation[]
   moderationActions ModerationAction[]
   auditLogs         AuditLog[]
+  currencyWallet    CurrencyWallet?
+  currencyTransactions CurrencyTransaction[]
+  cosmeticEntitlements CosmeticEntitlement[]
+  cosmeticLoadout   CosmeticLoadout?
+  shopPurchases     ShopPurchase[]
 }
 
 model PlayerIdentity {

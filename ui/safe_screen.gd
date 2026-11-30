@@ -36,10 +36,15 @@ func _notification(what: int) -> void:
 
 
 func _apply_accessibility() -> void:
-	_background.color = Color("#090A11") if SettingsService.high_contrast else DesignTokens.BACKGROUND
+	refresh_cosmetic_background()
 	if SettingsService.high_contrast and _contrast_theme == null:
 		_contrast_theme = ArcadeTheme.high_contrast(_base_theme)
 	theme = _contrast_theme if SettingsService.high_contrast else _base_theme
+
+
+func refresh_cosmetic_background() -> void:
+	if is_instance_valid(_background):
+		_background.color = Color("#090A11") if SettingsService.high_contrast else CosmeticService.background_color()
 
 
 func _unhandled_input(event: InputEvent) -> void:
