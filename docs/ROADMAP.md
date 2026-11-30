@@ -59,4 +59,13 @@ loadouts, offline SC ledger, runtime themes, bounded effect/audio pack hooks and
 an authenticated PostgreSQL economy API. Online client wallet/catalog sync,
 server-earned reward verification, complete shape rendering across all 30
 microgames, mission/weekly SC claims, public cosmetics, and on-device visual
-QA remain follow-up work. No monetization SDKs are included.
+QA remain follow-up work.
+
+## OS-12 Monetization foundation
+
+Adds provider contracts, fail-closed default services, consent/frequency/reward
+transaction state, local idempotent SC rewards, verified-entitlement boundaries,
+backend feature-gated routes and schema, and localized privacy/store UI. Native
+ad/store SDK adapters, publisher credentials, Google/Apple transaction verifiers,
+AdMob SSV signature verification, mediation networks and signed device builds
+remain release blockers. See [monetization architecture](MONETIZATION_ARCHITECTURE.md).

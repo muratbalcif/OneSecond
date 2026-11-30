@@ -2185,5 +2185,68 @@ msgstr "A fixed collection of the listed cosmetics. Owned items are never charge
 msgid "BUNDLE_ROYAL_COLLECTION_TITLE"
 msgstr "Royal Collection"
 
+msgid "MONETIZATION_PRIVACY"
+msgstr "Privacy choices"
+
+msgid "MONETIZATION_PRIVACY_OPTIONS"
+msgstr "Manage ad privacy choices"
+
+msgid "MONETIZATION_STORE"
+msgstr "Store purchases"
+
+msgid "MONETIZATION_STORE_UNAVAILABLE"
+msgstr "Store purchases are currently unavailable. No prices are shown until the platform store is ready."
+
+msgid "MONETIZATION_REMOVE_ADS"
+msgstr "Remove forced ads"
+
+msgid "MONETIZATION_RESTORE_PURCHASES"
+msgstr "Restore purchases"
+
+msgid "MONETIZATION_REMOVE_ADS_DESCRIPTION"
+msgstr "Removes forced ads. Optional rewarded ads remain opt-in."
+
+msgid "MONETIZATION_PREMIUM_THEMES"
+msgstr "Premium Themes"
+
+msgid "MONETIZATION_PREMIUM_THEMES_DESCRIPTION"
+msgstr "A permanent collection of premium visual themes."
+
+msgid "MONETIZATION_PREMIUM_COSMETICS"
+msgstr "Premium Cosmetics"
+
+msgid "MONETIZATION_PREMIUM_COSMETICS_DESCRIPTION"
+msgstr "A permanent collection of premium cosmetic items."
+
+msgid "MONETIZATION_SUPPORTER_PACK"
+msgstr "Supporter Pack"
+
+msgid "MONETIZATION_SUPPORTER_PACK_DESCRIPTION"
+msgstr "Support development and receive the listed profile cosmetics."
+
+msgid "MONETIZATION_COIN_PACK_SMALL"
+msgstr "500 Second Coins"
+
+msgid "MONETIZATION_COIN_PACK_SMALL_DESCRIPTION"
+msgstr "A one-time pack of 500 Second Coins."
+
+msgid "MONETIZATION_COIN_PACK_MEDIUM"
+msgstr "1,500 Second Coins"
+
+msgid "MONETIZATION_COIN_PACK_MEDIUM_DESCRIPTION"
+msgstr "A one-time pack of 1,500 Second Coins."
+
+msgid "MONETIZATION_COIN_PACK_LARGE"
+msgstr "4,000 Second Coins"
+
+msgid "MONETIZATION_COIN_PACK_LARGE_DESCRIPTION"
+msgstr "A one-time pack of 4,000 Second Coins."
+
+msgid "MONETIZATION_COIN_PACK_XL"
+msgstr "10,000 Second Coins"
+
+msgid "MONETIZATION_COIN_PACK_XL_DESCRIPTION"
+msgstr "A one-time pack of 10,000 Second Coins."
+
 msgid "BUNDLE_ROYAL_COLLECTION_DESC"
 msgstr "A fixed collection of the listed cosmetics. Owned items are never charged twice."

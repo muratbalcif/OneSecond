@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="AdConfig" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/monetization/ad_config.gd" id="1_config"]
+
+[resource]
+script = ExtResource("1_config")
+environment = 0
+ads_enabled = false
+rewarded_enabled = false
+interstitial_enabled = false
+banner_enabled = false
+app_open_enabled = false
+test_ads_enabled = true
+mediation_enabled = false
+production_ads_enabled = false
+interstitial_min_completed_runs = 5
+interstitial_min_interval_seconds = 180
+interstitial_max_per_session = 4
+interstitial_max_per_day = 12
+first_session_grace_runs = 3
+rewarded_max_per_day = 8
+rewarded_cooldown_seconds = 60
+load_timeout_seconds = 15
+retry_max_attempts = 3
