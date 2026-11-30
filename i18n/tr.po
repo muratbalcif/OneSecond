@@ -2185,5 +2185,68 @@ msgstr "Listelenen kozmetiklerden oluşan sabit bir set. Sahip olunan ürünler 
 msgid "BUNDLE_ROYAL_COLLECTION_TITLE"
 msgstr "Royal Collection"
 
+msgid "MONETIZATION_PRIVACY"
+msgstr "Gizlilik tercihleri"
+
+msgid "MONETIZATION_PRIVACY_OPTIONS"
+msgstr "Reklam gizliliği tercihlerini yönet"
+
+msgid "MONETIZATION_STORE"
+msgstr "Mağaza satın alımları"
+
+msgid "MONETIZATION_STORE_UNAVAILABLE"
+msgstr "Mağaza satın alımları şu anda kullanılamıyor. Platform mağazası hazır olana kadar fiyat gösterilmez."
+
+msgid "MONETIZATION_REMOVE_ADS"
+msgstr "Zorunlu reklamları kaldır"
+
+msgid "MONETIZATION_RESTORE_PURCHASES"
+msgstr "Satın alımları geri yükle"
+
+msgid "MONETIZATION_REMOVE_ADS_DESCRIPTION"
+msgstr "Zorunlu reklamları kaldırır. İsteğe bağlı ödüllü reklamlar kullanıcı tercihinde kalır."
+
+msgid "MONETIZATION_PREMIUM_THEMES"
+msgstr "Premium Temalar"
+
+msgid "MONETIZATION_PREMIUM_THEMES_DESCRIPTION"
+msgstr "Premium görsel temalardan oluşan kalıcı bir koleksiyon."
+
+msgid "MONETIZATION_PREMIUM_COSMETICS"
+msgstr "Premium Kozmetikler"
+
+msgid "MONETIZATION_PREMIUM_COSMETICS_DESCRIPTION"
+msgstr "Premium kozmetik öğelerden oluşan kalıcı bir koleksiyon."
+
+msgid "MONETIZATION_SUPPORTER_PACK"
+msgstr "Destekçi Paketi"
+
+msgid "MONETIZATION_SUPPORTER_PACK_DESCRIPTION"
+msgstr "Geliştirmeyi destekleyin ve listelenen profil kozmetiklerini alın."
+
+msgid "MONETIZATION_COIN_PACK_SMALL"
+msgstr "500 Saniye Parası"
+
+msgid "MONETIZATION_COIN_PACK_SMALL_DESCRIPTION"
+msgstr "Tek seferlik 500 Saniye Parası paketi."
+
+msgid "MONETIZATION_COIN_PACK_MEDIUM"
+msgstr "1.500 Saniye Parası"
+
+msgid "MONETIZATION_COIN_PACK_MEDIUM_DESCRIPTION"
+msgstr "Tek seferlik 1.500 Saniye Parası paketi."
+
+msgid "MONETIZATION_COIN_PACK_LARGE"
+msgstr "4.000 Saniye Parası"
+
+msgid "MONETIZATION_COIN_PACK_LARGE_DESCRIPTION"
+msgstr "Tek seferlik 4.000 Saniye Parası paketi."
+
+msgid "MONETIZATION_COIN_PACK_XL"
+msgstr "10.000 Saniye Parası"
+
+msgid "MONETIZATION_COIN_PACK_XL_DESCRIPTION"
+msgstr "Tek seferlik 10.000 Saniye Parası paketi."
+
 msgid "BUNDLE_ROYAL_COLLECTION_DESC"
 msgstr "Listelenen kozmetiklerden oluşan sabit bir set. Sahip olunan ürünler tekrar ücretlendirilmez."

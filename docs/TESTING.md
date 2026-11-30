@@ -67,3 +67,33 @@ bundles. Backend `npm test` runs unit/build tests. `backend/test/run-isolated.sh
 starts temporary PostgreSQL and Redis, applies all Prisma migrations, then runs
 backend e2e tests including concurrent purchase retries. Device visual and
 touch QA is still required.
+
+## OS-12 monetization
+
+The OS-12 suite checks ad/purchase provider contracts, product catalog IDs,
+frequency caps, consent fail-closed behavior, offline play, reward callback
+idempotency and persistence through JSON, verified entitlements, service
+defaults, and the settings/shop UI. Real SDK, mediation, store sandbox,
+server-side receipt, SSV signature, and device-lifecycle verification are not
+available until native adapters and publisher credentials are added. See
+[monetization testing](MONETIZATION_TESTING.md).
+
+## OS-13 performance, security and delivery QA
+
+Run `./tests/run.sh` at the repository root for Godot import, startup, the
+30-game/six-mode/1–5 second automated matrix, responsive UI and TR/EN checks,
+save recovery, seeded randomness and stress/leak checks. The 2026-11-30 run
+completed with exit code 0, including 1,235 eligible game/duration/level cases,
+1,200 session transitions and 1,500 feedback events. Headless tests do not
+measure device FPS or native app lifecycle.
+
+In `backend/`, run `npm run lint && npm test && npm run test:e2e`, then
+`./test/run-isolated.sh` for PostgreSQL/Redis-backed e2e tests. The isolated
+runner passed all four backend e2e tests on 2026-11-30; `npm run test:e2e`
+without the temporary services skips those four tests by design. Run `npm audit`
+and `npm audit --omit=dev` after dependency changes; both reported zero
+vulnerabilities after OS-13 updates.
+
+See [OS-13 release checklist](OS13_RELEASE_CHECKLIST.md) for mobile profiling,
+native ad/purchase lifecycle, Firebase key restrictions and other device/store
+checks that automated tests cannot establish.

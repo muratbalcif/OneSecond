@@ -296,6 +296,9 @@ func _build_settings() -> void:
 	accessibility.add_child(intensity)
 
 	var about: VBoxContainer = _section(sections, "SETTINGS_ABOUT")
+	var privacy: VBoxContainer = _section(sections, "MONETIZATION_PRIVACY")
+	var privacy_options: Button = _action(privacy, "MONETIZATION_PRIVACY_OPTIONS", &"settings", MonetizationService.show_privacy_options)
+	privacy_options.disabled = not MonetizationService.privacy_options_available()
 	_action(about, "TUTORIAL", &"play", SceneRouter.tutorial)
 	_version_label = _detail(about, "")
 	_detail(about, "ABOUT_PRIVACY")

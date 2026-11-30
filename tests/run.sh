@@ -40,3 +40,15 @@ run_godot --script res://tests/os11_migration.gd -- "$test_directory"
 run_godot --script res://tests/os11_purchases.gd
 run_godot --script res://tests/os11_ui.gd
 run_godot --script res://tests/os11_wallet.gd
+run_godot --script res://tests/os12_ad_provider.gd
+run_godot --script res://tests/os12_purchase_provider.gd
+run_godot --script res://tests/os12_purchase_service.gd
+run_godot --script res://tests/os12_entitlements.gd
+run_godot --script res://tests/os12_products.gd
+run_godot --script res://tests/os12_ad_frequency.gd
+run_godot --script res://tests/os12_reward_transactions.gd
+run_godot --script res://tests/os12_offline.gd
+run_godot --script res://tests/os12_consent.gd
+run_godot --script res://tests/os12_reward_economy.gd
+run_godot --script res://tests/os12_monetization_service.gd
+run_godot --script res://tests/os12_ui.gd

@@ -40,6 +40,32 @@ func _build() -> void:
 	info.text = tr("COS_EARN_INFO")
 	info.add_theme_color_override("font_color", DesignTokens.TEXT_SECONDARY)
 	content.add_child(info)
+	var store := VBoxContainer.new()
+	store.add_theme_constant_override("separation", 8)
+	content.add_child(store)
+	var store_title := Label.new()
+	store_title.text = tr("MONETIZATION_STORE")
+	store_title.add_theme_font_size_override("font_size", DesignTokens.HEADING)
+	store.add_child(store_title)
+	var store_status := Label.new()
+	store_status.text = tr("MONETIZATION_STORE_UNAVAILABLE")
+	store_status.add_theme_color_override("font_color", DesignTokens.TEXT_SECONDARY)
+	store.add_child(store_status)
+	var remove_ads := Button.new()
+	remove_ads.text = tr("MONETIZATION_REMOVE_ADS")
+	remove_ads.custom_minimum_size.y = DesignTokens.TOUCH
+	remove_ads.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	remove_ads.disabled = not MonetizationService.product_purchase_available()
+	remove_ads.pressed.connect(func() -> void:
+		MonetizationService.purchases.begin_purchase("onesecond_remove_ads"))
+	store.add_child(remove_ads)
+	var restore := Button.new()
+	restore.text = tr("MONETIZATION_RESTORE_PURCHASES")
+	restore.custom_minimum_size.y = DesignTokens.TOUCH
+	restore.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	restore.disabled = not MonetizationService.product_purchase_available()
+	restore.pressed.connect(MonetizationService.purchases.restore_purchases)
+	store.add_child(restore)
 	var tabs := ScrollContainer.new()
 	tabs.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
 	tabs.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED

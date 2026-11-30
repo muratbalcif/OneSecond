@@ -27,7 +27,7 @@ func _initialize() -> void:
 		checks.append(restored.language == "tr" and restored.best_for_duration(1000) == 12)
 		var saved := FileAccess.get_file_as_string(path)
 		var data: Variant = JSON.parse_string(saved)
-		checks.append(data is Dictionary and data.version == 5 and data.extra.keep)
+		checks.append(data is Dictionary and data.version == 6 and data.extra.keep)
 		var future_cosmetics := cosmetics.duplicate(true)
 		future_cosmetics.schema_version = 2
 		checks.append(restored.call("commit_cosmetic_state", future_cosmetics, economy) == ERR_UNAVAILABLE)
