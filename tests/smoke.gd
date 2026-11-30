@@ -59,6 +59,8 @@ func _run() -> void:
 		var matrix_rules := load("res://data/game_rules.tres") as GameRules
 		await preload("res://tests/os05_duration.gd").new().matrix(self, check, matrix_rules)
 	else:
+		check(int(ProjectSettings.get_setting("application/run/max_fps", 0)) == 60,
+			"mobile frame rate is capped at the 60 FPS target")
 		_test_state_machine()
 		_test_timer()
 		_test_os08(directory)

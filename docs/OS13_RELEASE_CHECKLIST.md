@@ -5,6 +5,9 @@ checks that still require a physical device, store sandbox or production access.
 
 ## Automated checks
 
+- [x] Set the engine frame cap to 60 FPS so high-refresh displays do not render
+  unnecessary frames. The smoke suite asserts this configuration; real-device
+  frame pacing still requires profiling below.
 - [x] Godot 4.7.2 headless import, bootstrap and `./tests/run.sh` completed with
   exit code 0. Includes the 30-game catalog, six modes, 1–5 second durations,
   TR/EN UI and responsive viewport cases, save/migration recovery, rewards,
@@ -14,6 +17,10 @@ checks that still require a physical device, store sandbox or production access.
 - [x] Backend `./test/run-isolated.sh` applied all four migrations to temporary
   PostgreSQL and ran all four e2e tests with temporary Redis: 4 passed, 0
   failed, 0 skipped.
+- [x] The isolated backend load check completed 1,000 loopback readiness
+  requests at concurrency 100 with 0 failures (p50 11.03 ms, p95 30.71 ms,
+  p99 40.22 ms on this workstation). This is a local baseline, not a production
+  capacity or mobile performance claim.
 - [x] Backend unit tests: 10 passed, 0 failed.
 - [x] `npm audit` and `npm audit --omit=dev`: 0 reported vulnerabilities after
   the OS-13 dependency updates.
