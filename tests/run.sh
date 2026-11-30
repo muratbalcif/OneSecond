@@ -29,3 +29,6 @@ run_godot res://tests/smoke.tscn -- reload "$test_directory"
 run_godot res://tests/smoke.tscn -- matrix "$test_directory"
 run_godot res://tests/smoke.tscn -- feedback "$test_directory"
 run_godot res://tests/smoke.tscn -- sessions "$test_directory"
+run_godot --script res://tests/os09_domain.gd
+run_godot --script res://tests/os09_daily.gd
+run_godot --script res://tests/os09_migration.gd -- "$test_directory"

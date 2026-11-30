@@ -42,7 +42,7 @@ func _build_menu() -> void:
 	brand.texture = load("res://assets/branding/wordmark.svg") as Texture2D
 	brand.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	brand.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	brand.custom_minimum_size.y = 360.0
+	brand.custom_minimum_size.y = 270.0
 	brand.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	content.add_child(brand)
 	label("MENU_TAGLINE", DesignTokens.BODY, DesignTokens.TEXT_SECONDARY)
@@ -69,10 +69,87 @@ func _build_menu() -> void:
 	var key: String = "ACTION_PLAY_PRACTICE" if configuration.personalized and _mode == &"classic" else "ACTION_PLAY"
 	var quick := _action(content, key, &"play", _play_mode, true)
 	quick.tooltip_text = tr("QUICK_PLAY")
-	_action(content, "GAME_MODES", &"settings", SceneRouter.modes)
+	var more := HBoxContainer.new()
+	more.add_theme_constant_override("separation", 16)
+	content.add_child(more)
+	_action(more, "GAME_MODES", &"settings", SceneRouter.modes)
+	_action(more, "PROG_DAILY", &"timer", SceneRouter.progression.bind(&"daily"))
+	_build_progress_header()
+
+
+func _build_progress_header() -> void:
+	var domain: PlayerProgression = ProgressionService.progression
+	var level: Dictionary = domain.level_progress()
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 16)
+	content.add_child(row)
+	ProgressionWidgets.avatar(row, domain.data["profile"]["avatar_id"])
+	var column := VBoxContainer.new()
+	column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(column)
+	ProgressionWidgets.action(column, tr("PROG_MENU_LEVEL") % level["level"], SceneRouter.progression)
+	ProgressionWidgets.meter(column, int(level["earned"]), int(level["required"]))
+	var streak: int = int(domain.data["profile"]["current_daily_streak"])
+	if streak > 0:
+		ProgressionWidgets.text(column, tr("PROG_CURRENT_STREAK") % streak, DesignTokens.CAPTION)
+
+
+func _build_daily_result() -> void:
+	label("PROG_DAILY", DesignTokens.TITLE)
+	_score_label = label("", DesignTokens.SCORE, DesignTokens.REWARD)
+	ArcadeTypography.use_tabular(_score_label)
+	var scroll := ScrollContainer.new()
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	content.add_child(scroll)
+	var details := VBoxContainer.new()
+	details.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.add_child(details)
+	_results_label = ProgressionWidgets.text(details, "", DesignTokens.HEADING)
+	_action(content, "ACTION_RESTART", &"restart", _restart, true)
+	_action(content, "ACTION_MENU", &"home", SceneRouter.menu)
+	FeedbackService.results(result_token, is_new_record(), failure_reason)
+
+
+func _refresh_daily_result() -> void:
+	var challenge: DailyChallenge = run_configuration.daily_challenge
+	_score_label.text = tr("PROG_DAILY_ROUND") % [run_score, DailyChallenge.ROUND_COUNT]
+	var record: int = int(ProgressionService.progression.data["daily_challenges"].get(challenge.id, -1))
+	var lines: PackedStringArray = [
+		tr("PROG_CHALLENGE_DATE") % challenge.date,
+		tr("ROUND_DURATION") % tr(RoundDuration.label_key(challenge.duration_ms)),
+		tr("SESSION_FAILED_ROUNDS") % run_performance.failed_rounds,
+		tr("PROG_DAILY_BEST") % record if record >= 0 else tr("PROG_NO_DAILY_RECORD"),
+		tr("PROG_DAILY_XP_RESULT") % run_performance.progression_xp,
+	]
+	if failure_reason != &"DAILY_CHALLENGE_COMPLETE" and not failure_reason.is_empty():
+		lines.append(tr(failure_reason))
+	if run_performance.progression_first_daily:
+		lines.append(tr("PROG_DAILY_AWARDED"))
+	elif ProgressionService.progression.data["reward_ledger"].has("daily:%s:completion" % challenge.date):
+		lines.append(tr("PROG_DAILY_ALREADY_AWARDED"))
+	else:
+		lines.append(tr("PROG_DAILY_NO_REWARD"))
+	_append_progression_details(lines, true)
+	_results_label.text = "\n".join(lines)
+
+
+func _append_progression_details(lines: PackedStringArray, list_achievements: bool = false) -> void:
+	if not list_achievements and run_performance.progression_xp > 0:
+		lines.append(tr("PROG_DAILY_XP_RESULT") % run_performance.progression_xp)
+	if run_performance.progression_missions > 0:
+		lines.append(tr("PROG_EVENT_MISSION_COMPLETE") % run_performance.progression_missions)
+	if not run_performance.progression_achievements.is_empty():
+		lines.append(tr("PROG_EVENT_ACHIEVEMENT_UNLOCKED") % run_performance.progression_achievements.size())
+		if list_achievements:
+			for id: String in run_performance.progression_achievements:
+				lines.append(tr(id + "_TITLE"))
 
 
 func _build_game_over() -> void:
+	if run_configuration != null and run_configuration.daily_challenge != null and run_performance != null:
+		_build_daily_result()
+		return
 	spacer()
 	var record: bool = is_new_record()
 	label("NEW_RECORD" if record else "GAME_OVER_TITLE", DesignTokens.TITLE,
@@ -232,6 +309,8 @@ func _notification(what: int) -> void:
 
 
 func is_new_record() -> bool:
+	if run_configuration != null and run_configuration.daily_challenge != null:
+		return previous_best >= 0 and run_score > previous_best and failure_reason == &"DAILY_CHALLENGE_COMPLETE"
 	return run_configuration != null and run_configuration.snapshot().record_eligible \
 		and previous_best >= 0 and run_score > previous_best
 
@@ -241,6 +320,9 @@ func _refresh_scores() -> void:
 		var version: String = str(ProjectSettings.get_setting("application/config/version", ""))
 		_version_label.text = tr("APP_VERSION") % (version if not version.is_empty() else "1.0")
 	if _score_label != null:
+		if run_configuration != null and run_configuration.daily_challenge != null and run_performance != null:
+			_refresh_daily_result()
+			return
 		_score_label.text = str(run_score)
 	if page == Page.SETTINGS:
 		return
@@ -273,6 +355,7 @@ func _refresh_scores() -> void:
 			lines.append(tr("LONGEST_STREAK") % run_performance.longest_streak)
 			if run_performance.average_reaction_ms >= 0:
 				lines.append(tr("REACTION_TIME") % run_performance.average_reaction_ms)
+			_append_progression_details(lines)
 		_results_label.text = "\n".join(lines)
 
 

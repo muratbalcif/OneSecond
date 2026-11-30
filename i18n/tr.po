@@ -654,3 +654,678 @@ msgstr "Alıştırma modu"
 
 msgid "UNLIMITED_TIME"
 msgstr "Süresiz"
+
+msgid "PROG_DASHBOARD"
+msgstr "Oyuncu ilerlemesi"
+
+msgid "PROG_DAILY"
+msgstr "Günlük mücadele"
+
+msgid "PROG_WEEKLY"
+msgstr "Haftalık mücadele"
+
+msgid "PROG_MISSIONS"
+msgstr "Görevler"
+
+msgid "PROG_ACHIEVEMENTS"
+msgstr "Başarımlar"
+
+msgid "PROG_PROFILE"
+msgstr "Oyuncu profili"
+
+msgid "PROG_REWARDS"
+msgstr "Ödüller"
+
+msgid "PROG_DAILY_MISSIONS"
+msgstr "Günlük görevler"
+
+msgid "PROG_WEEKLY_MISSIONS"
+msgstr "Haftalık görevler"
+
+msgid "PROG_OPEN_DAILY"
+msgstr "Mücadeleyi aç"
+
+msgid "PROG_LOCAL_PLAYER"
+msgstr "Yerel oyuncu"
+
+msgid "PROG_LEVEL"
+msgstr "Seviye %d"
+
+msgid "PROG_MENU_LEVEL"
+msgstr "Seviye %d · İlerleme"
+
+msgid "PROG_XP_TOTAL"
+msgstr "Toplam %d XP"
+
+msgid "PROG_XP_REMAINING"
+msgstr "Sonraki seviyeye %d XP"
+
+msgid "PROG_LEVEL_MAX"
+msgstr "En yüksek seviyeye ulaşıldı"
+
+msgid "PROG_CURRENT_STREAK"
+msgstr "Günlük seri: %d gün"
+
+msgid "PROG_DAILY_RULES"
+msgstr "%d tur. Her doğru cevap 1 puan kazandırır. Yanlış cevaptan sonra oyun devam eder."
+
+msgid "PROG_LOCAL_RECORDS"
+msgstr "Rekorlar bu cihazda saklanır."
+
+msgid "PROG_CHALLENGE_DATE"
+msgstr "%s (UTC)"
+
+msgid "PROG_DAILY_BEST"
+msgstr "Kişisel rekor: %d/10"
+
+msgid "PROG_NO_DAILY_RECORD"
+msgstr "Bu ayarlarla henüz puan kaydedilmedi."
+
+msgid "PROG_DAILY_AWARDED"
+msgstr "Günlük tamamlama ödülü kazanıldı."
+
+msgid "PROG_DAILY_ALREADY_AWARDED"
+msgstr "Günlük tamamlama ödülü önceki bir oyunda kazanıldı."
+
+msgid "PROG_DAILY_NO_REWARD"
+msgstr "Tamamlama ödülü kazanılmadı."
+
+msgid "PROG_DAILY_AVAILABLE"
+msgstr "İlk tamamlama ödülü: %d XP"
+
+msgid "PROG_DAILY_XP_RESULT"
+msgstr "Bu oyunda kazanılan: %d XP"
+
+msgid "PROG_DAILY_ROUND"
+msgstr "%d / %d"
+
+msgid "PROG_UTC_RESET"
+msgstr "Sonraki yenilenme: %s, 00.00 UTC"
+
+msgid "PROG_WEEK_ID"
+msgstr "ISO haftası %s"
+
+msgid "PROG_EMPTY"
+msgstr "Henüz bir kayıt yok."
+
+msgid "PROG_EMPTY_FILTER"
+msgstr "Bu filtrelere uyan başarım yok."
+
+msgid "PROG_OBJECTIVE_META"
+msgstr "%d / %d · %d kaldı · %d XP"
+
+msgid "PROG_COUNTER"
+msgstr "%d / %d"
+
+msgid "PROG_CLAIM"
+msgstr "Ödülü al"
+
+msgid "PROG_CLAIM_ALL"
+msgstr "Tümünü al"
+
+msgid "PROG_CLAIMED"
+msgstr "Alındı"
+
+msgid "PROG_COMPLETED"
+msgstr "Tamamlandı"
+
+msgid "PROG_LOCKED"
+msgstr "Kilitli"
+
+msgid "PROG_UNLOCKED"
+msgstr "Açıldı"
+
+msgid "PROG_ACHIEVEMENT_META"
+msgstr "%s · %s · %d XP"
+
+msgid "PROG_ACHIEVEMENT_COUNT"
+msgstr "%d / %d açıldı · %%%d tamamlandı"
+
+msgid "PROG_ACHIEVEMENT_TOTAL"
+msgstr "Açılan başarımlar: %d"
+
+msgid "PROG_ALL_CATEGORIES"
+msgstr "Tüm kategoriler"
+
+msgid "PROG_ALL_RARITIES"
+msgstr "Tüm nadirlikler"
+
+msgid "PROG_ALL_STATES"
+msgstr "Tüm durumlar"
+
+msgid "PROG_RARITY_COMMON"
+msgstr "Yaygın"
+
+msgid "PROG_RARITY_RARE"
+msgstr "Nadir"
+
+msgid "PROG_RARITY_EPIC"
+msgstr "Destansı"
+
+msgid "PROG_RARITY_LEGENDARY"
+msgstr "Efsanevi"
+
+msgid "PROG_CATEGORY_FIRST_STEPS"
+msgstr "İlk adımlar"
+
+msgid "PROG_CATEGORY_REFLEX_MASTERY"
+msgstr "Refleks ustalığı"
+
+msgid "PROG_CATEGORY_CORRECT_STREAKS"
+msgstr "Doğru cevap serileri"
+
+msgid "PROG_CATEGORY_CLASSIC_MASTERY"
+msgstr "Klasik ustalığı"
+
+msgid "PROG_CATEGORY_MODE_EXPLORATION"
+msgstr "Mod keşfi"
+
+msgid "PROG_CATEGORY_DURATION_MASTERY"
+msgstr "Süre ustalığı"
+
+msgid "PROG_CATEGORY_DAILY_CHALLENGES"
+msgstr "Günlük mücadeleler"
+
+msgid "PROG_CATEGORY_WEEKLY_CHALLENGES"
+msgstr "Haftalık mücadeleler"
+
+msgid "PROG_CATEGORY_PLAYER_PROGRESSION"
+msgstr "Oyuncu ilerlemesi"
+
+msgid "PROG_CATEGORY_PLAYING_CONSISTENCY"
+msgstr "Oyun istikrarı"
+
+msgid "PROG_PREVIOUS"
+msgstr "Önceki"
+
+msgid "PROG_NEXT"
+msgstr "Sonraki"
+
+msgid "PROG_PAGE_COUNT"
+msgstr "Sayfa %d / %d"
+
+msgid "PROG_BACK_LIST"
+msgstr "Başarımlara dön"
+
+msgid "PROG_UNLOCK_DATE"
+msgstr "Açılma tarihi: %s (UTC)"
+
+msgid "PROG_DISPLAY_NAME"
+msgstr "Görünen ad"
+
+msgid "PROG_OPTIONAL_NAME"
+msgstr "İsteğe bağlı yerel ad"
+
+msgid "PROG_SAVE_NAME"
+msgstr "Adı kaydet"
+
+msgid "PROG_AVATAR"
+msgstr "Avatar"
+
+msgid "PROG_REWARD_AVATAR_DEFAULT"
+msgstr "Varsayılan avatar"
+
+msgid "PROG_SELECTED_AVATAR"
+msgstr "%s · Seçili"
+
+msgid "PROG_UPDATE_FAILED"
+msgstr "Değişiklik kaydedilemedi."
+
+msgid "PROG_PROFILE_STATS"
+msgstr "Oyun istatistikleri"
+
+msgid "PROG_PROFILE_TOTAL_COMPLETED_RUNS"
+msgstr "Tamamlanan uygun oyun: %d"
+
+msgid "PROG_PROFILE_TOTAL_SUCCESSFUL_ROUNDS"
+msgstr "Başarılı tur: %d"
+
+msgid "PROG_PROFILE_TOTAL_FAILED_ROUNDS"
+msgstr "Başarısız tur: %d"
+
+msgid "PROG_PROFILE_LONGEST_CORRECT_STREAK"
+msgstr "En uzun doğru cevap serisi: %d"
+
+msgid "PROG_PROFILE_LONGEST_DAILY_STREAK"
+msgstr "En uzun günlük seri: %d gün"
+
+msgid "PROG_PROFILE_COMPLETED_DAILY_CHALLENGES"
+msgstr "Tamamlanan günlük mücadele: %d"
+
+msgid "PROG_PROFILE_COMPLETED_WEEKLY_CHALLENGES"
+msgstr "Tamamlanan haftalık mücadele: %d"
+
+msgid "PROG_PLAYTIME"
+msgstr "Aktif oyun süresi: %d dk %02d sn"
+
+msgid "PROG_MODE_RECORDS"
+msgstr "Mod ve süre rekorları"
+
+msgid "PROG_CATEGORY_RECORD"
+msgstr "%s · %s · Rekor %d"
+
+msgid "PROG_AVAILABLE"
+msgstr "Alınabilir ödüller"
+
+msgid "PROG_ENTITLEMENTS"
+msgstr "Açılan kozmetikler"
+
+msgid "PROG_MILESTONES"
+msgstr "Kilometre taşı ödülleri"
+
+msgid "PROG_LEVEL_MILESTONE"
+msgstr "Seviye %d: %s"
+
+msgid "PROG_STREAK_REWARD"
+msgstr "%d günlük seri: %s"
+
+msgid "PROG_RECENT_CLAIMS"
+msgstr "Son alınan ödüller"
+
+msgid "PROG_REWARD_XP"
+msgstr "Ödül: %d XP"
+
+msgid "PROG_EVENT_XP_GAINED"
+msgstr "+%d XP"
+
+msgid "PROG_EVENT_MISSION_COMPLETE"
+msgstr "Tamamlanan görev: %d"
+
+msgid "PROG_EVENT_ACHIEVEMENT_UNLOCKED"
+msgstr "Açılan başarım: %d"
+
+msgid "PROG_EVENT_PLAYER_LEVEL_UP"
+msgstr "Seviye %d açıldı"
+
+msgid "PROG_EVENT_REWARD_CLAIMED"
+msgstr "Alınan ödül: %d"
+
+msgid "PROG_EVENT_DAILY_CHALLENGE_COMPLETE"
+msgstr "Tamamlanan günlük mücadele: %d"
+
+msgid "PROG_EVENT_WEEKLY_CHALLENGE_COMPLETE"
+msgstr "Tamamlanan haftalık mücadele: %d"
+
+msgid "PROG_EVENT_STREAK_MILESTONE"
+msgstr "%d günlük seriye ulaşıldı"
+
+msgid "DAILY_CHALLENGE_COMPLETE"
+msgstr "Günlük mücadele tamamlandı"
+
+msgid "ACH_001_TITLE"
+msgstr "İlk Başarı"
+
+msgid "ACH_001_DESC"
+msgstr "1 turu başarıyla tamamla."
+
+msgid "ACH_002_TITLE"
+msgstr "İlk Oyun"
+
+msgid "ACH_002_DESC"
+msgstr "Uygun bir oyunu tamamla."
+
+msgid "ACH_003_TITLE"
+msgstr "10 Doğru"
+
+msgid "ACH_003_DESC"
+msgstr "10 turu başarıyla tamamla."
+
+msgid "ACH_004_TITLE"
+msgstr "50 Doğru"
+
+msgid "ACH_004_DESC"
+msgstr "50 turu başarıyla tamamla."
+
+msgid "ACH_005_TITLE"
+msgstr "100 Doğru"
+
+msgid "ACH_005_DESC"
+msgstr "100 turu başarıyla tamamla."
+
+msgid "ACH_006_TITLE"
+msgstr "250 Doğru"
+
+msgid "ACH_006_DESC"
+msgstr "250 turu başarıyla tamamla."
+
+msgid "ACH_007_TITLE"
+msgstr "500 Doğru"
+
+msgid "ACH_007_DESC"
+msgstr "500 turu başarıyla tamamla."
+
+msgid "ACH_008_TITLE"
+msgstr "1000 Doğru"
+
+msgid "ACH_008_DESC"
+msgstr "1000 turu başarıyla tamamla."
+
+msgid "ACH_009_TITLE"
+msgstr "5000 Doğru"
+
+msgid "ACH_009_DESC"
+msgstr "5000 turu başarıyla tamamla."
+
+msgid "ACH_010_TITLE"
+msgstr "10000 Doğru"
+
+msgid "ACH_010_DESC"
+msgstr "10000 turu başarıyla tamamla."
+
+msgid "ACH_011_TITLE"
+msgstr "5 Doğru Serisi"
+
+msgid "ACH_011_DESC"
+msgstr "Arka arkaya 5 turu doğru tamamla."
+
+msgid "ACH_012_TITLE"
+msgstr "10 Doğru Serisi"
+
+msgid "ACH_012_DESC"
+msgstr "Arka arkaya 10 turu doğru tamamla."
+
+msgid "ACH_013_TITLE"
+msgstr "25 Doğru Serisi"
+
+msgid "ACH_013_DESC"
+msgstr "Arka arkaya 25 turu doğru tamamla."
+
+msgid "ACH_014_TITLE"
+msgstr "50 Doğru Serisi"
+
+msgid "ACH_014_DESC"
+msgstr "Arka arkaya 50 turu doğru tamamla."
+
+msgid "ACH_015_TITLE"
+msgstr "100 Doğru Serisi"
+
+msgid "ACH_015_DESC"
+msgstr "Arka arkaya 100 turu doğru tamamla."
+
+msgid "ACH_016_TITLE"
+msgstr "Klasik 10"
+
+msgid "ACH_016_DESC"
+msgstr "Klasik modda 10 puan kazan."
+
+msgid "ACH_017_TITLE"
+msgstr "Klasik 25"
+
+msgid "ACH_017_DESC"
+msgstr "Klasik modda 25 puan kazan."
+
+msgid "ACH_018_TITLE"
+msgstr "Klasik 50"
+
+msgid "ACH_018_DESC"
+msgstr "Klasik modda 50 puan kazan."
+
+msgid "ACH_019_TITLE"
+msgstr "Klasik 100"
+
+msgid "ACH_019_DESC"
+msgstr "Klasik modda 100 puan kazan."
+
+msgid "ACH_020_TITLE"
+msgstr "Klasik 200"
+
+msgid "ACH_020_DESC"
+msgstr "Klasik modda 200 puan kazan."
+
+msgid "ACH_021_TITLE"
+msgstr "İlk Hayatta Kalma Oyunu"
+
+msgid "ACH_021_DESC"
+msgstr "Hayatta Kalma modunda bir oyunu tamamla."
+
+msgid "ACH_022_TITLE"
+msgstr "İlk Maraton Oyunu"
+
+msgid "ACH_022_DESC"
+msgstr "Maraton modunda bir oyunu tamamla."
+
+msgid "ACH_023_TITLE"
+msgstr "İlk Zen Oyunu"
+
+msgid "ACH_023_DESC"
+msgstr "Zen modunda bir oyunu tamamla."
+
+msgid "ACH_024_TITLE"
+msgstr "İlk Ekstrem Oyunu"
+
+msgid "ACH_024_DESC"
+msgstr "Ekstrem modunda bir oyunu tamamla."
+
+msgid "ACH_025_TITLE"
+msgstr "İlk Kategori Ustası Oyunu"
+
+msgid "ACH_025_DESC"
+msgstr "Kategori Ustası modunda bir oyunu tamamla."
+
+msgid "ACH_026_TITLE"
+msgstr "1 Saniyelik Klasik"
+
+msgid "ACH_026_DESC"
+msgstr "1 saniyelik Klasik modda 10 puan kazan."
+
+msgid "ACH_027_TITLE"
+msgstr "2 Saniyelik Klasik"
+
+msgid "ACH_027_DESC"
+msgstr "2 saniyelik Klasik modda 10 puan kazan."
+
+msgid "ACH_028_TITLE"
+msgstr "3 Saniyelik Klasik"
+
+msgid "ACH_028_DESC"
+msgstr "3 saniyelik Klasik modda 10 puan kazan."
+
+msgid "ACH_029_TITLE"
+msgstr "4 Saniyelik Klasik"
+
+msgid "ACH_029_DESC"
+msgstr "4 saniyelik Klasik modda 10 puan kazan."
+
+msgid "ACH_030_TITLE"
+msgstr "5 Saniyelik Klasik"
+
+msgid "ACH_030_DESC"
+msgstr "5 saniyelik Klasik modda 10 puan kazan."
+
+msgid "ACH_031_TITLE"
+msgstr "1 Günlük Mücadele"
+
+msgid "ACH_031_DESC"
+msgstr "Farklı günlerde 1 günlük mücadele tamamla."
+
+msgid "ACH_032_TITLE"
+msgstr "5 Günlük Mücadele"
+
+msgid "ACH_032_DESC"
+msgstr "Farklı günlerde 5 günlük mücadele tamamla."
+
+msgid "ACH_033_TITLE"
+msgstr "10 Günlük Mücadele"
+
+msgid "ACH_033_DESC"
+msgstr "Farklı günlerde 10 günlük mücadele tamamla."
+
+msgid "ACH_034_TITLE"
+msgstr "30 Günlük Mücadele"
+
+msgid "ACH_034_DESC"
+msgstr "Farklı günlerde 30 günlük mücadele tamamla."
+
+msgid "ACH_035_TITLE"
+msgstr "Kusursuz Gün"
+
+msgid "ACH_035_DESC"
+msgstr "Bir günlük mücadelede 10 turun tamamını çöz."
+
+msgid "ACH_036_TITLE"
+msgstr "1 Haftalık Mücadele"
+
+msgid "ACH_036_DESC"
+msgstr "1 haftalık mücadele tamamla."
+
+msgid "ACH_037_TITLE"
+msgstr "3 Haftalık Mücadele"
+
+msgid "ACH_037_DESC"
+msgstr "3 haftalık mücadele tamamla."
+
+msgid "ACH_038_TITLE"
+msgstr "5 Haftalık Mücadele"
+
+msgid "ACH_038_DESC"
+msgstr "5 haftalık mücadele tamamla."
+
+msgid "ACH_039_TITLE"
+msgstr "10 Haftalık Mücadele"
+
+msgid "ACH_039_DESC"
+msgstr "10 haftalık mücadele tamamla."
+
+msgid "ACH_040_TITLE"
+msgstr "20 Haftalık Mücadele"
+
+msgid "ACH_040_DESC"
+msgstr "20 haftalık mücadele tamamla."
+
+msgid "ACH_041_TITLE"
+msgstr "Seviye 5"
+
+msgid "ACH_041_DESC"
+msgstr "5. oyuncu seviyesine ulaş."
+
+msgid "ACH_042_TITLE"
+msgstr "Seviye 10"
+
+msgid "ACH_042_DESC"
+msgstr "10. oyuncu seviyesine ulaş."
+
+msgid "ACH_043_TITLE"
+msgstr "Seviye 25"
+
+msgid "ACH_043_DESC"
+msgstr "25. oyuncu seviyesine ulaş."
+
+msgid "ACH_044_TITLE"
+msgstr "Seviye 50"
+
+msgid "ACH_044_DESC"
+msgstr "50. oyuncu seviyesine ulaş."
+
+msgid "ACH_045_TITLE"
+msgstr "Seviye 100"
+
+msgid "ACH_045_DESC"
+msgstr "100. oyuncu seviyesine ulaş."
+
+msgid "ACH_046_TITLE"
+msgstr "3 Günlük Seri"
+
+msgid "ACH_046_DESC"
+msgstr "Arka arkaya 3 gün oyna."
+
+msgid "ACH_047_TITLE"
+msgstr "7 Günlük Seri"
+
+msgid "ACH_047_DESC"
+msgstr "Arka arkaya 7 gün oyna."
+
+msgid "ACH_048_TITLE"
+msgstr "14 Günlük Seri"
+
+msgid "ACH_048_DESC"
+msgstr "Arka arkaya 14 gün oyna."
+
+msgid "ACH_049_TITLE"
+msgstr "30 Günlük Seri"
+
+msgid "ACH_049_DESC"
+msgstr "Arka arkaya 30 gün oyna."
+
+msgid "ACH_050_TITLE"
+msgstr "100 Günlük Seri"
+
+msgid "ACH_050_DESC"
+msgstr "Arka arkaya 100 gün oyna."
+
+msgid "PROG_MISSION_SUCCESS"
+msgstr "%d turu başarıyla tamamla."
+
+msgid "PROG_MISSION_RUNS"
+msgstr "%d uygun oyunu tamamla."
+
+msgid "PROG_MISSION_STREAK"
+msgstr "Arka arkaya %d doğru cevap ver."
+
+msgid "PROG_MISSION_MODES"
+msgstr "%d farklı modda oyun tamamla."
+
+msgid "PROG_MISSION_CATEGORIES"
+msgstr "%d farklı kategoride tur kazan."
+
+msgid "PROG_MISSION_DAILY"
+msgstr "%d günlük mücadeleyi tamamla."
+
+msgid "PROG_MISSION_SURVIVAL"
+msgstr "%d Hayatta Kalma oyunu tamamla."
+
+msgid "PROG_MISSION_MARATHON"
+msgstr "%d Maraton oyunu tamamla."
+
+msgid "PROG_MISSION_CATEGORY_MASTER"
+msgstr "%d Kategori Ustası oyunu tamamla."
+
+msgid "PROG_MISSION_PLAY_MINUTES"
+msgstr "%d dakika aktif olarak oyna."
+
+msgid "PROG_MISSION_DURATION"
+msgstr "%d saniye ayarıyla %d oyun tamamla."
+
+msgid "PROG_MISSION_PERSONAL_BEST"
+msgstr "%d rekabetçi rekorunu geliştir."
+
+msgid "PROG_REWARD_BADGE_ROOKIE"
+msgstr "Çaylak rozeti"
+
+msgid "PROG_REWARD_BADGE_REFLEX"
+msgstr "Refleks rozeti"
+
+msgid "PROG_REWARD_AVATAR_NEON"
+msgstr "Neon avatar"
+
+msgid "PROG_REWARD_TITLE_SPEEDSTER"
+msgstr "Hız Ustası unvanı"
+
+msgid "PROG_REWARD_BADGE_SILVER"
+msgstr "Gümüş rozet"
+
+msgid "PROG_REWARD_BADGE_GOLD"
+msgstr "Altın rozet"
+
+msgid "PROG_REWARD_TITLE_MASTER"
+msgstr "Usta unvanı"
+
+msgid "PROG_REWARD_BADGE_LEGENDARY"
+msgstr "Efsanevi rozet"
+
+msgid "PROG_REWARD_BADGE_CONSISTENT"
+msgstr "İstikrar rozeti"
+
+msgid "PROG_REWARD_BADGE_DEDICATED"
+msgstr "Azim rozeti"
+
+msgid "PROG_REWARD_AVATAR_SUNRISE"
+msgstr "Gün Doğumu avatarı"
+
+msgid "PROG_CHEST_CONTENTS"
+msgstr "Kilometre taşı sandığının içeriği: %s"
+
+msgid "PROG_CLOCK_ROLLBACK"
+msgstr "Cihaz tarihi son ilerleme tarihinden önce."
+
+msgid "PROG_OBJECTIVE_COUNTER"
+msgstr "%d / %d · %d kaldı"

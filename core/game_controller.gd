@@ -2,9 +2,15 @@ class_name GameController
 extends Node
 
 signal changed
+signal progression_event(event: ProgressionEvent)
 signal round_scored(score: int)
 signal finished(score: int, reason: StringName)
 
+var progression_clock: ProgressionClock = ProgressionClock.new()
+var _run_id: String
+var _settled_rounds: int
+var _daily_rounds: Array[DailyChallenge.RoundSpec] = []
+var _active_round_ms: int
 var session: GameSession
 var scoring: ScoreManager = ScoreManager.new()
 var round: RoundController = RoundController.new()
@@ -40,6 +46,7 @@ var _phase_timer: RoundTimer = RoundTimer.new()
 
 func begin(config: GameRules, host: Control, run_seed: int, allow_multitouch: bool = false,
 		run_configuration: RunConfiguration = null) -> void:
+	_run_id = Crypto.new().generate_random_bytes(16).hex_encode()
 	rules = config
 	_host = host
 	var settings: RunConfiguration = run_configuration if run_configuration != null else RunConfiguration.new(1000, allow_multitouch)
@@ -60,12 +67,29 @@ func begin(config: GameRules, host: Control, run_seed: int, allow_multitouch: bo
 	_policy = ModePolicy.new(_mode)
 	round.untimed = _mode.untimed
 	lives = configuration.initial_lives
+	if configuration.daily_challenge != null:
+		_daily_rounds = configuration.daily_challenge.generate(rules.registry)
+	_prepare_round()
+
+
+func _advance_round() -> void:
+	if configuration.daily_challenge != null and _settled_rounds == DailyChallenge.ROUND_COUNT:
+		reason = &"DAILY_CHALLENGE_COMPLETE"
+		_game_over()
+		return
 	_prepare_round()
 
 
 func _prepare_round() -> void:
 	session.advance(GameState.Phase.PREPARING)
 	round.dispose()
+	if configuration.daily_challenge != null:
+		current_difficulty = DailyChallenge.DIFFICULTY
+		var spec: DailyChallenge.RoundSpec = _daily_rounds[session.round_id - 1]
+		if not _mount_round(spec.definition, spec.seed, null):
+			reason = &"ROUND_UNAVAILABLE"
+			_game_over()
+		return
 	if rules.registry != null and rules.registry.is_valid() and rules.difficulty != null:
 		if round.untimed and _retry_practice and _practice_definition != null:
 			_retry_practice = false
@@ -174,13 +198,13 @@ func _process(_delta: float) -> void:
 			round.poll()
 		GameState.Phase.ROUND_SUCCESS:
 			if _phase_timer.expired() and _foreground:
-				_prepare_round()
+				_advance_round()
 		GameState.Phase.ROUND_FAILED:
 			if _phase_timer.expired() and _foreground:
 				if configuration.mode_id == &"zen" and reason != &"PRACTICE_SKIPPED" and not _retry_practice:
 					return
 				if _continue_after_failure:
-					_prepare_round()
+					_advance_round()
 				else:
 					_game_over()
 
@@ -264,6 +288,8 @@ func _on_resolved(id: int, success: bool, failure_reason: StringName) -> void:
 	sample.reaction_usec = round.reaction_usec
 	sample.reaction_window_usec = round.reaction_window_usec
 	performance.record(sample)
+	_settled_rounds += 1
+	_active_round_ms += floori(float(sample.active_usec) / 1000.0)
 	var summary: RunPerformance = performance.summary()
 	summary.session_active_ms += floori(float(sample.active_usec) / 1000.0)
 	if sample.category not in summary.practiced_categories:
@@ -283,8 +309,36 @@ func _on_resolved(id: int, success: bool, failure_reason: StringName) -> void:
 		if _mode.failure == GameModeDefinition.Failure.DEDUCT_LIFE:
 			lives = maxi(0, lives - 1)
 			summary.lives_consumed = configuration.initial_lives - lives
-		_continue_after_failure = _policy.after_failure(lives) != ModePolicy.Outcome.END_RUN
+		_continue_after_failure = configuration.daily_challenge != null or _policy.after_failure(lives) != ModePolicy.Outcome.END_RUN
 		session.advance(GameState.Phase.ROUND_FAILED)
+	var kind: ProgressionEvent.Kind = ProgressionEvent.Kind.ROUND_SUCCEEDED if success else ProgressionEvent.Kind.ROUND_FAILED
+	var event: ProgressionEvent = _new_progression_event(kind, "round:%s:%d" % [_run_id, id])
+	event.category_id = sample.category
+	event.microgame_id = sample.id
+	event.active_playtime_ms = floori(float(sample.active_usec) / 1000.0)
+	progression_event.emit(event)
+
+
+func _new_progression_event(kind: ProgressionEvent.Kind, event_id: String) -> ProgressionEvent:
+	var event := ProgressionEvent.new()
+	event.kind = kind
+	event.event_id = event_id
+	event.run_id = _run_id
+	event.round_id = session.round_id
+	event.mode_id = configuration.mode_id
+	event.duration_ms = configuration.duration_ms
+	event.category_id = configuration.selected_category
+	event.difficulty = current_difficulty
+	event.score = scoring.score
+	event.ruleset_version = configuration.ruleset_version
+	event.personalized = configuration.personalized
+	event.timestamp = progression_clock.now()
+	event.streak = combo.streak
+	event.rounds = _settled_rounds
+	if configuration.daily_challenge != null:
+		event.challenge_id = configuration.daily_challenge.id
+		event.ruleset_version = DailyChallenge.RULESET_VERSION
+	return event
 
 
 func _game_over() -> void:
@@ -297,6 +351,13 @@ func _game_over() -> void:
 	summary.end_reason = reason
 	_session_started = false
 	session_clock.stop()
+	if reason != &"ROUND_UNAVAILABLE" and _settled_rounds > 0:
+		var kind: ProgressionEvent.Kind = ProgressionEvent.Kind.RUN_COMPLETED
+		if configuration.daily_challenge != null:
+			kind = ProgressionEvent.Kind.DAILY_CHALLENGE_COMPLETED
+		var event: ProgressionEvent = _new_progression_event(kind, "run:%s:completion" % _run_id)
+		event.active_playtime_ms = _active_round_ms
+		progression_event.emit(event)
 	finished.emit(scoring.score, reason)
 
 

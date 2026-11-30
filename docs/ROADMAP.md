@@ -35,3 +35,14 @@ Build advanced motion, sound design and haptic feedback on the OS-06 screen and 
 OS-07 completes local audio, semantic haptics and bounded presentation feedback. Device QA should verify mixer balance, physical vibration and frame pacing before performance claims. The existing OS-08 mode implementation remains compatible.
 
 OS-08 adds six modes with shared timing, independent records and local analytics. OS-09 can build on validated mode configuration and record partitions.
+
+## OS-09 Player progression
+
+Add offline XP, profiles, deterministic challenges and mission rotation,
+achievements, streaks and reward claims. Preserve the base-mode engine and local
+record partitions. [Player progression](PLAYER_PROGRESSION.md)
+
+## OS-10
+
+Define the authoritative calendar and challenge verification integration.
+OS-09 exposes an injectable UTC clock and records all challenge scores locally.

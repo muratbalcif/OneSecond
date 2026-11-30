@@ -36,3 +36,22 @@ The headless suite checks all 30 arenas and the main UI routes in both languages
 OS-07 tests verify cue priority, stale and duplicate outcome rejection, adapter-based haptic protection, warning cooldown, settings persistence, visual cancellation, genuine duration-boundary scoring and a separate 1,500-event feedback stress pass. Profile 60 FPS and test audio and vibration on physical Android and iOS devices.
 
 OS-08 uses fake monotonic clocks for life deductions, pause/resume, Marathon deadline precedence and final-round feasibility, and Zen retry and intrinsic timing. The script also runs an independent 1,200-session stress pass with cleanup checks, record migrations, and six real menu/configuration routes.
+
+## OS-09 progression
+
+The runner adds progression-domain, daily generator and save-migration scripts.
+The smoke scene opens every progression page in English and Turkish, launches a
+daily challenge through the shared engine, exercises XP from actual gameplay,
+and reloads the profile in a second Godot process.
+
+The daily suite injects UTC and monotonic clocks, compares 1,280 partition cases
+and prepares 400 actual tasks. It drives a ten-round run through mixed successes
+and timeouts, duplicate callbacks, an app pause and a UTC midnight rollover.
+The migration suite checks version 3 records and preferences, failed-write
+rollback, and protection of future profile and progression versions.
+
+Verified with Godot 4.7.2 using `./tests/run.sh`. Headless import and boot
+completed. The existing phases reported 726 passing assertions and zero
+failures, including 1,235 microgame matrix cases and the 1,200-session stress
+pass. The dedicated OS-09 checks passed 72 domain, 20 daily and 19 migration
+assertions. Android and iOS hardware performance and visuals remain unverified.

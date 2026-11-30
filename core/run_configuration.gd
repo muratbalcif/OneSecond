@@ -1,6 +1,7 @@
 class_name RunConfiguration
 extends RefCounted
 
+var daily_challenge: DailyChallenge
 var mode_id: StringName
 var selected_category: StringName
 var duration_ms: int
@@ -25,9 +26,16 @@ func _init(duration: int = 1000, multitouch: bool = false, practice: bool = fals
 
 
 func snapshot(seed_value: int = 0) -> RunConfigurationSnapshot:
-	return RunConfigurationSnapshot.new(duration_ms, allow_multitouch, personalized, allow_color_only, mode_id, selected_category, practice_difficulty, seed_value)
+	return RunConfigurationSnapshot.new(duration_ms, allow_multitouch, personalized, allow_color_only, mode_id, selected_category, practice_difficulty, seed_value, daily_challenge)
 
 func validated(registry: MiniGameRegistry) -> RefCounted:
+	if daily_challenge != null:
+		if mode_id != &"classic" or personalized or not selected_category.is_empty() \
+				or daily_challenge.duration_ms != duration_ms \
+				or daily_challenge.allow_multitouch != allow_multitouch \
+				or daily_challenge.allow_color_only != allow_color_only:
+			return null
+		return self if daily_challenge.generate(registry).size() == DailyChallenge.ROUND_COUNT else null
 	var definition: GameModeDefinition = GameModeRegistry.by_id(mode_id)
 	if definition == null or not definition.is_valid():
 		return null

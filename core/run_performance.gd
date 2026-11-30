@@ -23,3 +23,9 @@ var failed_rounds: int
 var lives_consumed: int
 var end_reason: StringName
 var practiced_categories: Array[StringName] = []
+
+var challenge_id: String
+var progression_xp: int
+var progression_achievements: Array[String] = []
+var progression_missions: int
+var progression_first_daily: bool

@@ -4,7 +4,7 @@
 
 `scenes/bootstrap.tscn` requests the main menu through `SceneRouter`. The router defers scene changes and coalesces concurrent navigation requests. It supplies game-over data directly to the incoming scene. Gameplay owns a fresh `GameController`, `GameSession`, `RoundController`, score manager, and seeded selector. Scene teardown cancels the active microgame and destroys the run.
 
-The seven autoloads handle application lifecycle, navigation, local persistence, preferences, sound, vibration, and locale. The gameplay screen passes lifecycle events into the controller and sends score updates to persistence and haptics. The timer and scoring logic run without these services.
+Autoloads handle application lifecycle, navigation, local persistence, preferences, audio, haptics, presentation feedback, localization and progression. The gameplay screen passes lifecycle events into the controller and forwards resolved scoring and progression events to their respective services. The timer and scoring logic run independently.
 
 ## Round lifecycle
 
@@ -37,13 +37,13 @@ The gameplay screen forwards pointer presses only inside the play area and also 
 
 ## Profile storage
 
-`user://profile.json` contains schema version 2, five duration-specific Classic records, language, sound, vibration and duration preferences, plus bounded local performance windows. Version 1 scores migrate to the 1000 ms category. Writes flush a sibling temporary file and rename it over the profile. Corrupt profiles are quarantined, and newer schemas are preserved and treated as read-only. [Round duration](ROUND_DURATION.md)
+`user://profile.json` uses schema version 4, with independently versioned progression data, competitive records by mode and duration, preferences and bounded local performance windows. Writes flush a sibling temporary file and rename it over the profile. Corrupt profiles are quarantined and newer profile schemas are read-only. [Save migration](SAVE_MIGRATION.md)
 
 ## Gesture routing and active updates
 
 Gameplay forwards physical presses inside the arena. Releases are routed so an owned gesture can finish or cancel, including when the pointer leaves the arena. Drag movement goes to drag games and tracked touch movement goes to multitouch games. `PointerTracker` normalizes touch and desktop mouse coordinates to the challenge's local space and tracks one owner. `MultiTouchTracker` tracks distinct contacts. It requires overlapping occupancy on separate targets and releases occupancy when a contact moves off its target. The round controller drops emulated events before dispatch.
 
-Classic sessions start with **One-handed play** enabled. Turning it off in Settings allows the selector to include Multitouch for subsequent runs. This session-scoped capability stays outside the existing saved profile. The same seeded selection and repetition rules apply after filtering. Desktop testers can hold A and L together. Mobile builds accept physical touch contacts only.
+Classic sessions start with **One-handed play** enabled. Turning it off in Settings allows the selector to include Multitouch for subsequent runs. The preference is stored locally and captured at the start of each run. The same seeded selection and repetition rules apply after filtering. Desktop testers can hold A and L together. Mobile builds accept physical touch contacts only.
 
 `RoundController` samples the monotonic active clock and calls `advance_active()` for deterministic motion and scheduled outcomes. It passes the last in-budget sample when a frame crosses the deadline, so a collision or arrival scheduled strictly before expiry still resolves in order. The deadline retains priority over input received at or after expiry. Paused and disposed rounds receive no active updates.
 
@@ -63,3 +63,9 @@ SafeScreen owns viewport and safe-area margins. The theme and design tokens prov
 UI state and accepted partial progress feed an isolated, token-scoped coordinator. A single deferred playback slot picks the highest-priority cue, while visual effects remain scene-owned and input-transparent. The round controller still owns the deadline and scoring pipeline. [Game feel](GAME_FEEL.md)
 
 OS-08 composes six resource-backed mode policies with the shared round engine. Session-level rules and Marathon time stay in GameController. [Session engine](SESSION_ENGINE.md)
+
+
+OS-09 queues authoritative progression events outside the input callback.
+Daily challenge sessions pin a deterministic schedule and use the shared round
+engine. The progression service owns calendar rollover and atomic persistence
+for XP, mission counters and the reward ledger. [Player progression](PLAYER_PROGRESSION.md)

@@ -42,6 +42,10 @@ func _run() -> void:
 		var profile := SaveStore.new(profile_path)
 		check(profile.load_data() == OK and profile.high_score == 1 and profile.language == "tr",
 			"high score and language survive a second Godot process")
+		var progress := PlayerProgression.new(profile.progression_payload())
+		check(int(progress.data["profile"]["total_xp"]) >= 25
+			and String(progress.data["profile"]["profile_id"]).length() == 36,
+			"OS-09 XP and local profile survive a second Godot process")
 		var duration_profile := SaveStore.new(directory.path_join("duration-navigation.json"))
 		check(duration_profile.load_data() == OK and duration_profile.round_duration_ms == 2000
 			and duration_profile.best_for_duration(4000) == 1 and duration_profile.high_score == 0
@@ -75,6 +79,7 @@ func _run() -> void:
 		preload("res://tests/os08_modes.gd").new().run(self, check, current_rules.registry)
 		preload("res://tests/os08_records.gd").new().run(check, directory)
 		await preload("res://tests/os08_ui.gd").new().run(self, check, directory)
+		await preload("res://tests/os09_ui.gd").new().run(self, check)
 		await preload("res://tests/os06_ui.gd").new().run(self, check, directory)
 		await _test_scene_flow(profile_path)
 	print("SMOKE: %d failure(s)" % failures)
@@ -184,7 +189,7 @@ func _test_save(directory: String) -> void:
 	_write(path, '{"version":1,"high_score":8,"preferences":{"language":"invalid","sound":1}}')
 	check(decoder.load_data() == OK and decoder.high_score == 8 and decoder.language == "en"
 		and decoder.sound and decoder.haptics, "invalid preferences fall back independently")
-	_write(path, '{"version":4,"high_score":99}')
+	_write(path, JSON.stringify({"version": SaveStore.VERSION + 1, "high_score": 99}))
 	check(decoder.load_data() == ERR_UNAVAILABLE and decoder.persist() == ERR_UNAVAILABLE
 		and FileAccess.get_file_as_string(path).contains("99"), "preserve an unknown future save version")
 	_write(path, "{broken")
@@ -280,6 +285,8 @@ func _test_scene_flow(profile_path: String) -> void:
 		return
 	var screen := get_tree().current_scene as MenuScreen
 	check(screen.run_score == 1 and screen.failure_reason == &"ROUND_TIMEOUT", "game over receives score and reason")
+	check(screen.run_performance.progression_xp >= 25,
+		"OS-09 real gameplay applies round and eligible completion XP to the result")
 	_press("ACTION_RESTART")
 	if not await _wait_scene(GAMEPLAY):
 		return

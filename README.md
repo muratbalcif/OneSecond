@@ -39,3 +39,7 @@ Portrait and Compatibility are configured in the project. Android and iOS preset
 - [Game modes](docs/GAME_MODES.md)
 - [Shared session engine](docs/SESSION_ENGINE.md)
 - [Record architecture](docs/RECORD_ARCHITECTURE.md)
+
+- [Player progression](docs/PLAYER_PROGRESSION.md)
+- [Daily challenges](docs/DAILY_CHALLENGES.md)
+- [Save migration](docs/SAVE_MIGRATION.md)

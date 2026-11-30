@@ -1,7 +1,8 @@
 class_name SaveStore
 extends RefCounted
 
-const VERSION: int = 3
+const VERSION: int = 4
+const MODE_RECORDS_VERSION: int = 3
 const DURATION_RECORDS_VERSION: int = 2
 const LEGACY_VERSION: int = 1
 const CLASSIC_DURATION_MS: int = 1000
@@ -114,12 +115,12 @@ func load_data() -> Error:
 
 	var data: Dictionary = parser.data
 	var version: Variant = data.get("version")
-	if not (version is int or version is float):
+	if not (version is int or version is float) or not is_finite(float(version)):
 		return _recover_corrupt()
 	if version > VERSION:
 		_read_only = true
 		return ERR_UNAVAILABLE
-	if version != LEGACY_VERSION and version != DURATION_RECORDS_VERSION and version != VERSION:
+	if float(version) != floorf(float(version)) or int(version) not in [LEGACY_VERSION, DURATION_RECORDS_VERSION, MODE_RECORDS_VERSION, VERSION]:
 		return _recover_corrupt()
 
 	if version == LEGACY_VERSION and not _valid_score(data.get("high_score")):
@@ -132,7 +133,7 @@ func load_data() -> Error:
 	var persisted_performance: Variant = data.get("local_performance")
 	if persisted_performance is Dictionary:
 		local_performance = persisted_performance
-	if version == VERSION:
+	if version >= MODE_RECORDS_VERSION:
 		var canonical: Variant = data.get("competitive_records")
 		if canonical is Dictionary:
 			_restore_records(canonical)
@@ -233,6 +234,34 @@ static func normalize_intensity(value: Variant) -> int:
 func _read_flag(key: String, default: bool) -> bool:
 	var value: Variant = _preference_fields.get(key)
 	return value if value is bool else default
+
+
+func is_writable() -> bool:
+	return not _read_only
+
+
+func progression_payload() -> Dictionary:
+	var payload: Variant = _profile_fields.get("progression")
+	return payload.duplicate(true) if payload is Dictionary else {}
+
+
+func commit_progression(payload: Dictionary) -> Error:
+	var had_previous: bool = _profile_fields.has("progression")
+	var previous: Variant = _profile_fields.get("progression")
+	if previous is Dictionary:
+		var previous_version: Variant = previous.get("schema_version")
+		var next_version: Variant = payload.get("schema_version")
+		if (previous_version is int or previous_version is float) \
+				and (not (next_version is int or next_version is float) or previous_version > next_version):
+			return ERR_UNAVAILABLE
+	_profile_fields["progression"] = payload.duplicate(true)
+	var error: Error = persist()
+	if error != OK:
+		if had_previous:
+			_profile_fields["progression"] = previous
+		else:
+			_profile_fields.erase("progression")
+	return error
 
 
 func persist() -> Error:

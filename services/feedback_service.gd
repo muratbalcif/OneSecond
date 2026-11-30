@@ -2,6 +2,7 @@ extends Node
 
 signal presented(event: FeedbackEvent)
 signal cancelled(token: int)
+signal progression_presented(kind: StringName, amount: int)
 
 const CONFIG: FeedbackConfig = preload("res://data/feedback_config.tres")
 
@@ -109,3 +110,16 @@ func _foreground(active: bool) -> void:
 		AudioService.clear_round()
 		HapticService.cancel()
 		cancelled.emit(coordinator.active_token)
+
+
+func progression(kind: StringName, amount: int) -> void:
+	if not AppState.foreground:
+		return
+	progression_presented.emit(kind, amount)
+	if coordinator.active_token != FeedbackCoordinator.GLOBAL:
+		return
+	match kind:
+		&"ACHIEVEMENT_UNLOCKED", &"PLAYER_LEVEL_UP", &"WEEKLY_CHALLENGE_COMPLETE", &"STREAK_MILESTONE":
+			play(FeedbackEvent.Kind.NEW_RECORD)
+		&"REWARD_CLAIMED":
+			play(FeedbackEvent.Kind.UI_CLICK)
