@@ -33,6 +33,7 @@ HapticService="*res://services/haptic_service.gd"
 FeedbackService="*res://services/feedback_service.gd"
 LocalizationService="*res://services/localization_service.gd"
 ProgressionService="*res://services/progression_service.gd"
+CosmeticService="*res://services/cosmetic_service.gd"
 OnlineService="*res://services/online/online_service.gd"
 
 [display]

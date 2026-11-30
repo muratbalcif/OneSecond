@@ -2,6 +2,7 @@ extends Node
 
 const CONFIG: FeedbackAudioConfig = preload("res://data/audio_config.tres")
 const SILENCE_DB: float = -65.0
+const PREVIEW_TOKEN: int = -9101
 
 class Voice:
 	var player: AudioStreamPlayer
@@ -56,12 +57,16 @@ func play_cue(cue: StringName, priority: int = 0, token: int = -1) -> bool:
 		return false
 	if cue == &"time_warning" and not SaveService.store.time_warnings:
 		return false
+	var selected_pack: AudioStream = CosmeticService.sound_stream_for(cue)
+	var stream: AudioStream = selected_pack if selected_pack != null else _cues.get(cue) as AudioStream
+	if stream == null:
+		return false
 	var now: int = int(clock.call())
 	var interval_ms: int = CONFIG.warning_cooldown_ms if cue == &"time_warning" else CONFIG.repeat_cooldown_ms
 	if _last_cue_usec.has(cue) and now - _last_cue_usec[cue] < interval_ms * 1000:
 		return false
 	var bus: StringName = &"UI" if cue == &"ui_click" else &"SFX"
-	if not _play(_cues[cue], bus, priority, token, now):
+	if not _play(stream, bus, priority, token, now):
 		return false
 	_last_cue_usec[cue] = now
 	return true
@@ -70,6 +75,18 @@ func play_cue(cue: StringName, priority: int = 0, token: int = -1) -> bool:
 func play_effect(stream: AudioStream) -> void:
 	if stream != null and _effects_enabled():
 		_play(stream, &"SFX", 0, -1, int(clock.call()))
+
+
+func play_pack_preview(cosmetic_id: String) -> bool:
+	var stream: AudioStream = CosmeticService.sound_preview(cosmetic_id)
+	if stream == null or not _effects_enabled():
+		return false
+	stop_pack_preview()
+	return _play(stream, &"SFX", 1, PREVIEW_TOKEN, int(clock.call()))
+
+
+func stop_pack_preview() -> void:
+	cancel_round(PREVIEW_TOKEN)
 
 
 func _effects_enabled() -> bool:

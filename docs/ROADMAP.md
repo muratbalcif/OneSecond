@@ -51,3 +51,12 @@ OS-10 adds the first optional online client and backend. The ranked server
 validates a versioned Tap Target ruleset. Native provider linking, secure
 storage verification and verified cross-device progression remain release
 gates. [Online architecture](ONLINE_ARCHITECTURE.md)
+
+## OS-11 Cosmetics and soft currency
+
+Adds a 120-item local catalog, EN/TR shop and customization routes, persisted
+loadouts, offline SC ledger, runtime themes, bounded effect/audio pack hooks and
+an authenticated PostgreSQL economy API. Online client wallet/catalog sync,
+server-earned reward verification, complete shape rendering across all 30
+microgames, mission/weekly SC claims, public cosmetics, and on-device visual
+QA remain follow-up work. No monetization SDKs are included.

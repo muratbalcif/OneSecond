@@ -1,0 +1,7 @@
+[gd_resource type="Resource" script_class="SoundPackDefinition" load_steps=2 format=3]
+[ext_resource type="Script" path="res://core/cosmetics/sound_pack_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+pack_id = "sound_arcade"
+event_streams = {"ui_click": "res://assets/cosmetics/audio/arcade/ui_click.wav", "round_start": "res://assets/cosmetics/audio/arcade/round_start.wav", "correct": "res://assets/cosmetics/audio/arcade/correct.wav", "incorrect": "res://assets/cosmetics/audio/arcade/incorrect.wav", "timeout": "res://assets/cosmetics/audio/arcade/timeout.wav", "combo": "res://assets/cosmetics/audio/arcade/combo.wav", "level_up": "res://assets/cosmetics/audio/arcade/level_up.wav", "new_record": "res://assets/cosmetics/audio/arcade/new_record.wav", "reward_claim": "res://assets/cosmetics/audio/arcade/reward_claim.wav"}

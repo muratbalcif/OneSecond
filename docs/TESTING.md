@@ -55,3 +55,15 @@ completed. The existing phases reported 726 passing assertions and zero
 failures, including 1,235 microgame matrix cases and the 1,200-session stress
 pass. The dedicated OS-09 checks passed 72 domain, 20 daily and 19 migration
 assertions. Android and iOS hardware performance and visuals remain unverified.
+
+## OS-11 cosmetics and economy
+
+`tests/run.sh` also runs the OS-11 catalog, appearance, wallet, purchase,
+inventory, rules and save-migration scripts. The catalog suite verifies all
+120 stable IDs and resource refs; appearance verifies theme/shape/effect/sound
+resource coverage and effect bounds; wallet and purchase suites test duplicate
+transactions, daily caps, nonnegative spending, idempotent retries and partial
+bundles. Backend `npm test` runs unit/build tests. `backend/test/run-isolated.sh`
+starts temporary PostgreSQL and Redis, applies all Prisma migrations, then runs
+backend e2e tests including concurrent purchase retries. Device visual and
+touch QA is still required.

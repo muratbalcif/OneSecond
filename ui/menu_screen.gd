@@ -36,6 +36,7 @@ func _build_menu() -> void:
 	content.add_child(navigation)
 	_action(navigation, "STATISTICS", &"statistics", SceneRouter.statistics)
 	_action(navigation, "ACTION_SETTINGS", &"settings", SceneRouter.settings)
+	_cosmetic_shortcuts()
 	spacer()
 
 	var brand := TextureRect.new()
@@ -76,6 +77,33 @@ func _build_menu() -> void:
 	_action(more, "PROG_DAILY", &"timer", SceneRouter.progression.bind(&"daily"))
 	_build_progress_header()
 	_build_online_menu()
+
+
+func _cosmetic_shortcuts() -> void:
+	var row := HBoxContainer.new()
+	row.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	row.offset_left = -560.0
+	row.offset_right = -56.0
+	row.offset_top = 260.0
+	row.offset_bottom = 404.0
+	row.add_theme_constant_override("separation", 12)
+	add_child(row)
+	var wallet := Label.new()
+	wallet.text = tr("OS11_WALLET_BALANCE") % CosmeticService.wallet_balance()
+	wallet.add_theme_font_size_override("font_size", DesignTokens.CAPTION)
+	wallet.add_theme_color_override("font_color", DesignTokens.REWARD)
+	wallet.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	row.add_child(wallet)
+	var shop := Button.new()
+	shop.text = tr("COS_SHOP_TITLE")
+	shop.custom_minimum_size = Vector2(190, DesignTokens.TOUCH)
+	shop.pressed.connect(SceneRouter.shop)
+	row.add_child(shop)
+	var customization := Button.new()
+	customization.text = tr("COS_CUSTOMIZATION_TITLE")
+	customization.custom_minimum_size = Vector2(190, DesignTokens.TOUCH)
+	customization.pressed.connect(SceneRouter.customization)
+	row.add_child(customization)
 
 
 func _build_online_menu() -> void:

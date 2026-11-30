@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="ThemeDefinition" load_steps=2 format=3]
+[ext_resource type="Script" path="res://core/cosmetics/theme_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+theme_id = "theme_ice"
+background = Color(0.062745, 0.101961, 0.145098, 1.0)
+surface = Color(0.101961, 0.164706, 0.227451, 1.0)
+elevated_surface = Color(0.101961, 0.164706, 0.227451, 1.0)
+primary_accent = Color(0.603922, 0.898039, 1.000000, 1.0)
+secondary_accent = Color(0.788235, 0.952941, 1.000000, 1.0)
+text_primary = Color(0.964706, 0.968627, 0.984314, 1.0)
+text_secondary = Color(0.698039, 0.709804, 0.772549, 1.0)
+border = Color(0.270588, 0.286275, 0.368627, 1.0)
+reward = Color(1.000000, 0.858824, 0.407843, 1.0)
+success = Color(0.603922, 0.898039, 1.000000, 1.0)
+error = Color(1.000000, 0.392157, 0.486275, 1.0)
+focus = Color(0.662745, 0.800000, 1.000000, 1.0)
+timer_track = Color(0.101961, 0.164706, 0.227451, 1.0)
+timer_foreground = Color(0.603922, 0.898039, 1.000000, 1.0)

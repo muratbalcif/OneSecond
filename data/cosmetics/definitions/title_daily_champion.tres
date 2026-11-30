@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="CosmeticDefinition" load_steps=2 format=3]
+[ext_resource type="Script" path="res://core/cosmetics/cosmetic_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+cosmetic_id = "title_daily_champion"
+category = 6
+rarity = 1
+title_key = "COS_TITLE_DAILY_CHAMPION_TITLE"
+description_key = "COS_TITLE_DAILY_CHAMPION_DESC"
+asset_reference = "res://assets/cosmetics/icons/title_daily_champion.svg"
+preview_reference = "res://assets/cosmetics/icons/title_daily_champion.svg"
+unlock_policy = 1
+price_sc = 550
+required_player_level = 1
+required_achievement_id = ""
+availability_policy = 0
+catalog_version = 1
+enabled = true
+sort_order = 97
