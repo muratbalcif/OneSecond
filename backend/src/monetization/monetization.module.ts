@@ -1,5 +1,5 @@
 import { Body, Controller, Get, Injectable, Module, Post, Query, UseGuards } from '@nestjs/common';
-import { IsIn, IsInt, IsString, Length, Matches, MaxLength, Min } from 'class-validator';
+import { IsIn, IsInt, IsOptional, IsString, Length, Matches, MaxLength, Min } from 'class-validator';
 import { AuthGuard, type AuthenticatedPlayer, CurrentPlayer } from '../auth/auth.guard';
 import { ApiError } from '../common/http';
 import { PrismaService } from '../common/prisma.service';
@@ -8,7 +8,8 @@ import { Config } from '../config/config';
 export class PurchaseVerificationDto {
   @IsIn(['android', 'ios']) platform!: 'android' | 'ios';
   @IsString() @Matches(/^[A-Za-z0-9_.-]{3,128}$/) product_id!: string;
-  @IsString() @MaxLength(4096) purchase_token!: string;
+  @IsString() @IsOptional() @MaxLength(4096) purchase_token?: string;
+  @IsString() @IsOptional() @MaxLength(16384) signed_transaction?: string;
   @IsString() @Length(1, 256) transaction_id!: string;
 }
 
@@ -42,6 +43,12 @@ export class MonetizationService {
 
   verifyPurchase(_playerId: string, _input: PurchaseVerificationDto): never {
     this.config.require('FEATURE_PURCHASE_VERIFICATION');
+    if (_input.platform === 'android' && !_input.purchase_token) {
+      throw new ApiError(400, 'STORE_EVIDENCE_REQUIRED', 'The Android purchase token is required.');
+    }
+    if (_input.platform === 'ios' && !_input.signed_transaction) {
+      throw new ApiError(400, 'STORE_EVIDENCE_REQUIRED', 'The signed iOS transaction is required.');
+    }
     throw new ApiError(503, 'STORE_VERIFIER_UNAVAILABLE', 'Store verification is not configured.');
   }
 

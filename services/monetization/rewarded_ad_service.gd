@@ -12,18 +12,24 @@ var _store: RewardTransactionStore
 var _grant_handler: Callable
 var _config: Resource
 var _persist_frequency: Callable
+var _coordinator: FullscreenCoordinator
+var _request_guard: Callable
+var _active_request_id: String = ""
 var _current_profile_id: String = ""
 var _next_rewarded_after_msec: int = -1
 
 
 func _init(provider: AdProvider, frequency: AdFrequencyPolicy, store: RewardTransactionStore,
-		grant_handler: Callable, reward_config: Resource, persist_frequency: Callable = Callable()) -> void:
+		grant_handler: Callable, reward_config: Resource, persist_frequency: Callable = Callable(),
+		coordinator: FullscreenCoordinator = null, request_guard: Callable = Callable()) -> void:
 	_provider = provider
 	_frequency = frequency
 	_store = store
 	_grant_handler = grant_handler
 	_config = reward_config
 	_persist_frequency = persist_frequency
+	_coordinator = coordinator
+	_request_guard = request_guard
 	if _provider != null and not _provider.ad_event.is_connected(_on_provider_event):
 		_provider.ad_event.connect(_on_provider_event)
 
@@ -33,7 +39,8 @@ func set_current_profile(profile_id: String) -> void:
 
 
 func request_reward(context: AdRequestContext, reward_type: String, amount: int, utc_day: String, monotonic_msec: int) -> String:
-	if context == null or _provider == null or _store == null or _frequency == null or _grant_handler.is_null():
+	if context == null or _provider == null or _store == null or _frequency == null or _grant_handler.is_null() \
+			or _coordinator == null or not _request_guard.is_valid() or not bool(_request_guard.call(context)):
 		return ""
 	if context.local_profile_id.is_empty() or context.local_profile_id != _current_profile_id:
 		return ""
@@ -45,6 +52,9 @@ func request_reward(context: AdRequestContext, reward_type: String, amount: int,
 		return ""
 	if context.request_id.is_empty():
 		context.request_id = AdRequestContext.create(context.placement_id, context.local_profile_id, context.source_run_id, context.game_mode).request_id
+	if not _coordinator.begin("rewarded", context.request_id, context.foreground, true,
+		context.round_active, context.purchase_active):
+		return ""
 	var transaction := RewardTransaction.new()
 	transaction.reward_transaction_id = "reward:%s" % context.request_id
 	transaction.request_id = context.request_id
@@ -58,14 +68,18 @@ func request_reward(context: AdRequestContext, reward_type: String, amount: int,
 	transaction.utc_day = utc_day
 	transaction.state = RewardTransaction.State.CREATED
 	if not _store.create(transaction):
+		_coordinator.finish(context.request_id)
 		return ""
 	if not _store.update(transaction.request_id, {"state": "SHOWING"}):
+		_coordinator.finish(context.request_id)
 		return ""
 	_frequency.record_rewarded_shown(utc_day, monotonic_msec)
 	if _persist_frequency.is_valid() and not bool(_persist_frequency.call(_frequency.export_data())):
 		_store.update(transaction.request_id, {"state": "FAILED", "grant_status": "NOT_GRANTED"})
+		_coordinator.finish(context.request_id)
 		return ""
 	_next_rewarded_after_msec = monotonic_msec + int(_config.get("rewarded_cooldown_seconds")) * 1000
+	_active_request_id = context.request_id
 	_provider.show_rewarded(context.placement_id, context.request_id)
 	return context.request_id
 
@@ -98,6 +112,15 @@ func recover_pending() -> int:
 	return expired
 
 
+func cancel_active() -> void:
+	if _active_request_id.is_empty():
+		return
+	var canceled_id: String = _active_request_id
+	_store.update(canceled_id, {"state": "FAILED", "grant_status": "NOT_GRANTED"})
+	_coordinator.finish(canceled_id)
+	_active_request_id = ""
+
+
 func dispose() -> void:
 	if _provider != null and _provider.ad_event.is_connected(_on_provider_event):
 		_provider.ad_event.disconnect(_on_provider_event)
@@ -106,15 +129,23 @@ func dispose() -> void:
 	_frequency = null
 	_grant_handler = Callable()
 	_persist_frequency = Callable()
+	_request_guard = Callable()
+	_coordinator = null
+	_active_request_id = ""
 
 
 func _on_provider_event(result: AdResult) -> void:
+	if result == null or result.request_id != _active_request_id:
+		return
 	if result.event_type == &"AD_REWARD_EARNED":
 		handle_callback(result)
 	elif result.event_type in [&"AD_DISMISSED", &"AD_SHOW_FAILED"]:
 		var transaction: Dictionary = _store.find_by_request(result.request_id)
 		if not transaction.is_empty() and transaction.get("state") == "SHOWING":
 			_store.update(result.request_id, {"state": "FAILED", "grant_status": "NOT_GRANTED"})
+	if result.event_type in [&"AD_REWARD_EARNED", &"AD_DISMISSED", &"AD_SHOW_FAILED"]:
+		_coordinator.finish(_active_request_id)
+		_active_request_id = ""
 
 
 func _valid_reward_request(reward_type: String, amount: int, source_run_id: String, utc_day: String) -> bool:
@@ -139,20 +170,7 @@ func _valid_reward_request(reward_type: String, amount: int, source_run_id: Stri
 					daily_count += 1
 			return daily_count < int(_config.get("shop_bonus_daily_limit"))
 		DOUBLE_COINS:
-			if amount <= 0 or amount > int(_config.get("double_coins_max_sc")) or source_run_id.is_empty():
-				return false
-			for transaction: Dictionary in all:
-				if transaction.get("reward_type") == DOUBLE_COINS and transaction.get("source_run_id") == source_run_id \
-						and transaction.get("state") not in ["FAILED", "EXPIRED"]:
-					return false
-			return true
+			return false # Requires persisted eligible-run reward evidence before this reward can be offered.
 		COSMETIC_TRIAL:
-			if amount != 0 or int(_config.get("cosmetic_trial_seconds")) <= 0:
-				return false
-			var daily_count: int
-			for transaction: Dictionary in all:
-				if transaction.get("reward_type") == COSMETIC_TRIAL and transaction.get("utc_day") == utc_day \
-						and transaction.get("state") not in ["FAILED", "EXPIRED"]:
-					daily_count += 1
-			return daily_count < int(_config.get("cosmetic_trial_daily_limit"))
+			return false # Timed entitlements are reserved until expiry-aware ownership is implemented.
 	return false

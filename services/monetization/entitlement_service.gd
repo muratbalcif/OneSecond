@@ -24,8 +24,13 @@ func _init(payload: Dictionary = {}, persist: Callable = Callable()) -> void:
 					_seen_transactions[str(transaction["transaction_id"])] = transaction.duplicate(true)
 
 
-func has_entitlement(entitlement_id: String) -> bool:
-	return _entitlements.has(entitlement_id)
+func has_entitlement(entitlement_id: String, profile_id: String) -> bool:
+	if profile_id.is_empty() or not _entitlements.has(entitlement_id):
+		return false
+	for row: Variant in _entitlements[entitlement_id]:
+		if row is Dictionary and row.get("local_profile_id") == profile_id:
+			return true
+	return false
 
 
 func apply_verified(transaction: PurchaseTransaction, product: PurchaseProduct) -> bool:
@@ -44,7 +49,8 @@ func apply_verified(transaction: PurchaseTransaction, product: PurchaseProduct) 
 		if not _entitlements.has(id):
 			_entitlements[id] = []
 		_entitlements[id].append({"id": id, "product_id": product.product_id,
-			"transaction_id": transaction.transaction_id, "verified_at_utc": int(Time.get_unix_time_from_system())})
+			"transaction_id": transaction.transaction_id, "local_profile_id": transaction.local_profile_id,
+			"verified_at_utc": int(Time.get_unix_time_from_system())})
 	if not _save():
 		_restore(before)
 		return false
@@ -66,6 +72,53 @@ func revoke_verified(transaction_id: String) -> bool:
 			_entitlements.erase(id)
 		else:
 			_entitlements[id] = retained
+	if not _save():
+		_restore(before)
+		return false
+	return true
+
+
+func apply_server_snapshot(payload: Dictionary, profile_id: String) -> bool:
+	var raw_rows: Variant = payload.get("entitlements")
+	if not raw_rows is Array or profile_id.is_empty():
+		return false
+	var before: Dictionary = export_data()
+	var active_transaction_ids: Dictionary[String, bool] = {}
+	var replacement_seen: Dictionary[String, Dictionary] = _seen_transactions.duplicate(true)
+	var replacement: Dictionary[String, Array] = _entitlements.duplicate(true)
+	for id: String in replacement.keys():
+		var keep: Array = []
+		for row: Variant in replacement[id]:
+			if row is Dictionary and row.get("local_profile_id") != profile_id:
+				keep.append(row)
+		if keep.is_empty():
+			replacement.erase(id)
+		else:
+			replacement[id] = keep
+	for raw_row: Variant in raw_rows:
+		if not raw_row is Dictionary:
+			return false
+		var id: Variant = raw_row.get("entitlementId")
+		var product: Variant = raw_row.get("productId")
+		var transaction_id: Variant = raw_row.get("transactionId")
+		if not id is String or not product is String or not transaction_id is String \
+				or id.is_empty() or product.is_empty() or transaction_id.is_empty():
+			return false
+		var entitlement_id: String = str(id)
+		if not replacement.has(entitlement_id):
+			replacement[entitlement_id] = []
+		replacement[entitlement_id].append({"id": entitlement_id, "product_id": product,
+			"transaction_id": transaction_id, "local_profile_id": profile_id,
+			"verified_at_utc": int(Time.get_unix_time_from_system())})
+		active_transaction_ids[str(transaction_id)] = true
+		replacement_seen[str(transaction_id)] = {"transaction_id": str(transaction_id),
+			"product_id": str(product), "local_profile_id": profile_id, "revoked": false}
+	_entitlements = replacement
+	_seen_transactions = replacement_seen
+	for transaction_id: String in _seen_transactions:
+		if _seen_transactions[transaction_id].get("local_profile_id") == profile_id \
+				and not active_transaction_ids.has(transaction_id):
+			_seen_transactions[transaction_id]["revoked"] = true
 	if not _save():
 		_restore(before)
 		return false

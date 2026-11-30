@@ -16,3 +16,11 @@ test('reward and AdMob SSV handlers require independently enabled verifiers', ()
   assert.throws(() => service.startReward('player', {}), { feature: 'FEATURE_REWARDED_ADS' });
   assert.throws(() => service.acceptAdMobSsv({}), { feature: 'FEATURE_ADMOB_SSV' });
 });
+
+test('store verification requires platform evidence and still fails closed without publisher credentials', () => {
+  const enabled = new MonetizationService({}, { require() {} });
+  assert.throws(() => enabled.verifyPurchase('player', { platform: 'android' }), { code: 'STORE_EVIDENCE_REQUIRED' });
+  assert.throws(() => enabled.verifyPurchase('player', { platform: 'ios' }), { code: 'STORE_EVIDENCE_REQUIRED' });
+  assert.throws(() => enabled.verifyPurchase('player', { platform: 'android', purchase_token: 'ephemeral-token' }),
+    { code: 'STORE_VERIFIER_UNAVAILABLE' });
+});

@@ -116,7 +116,7 @@ func grant_monetization_reward(transaction: Dictionary) -> bool:
 	if not request_id is String or not transaction_id is String or transaction_id != "reward:" + request_id \
 			or profile_id != "local-profile" or not reward_type is String or not amount is int or amount <= 0 or amount > 100:
 		return false
-	if reward_type not in ["daily_bonus", "double_coins", "shop_bonus"]:
+	if reward_type not in ["daily_bonus", "shop_bonus"]:
 		return false
 	var economy_payload: Dictionary = economy.duplicate(true)
 	var raw_ledger: Variant = economy_payload.get("ledger", {})
