@@ -421,6 +421,9 @@ func _apply_theme() -> void:
 		_active_theme.set_color(&"font_focus_color", control_type, definition.focus)
 		_active_theme.set_color(&"font_disabled_color", control_type, definition.text_secondary)
 		_active_theme.set_color(&"font_outline_color", control_type, definition.border)
+	# Primary buttons fill with the accent colour, so their label needs dark ink to stay readable.
+	for state: StringName in [&"font_color", &"font_hover_color", &"font_pressed_color", &"font_focus_color", &"font_hover_pressed_color"]:
+		_active_theme.set_color(state, &"PrimaryButton", Color("#0B1F1A"))
 	for type: StringName in [&"Button", &"PrimaryButton", &"PanelContainer", &"Panel", &"ProgressBar"]:
 		for style_name: StringName in _active_theme.get_stylebox_list(type):
 			var source: StyleBox = _active_theme.get_stylebox(style_name, type)

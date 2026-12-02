@@ -1,6 +1,6 @@
 # Firebase Core for mobile
 
-Both mobile presets use `com.mzglabs.onesecond`. Place this app's Firebase
+Both mobile presets use `com.mzglabs.reflexrush` (the app was renamed from ONE SECOND, `com.mzglabs.onesecond`; register the new package in Firebase). Place this app's Firebase
 client configurations at `mobile/firebase/google-services.json` and
 `mobile/firebase/GoogleService-Info.plist`. Keep only the matching Android
 client if Firebase supplies multiple apps in one JSON file. The local files

@@ -1,6 +1,6 @@
-# ONE SECOND
+# Reflex Rush
 
-ONE SECOND is an offline portrait arcade game. Complete each microgame within your chosen one-to-five-second active budget. Each success earns one point and starts the next round. A wrong answer or missed deadline ends the run. Classic includes thirty microgames that unlock as the score increases.
+Reflex Rush (formerly ONE SECOND) is an offline portrait arcade game. Complete each microgame within your chosen one-to-five-second active budget. Each success earns one point and starts the next round. A wrong answer or missed deadline ends the run. Classic includes thirty microgames that unlock as the score increases.
 
 ## Run locally
 

@@ -155,6 +155,11 @@ func _ready() -> void:
 			practice_actions.add_child(action)
 	if run_configuration.mode_id == &"survival":
 		_hearts = LifeIndicators.new()
+		_hearts.size_flags_horizontal = Control.SIZE_SHRINK_END
+		var gap := Control.new()
+		gap.custom_minimum_size.y = 14
+		gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		time_group.add_child(gap)
 		time_group.add_child(_hearts)
 	_previous_best = SaveService.store.best_for_mode(run_configuration.mode_id, run_configuration.duration_ms, run_configuration.selected_category)
 	ProgressionService.flush()

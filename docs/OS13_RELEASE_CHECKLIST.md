@@ -30,7 +30,7 @@ checks that still require a physical device, store sandbox or production access.
   and app restrictions in Google Cloud Console before release.
 - [x] `git diff --check` clean.
 - [x] Godot Android debug APK export completed for
-  `com.mzglabs.onesecond`.
+  `com.mzglabs.onesecond` (before the Reflex Rush rename to `com.mzglabs.reflexrush`).
 
 ## Device and release checks
 

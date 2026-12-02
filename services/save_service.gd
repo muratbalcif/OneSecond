@@ -5,8 +5,25 @@ var _dirty: bool = false
 
 
 func _ready() -> void:
+	adopt_legacy_user_data(OS.get_user_data_dir(), "ONE SECOND")
 	_report(store.load_data())
 	AppState.foreground_changed.connect(_on_foreground_changed)
+
+
+## Desktop user:// follows the project name, so the ONE SECOND -> Reflex Rush rename would orphan saves.
+## Copies the old folder's files once, only when this install has no profile yet.
+static func adopt_legacy_user_data(user_dir: String, legacy_name: String) -> int:
+	if OS.has_feature("mobile") or FileAccess.file_exists(user_dir.path_join("profile.json")):
+		return 0
+	var legacy: String = user_dir.get_base_dir().path_join(legacy_name)
+	if legacy == user_dir or not FileAccess.file_exists(legacy.path_join("profile.json")):
+		return 0
+	DirAccess.make_dir_recursive_absolute(user_dir)
+	var copied: int = 0
+	for file: String in DirAccess.get_files_at(legacy):
+		if DirAccess.copy_absolute(legacy.path_join(file), user_dir.path_join(file)) == OK:
+			copied += 1
+	return copied
 
 
 func record_competitive_round(configuration: RunConfigurationSnapshot, score: int) -> void:
