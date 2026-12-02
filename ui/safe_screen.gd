@@ -71,8 +71,10 @@ func _prepare_scrolling(node: Node) -> void:
 
 
 func _passes_drag(control: Control) -> bool:
-	# Sliders and text fields own their drags.
-	if control.mouse_filter != Control.MOUSE_FILTER_STOP or control is Range or control is LineEdit or control is TextEdit:
+	# Buttons must keep STOP so taps still register on phones; ScrollContainer would
+	# otherwise treat finger jitter as a drag and cancel the press.
+	if control.mouse_filter != Control.MOUSE_FILTER_STOP or control is BaseButton \
+			or control is Range or control is LineEdit or control is TextEdit:
 		return false
 	var parent: Node = control.get_parent()
 	while parent != null and parent != self:

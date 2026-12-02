@@ -2,7 +2,7 @@ msgid ""
 msgstr "Language: en\nContent-Type: text/plain; charset=UTF-8\n"
 
 msgid "APP_TITLE"
-msgstr "ONE SECOND"
+msgstr "REFLEX RUSH"
 
 msgid "MENU_TAGLINE"
 msgstr "Fast Reflex Games"
@@ -1399,6 +1399,9 @@ msgstr "Purchase complete. Equip your new cosmetic when ready."
 msgid "COS_PURCHASE_INSUFFICIENT_FUNDS"
 msgstr "Not enough SC."
 
+msgid "COS_PURCHASE_NEED_MORE"
+msgstr "Need %d more SC. Earn some from Free SC or play, then try again."
+
 msgid "COS_PURCHASE_ALREADY_OWNED"
 msgstr "You already own this cosmetic."
 
@@ -1985,7 +1988,7 @@ msgid "COS_TITLE_UNSTOPPABLE_DESC"
 msgstr "A profile title displayed beside your player name."
 
 msgid "COS_TITLE_ONE_SECOND_TITLE"
-msgstr "One Second"
+msgstr "Reflex Rush"
 
 msgid "COS_TITLE_ONE_SECOND_DESC"
 msgstr "A profile title displayed beside your player name."

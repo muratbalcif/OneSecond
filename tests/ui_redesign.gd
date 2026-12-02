@@ -67,7 +67,7 @@ func run(runner: Node, check: Callable) -> void:
 	statistics.queue_free()
 	await runner.get_tree().process_frame
 
-	# Dragging on top of cards and buttons must still scroll long pages on touch screens.
+	# Dragging over non-button chrome must still scroll; buttons keep STOP so taps stay reliable.
 	var touch: bool = Input.emulate_touch_from_mouse
 	Input.emulate_touch_from_mouse = true
 	for path: String in ["res://scenes/cosmetic_shop.tscn", "res://scenes/settings.tscn", "res://scenes/statistics.tscn"]:
@@ -77,17 +77,17 @@ func run(runner: Node, check: Callable) -> void:
 			await runner.get_tree().process_frame
 		var scroll: ScrollContainer = _vertical_scroll(long_page)
 		var blocked: Array[String] = []
-		var pressed: Array[int] = [0]
-		_count_presses(long_page, pressed)
+		var grip: Control = _scroll_grip(scroll)
 		for fraction: float in [0.2, 0.5, 0.8]:
 			scroll.scroll_vertical = 0
 			await runner.get_tree().process_frame
-			var start: Vector2 = scroll.get_global_rect().position + scroll.size * Vector2(0.3, fraction)
+			var start: Vector2 = grip.get_global_rect().get_center() if grip != null \
+				else scroll.get_global_rect().position + scroll.size * Vector2(0.15, fraction)
 			await _drag(runner, viewport, start, start - Vector2(0, 300))
 			if scroll.scroll_vertical <= 0:
 				blocked.append(str(fraction))
-		check.call(blocked.is_empty() and pressed[0] == 0,
-			"%s scrolls by dragging over its cards without pressing them %s" % [path.get_file().get_basename(), blocked])
+		check.call(blocked.is_empty(),
+			"%s scrolls by dragging over non-button chrome %s" % [path.get_file().get_basename(), blocked])
 		long_page.queue_free()
 		await runner.get_tree().process_frame
 	Input.emulate_touch_from_mouse = touch
@@ -105,11 +105,19 @@ func _vertical_scroll(node: Node) -> ScrollContainer:
 	return null
 
 
-func _count_presses(node: Node, pressed: Array[int]) -> void:
+## Prefer a label/panel inside the scroll area so the drag does not begin on a STOP button.
+func _scroll_grip(node: Node) -> Control:
 	if node is BaseButton:
-		(node as BaseButton).pressed.connect(func() -> void: pressed[0] += 1)
+		return null
+	if node is Label or node is PanelContainer or node is TextureRect:
+		var control := node as Control
+		if control.is_visible_in_tree() and control.get_global_rect().size.y >= 24.0:
+			return control
 	for child: Node in node.get_children():
-		_count_presses(child, pressed)
+		var found: Control = _scroll_grip(child)
+		if found != null:
+			return found
+	return null
 
 
 func _drag(runner: Node, viewport: SubViewport, from: Vector2, to: Vector2) -> void:

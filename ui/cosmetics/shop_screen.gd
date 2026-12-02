@@ -8,7 +8,7 @@ var _content_list: GridContainer
 var _wallet: Label
 var _selected_category: int = -1
 var _preview_label: Label
-var _dialog: ConfirmationDialog
+var _dialog: PurchaseSheet
 var _pending_offer: String = ""
 var _tab_buttons: Array[Button] = []
 var _featured: VBoxContainer
@@ -107,15 +107,7 @@ func _build() -> void:
 	_build_store()
 	if customization:
 		_add_button(page_body, "COS_RESET", CosmeticService.reset_loadout)
-	_dialog = ConfirmationDialog.new()
-	_dialog.title = tr("ACTION_CONFIRM")
-	_dialog.cancel_button_text = tr("ACTION_CANCEL")
-	# Wrap the message so the dialog stays inside narrow phone screens.
-	_dialog.dialog_autowrap = true
-	_dialog.get_label().add_theme_font_size_override("font_size", DesignTokens.BODY + 4)
-	for choice: Button in [_dialog.get_ok_button(), _dialog.get_cancel_button()]:
-		choice.custom_minimum_size = Vector2(260, 110)
-		choice.add_theme_font_size_override("font_size", DesignTokens.BODY + 2)
+	_dialog = PurchaseSheet.new()
 	_dialog.confirmed.connect(_confirm_purchase)
 	add_child(_dialog)
 
@@ -332,6 +324,10 @@ func _show_banner() -> void:
 
 
 func _on_banner_input(event: InputEvent) -> void:
+	# Buy/dot controls own the gesture; swiping only applies on empty banner chrome.
+	if get_viewport().gui_get_hovered_control() is BaseButton:
+		_swipe_from = -1.0
+		return
 	var pressed: bool
 	var x: float
 	if event is InputEventScreenTouch:
@@ -458,6 +454,7 @@ func _add_item(item: CosmeticDefinition) -> void:
 	name_label.text = tr(item.title_key)
 	name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	name_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	name_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	name_label.add_theme_font_size_override("font_size", DesignTokens.BODY + 2)
 	name_label.add_theme_font_override("font", _bold(name_label))
 	detail.add_child(name_label)
@@ -471,6 +468,7 @@ func _add_item(item: CosmeticDefinition) -> void:
 	detail.add_child(status)
 	var status_text := Label.new()
 	status_text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	status_text.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	status_text.add_theme_font_size_override("font_size", DesignTokens.BODY)
 	var tap: Callable
 	if owned:
@@ -544,9 +542,17 @@ func _ask_purchase(offer: String, price: int) -> void:
 		_preview_label.text = tr("COS_ALREADY_OWNED")
 		return
 	_pending_offer = offer
-	_dialog.dialog_text = tr("COS_CONFIRM_PURCHASE") % [price, CosmeticService.wallet_balance(), CosmeticService.wallet_balance() - price]
-	_dialog.ok_button_text = tr("COS_BUY_FOR") % price
-	_dialog.popup_centered(Vector2i(roundi(get_viewport_rect().size.x * 0.86), 400))
+	_dialog.open(_offer_name(offer), price, CosmeticService.wallet_balance())
+
+
+func _offer_name(offer: String) -> String:
+	var item: CosmeticDefinition = CosmeticService.catalog.get_item(offer)
+	if item != null:
+		return tr(item.title_key)
+	for bundle: ShopBundle in CosmeticService.catalog.bundles:
+		if bundle.bundle_id == offer:
+			return tr(bundle.title_key)
+	return offer
 
 
 func _confirm_purchase() -> void:

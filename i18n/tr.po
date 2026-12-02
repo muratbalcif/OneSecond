@@ -2,7 +2,7 @@ msgid ""
 msgstr "Language: tr\nContent-Type: text/plain; charset=UTF-8\n"
 
 msgid "APP_TITLE"
-msgstr "ONE SECOND"
+msgstr "REFLEX RUSH"
 
 msgid "MENU_TAGLINE"
 msgstr "Hızlı Refleks Oyunları"
@@ -1399,6 +1399,9 @@ msgstr "Satın alma tamamlandı. Yeni kozmetiğini istediğinde kuşanabilirsin.
 msgid "COS_PURCHASE_INSUFFICIENT_FUNDS"
 msgstr "Yeterli SC yok."
 
+msgid "COS_PURCHASE_NEED_MORE"
+msgstr "%d SC daha gerekli. Ücretsiz SC’den veya oynayarak kazanıp tekrar dene."
+
 msgid "COS_PURCHASE_ALREADY_OWNED"
 msgstr "Bu kozmetiğe zaten sahipsin."
 
@@ -1985,7 +1988,7 @@ msgid "COS_TITLE_UNSTOPPABLE_DESC"
 msgstr "Oyuncu adının yanında görünen profil unvanı."
 
 msgid "COS_TITLE_ONE_SECOND_TITLE"
-msgstr "Bir Saniye"
+msgstr "Reflex Rush"
 
 msgid "COS_TITLE_ONE_SECOND_DESC"
 msgstr "Oyuncu adının yanında görünen profil unvanı."
