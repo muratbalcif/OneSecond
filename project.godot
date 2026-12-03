@@ -15,7 +15,7 @@ compatibility/default_parent_skeleton_in_mesh_instance_3d=true
 [application]
 
 config/name="Reflex Rush"
-config/version="1.0"
+config/version="1.0.2"
 run/main_scene="res://scenes/bootstrap.tscn"
 run/max_fps=60
 config/features=PackedStringArray("4.7", "GL Compatibility")
