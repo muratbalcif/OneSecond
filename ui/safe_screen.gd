@@ -8,6 +8,7 @@ var _margin: MarginContainer
 var _background: ArcadeBackdrop
 var _shell: VBoxContainer
 var _navigation: ArcadeBottomNavigation
+var _banner_slot: Control
 var _base_theme: Theme
 var _contrast_theme: Theme
 
@@ -37,10 +38,19 @@ func _ready() -> void:
 		_navigation = ArcadeBottomNavigation.new()
 		_navigation.active_destination = _active_destination()
 		_shell.add_child(_navigation)
+	_banner_slot = Control.new()
+	_banner_slot.name = "BannerSlot"
+	_banner_slot.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_banner_slot.visible = false
+	_shell.add_child(_banner_slot)
 	get_viewport().size_changed.connect(_update_insets)
 	_update_insets()
 	_prepare_scrolling.call_deferred(self)
 	get_tree().node_added.connect(_on_node_added)
+	if not MonetizationService.banner_reservation_changed.is_connected(_on_banner_reservation_changed):
+		MonetizationService.banner_reservation_changed.connect(_on_banner_reservation_changed)
+	_sync_banner_placement.call_deferred()
+	_on_banner_reservation_changed(MonetizationService.banner_reserved_height())
 
 
 func _on_node_added(node: Node) -> void:
@@ -87,6 +97,31 @@ func _passes_drag(control: Control) -> bool:
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_APPLICATION_RESUMED and is_instance_valid(_margin):
 		_update_insets.call_deferred()
+	elif what == NOTIFICATION_PREDELETE and MonetizationService != null \
+			and MonetizationService.banner_reservation_changed.is_connected(_on_banner_reservation_changed):
+		MonetizationService.banner_reservation_changed.disconnect(_on_banner_reservation_changed)
+
+
+func _sync_banner_placement() -> void:
+	var page: StringName = &""
+	if "page" in self:
+		var value: Variant = get("page")
+		if value is StringName:
+			page = value
+		elif value is int:
+			# MenuScreen.Page: MENU=0 is Home; SETTINGS/GAME_OVER use dedicated scenes.
+			page = &"home" if int(value) == 0 else &"hidden"
+		elif value is String:
+			page = StringName(value)
+	MonetizationService.sync_banner_screen(scene_file_path, page)
+
+
+func _on_banner_reservation_changed(height: int) -> void:
+	if not is_instance_valid(_banner_slot):
+		return
+	var reserved: int = maxi(0, height)
+	_banner_slot.custom_minimum_size = Vector2(0, reserved)
+	_banner_slot.visible = reserved > 0
 
 
 func _apply_accessibility() -> void:

@@ -29,8 +29,12 @@ func _run() -> void:
 		_check(not bool(catalog.get("mock_prices_enabled")), "catalog never exposes mock prices")
 	if ad_config != null:
 		_check(ad_config.get("production_ads_enabled") == false, "production ads default disabled")
-		_check(int(ad_config.get("interstitial_min_completed_runs")) == 5, "interstitial wait requires five completed runs")
-		_check(int(ad_config.get("interstitial_min_interval_seconds")) == 180, "interstitial cooldown is 180 seconds")
+		_check(int(ad_config.get("interstitial_min_completed_runs")) == 3, "interstitial wait requires three completed runs")
+		_check(int(ad_config.get("interstitial_every_n_completed_runs")) == 3, "interstitial shows every three eligible runs")
+		_check(int(ad_config.get("interstitial_min_interval_seconds")) == 120, "interstitial cooldown is 120 seconds")
+		_check(int(ad_config.get("first_session_grace_runs")) == 2, "first two runs skip interstitials")
+		_check(bool(ad_config.get("banner_enabled")), "adaptive banners are enabled")
+		_check(int(ad_config.get("banner_reserved_height")) == 100, "banner reserves a stable layout height")
 		_check(int(ad_config.get("rewarded_max_per_day")) == 8, "rewarded daily cap is eight")
 	if rewards != null:
 		_check(int(rewards.get("daily_bonus_sc")) == 50, "daily rewarded bonus is 50 SC")

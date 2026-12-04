@@ -1,8 +1,14 @@
 package com.mzglabs.onesecond.monetization
 
 import android.app.Activity
+import android.view.Gravity
+import android.view.View
+import android.view.ViewGroup
+import android.widget.FrameLayout
 import com.google.android.gms.ads.AdError
 import com.google.android.gms.ads.AdRequest
+import com.google.android.gms.ads.AdSize
+import com.google.android.gms.ads.AdView
 import com.google.android.gms.ads.FullScreenContentCallback
 import com.google.android.gms.ads.LoadAdError
 import com.google.android.gms.ads.MobileAds
@@ -23,15 +29,22 @@ import org.godotengine.godot.plugin.UsedByGodot
 import java.util.concurrent.atomic.AtomicBoolean
 
 /**
- * AdMob (rewarded + interstitial) and Google UMP consent bridge.
+ * AdMob (rewarded + interstitial + adaptive banner) and Google UMP consent bridge.
  * Gameplay rules (frequency, rewards, consent gating) live in GDScript; this class only talks to the SDKs.
  */
 class OneSecondMonetizationPlugin(godot: Godot) : GodotPlugin(godot) {
     private val initializeStarted = AtomicBoolean(false)
     private var rewarded: RewardedAd? = null
     private var interstitial: InterstitialAd? = null
+    private var bannerView: AdView? = null
+    private var bannerContainer: FrameLayout? = null
     private var rewardedLoading = false
     private var interstitialLoading = false
+    private var bannerLoading = false
+    private val billing = PlayBillingBridge(
+        activityProvider = { activity },
+        emit = { name, args -> emitSignal(name, *args) },
+    )
 
     override fun getPluginName(): String = "OneSecondMonetization"
 
@@ -46,13 +59,45 @@ class OneSecondMonetizationPlugin(godot: Godot) : GodotPlugin(godot) {
         SignalInfo("ad_failed_to_show", String::class.java, String::class.java, String::class.java),
         SignalInfo("ad_dismissed", String::class.java, String::class.java),
         SignalInfo("reward_earned", String::class.java, String::class.java, Integer::class.java),
+        SignalInfo("billing_connected"),
+        SignalInfo("billing_disconnected"),
+        SignalInfo("billing_error", String::class.java, String::class.java),
+        SignalInfo("products_loaded", String::class.java),
+        SignalInfo("product_query_failed", String::class.java),
+        SignalInfo("purchase_started", String::class.java, String::class.java),
+        SignalInfo("purchase_pending", String::class.java),
+        SignalInfo("purchase_cancelled", String::class.java, String::class.java, String::class.java),
+        SignalInfo("purchase_failed", String::class.java, String::class.java, String::class.java, String::class.java),
+        SignalInfo("purchase_received", String::class.java),
+        SignalInfo("restore_completed", String::class.java),
     )
 
     @UsedByGodot
     fun supportsAds(): Boolean = true
 
     @UsedByGodot
-    fun supportsStore(): Boolean = false
+    fun supportsStore(): Boolean = billing.supportsStore()
+
+    @UsedByGodot
+    fun startBillingConnection() = billing.startConnection()
+
+    @UsedByGodot
+    fun isBillingConnected(): Boolean = billing.isConnected()
+
+    @UsedByGodot
+    fun queryStoreProducts(productIdsCsv: String) = billing.queryProducts(productIdsCsv)
+
+    @UsedByGodot
+    fun purchaseProduct(productId: String, requestId: String) = billing.purchase(productId, requestId)
+
+    @UsedByGodot
+    fun restoreStorePurchases() = billing.restorePurchases()
+
+    @UsedByGodot
+    fun queryOwnedStorePurchases() = billing.queryOwnedPurchases()
+
+    @UsedByGodot
+    fun finishVerifiedStoreTransaction(transactionId: String) = billing.finishVerifiedTransaction(transactionId)
 
     /** Refreshes consent and shows the UMP form when the user's region requires it. */
     @UsedByGodot
@@ -178,6 +223,110 @@ class OneSecondMonetizationPlugin(godot: Godot) : GodotPlugin(godot) {
         }
     }
 
+    /** Loads a single adaptive anchored banner. Duplicate calls reuse the existing view. */
+    @UsedByGodot
+    fun loadBanner(unitId: String) {
+        val host = activity ?: return
+        host.runOnUiThread {
+            if (bannerView != null || bannerLoading) {
+                if (bannerView != null) emitSignal("ad_loaded", BANNER)
+                return@runOnUiThread
+            }
+            bannerLoading = true
+            val adView = AdView(host)
+            adView.adUnitId = unitId
+            adView.setAdSize(adaptiveBannerSize(host))
+            adView.adListener = object : com.google.android.gms.ads.AdListener() {
+                override fun onAdLoaded() {
+                    bannerLoading = false
+                    bannerView = adView
+                    emitSignal("ad_loaded", BANNER)
+                }
+
+                override fun onAdFailedToLoad(error: LoadAdError) {
+                    bannerLoading = false
+                    destroyBannerView(host)
+                    emitSignal("ad_failed_to_load", BANNER, error.code, error.message)
+                }
+            }
+            ensureBannerContainer(host).addView(
+                adView,
+                FrameLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT,
+                    Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL,
+                ),
+            )
+            adView.visibility = View.GONE
+            adView.loadAd(AdRequest.Builder().build())
+        }
+    }
+
+    @UsedByGodot
+    fun showBanner() {
+        val host = activity ?: return
+        host.runOnUiThread {
+            val ad = bannerView
+            if (ad == null) {
+                emitSignal("ad_failed_to_show", BANNER, "", "NOT_READY")
+                return@runOnUiThread
+            }
+            ad.visibility = View.VISIBLE
+            bannerContainer?.visibility = View.VISIBLE
+            emitSignal("ad_showed", BANNER, "")
+        }
+    }
+
+    @UsedByGodot
+    fun hideBanner() {
+        val host = activity ?: return
+        host.runOnUiThread {
+            bannerView?.visibility = View.GONE
+        }
+    }
+
+    @UsedByGodot
+    fun destroyBanner() {
+        val host = activity ?: return
+        host.runOnUiThread { destroyBannerView(host) }
+    }
+
+    private fun adaptiveBannerSize(host: Activity): AdSize {
+        val display = host.windowManager.defaultDisplay
+        val metrics = android.util.DisplayMetrics()
+        @Suppress("DEPRECATION")
+        display.getMetrics(metrics)
+        val widthPx = metrics.widthPixels.toFloat()
+        val density = metrics.density
+        val adWidth = (widthPx / density).toInt().coerceAtLeast(1)
+        return AdSize.getCurrentOrientationAnchoredAdaptiveBannerAdSize(host, adWidth)
+    }
+
+    private fun ensureBannerContainer(host: Activity): FrameLayout {
+        bannerContainer?.let { return it }
+        val root = host.findViewById<ViewGroup>(android.R.id.content)
+        val container = FrameLayout(host)
+        container.layoutParams = FrameLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT,
+            ViewGroup.LayoutParams.MATCH_PARENT,
+        )
+        container.isClickable = false
+        container.isFocusable = false
+        root.addView(container)
+        bannerContainer = container
+        return container
+    }
+
+    private fun destroyBannerView(host: Activity) {
+        bannerView?.destroy()
+        bannerView = null
+        bannerLoading = false
+        bannerContainer?.let { container ->
+            (container.parent as? ViewGroup)?.removeView(container)
+        }
+        bannerContainer = null
+    }
+
     private fun callback(format: String, requestId: String) = object : FullScreenContentCallback() {
         override fun onAdShowedFullScreenContent() {
             emitSignal("ad_showed", format, requestId)
@@ -210,5 +359,6 @@ class OneSecondMonetizationPlugin(godot: Godot) : GodotPlugin(godot) {
     private companion object {
         const val REWARDED = "rewarded"
         const val INTERSTITIAL = "interstitial"
+        const val BANNER = "banner"
     }
 }

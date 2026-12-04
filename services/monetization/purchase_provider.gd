@@ -14,14 +14,31 @@ signal purchase_revoked(transaction_id: String, product_id: String)
 signal restore_completed(transactions: Array[PurchaseTransaction])
 
 var _initialized: bool
+## Native billing client connected (distinct from product catalog availability).
+var store_ready: bool = false
+## At least one ProductDetails row loaded from the store.
+var products_ready: bool = false
 
 
 func initialize() -> void:
 	push_error("PurchaseProvider.initialize must be implemented by a provider")
 
 
+## True only when a supported native store bridge is present for this platform.
+func supports_store() -> bool:
+	return false
+
+
 func is_available() -> bool:
 	return false
+
+
+func is_store_ready() -> bool:
+	return store_ready
+
+
+func are_products_ready() -> bool:
+	return products_ready
 
 
 func query_products(_product_ids: PackedStringArray) -> Array[PurchaseResult]:

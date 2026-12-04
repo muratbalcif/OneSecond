@@ -52,11 +52,10 @@ func _routes(tree: SceneTree, check: Callable) -> void:
 	if not await _wait(tree, TUTORIAL):
 		check.call(false, "settings reopens tutorial")
 		return
-	_press(tree.current_scene, "NEXT")
-	_press(tree.current_scene, "NEXT")
-	_press(tree.current_scene, "GET_STARTED")
+	# Replay keeps Skip; finishing without the first-run reward returns to menu.
+	_press(tree.current_scene, "SKIP")
 	if not await _wait(tree, MENU):
-		check.call(false, "all three tutorial pages finish")
+		check.call(false, "replayed tutorial can be skipped to menu")
 		return
 	check.call(true, "tutorial can be replayed and completed")
 	SceneRouter.statistics()

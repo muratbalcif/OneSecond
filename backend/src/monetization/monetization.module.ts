@@ -1,9 +1,10 @@
-import { Body, Controller, Get, Injectable, Module, Post, Query, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, Headers, Injectable, Module, Post, Query, UseGuards } from '@nestjs/common';
 import { IsIn, IsInt, IsOptional, IsString, Length, Matches, MaxLength, Min } from 'class-validator';
 import { AuthGuard, type AuthenticatedPlayer, CurrentPlayer } from '../auth/auth.guard';
 import { ApiError } from '../common/http';
 import { PrismaService } from '../common/prisma.service';
 import { Config } from '../config/config';
+import { MzgGrantDto, PurchaseGrantService } from './purchase-grant.service';
 
 export class PurchaseVerificationDto {
   @IsIn(['android', 'ios']) platform!: 'android' | 'ios';
@@ -49,7 +50,8 @@ export class MonetizationService {
     if (_input.platform === 'ios' && !_input.signed_transaction) {
       throw new ApiError(400, 'STORE_EVIDENCE_REQUIRED', 'The signed iOS transaction is required.');
     }
-    throw new ApiError(503, 'STORE_VERIFIER_UNAVAILABLE', 'Store verification is not configured.');
+    // Client verification now goes to MZG Studio; this legacy route stays fail-closed.
+    throw new ApiError(503, 'STORE_VERIFIER_MOVED', 'Verify purchases through the MZG Studio purchase API.');
   }
 
   startReward(_playerId: string, _input: object): never {
@@ -90,5 +92,23 @@ class AdMobSsvController {
   }
 }
 
-@Module({ controllers: [MonetizationController, AdMobSsvController], providers: [MonetizationService] })
+/** MZG Studio server-to-server grants (HMAC). Not under /api/v1. */
+@Controller('internal/v1/purchases')
+class InternalPurchaseController {
+  constructor(private readonly grants: PurchaseGrantService) {}
+
+  @Post('grant')
+  grant(
+    @Headers('x-mzg-grant-signature') signature: string | undefined,
+    @Headers('idempotency-key') _idempotency: string | undefined,
+    @Body() body: MzgGrantDto,
+  ) {
+    return this.grants.grant(signature, body);
+  }
+}
+
+@Module({
+  controllers: [MonetizationController, AdMobSsvController, InternalPurchaseController],
+  providers: [MonetizationService, PurchaseGrantService],
+})
 export class MonetizationModule {}

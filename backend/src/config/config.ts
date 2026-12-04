@@ -39,6 +39,8 @@ export class Config {
   readonly redisUrl = envUrl('REDIS_URL', ['redis:', 'rediss:']);
   readonly firebaseProjectId = process.env.FIREBASE_PROJECT_ID?.trim() ?? '';
   readonly firebaseServiceAccountPath = process.env.FIREBASE_SERVICE_ACCOUNT_PATH?.trim() ?? '';
+  /** Shared HMAC secret with MZG Studio purchase grant dispatcher. */
+  readonly purchaseGrantSecret = process.env.PURCHASE_GRANT_SECRET?.trim() ?? '';
   readonly publicApiBaseUrl = envUrl('PUBLIC_API_BASE_URL', this.production ? ['https:'] : ['https:', 'http:'], this.production);
   readonly logLevel = process.env.LOG_LEVEL || 'info';
   readonly rateLimitEnabled = envBoolean('RATE_LIMIT_ENABLED', true);

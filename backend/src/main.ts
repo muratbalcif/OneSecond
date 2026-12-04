@@ -25,7 +25,7 @@ export async function createApi(): Promise<NestExpressApplication> {
   });
   const config = app.get(Config);
   const redis = app.get(RedisService);
-  app.setGlobalPrefix('api/v1');
+  app.setGlobalPrefix('api/v1', { exclude: ['internal/(.*)'] });
   app.disable('x-powered-by');
   if (config.trustProxy) app.set('trust proxy', config.trustProxy);
   app.use(requestId);

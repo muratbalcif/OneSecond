@@ -148,6 +148,10 @@ func active_voice_count() -> int:
 	return count
 
 
+func current_music_state() -> StringName:
+	return _music_state
+
+
 func set_music_state(state: StringName) -> void:
 	_music_state = state if _music.has(state) else &""
 	_sync_music()

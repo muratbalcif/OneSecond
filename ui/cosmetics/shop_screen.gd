@@ -19,11 +19,17 @@ var _banner_index: int = 0
 var _swipe_from: float = -1.0
 var _ad_button: Button
 var _ad_status: Label
+var _sc_packs: VBoxContainer
+var _premium: VBoxContainer
+var _store_status: Label
+var _return_after_sc: bool = false
 
 const CATEGORY_NAMES: Array[String] = ["COS_CATEGORY_FEATURED", "COS_CATEGORY_THEMES", "COS_CATEGORY_SHAPES",
 	"COS_CATEGORY_EFFECTS", "COS_CATEGORY_SOUNDS", "COS_CATEGORY_AVATARS", "COS_CATEGORY_FRAMES",
 	"COS_CATEGORY_TITLES", "COS_CATEGORY_BADGES", "COS_CATEGORY_BUNDLES"]
 const BUNDLES_TAB: int = 9
+const SC_PACKS: PackedStringArray = ["onesecond_coins_500", "onesecond_coins_1500", "onesecond_coins_4000", "onesecond_coins_10000"]
+const PREMIUM_PACKS: PackedStringArray = ["onesecond_remove_ads", "onesecond_premium_themes", "onesecond_premium_cosmetics", "onesecond_supporter_pack"]
 
 
 func _ready() -> void:
@@ -32,6 +38,8 @@ func _ready() -> void:
 	CosmeticService.changed.connect(_refresh)
 	CosmeticService.purchase_completed.connect(_purchase_result)
 	MonetizationService.availability_changed.connect(_update_ad_offer)
+	MonetizationService.availability_changed.connect(_rebuild_iap)
+	MonetizationService.purchase_flow_changed.connect(_on_purchase_flow)
 	MonetizationService.ad_provider.ad_event.connect(_on_ad_event)
 	MonetizationService.reward_finished.connect(_on_reward_finished)
 	_refresh()
@@ -109,31 +117,168 @@ func _build() -> void:
 		_add_button(page_body, "COS_RESET", CosmeticService.reset_loadout)
 	_dialog = PurchaseSheet.new()
 	_dialog.confirmed.connect(_confirm_purchase)
+	_dialog.get_more_sc_pressed.connect(_open_sc_packs)
+	_dialog.closed.connect(func() -> void: _return_after_sc = false)
 	add_child(_dialog)
 
 
 func _build_store() -> void:
-	var store_title := Label.new()
-	store_title.text = tr("MONETIZATION_STORE")
-	store_title.add_theme_font_size_override("font_size", DesignTokens.HEADING)
-	store_title.add_theme_font_override("font", _bold(store_title))
-	_store.add_child(store_title)
-	for key: String in ["MONETIZATION_STORE_UNAVAILABLE", "COS_EARN_INFO"]:
-		var note := Label.new()
-		note.text = tr(key)
-		note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		note.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		note.add_theme_font_size_override("font_size", DesignTokens.CAPTION + 2)
-		note.add_theme_color_override("font_color", DesignTokens.TEXT_SECONDARY)
-		_store.add_child(note)
-	var buttons := HBoxContainer.new()
-	buttons.add_theme_constant_override("separation", 16)
-	_store.add_child(buttons)
-	_add_button(buttons, "MONETIZATION_REMOVE_ADS", func() -> void:
-		MonetizationService.purchases.begin_purchase("onesecond_remove_ads"))
-	_add_button(buttons, "MONETIZATION_RESTORE_PURCHASES", MonetizationService.purchases.restore_purchases)
-	for button: Node in buttons.get_children():
-		(button as Button).disabled = not MonetizationService.product_purchase_available()
+	var cosmetics_title := Label.new()
+	cosmetics_title.text = tr("MONETIZATION_SECTION_COSMETICS")
+	cosmetics_title.add_theme_font_size_override("font_size", DesignTokens.HEADING)
+	cosmetics_title.add_theme_font_override("font", _bold(cosmetics_title))
+	_store.add_child(cosmetics_title)
+	var earn := Label.new()
+	earn.text = tr("COS_EARN_INFO")
+	earn.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	earn.add_theme_font_size_override("font_size", DesignTokens.CAPTION + 2)
+	earn.add_theme_color_override("font_color", DesignTokens.TEXT_SECONDARY)
+	_store.add_child(earn)
+	_store_status = Label.new()
+	_store_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_store_status.add_theme_font_size_override("font_size", DesignTokens.CAPTION + 2)
+	_store_status.add_theme_color_override("font_color", DesignTokens.TEXT_SECONDARY)
+	_store.add_child(_store_status)
+	_sc_packs = VBoxContainer.new()
+	_sc_packs.add_theme_constant_override("separation", 12)
+	_store.add_child(_sc_packs)
+	_premium = VBoxContainer.new()
+	_premium.add_theme_constant_override("separation", 12)
+	_store.add_child(_premium)
+	var restore := ArcadeButton.new()
+	restore.text = tr("MONETIZATION_RESTORE_PURCHASES")
+	restore.custom_minimum_size.y = DesignTokens.TOUCH
+	restore.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	restore.pressed.connect(MonetizationService.restore_store_purchases)
+	restore.disabled = not MonetizationService.product_purchase_available()
+	restore.set_meta("iap_restore", true)
+	_store.add_child(restore)
+	_rebuild_iap()
+
+
+func _rebuild_iap(_arg: Variant = null) -> void:
+	if not is_instance_valid(_sc_packs) or not is_instance_valid(_premium):
+		return
+	for child: Node in _sc_packs.get_children():
+		_sc_packs.remove_child(child)
+		child.queue_free()
+	for child: Node in _premium.get_children():
+		_premium.remove_child(child)
+		child.queue_free()
+	var sc_title := Label.new()
+	sc_title.text = tr("MONETIZATION_SECTION_SC")
+	sc_title.add_theme_font_size_override("font_size", DesignTokens.HEADING)
+	sc_title.add_theme_font_override("font", _bold(sc_title))
+	_sc_packs.add_child(sc_title)
+	var best_id: String = _best_value_pack()
+	for product_id: String in SC_PACKS:
+		_sc_packs.add_child(_iap_row(product_id, product_id == best_id))
+	var premium_title := Label.new()
+	premium_title.text = tr("MONETIZATION_SECTION_PREMIUM")
+	premium_title.add_theme_font_size_override("font_size", DesignTokens.HEADING)
+	premium_title.add_theme_font_override("font", _bold(premium_title))
+	_premium.add_child(premium_title)
+	for product_id: String in PREMIUM_PACKS:
+		_premium.add_child(_iap_row(product_id, false))
+	if _store_status != null:
+		var flow: String = MonetizationService.flow_name()
+		if flow in ["LOADING_PRODUCTS", "CONNECTING"]:
+			_store_status.text = tr("MONETIZATION_LOADING_PRODUCTS")
+		elif not MonetizationService.product_purchase_available():
+			_store_status.text = tr("MONETIZATION_STORE_UNAVAILABLE")
+		elif flow == "GRANT_PENDING":
+			_store_status.text = tr("MONETIZATION_PROCESSING")
+		else:
+			_store_status.text = ""
+	for child: Node in _store.get_children():
+		if child is Button and child.has_meta("iap_restore"):
+			(child as Button).disabled = not MonetizationService.product_purchase_available()
+
+
+func _iap_row(product_id: String, best_value: bool) -> PanelContainer:
+	var catalog: MonetizationProductCatalog = load("res://data/monetization/product_catalog.tres")
+	var definition: PurchaseProduct = catalog.get_product(product_id) if catalog != null else null
+	var store_row: PurchaseResult = MonetizationService.store_product(product_id)
+	var card := PanelContainer.new()
+	var style := StyleBoxFlat.new()
+	style.bg_color = Color("#1A1F33")
+	style.border_color = Color("#323A57")
+	style.set_border_width_all(2)
+	style.set_corner_radius_all(28)
+	style.set_content_margin_all(20)
+	card.add_theme_stylebox_override("panel", style)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 16)
+	card.add_child(row)
+	var lines := VBoxContainer.new()
+	lines.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(lines)
+	var title := Label.new()
+	title.text = tr(String(definition.display_name_key)) if definition != null else product_id
+	title.add_theme_font_size_override("font_size", DesignTokens.BODY + 4)
+	title.add_theme_font_override("font", _bold(title))
+	lines.add_child(title)
+	if best_value:
+		var badge := Label.new()
+		badge.text = tr("MONETIZATION_BEST_VALUE")
+		badge.add_theme_color_override("font_color", DesignTokens.REWARD)
+		badge.add_theme_font_size_override("font_size", DesignTokens.CAPTION + 2)
+		lines.add_child(badge)
+	var owned: bool = definition != null and definition.product_type == "NON_CONSUMABLE" \
+		and definition.entitlement_ids.size() > 0 \
+		and MonetizationService.entitlements != null \
+		and MonetizationService.entitlements.has_entitlement(definition.entitlement_ids[0], str(OnlineService.player.get("id", "")))
+	var buy := ArcadeButton.new()
+	buy.custom_minimum_size = Vector2(280, 104)
+	if owned:
+		buy.text = tr("COS_OWNED")
+		buy.disabled = true
+	elif store_row == null or store_row.localized_price.is_empty() or store_row.status != "AVAILABLE":
+		buy.text = tr("MONETIZATION_PRICE_UNAVAILABLE")
+		buy.disabled = true
+	else:
+		buy.text = store_row.localized_price
+		buy.disabled = not MonetizationService.product_purchase_available()
+		buy.pressed.connect(func() -> void:
+			MonetizationService.begin_store_purchase(product_id))
+	row.add_child(buy)
+	return card
+
+
+func _best_value_pack() -> String:
+	# Best Value only when XL unit price beats every smaller pack using real store micros.
+	var xl: PurchaseResult = MonetizationService.store_product("onesecond_coins_10000")
+	if xl == null or xl.price_amount_micros <= 0:
+		return ""
+	var xl_unit: float = float(xl.price_amount_micros) / 10000.0
+	var packs := {"onesecond_coins_500": 500, "onesecond_coins_1500": 1500, "onesecond_coins_4000": 4000}
+	for product_id: String in packs.keys():
+		var row: PurchaseResult = MonetizationService.store_product(product_id)
+		var coins: int = int(packs[product_id])
+		if row == null or row.price_amount_micros <= 0:
+			return ""
+		if float(row.price_amount_micros) / float(coins) <= xl_unit:
+			return ""
+	return "onesecond_coins_10000"
+
+
+func _open_sc_packs() -> void:
+	_return_after_sc = true
+	_selected_category = 0
+	_refresh()
+	if is_instance_valid(_sc_packs):
+		_sc_packs.grab_focus()
+
+
+func _on_purchase_flow(state: String, _product_id: String) -> void:
+	_rebuild_iap()
+	if state == "COMPLETED" and _return_after_sc and not _dialog.return_offer().is_empty():
+		_return_after_sc = false
+		_ask_purchase(_dialog.return_offer(), _dialog.return_price())
+	elif state == "GRANT_PENDING":
+		_preview_label.visible = true
+		_preview_label.text = tr("MONETIZATION_PROCESSING")
+	_refresh()
 
 
 func handle_back() -> void:
@@ -542,7 +687,7 @@ func _ask_purchase(offer: String, price: int) -> void:
 		_preview_label.text = tr("COS_ALREADY_OWNED")
 		return
 	_pending_offer = offer
-	_dialog.open(_offer_name(offer), price, CosmeticService.wallet_balance())
+	_dialog.open(_offer_name(offer), price, CosmeticService.wallet_balance(), offer)
 
 
 func _offer_name(offer: String) -> String:
@@ -556,7 +701,7 @@ func _offer_name(offer: String) -> String:
 
 
 func _confirm_purchase() -> void:
-	var result: Dictionary = CosmeticService.purchase(_pending_offer)
+	var result: Dictionary = await CosmeticService.purchase(_pending_offer)
 	_preview_label.visible = true
 	if result.get("status") == EconomyService.RESULT_SUCCESS:
 		_preview_label.text = tr("COS_PURCHASE_SUCCESS")

@@ -20,16 +20,22 @@ func _run() -> void:
 	var context_script: Script = load("res://core/monetization/ad_request_context.gd")
 	var context: Object = _eligible_context(context_script)
 	var day := "2026-11-30"
-	for index: int in range(4):
-		policy.record_completed_run(day, "classic", true)
-	_check(not policy.can_show_interstitial(context, day, 500000), "first four runs do not show interstitial")
+	# OS-14: skip first 2 eligible runs, then show on every 3rd (3, 6, 9…).
 	policy.record_completed_run(day, "classic", true)
-	_check(policy.can_show_interstitial(context, day, 500000), "fifth completed run may show interstitial")
+	policy.record_completed_run(day, "classic", true)
+	_check(not policy.can_show_interstitial(context, day, 500000), "first two runs stay in the grace window")
+	policy.record_completed_run(day, "classic", true)
+	_check(policy.can_show_interstitial(context, day, 500000), "third completed run may show interstitial")
 	policy.record_interstitial_shown(day, 500000)
-	_check(not policy.can_show_interstitial(context, day, 679999), "180 second interval blocks a second interstitial")
-	_check(policy.can_show_interstitial(context, day, 680000), "interstitial becomes eligible at 180 seconds")
+	_check(not policy.can_show_interstitial(context, day, 619999), "120 second cooldown blocks a second interstitial")
+	_check(policy.can_show_interstitial(context, day, 620000), "interstitial becomes eligible at 120 seconds")
+	policy.record_completed_run(day, "classic", true)
+	policy.record_completed_run(day, "classic", true)
+	_check(not policy.can_show_interstitial(context, day, 620000), "runs that are not multiples of every_n stay blocked")
+	policy.record_completed_run(day, "classic", true)
+	_check(policy.can_show_interstitial(context, day, 620000), "sixth completed run matches every_n cadence")
 	for blocked: Dictionary in [
-		{"game_mode": "zen"}, {"game_mode": "ranked_duel"}, {"foreground": false},
+		{"game_mode": "zen"}, {"game_mode": "ranked_duel"}, {"game_mode": "practice"}, {"foreground": false},
 		{"result_presented": false}, {"natural_game_over": false}, {"round_active": true},
 		{"purchase_active": true}, {"owns_remove_ads": true}, {"consent_permits_ads": false},
 		{"ad_ready": false}, {"fullscreen_active": true}, {"abandoned": true}, {"technical_error": true},
@@ -37,7 +43,7 @@ func _run() -> void:
 		context = _eligible_context(context_script)
 		for property_name: String in blocked:
 			context.set(property_name, blocked[property_name])
-		_check(not policy.can_show_interstitial(context, day, 680000), "ineligible context never shows an interstitial")
+		_check(not policy.can_show_interstitial(context, day, 620000), "ineligible context never shows an interstitial")
 	_check(policy.can_show_rewarded(day, 500000), "rewarded is eligible with available allowance")
 	for index: int in range(8):
 		policy.record_rewarded_shown(day, 500000 + index * 60000)
@@ -53,7 +59,7 @@ func _run() -> void:
 	provider.initialize(enabled_config)
 	provider.load_interstitial("interstitial_natural_game_over")
 	var runs_policy := AdFrequencyPolicy.new(enabled_config)
-	for run_index: int in 5:
+	for run_index: int in 3:
 		runs_policy.record_completed_run("2026-11-30", "classic", true)
 	var fullscreen := FullscreenCoordinator.new()
 	var ad_service := AdService.new(provider, runs_policy, enabled_config, fullscreen)

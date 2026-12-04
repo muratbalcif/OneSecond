@@ -213,6 +213,55 @@ func persist_purchase_entitlements(payload: Dictionary) -> bool:
 	return SaveService.store.commit_monetization_state(cosmetics, economy, monetization) == OK
 
 
+func persist_monetization_section(payload: Dictionary) -> bool:
+	var cosmetics: Dictionary = SaveService.store.cosmetic_payload()
+	if cosmetics.is_empty() and inventory != null and loadout != null and catalog != null:
+		cosmetics = {"schema_version": 1, "inventory": inventory.export_data(),
+			"equipped_loadout": loadout.to_dictionary(), "catalog_version": catalog.catalog_version}
+	if cosmetics.is_empty():
+		return false
+	var monetization: Dictionary = payload.duplicate(true)
+	monetization["schema_version"] = 1
+	return SaveService.store.commit_monetization_state(cosmetics, economy, monetization) == OK
+
+
+## Idempotent IAP SC credit after MZG/Reflex Rush grant. Never invents client-side store rewards.
+func apply_iap_credit(transaction_id: String, amount: int) -> bool:
+	if amount <= 0 or transaction_id.is_empty() or economy.is_empty():
+		return false
+	var working: Dictionary = economy.duplicate(true)
+	var ledger := CurrencyLedger.new(working.get("ledger", {}) as Dictionary)
+	var applied: bool = ledger.apply({
+		"transaction_id": "iap:%s" % transaction_id,
+		"player_id": str(OnlineService.player.get("id", "local-profile")),
+		"currency_code": "SC",
+		"transaction_type": "EARN",
+		"amount": amount,
+		"source_type": "iap_grant",
+		"source_id": transaction_id,
+		"created_at": maxi(1, int(Time.get_unix_time_from_system())),
+		"schema_version": 1,
+		"synchronization_status": "SERVER_CONFIRMED",
+	})
+	if not applied:
+		return true # Already credited.
+	working["ledger"] = ledger.export_data()
+	if not _commit_state(inventory.export_data() if inventory != null else {}, working):
+		return false
+	economy = working
+	changed.emit()
+	return true
+
+
+func reconcile_server_wallet(server_balance: int) -> void:
+	if server_balance < 0:
+		return
+	var local: int = wallet_balance()
+	if server_balance <= local:
+		return
+	apply_iap_credit("wallet-sync-%d-%d" % [server_balance, local], server_balance - local)
+
+
 func _reward_transaction_matches(ledger_data: Dictionary, expected: Dictionary) -> bool:
 	for field: String in ["transaction_id", "player_id", "currency_code", "transaction_type", "amount", "source_type", "source_id"]:
 		var expected_value: Variant = expected.get(field)
@@ -301,8 +350,7 @@ func purchase(offer_id: String) -> Dictionary:
 	if catalog == null or inventory == null:
 		return {"status": EconomyService.RESULT_TRANSACTION_FAILED}
 	if not OnlineService.player.is_empty():
-		return {"status": EconomyService.RESULT_SYNC_REQUIRED, "price_sc": 0, "wallet_balance": wallet_balance(),
-			"inventory": {"schema_version": 1, "entitlements": inventory.entitlements()}, "economy": economy.duplicate(true), "purchased_items": []}
+		return await purchase_online(offer_id)
 	var key: String = "local-%s-%s" % [offer_id, str(Time.get_ticks_usec())]
 	var result: Dictionary = _service.purchase(offer_id, key, catalog, {"schema_version": 1, "entitlements": inventory.entitlements()},
 		economy, int(ProgressionService.progression.data["profile"].get("player_level", 1)),
@@ -310,6 +358,35 @@ func purchase(offer_id: String) -> Dictionary:
 	if result.get("status") == EconomyService.RESULT_SUCCESS and not bool(result.get("duplicate", false)):
 		if not _commit_state(result["inventory"], result["economy"]):
 			result["status"] = EconomyService.RESULT_TRANSACTION_FAILED
+	purchase_completed.emit(result)
+	return result
+
+
+## Authoritative online cosmetic purchase; resolves SYNC_REQUIRED via /economy/purchases.
+func purchase_online(offer_id: String) -> Dictionary:
+	var key: String = "online-%s-%s" % [offer_id, str(Time.get_ticks_usec())]
+	var reply: OnlineHttp.Reply = await OnlineService.call_api("/shop/purchases", HTTPClient.METHOD_POST, {
+		"offer_id": offer_id,
+		"expected_catalog_version": catalog.catalog_version if catalog != null else 1,
+		"idempotency_key": key,
+	})
+	if not reply.ok() or not reply.data is Dictionary:
+		var failed := {"status": EconomyService.RESULT_SYNC_REQUIRED if reply.code == "OFFLINE" else EconomyService.RESULT_TRANSACTION_FAILED,
+			"price_sc": 0, "wallet_balance": wallet_balance()}
+		purchase_completed.emit(failed)
+		return failed
+	var balance: int = int(reply.data.get("wallet_balance", wallet_balance()))
+	reconcile_server_wallet(balance)
+	var inventory_reply: OnlineHttp.Reply = await OnlineService.call_api("/cosmetics/inventory")
+	if inventory_reply.ok() and inventory_reply.data is Dictionary and inventory_reply.data.get("entitlements") is Array:
+		var now: int = maxi(1, int(Time.get_unix_time_from_system()))
+		for row: Variant in inventory_reply.data["entitlements"]:
+			if row is Dictionary and row.get("cosmeticId") is String:
+				inventory.grant(str(row["cosmeticId"]), "server_purchase", str(row.get("sourceTransactionId", key)),
+					"SERVER_CONFIRMED", catalog.catalog_version if catalog != null else 1, now)
+		_commit_state(inventory.export_data(), economy)
+	var result := {"status": EconomyService.RESULT_SUCCESS, "price_sc": int(reply.data.get("price_sc", 0)),
+		"wallet_balance": wallet_balance(), "duplicate": bool(reply.data.get("duplicate", false))}
 	purchase_completed.emit(result)
 	return result
 

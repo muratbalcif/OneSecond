@@ -30,9 +30,11 @@ func run(runner: Node, check: Callable, directory: String) -> void:
 	dialog.hide()
 	screen.call("_ask_purchase", "CYBER_COLLECTION", 4030)
 	await runner.get_tree().process_frame
-	check.call(dialog.visible and dialog.buy_button.disabled
-		and dialog.get("_balance").text == tr("COS_PURCHASE_NEED_MORE") % (4030 - CosmeticService.wallet_balance()),
-		"unaffordable offers explain the SC shortfall without enabling buy")
+	var missing: int = 4030 - CosmeticService.wallet_balance()
+	check.call(dialog.visible and not dialog.buy_button.visible and dialog.get_more_button.visible
+		and dialog.get("_balance").text == tr("MONETIZATION_INSUFFICIENT_DETAIL") % [
+			CosmeticService.wallet_balance(), 4030, missing],
+		"unaffordable offers explain the SC shortfall and offer Get More SC")
 	dialog.hide()
 	var filters: Array[int] = [0, 0]
 	_count_shop_filters(screen, filters)

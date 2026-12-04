@@ -118,6 +118,10 @@ func link(provider: String) -> bool:
 	return true
 
 
+func firebase_id_token(force_refresh: bool = false) -> String:
+	return await _auth.token(force_refresh)
+
+
 func call_api(path: String, method: HTTPClient.Method = HTTPClient.METHOD_GET,
 		payload: Dictionary = {}, authenticated: bool = true) -> OnlineHttp.Reply:
 	var rejected := OnlineHttp.Reply.new()

@@ -18,11 +18,13 @@ func _run() -> void:
 	var shop: Control = (load("res://scenes/cosmetic_shop.tscn") as PackedScene).instantiate() as Control
 	root.add_child(shop)
 	await process_frame
-	var remove_ads := _find_button(shop, "MONETIZATION_REMOVE_ADS")
 	var restore := _find_button(shop, "MONETIZATION_RESTORE_PURCHASES")
-	_check(remove_ads != null and remove_ads.disabled, "Remove Ads purchase remains unavailable without a store provider")
 	_check(restore != null and restore.disabled, "restore remains unavailable without a store provider")
-	var text: String = _find_label_text(shop, "Store purchases are currently unavailable.")
+	var unavailable := _find_button(shop, "MONETIZATION_PRICE_UNAVAILABLE")
+	_check(unavailable != null and unavailable.disabled, "premium/SC purchase actions stay disabled without store ProductDetails")
+	var text: String = _find_label_text(shop, tr("MONETIZATION_STORE_UNAVAILABLE").substr(0, 24))
+	if text.is_empty():
+		text = _find_label_text(shop, "Store purchases are currently unavailable.")
 	_check(not text.is_empty(), "shop explains missing store availability without showing a fabricated price")
 	print("OS-12 UI: 4 checks, %d failures" % _failures)
 	quit(1 if _failures > 0 else 0)

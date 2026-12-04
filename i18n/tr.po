@@ -2200,6 +2200,33 @@ msgstr "Mağaza satın alımları"
 msgid "MONETIZATION_STORE_UNAVAILABLE"
 msgstr "Mağaza satın alımları şu anda kullanılamıyor. Platform mağazası hazır olana kadar fiyat gösterilmez."
 
+msgid "MONETIZATION_SECTION_COSMETICS"
+msgstr "Kozmetikler"
+
+msgid "MONETIZATION_SECTION_SC"
+msgstr "SC Paketleri"
+
+msgid "MONETIZATION_SECTION_PREMIUM"
+msgstr "Premium"
+
+msgid "MONETIZATION_LOADING_PRODUCTS"
+msgstr "Mağaza fiyatları yükleniyor…"
+
+msgid "MONETIZATION_PRICE_UNAVAILABLE"
+msgstr "Kullanılamıyor"
+
+msgid "MONETIZATION_BEST_VALUE"
+msgstr "En Avantajlı"
+
+msgid "MONETIZATION_GET_MORE_SC"
+msgstr "Daha Fazla SC Al"
+
+msgid "MONETIZATION_INSUFFICIENT_DETAIL"
+msgstr "Bakiye %d SC. Gereken %d SC (%d eksik). Daha fazla SC alın, sonra tekrar onaylayın."
+
+msgid "MONETIZATION_PROCESSING"
+msgstr "Satın alma işleniyor…"
+
 msgid "MONETIZATION_REMOVE_ADS"
 msgstr "Zorunlu reklamları kaldır"
 
@@ -2397,3 +2424,69 @@ msgstr "%d SC kazandın!"
 
 msgid "AD_REWARD_SKIPPED"
 msgstr "Reklam erken kapandığı için ödül verilmedi."
+
+msgid "ONBOARD_START"
+msgstr "Hadi başlayalım"
+
+msgid "ONBOARD_WELCOME_SLOGAN"
+msgstr "Ne kadar hızlısın?"
+
+msgid "ONBOARD_WELCOME_BODY"
+msgstr "30 mini oyun. Her saniye yeni bir mücadele."
+
+msgid "ONBOARD_CHALLENGE_TITLE"
+msgstr "İlk mücadele!"
+
+msgid "ONBOARD_CHALLENGE_SHAPE"
+msgstr "Farklı şekle dokun."
+
+msgid "ONBOARD_CHALLENGE_COLOR"
+msgstr "Doğru renge dokun."
+
+msgid "ONBOARD_CHALLENGE_REACTION"
+msgstr "Hedefe dokun."
+
+msgid "ONBOARD_TAP_BEFORE_TIME"
+msgstr "Süre dolmadan seç!"
+
+msgid "ONBOARD_SPEED_TITLE"
+msgstr "Hızını seç"
+
+msgid "ONBOARD_SPEED_BODY"
+msgstr "Her tur için ne kadar süre istersin?"
+
+msgid "ONBOARD_SPEED_RELAXED"
+msgstr "Rahat"
+
+msgid "ONBOARD_SPEED_RELAXED_BODY"
+msgstr "5 saniye"
+
+msgid "ONBOARD_SPEED_BALANCED"
+msgstr "Dengeli"
+
+msgid "ONBOARD_SPEED_BALANCED_BODY"
+msgstr "3 saniye"
+
+msgid "ONBOARD_SPEED_EXTREME"
+msgstr "Ekstrem"
+
+msgid "ONBOARD_SPEED_EXTREME_BODY"
+msgstr "1 saniye"
+
+msgid "CONTINUE"
+msgstr "Devam et"
+
+msgid "ONBOARD_READY_TITLE"
+msgstr "Hazırsın!"
+
+msgid "ONBOARD_READY_BODY"
+msgstr "İlk ödülün seni bekliyor."
+
+msgid "ONBOARD_REWARD_AMOUNT"
+msgstr "+100 SC"
+
+msgid "ONBOARD_REWARD_CAPTION"
+msgstr "Başlangıç ödülü"
+
+msgid "ONBOARD_PLAY_FIRST"
+msgstr "İlk oyununu oyna"

@@ -95,7 +95,13 @@ func handle_verified(result: PurchaseResult, transaction: PurchaseTransaction) -
 		_requests.erase(transaction.request_id)
 		return true
 	if product.product_type == "CONSUMABLE":
-		return false # Consumables require a server-confirmed wallet grant endpoint.
+		# Wallet credit is server-authoritative (MZG → Reflex Rush grant). Locally we only
+		# mark the request complete once verification_status is VERIFIED with a granted wallet sync.
+		if transaction.get_meta("grant_status", "") != "GRANTED":
+			return false
+		_provider.finish_verified_transaction(transaction.transaction_id)
+		_requests.erase(transaction.request_id)
+		return true
 	return false
 
 

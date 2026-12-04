@@ -18,10 +18,14 @@ class FakeBridge extends Object:
 	func initialize(_ids: String) -> void: calls.append("initialize")
 	func loadRewarded(unit: String) -> void: calls.append("loadRewarded:" + unit)
 	func loadInterstitial(unit: String) -> void: calls.append("loadInterstitial:" + unit)
+	func loadBanner(unit: String) -> void: calls.append("loadBanner:" + unit)
 	func isRewardedReady() -> bool: return rewarded_ready
 	func isInterstitialReady() -> bool: return false
 	func showRewarded(request_id: String) -> void: calls.append("showRewarded:" + request_id)
 	func showInterstitial(request_id: String) -> void: calls.append("showInterstitial:" + request_id)
+	func showBanner() -> void: calls.append("showBanner")
+	func hideBanner() -> void: calls.append("hideBanner")
+	func destroyBanner() -> void: calls.append("destroyBanner")
 
 var _checks: int
 var _failures: int

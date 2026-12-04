@@ -19,8 +19,11 @@ test('reward and AdMob SSV handlers require independently enabled verifiers', ()
 
 test('store verification requires platform evidence and still fails closed without publisher credentials', () => {
   const enabled = new MonetizationService({}, { require() {} });
-  assert.throws(() => enabled.verifyPurchase('player', { platform: 'android' }), { code: 'STORE_EVIDENCE_REQUIRED' });
-  assert.throws(() => enabled.verifyPurchase('player', { platform: 'ios' }), { code: 'STORE_EVIDENCE_REQUIRED' });
-  assert.throws(() => enabled.verifyPurchase('player', { platform: 'android', purchase_token: 'ephemeral-token' }),
-    { code: 'STORE_VERIFIER_UNAVAILABLE' });
+  assert.throws(() => enabled.verifyPurchase('player', { platform: 'android', product_id: 'onesecond_remove_ads', transaction_id: 'tx' }),
+    { code: 'STORE_EVIDENCE_REQUIRED' });
+  assert.throws(() => enabled.verifyPurchase('player', { platform: 'ios', product_id: 'onesecond_remove_ads', transaction_id: 'tx' }),
+    { code: 'STORE_EVIDENCE_REQUIRED' });
+  assert.throws(() => enabled.verifyPurchase('player', {
+    platform: 'android', purchase_token: 'ephemeral-token', transaction_id: 'tx-1', product_id: 'onesecond_remove_ads',
+  }), { code: 'STORE_VERIFIER_MOVED' });
 });

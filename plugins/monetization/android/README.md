@@ -1,5 +1,11 @@
 # Android Monetization Plugin
 
-This is a source-only Godot Android plugin capability stub. It deliberately reports ads/store unavailable and is not listed in `project.godot` or any export preset. The project does not ship an Android library/AAR, GMA/UMP/Play Billing adapter, or production IDs.
+Godot Android plugin for AdMob (rewarded/interstitial/banner), UMP consent, and Google Play Billing Library **9.1.0**.
 
-The Android toolchain is installed on the current machine, but an adapter build still requires the matching Godot Android library/template, SDK dependencies and provider configuration. Add an EditorExportPlugin and package the generated AAR only after the complete bridge passes device tests. Reference platform versions are GMA Next-Gen 1.7.0, UMP 4.0.0 and Play Billing 9.1.0; these are not dependencies in this source stub.
+- `supportsAds()` / ad APIs — Mobile Ads + UMP
+- `supportsStore()` — true when this bridge is packaged
+- Billing: connection + auto-reconnect, `ProductDetails` query, one-time offers, purchase flow, pending purchases, restore/query owned, purchase-token forwarding
+
+Build: `./build_plugin.sh` → `addons/onesecond_ads/bin/onesecond-monetization-release.aar`.
+
+Acknowledge/consume stay on MZG Studio after server grant; the native layer does not finish purchases locally.

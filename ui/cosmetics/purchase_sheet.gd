@@ -4,6 +4,8 @@ extends Control
 ## In-app purchase confirmation: dimmed backdrop, centred neon card, price and balance, buy/cancel.
 
 signal confirmed
+signal get_more_sc_pressed
+signal closed
 
 const INK: Color = Color("#0B1F1A")
 
@@ -12,6 +14,9 @@ var _price: Label
 var _balance: Label
 var buy_button: Button
 var cancel_button: Button
+var get_more_button: Button
+var _return_offer: String = ""
+var _return_price: int = 0
 
 
 func _ready() -> void:
@@ -67,24 +72,50 @@ func _ready() -> void:
 	buy_button.pressed.connect(func() -> void:
 		hide()
 		confirmed.emit())
+	get_more_button = _button(body, true)
+	get_more_button.text = "MONETIZATION_GET_MORE_SC"
+	get_more_button.visible = false
+	get_more_button.pressed.connect(func() -> void:
+		hide()
+		get_more_sc_pressed.emit())
 	cancel_button = _button(body, false)
 	cancel_button.text = "ACTION_CANCEL"
-	cancel_button.pressed.connect(hide)
+	cancel_button.pressed.connect(func() -> void:
+		hide()
+		closed.emit())
 
 
-func open(item_name: String, price: int, balance: int) -> void:
+func open(item_name: String, price: int, balance: int, offer_id: String = "") -> void:
 	_title.text = item_name
 	_price.text = WalletChip.grouped(price) + " SC"
+	_return_offer = offer_id
+	_return_price = price
 	var affordable: bool = balance >= price
-	_balance.text = tr("COS_CONFIRM_PURCHASE") % [price, balance, balance - price] if affordable \
-		else tr("COS_PURCHASE_NEED_MORE") % (price - balance)
-	_balance.add_theme_color_override("font_color", DesignTokens.TEXT_SECONDARY if affordable else DesignTokens.ERROR)
-	buy_button.text = tr("COS_BUY_FOR") % price
-	buy_button.disabled = not affordable
+	var missing: int = maxi(0, price - balance)
+	if affordable:
+		_balance.text = tr("COS_CONFIRM_PURCHASE") % [price, balance, balance - price]
+		_balance.add_theme_color_override("font_color", DesignTokens.TEXT_SECONDARY)
+		buy_button.visible = true
+		buy_button.disabled = false
+		buy_button.text = tr("COS_BUY_FOR") % price
+		get_more_button.visible = false
+	else:
+		_balance.text = tr("MONETIZATION_INSUFFICIENT_DETAIL") % [balance, price, missing]
+		_balance.add_theme_color_override("font_color", DesignTokens.ERROR)
+		buy_button.visible = false
+		get_more_button.visible = true
+		get_more_button.disabled = false
 	show()
 
 
-## Dims the shop behind the card; tapping outside does nothing so a purchase needs an explicit choice.
+func return_offer() -> String:
+	return _return_offer
+
+
+func return_price() -> int:
+	return _return_price
+
+
 func _draw() -> void:
 	draw_rect(Rect2(Vector2.ZERO, size), Color(0.02, 0.03, 0.07, 0.75))
 
