@@ -32,15 +32,22 @@ func configure(entry: Dictionary, score_text: String, highlight: bool = false) -
 		ArenaDesignTokens.PLAYER_AVATAR_SIZE, ArenaDesignTokens.PLAYER_AVATAR_SIZE)
 	avatar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	row.add_child(avatar)
+	var identity := HBoxContainer.new()
+	identity.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	identity.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	identity.add_theme_constant_override("separation", ArenaDesignTokens.SPACE_SM)
+	identity.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_child(identity)
 	var name_label := Label.new()
 	name_label.text = _display(entry.get("display_name"))
 	name_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	name_label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	name_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	name_label.add_theme_font_size_override("font_size", ArenaDesignTokens.PLAYER_NAME)
 	name_label.add_theme_color_override("font_color", ArenaDesignTokens.TEXT_PRIMARY)
 	name_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	row.add_child(name_label)
+	identity.add_child(name_label)
+	if bool(entry.get("is_bot", false)):
+		identity.add_child(_ai_badge())
 	var score := Label.new()
 	score.text = score_text
 	score.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
@@ -56,3 +63,17 @@ static func _display(value: Variant) -> String:
 	if value is String and not value.is_empty():
 		return value
 	return TranslationServer.translate("OS10_ANONYMOUS")
+
+
+static func _ai_badge() -> PanelContainer:
+	var wrap := PanelContainer.new()
+	wrap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	wrap.add_theme_stylebox_override("panel", ArenaDesignTokens.panel(
+		ArenaDesignTokens.AI_BADGE_BG, Color(0, 0, 0, 0), ArenaDesignTokens.CHIP_RADIUS, 8))
+	var label := Label.new()
+	label.text = "LB_AI_BADGE"
+	label.add_theme_font_size_override("font_size", ArenaDesignTokens.BADGE_TEXT)
+	label.add_theme_color_override("font_color", ArenaDesignTokens.AI_BADGE_TEXT)
+	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	wrap.add_child(label)
+	return wrap

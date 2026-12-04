@@ -44,6 +44,22 @@ export class FirebaseService implements OnApplicationShutdown {
     }
   }
 
+  async createUser(): Promise<string> {
+    if (!this.auth) throw new Error('Firebase authentication unavailable');
+    const user = await this.auth.createUser({});
+    return user.uid;
+  }
+
+  async createCustomToken(uid: string, claims: Record<string, string | number | boolean> = {}): Promise<string> {
+    if (!this.auth) throw new Error('Firebase authentication unavailable');
+    return this.auth.createCustomToken(uid, claims);
+  }
+
+  async revokeSessions(uid: string): Promise<void> {
+    if (!this.auth) throw new Error('Firebase authentication unavailable');
+    await this.auth.revokeRefreshTokens(uid);
+  }
+
   async deleteIdentity(uid: string): Promise<void> {
     if (!this.auth) throw new Error('Firebase authentication unavailable');
     try {

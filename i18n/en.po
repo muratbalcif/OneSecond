@@ -3522,3 +3522,168 @@ msgstr "Complete today’s challenge to appear here."
 
 msgid "LB_PLAY_MODE"
 msgstr "Play now"
+
+msgid "LB_AI_BADGE"
+msgstr "AI"
+
+msgid "OS28_SIGN_IN_TITLE"
+msgstr "Sign in"
+
+msgid "OS28_SIGN_IN_HINT"
+msgstr "Use your Reflex Rush username and password."
+
+msgid "OS28_SIGN_IN"
+msgstr "Sign in"
+
+msgid "OS28_CREATE_ACCOUNT"
+msgstr "Create account"
+
+msgid "OS28_CONTINUE_GUEST"
+msgstr "Continue as guest"
+
+msgid "OS28_USERNAME"
+msgstr "Username"
+
+msgid "OS28_PASSWORD"
+msgstr "Password"
+
+msgid "OS28_CONFIRM_PASSWORD"
+msgstr "Confirm password"
+
+msgid "OS28_TOGGLE_PASSWORD"
+msgstr "Show / hide password"
+
+msgid "OS28_FORGOT_PASSWORD"
+msgstr "Forgot password"
+
+msgid "OS28_REGISTER_HINT"
+msgstr "Choose a unique username. Keep your recovery code safe."
+
+msgid "OS28_UPGRADE_TITLE"
+msgstr "Save your progress"
+
+msgid "OS28_UPGRADE_HINT"
+msgstr "Create a username to keep progress across devices."
+
+msgid "OS28_UPGRADE"
+msgstr "Create account"
+
+msgid "OS28_FORGOT_TITLE"
+msgstr "Account recovery"
+
+msgid "OS28_FORGOT_HINT"
+msgstr "Reset requires your username and recovery code. Email alone is not enough."
+
+msgid "OS28_RESET_TITLE"
+msgstr "Reset password"
+
+msgid "OS28_RESET_HINT"
+msgstr "Enter username, recovery code, and a new password."
+
+msgid "OS28_RESET_PASSWORD"
+msgstr "Reset password"
+
+msgid "OS28_RECOVERY_TITLE"
+msgstr "Recovery code"
+
+msgid "OS28_RECOVERY_WARN"
+msgstr "Store this code offline. It is shown only once and is required to recover your account."
+
+msgid "OS28_COPY_RECOVERY"
+msgstr "Copy recovery code"
+
+msgid "OS28_RECOVERY_COPIED"
+msgstr "Recovery code copied"
+
+msgid "OS28_RECOVERY_SAVED"
+msgstr "I saved my recovery code"
+
+msgid "OS28_RECOVERY_CODE"
+msgstr "Recovery code"
+
+msgid "OS28_ACCOUNT_SETTINGS"
+msgstr "Account settings"
+
+msgid "OS28_USERNAME_VALUE"
+msgstr "Username · %s"
+
+msgid "OS28_GUEST"
+msgstr "Guest account"
+
+msgid "OS28_CHANGE_PASSWORD"
+msgstr "Change password"
+
+msgid "OS28_CURRENT_PASSWORD"
+msgstr "Current password"
+
+msgid "OS28_NEW_PASSWORD"
+msgstr "New password"
+
+msgid "OS28_REGENERATE_RECOVERY"
+msgstr "Regenerate recovery code"
+
+msgid "OS28_LOGOUT_ALL"
+msgstr "Sign out all devices"
+
+msgid "OS28_SWITCH_TITLE"
+msgstr "Switch accounts?"
+
+msgid "OS28_SWITCH_HINT"
+msgstr "Signing in replaces this guest session. Guest progress is not merged into the other account."
+
+msgid "OS28_SWITCH_CONFIRM"
+msgstr "Switch account"
+
+msgid "OS28_SWITCH_CANCEL"
+msgstr "Stay as guest"
+
+msgid "OS28_SYNC_TITLE"
+msgstr "Cloud sync"
+
+msgid "OS28_SYNC_PENDING"
+msgstr "Cloud sync pending"
+
+msgid "OS28_SYNC_DONE"
+msgstr "Cloud sync completed"
+
+msgid "OS28_SYNC_FAILED"
+msgstr "Cloud sync could not finish"
+
+msgid "OS28_CONTINUE"
+msgstr "Continue"
+
+msgid "OS28_AUTHENTICATING"
+msgstr "Signing in…"
+
+msgid "OS28_AUTHENTICATED"
+msgstr "Signed in"
+
+msgid "OS28_SIGNED_OUT"
+msgstr "Signed out"
+
+msgid "OS28_NETWORK_UNAVAILABLE"
+msgstr "Network unavailable"
+
+msgid "OS28_SERVER_UNAVAILABLE"
+msgstr "Server unavailable"
+
+msgid "OS28_PASSWORD_CHANGED"
+msgstr "Password updated"
+
+msgid "OS28_ERR_INVALID_CREDENTIALS"
+msgstr "Username or password is incorrect"
+
+msgid "OS28_ERR_USERNAME_TAKEN"
+msgstr "This username is unavailable"
+
+msgid "OS28_ERR_INVALID_USERNAME"
+msgstr "Username must be 3–20 letters, numbers, or underscores"
+
+msgid "OS28_ERR_PASSWORD_SHORT"
+msgstr "Password must be at least 12 characters"
+
+msgid "OS28_ERR_PASSWORD_MISMATCH"
+msgstr "Passwords do not match"
+
+msgid "OS28_ERR_ALREADY_LINKED"
+msgstr "This account already has a username"

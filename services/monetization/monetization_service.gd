@@ -340,6 +340,12 @@ func _apply_granted(transaction: PurchaseTransaction) -> void:
 	_remove_pending(transaction.purchase_token)
 
 
+func refresh_online_economy() -> void:
+	## Pull server-authoritative wallet + entitlements after cross-device login.
+	await _refresh_verified_entitlements()
+	await _refresh_wallet()
+
+
 func _refresh_wallet() -> void:
 	if OnlineService.player.is_empty() or not OnlineService.enabled("FEATURE_SOFT_CURRENCY"):
 		return

@@ -25,7 +25,8 @@ test('LeaderboardService cache invalidation bumps partition version', async () =
       },
     },
   };
-  const service = new LeaderboardService({}, { require() {} }, redis);
+  const bots = { async version() { return '0'; }, visibleBotCount() { return 0; } };
+  const service = new LeaderboardService({}, { require() {}, enabled() { return false; } }, redis, bots);
   await service.invalidatePartition('classic:1000');
   assert.equal(versions.get('os:lb:ver:classic:1000'), '1');
   await service.invalidatePartition('classic:1000');

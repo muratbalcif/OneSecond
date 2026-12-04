@@ -79,9 +79,23 @@ func _account() -> void:
 		ProgressionWidgets.action(_body, "OS10_REFRESH", _reconnect)
 		return
 	if OnlineService.player.is_empty():
-		ProgressionWidgets.action(_body, "OS10_SIGN_IN", _sign_in, true)
+		if OnlineService.enabled("FEATURE_USERNAME_AUTH"):
+			ProgressionWidgets.action(_body, "OS28_SIGN_IN", _sign_in, true)
+			ProgressionWidgets.action(_body, "OS28_CREATE_ACCOUNT", SceneRouter.auth.bind(&"register"))
+			ProgressionWidgets.action(_body, "OS28_CONTINUE_GUEST", _sign_in_guest)
+		else:
+			ProgressionWidgets.action(_body, "OS10_SIGN_IN", _sign_in, true)
 		return
 	ProgressionWidgets.text(_body, tr("OS10_PLAYER_CODE") % str(OnlineService.player.get("publicCode", "")))
+	var login_name: String = str(OnlineService.player.get("username", ""))
+	if not login_name.is_empty():
+		ProgressionWidgets.text(_body, tr("OS28_USERNAME_VALUE") % login_name, DesignTokens.CAPTION, DesignTokens.TEXT_SECONDARY)
+	elif OnlineService.enabled("FEATURE_USERNAME_AUTH"):
+		ProgressionWidgets.text(_body, "OS28_GUEST", DesignTokens.CAPTION, DesignTokens.TEXT_SECONDARY)
+		if OnlineService.enabled("FEATURE_GUEST_ACCOUNT_UPGRADE"):
+			ProgressionWidgets.action(_body, "OS28_UPGRADE", SceneRouter.auth.bind(&"upgrade"), true)
+	if OnlineService.enabled("FEATURE_USERNAME_AUTH"):
+		ProgressionWidgets.action(_body, "OS28_ACCOUNT_SETTINGS", SceneRouter.auth.bind(&"settings"))
 	for provider: String in ["google.com", "apple.com"]:
 		if OnlineService.provider_available(provider):
 			ProgressionWidgets.action(_body, "OS10_LINK_GOOGLE" if provider == "google.com" else "OS10_LINK_APPLE", _link.bind(provider))
@@ -503,6 +517,13 @@ func _reconnect() -> void:
 
 
 func _sign_in() -> void:
+	if OnlineService.enabled("FEATURE_USERNAME_AUTH"):
+		SceneRouter.auth(&"sign_in")
+		return
+	await _sign_in_guest()
+
+
+func _sign_in_guest() -> void:
 	var generation: int = _generation
 	if await OnlineService.sign_in() and generation == _generation:
 		_open(page)

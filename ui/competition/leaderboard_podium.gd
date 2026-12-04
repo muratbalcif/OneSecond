@@ -86,6 +86,10 @@ func _slot(entry: Dictionary, place: int, score_formatter: Callable) -> Control:
 	name_label.add_theme_color_override("font_color", ArenaDesignTokens.TEXT_PRIMARY)
 	name_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	column.add_child(name_label)
+	if bool(entry.get("is_bot", false)):
+		var badge := LeaderboardPlayerRow._ai_badge()
+		badge.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		column.add_child(badge)
 	var score := Label.new()
 	score.text = str(score_formatter.call(entry))
 	score.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER

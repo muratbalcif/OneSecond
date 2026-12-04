@@ -3522,3 +3522,168 @@ msgstr "Burada görünmek için günlük görevi tamamla."
 
 msgid "LB_PLAY_MODE"
 msgstr "Şimdi oyna"
+
+msgid "LB_AI_BADGE"
+msgstr "YZ"
+
+msgid "OS28_SIGN_IN_TITLE"
+msgstr "Giriş yap"
+
+msgid "OS28_SIGN_IN_HINT"
+msgstr "Reflex Rush kullanıcı adın ve şifrenle giriş yap."
+
+msgid "OS28_SIGN_IN"
+msgstr "Giriş yap"
+
+msgid "OS28_CREATE_ACCOUNT"
+msgstr "Hesap oluştur"
+
+msgid "OS28_CONTINUE_GUEST"
+msgstr "Misafir olarak devam et"
+
+msgid "OS28_USERNAME"
+msgstr "Kullanıcı adı"
+
+msgid "OS28_PASSWORD"
+msgstr "Şifre"
+
+msgid "OS28_CONFIRM_PASSWORD"
+msgstr "Şifreyi doğrula"
+
+msgid "OS28_TOGGLE_PASSWORD"
+msgstr "Şifreyi göster / gizle"
+
+msgid "OS28_FORGOT_PASSWORD"
+msgstr "Şifremi unuttum"
+
+msgid "OS28_REGISTER_HINT"
+msgstr "Benzersiz bir kullanıcı adı seç. Kurtarma kodunu güvenle sakla."
+
+msgid "OS28_UPGRADE_TITLE"
+msgstr "İlerlemeyi kaydet"
+
+msgid "OS28_UPGRADE_HINT"
+msgstr "İlerlemeyi cihazlar arasında korumak için kullanıcı adı oluştur."
+
+msgid "OS28_UPGRADE"
+msgstr "Hesap oluştur"
+
+msgid "OS28_FORGOT_TITLE"
+msgstr "Hesap kurtarma"
+
+msgid "OS28_FORGOT_HINT"
+msgstr "Sıfırlama için kullanıcı adı ve kurtarma kodu gerekir. Yalnızca e-posta yeterli değildir."
+
+msgid "OS28_RESET_TITLE"
+msgstr "Şifreyi sıfırla"
+
+msgid "OS28_RESET_HINT"
+msgstr "Kullanıcı adı, kurtarma kodu ve yeni şifreyi gir."
+
+msgid "OS28_RESET_PASSWORD"
+msgstr "Şifreyi sıfırla"
+
+msgid "OS28_RECOVERY_TITLE"
+msgstr "Kurtarma kodu"
+
+msgid "OS28_RECOVERY_WARN"
+msgstr "Bu kodu çevrimdışı sakla. Yalnızca bir kez gösterilir ve hesabı kurtarmak için gerekir."
+
+msgid "OS28_COPY_RECOVERY"
+msgstr "Kurtarma kodunu kopyala"
+
+msgid "OS28_RECOVERY_COPIED"
+msgstr "Kurtarma kodu kopyalandı"
+
+msgid "OS28_RECOVERY_SAVED"
+msgstr "Kurtarma kodumu kaydettim"
+
+msgid "OS28_RECOVERY_CODE"
+msgstr "Kurtarma kodu"
+
+msgid "OS28_ACCOUNT_SETTINGS"
+msgstr "Hesap ayarları"
+
+msgid "OS28_USERNAME_VALUE"
+msgstr "Kullanıcı adı · %s"
+
+msgid "OS28_GUEST"
+msgstr "Misafir hesabı"
+
+msgid "OS28_CHANGE_PASSWORD"
+msgstr "Şifre değiştir"
+
+msgid "OS28_CURRENT_PASSWORD"
+msgstr "Mevcut şifre"
+
+msgid "OS28_NEW_PASSWORD"
+msgstr "Yeni şifre"
+
+msgid "OS28_REGENERATE_RECOVERY"
+msgstr "Kurtarma kodunu yenile"
+
+msgid "OS28_LOGOUT_ALL"
+msgstr "Tüm cihazlardan çık"
+
+msgid "OS28_SWITCH_TITLE"
+msgstr "Hesap değiştirilsin mi?"
+
+msgid "OS28_SWITCH_HINT"
+msgstr "Giriş yapmak bu misafir oturumunu değiştirir. Misafir ilerlemesi diğer hesaba birleştirilmez."
+
+msgid "OS28_SWITCH_CONFIRM"
+msgstr "Hesabı değiştir"
+
+msgid "OS28_SWITCH_CANCEL"
+msgstr "Misafir kal"
+
+msgid "OS28_SYNC_TITLE"
+msgstr "Bulut senkronu"
+
+msgid "OS28_SYNC_PENDING"
+msgstr "Bulut senkronu bekleniyor"
+
+msgid "OS28_SYNC_DONE"
+msgstr "Bulut senkronu tamamlandı"
+
+msgid "OS28_SYNC_FAILED"
+msgstr "Bulut senkronu tamamlanamadı"
+
+msgid "OS28_CONTINUE"
+msgstr "Devam"
+
+msgid "OS28_AUTHENTICATING"
+msgstr "Giriş yapılıyor…"
+
+msgid "OS28_AUTHENTICATED"
+msgstr "Oturum açık"
+
+msgid "OS28_SIGNED_OUT"
+msgstr "Oturum kapalı"
+
+msgid "OS28_NETWORK_UNAVAILABLE"
+msgstr "Ağ kullanılamıyor"
+
+msgid "OS28_SERVER_UNAVAILABLE"
+msgstr "Sunucu kullanılamıyor"
+
+msgid "OS28_PASSWORD_CHANGED"
+msgstr "Şifre güncellendi"
+
+msgid "OS28_ERR_INVALID_CREDENTIALS"
+msgstr "Kullanıcı adı veya şifre hatalı"
+
+msgid "OS28_ERR_USERNAME_TAKEN"
+msgstr "Bu kullanıcı adı kullanılamıyor"
+
+msgid "OS28_ERR_INVALID_USERNAME"
+msgstr "Kullanıcı adı 3–20 harf, rakam veya alt çizgi olmalı"
+
+msgid "OS28_ERR_PASSWORD_SHORT"
+msgstr "Şifre en az 12 karakter olmalı"
+
+msgid "OS28_ERR_PASSWORD_MISMATCH"
+msgstr "Şifreler eşleşmiyor"
+
+msgid "OS28_ERR_ALREADY_LINKED"
+msgstr "Bu hesabın zaten bir kullanıcı adı var"

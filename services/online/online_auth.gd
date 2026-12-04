@@ -38,6 +38,28 @@ func anonymous() -> bool:
 	return _take(reply, generation)
 
 
+func sign_in_with_custom_token(custom_token: String) -> bool:
+	if api_key.is_empty():
+		error_code = "AUTH_CONFIG_MISSING"
+		return false
+	if custom_token.is_empty():
+		error_code = "INVALID_TOKEN"
+		return false
+	var generation: int = _generation
+	# Custom token is exchanged for a normal Firebase ID token + refresh token.
+	var reply: OnlineHttp.Reply = await _firebase("signInWithCustomToken", {
+		"token": custom_token,
+		"returnSecureToken": true,
+	})
+	# Allow switching accounts when exchanging a custom token.
+	var previous_uid: String = uid
+	uid = ""
+	var accepted: bool = _take(reply, generation)
+	if not accepted and not previous_uid.is_empty():
+		uid = previous_uid
+	return accepted
+
+
 func token(force: bool = false) -> String:
 	if not force and Time.get_ticks_usec() < _valid_until_usec:
 		return id_token

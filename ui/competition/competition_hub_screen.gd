@@ -258,6 +258,9 @@ func _coming_soon(key: String) -> void:
 
 
 func _sign_in() -> void:
+	if OnlineService.enabled("FEATURE_USERNAME_AUTH"):
+		SceneRouter.auth(&"sign_in")
+		return
 	var generation: int = _generation
 	await OnlineService.sign_in()
 	if generation == _generation:

@@ -1,0 +1,51 @@
+model BotPlayer {
+  id                 String     @id @default(uuid()) @db.Uuid
+  publicCode         String     @unique @db.VarChar(16)
+  username           String     @unique @db.VarChar(24)
+  avatarId           String     @default("avatar_default") @db.VarChar(64)
+  regionCode         String     @db.Char(2)
+  isBot              Boolean    @default(true)
+  skillLevel         String     @db.VarChar(24)
+  playStyle          String     @db.VarChar(24)
+  activityLevel      String     @db.VarChar(24)
+  preferredGameMode  String     @db.VarChar(24)
+  scoreMultiplier    Float      @default(1.0)
+  ratingPoints       Int        @default(1000)
+  active             Boolean    @default(true)
+  createdAt          DateTime   @default(now())
+  updatedAt          DateTime   @updatedAt
+  lastActivityAt     DateTime   @default(now())
+  scores             BotScore[]
+
+  @@index([active, skillLevel])
+  @@index([regionCode, active])
+  @@index([active, lastActivityAt])
+}
+
+model BotScore {
+  id           String    @id @default(uuid()) @db.Uuid
+  botId        String    @db.Uuid
+  bot          BotPlayer @relation(fields: [botId], references: [id], onDelete: Cascade)
+  partition    String
+  periodKind   String    @db.VarChar(16)
+  periodKey    String    @db.VarChar(32)
+  score        Int
+  personalBest Int
+  updatedAt    DateTime  @updatedAt
+  createdAt    DateTime  @default(now())
+
+  @@unique([botId, partition, periodKind, periodKey])
+  @@index([partition, periodKind, periodKey, score(sort: Desc)])
+  @@index([botId, updatedAt])
+}
+
+model BotActivityLog {
+  id        String   @id @default(uuid()) @db.Uuid
+  botId     String?  @db.Uuid
+  action    String   @db.VarChar(48)
+  detail    Json     @default("{}")
+  createdAt DateTime @default(now())
+
+  @@index([createdAt(sort: Desc)])
+  @@index([botId, createdAt(sort: Desc)])
+}

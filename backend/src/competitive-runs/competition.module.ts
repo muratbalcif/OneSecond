@@ -10,9 +10,10 @@ import { SeasonsService } from '../seasons/seasons.service';
 import { SocialModule } from '../social/social.module';
 import { CompetitionController } from './competition.controller';
 import { CompetitionService } from './competition.service';
+import { BotsModule } from '../bots/bots.module';
 
 @Module({
-  imports: [forwardRef(() => SocialModule)],
+  imports: [forwardRef(() => SocialModule), BotsModule],
   controllers: [
     CompetitionController, LeaderboardController, ChallengesController, SeasonsController, RankedController,
   ],

@@ -354,6 +354,9 @@ func _league_at_least(current: String, target: String) -> bool:
 
 
 func _sign_in() -> void:
+	if OnlineService.enabled("FEATURE_USERNAME_AUTH"):
+		SceneRouter.auth(&"sign_in")
+		return
 	SceneRouter.online(&"account")
 
 

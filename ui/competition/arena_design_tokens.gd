@@ -108,6 +108,8 @@ const GOLD: Color = Color("#FCD34D")
 const SILVER: Color = Color("#C0C9D8")
 const BRONZE: Color = Color("#CD8B52")
 const CURRENT_PLAYER_BG: Color = Color("#211B40")
+const AI_BADGE_BG: Color = Color("#30264C")
+const AI_BADGE_TEXT: Color = Color("#C2ADFF")
 
 const PLAYER_NAME: int = 32
 const PLAYER_SCORE: int = 34
