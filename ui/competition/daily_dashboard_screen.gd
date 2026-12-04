@@ -176,6 +176,7 @@ func _open_leaderboard() -> void:
 	var challenge_id: String = str(_profile.get("challenge_id", ""))
 	if challenge_id.is_empty():
 		return
+	# Friends scope is available on the shared leaderboard screen when FEATURE_FRIENDS is on.
 	SceneRouter.competition_leaderboards()
 
 

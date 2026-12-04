@@ -15,6 +15,8 @@ var _base: String
 var _http: OnlineHttp
 var _auth: OnlineAuth
 var _epoch: int
+var _presence_timer: Timer
+var _presence_paused: bool = false
 
 
 func _ready() -> void:
@@ -22,6 +24,11 @@ func _ready() -> void:
 	_auth = OnlineAuth.new()
 	add_child(_http)
 	add_child(_auth)
+	_presence_timer = Timer.new()
+	_presence_timer.wait_time = 30.0
+	_presence_timer.one_shot = false
+	_presence_timer.timeout.connect(_presence_heartbeat)
+	add_child(_presence_timer)
 	_base = _setting("ONESECOND_API_BASE_URL", "online/api_base_url").trim_suffix("/")
 	if not valid_origin(_base, OS.is_debug_build()):
 		_base = ""
@@ -29,6 +36,16 @@ func _ready() -> void:
 	_load_ranked()
 	if configured():
 		discover.call_deferred()
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_PAUSED or what == NOTIFICATION_APPLICATION_FOCUS_OUT:
+		_presence_paused = true
+		if _presence_timer != null:
+			_presence_timer.stop()
+	elif what == NOTIFICATION_APPLICATION_RESUMED or what == NOTIFICATION_APPLICATION_FOCUS_IN:
+		_presence_paused = false
+		_sync_presence_timer()
 
 
 static func valid_origin(origin: String, debug: bool = false) -> bool:
@@ -182,7 +199,27 @@ static func query(parameters: Dictionary) -> String:
 func _update(next: State, code: String = "") -> void:
 	state = next
 	last_code = code
+	_sync_presence_timer()
 	changed.emit()
+
+
+func _sync_presence_timer() -> void:
+	if _presence_timer == null:
+		return
+	var active: bool = not _presence_paused and enabled("FEATURE_FRIENDS") and not player.is_empty() \
+		and state == State.ONLINE
+	if active:
+		if _presence_timer.is_stopped():
+			_presence_timer.start()
+			_presence_heartbeat.call_deferred()
+	else:
+		_presence_timer.stop()
+
+
+func _presence_heartbeat() -> void:
+	if _presence_paused or not enabled("FEATURE_FRIENDS") or player.is_empty() or state != State.ONLINE:
+		return
+	await call_api("/presence/heartbeat", HTTPClient.METHOD_POST, {"status": "ONLINE"})
 
 
 static func _setting(environment: String, project: String) -> String:

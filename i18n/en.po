@@ -2608,6 +2608,9 @@ msgstr "Global"
 msgid "OS19_SCOPE_COUNTRY"
 msgstr "Country"
 
+msgid "OS19_SCOPE_FRIENDS"
+msgstr "Friends"
+
 msgid "OS19_PERIOD_ALL_TIME"
 msgstr "All time"
 
@@ -2895,3 +2898,126 @@ msgstr "Abandoned"
 
 msgid "OS21_STATUS_EXPIRED"
 msgstr "Expired"
+
+msgid "OS22_FRIENDS_TITLE"
+msgstr "Friends"
+
+msgid "OS22_YOUR_CODE"
+msgstr "Your player code"
+
+msgid "OS22_COPY_CODE"
+msgstr "Copy"
+
+msgid "OS22_SHARE_CODE"
+msgstr "Share"
+
+msgid "OS22_SHARE_TEXT"
+msgstr "Add me on Reflex Rush: %s"
+
+msgid "OS22_CODE_COPIED"
+msgstr "Code copied"
+
+msgid "OS22_ADD_FRIEND"
+msgstr "Add friend"
+
+msgid "OS22_TAB_FRIENDS"
+msgstr "Friends"
+
+msgid "OS22_TAB_REQUESTS"
+msgstr "Requests"
+
+msgid "OS22_TAB_LEADERBOARD"
+msgstr "Ranking"
+
+msgid "OS22_TAB_PRIVACY"
+msgstr "Privacy"
+
+msgid "OS22_SORT_ONLINE"
+msgstr "Online"
+
+msgid "OS22_SORT_RP"
+msgstr "RP"
+
+msgid "OS22_SORT_LEVEL"
+msgstr "Level"
+
+msgid "OS22_SORT_ALPHA"
+msgstr "A–Z"
+
+msgid "OS22_FRIEND_COUNT"
+msgstr "%d friends"
+
+msgid "OS22_EMPTY_FRIENDS"
+msgstr "No friends yet. Share your code!"
+
+msgid "OS22_LEVEL"
+msgstr "Lv. %d"
+
+msgid "OS22_PRESENCE_ONLINE"
+msgstr "Online"
+
+msgid "OS22_PRESENCE_OFFLINE"
+msgstr "Offline"
+
+msgid "OS22_PRESENCE_IN_GAME"
+msgstr "In game"
+
+msgid "OS22_PRESENCE_UNKNOWN"
+msgstr "Unknown"
+
+msgid "OS22_SEARCH_PLACEHOLDER"
+msgstr "Find friends by player code"
+
+msgid "OS22_SEARCH_TOO_SHORT"
+msgstr "Enter at least 3 characters"
+
+msgid "OS22_NOT_FOUND"
+msgstr "Player not found"
+
+msgid "OS22_RATE_LIMITED"
+msgstr "Too many requests. Try later."
+
+msgid "OS22_REQUEST_COOLDOWN"
+msgstr "Wait before requesting again"
+
+msgid "OS22_STATUS_NONE"
+msgstr "Not friends"
+
+msgid "OS22_STATUS_PENDING_INCOMING"
+msgstr "Incoming request"
+
+msgid "OS22_STATUS_PENDING_OUTGOING"
+msgstr "Request sent"
+
+msgid "OS22_STATUS_FRIENDS"
+msgstr "Friends"
+
+msgid "OS22_STATUS_BLOCKED"
+msgstr "Blocked"
+
+msgid "OS22_FRIENDS_LEADERBOARD"
+msgstr "Friends leaderboards"
+
+msgid "OS22_LEADERBOARD_HINT"
+msgstr "Open boards and choose the Friends filter"
+
+msgid "OS22_SHOW_ONLINE"
+msgstr "Show online status"
+
+msgid "OS22_SHOW_COUNTRY"
+msgstr "Show country"
+
+msgid "OS22_SHOW_STATS"
+msgstr "Show public statistics"
+
+msgid "OS22_RANKED_GAMES"
+msgstr "%d ranked games"
+
+msgid "OS22_ACCURACY"
+msgstr "Accuracy %.0f%%"
+
+msgid "OS22_DUELS_COMING"
+msgstr "Duels coming soon"
+
+msgid "OS22_HUB_FRIENDS"
+msgstr "%d friends · %d requests"

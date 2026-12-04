@@ -51,6 +51,7 @@ model Player {
   monetizationPurchases MonetizationPurchase[]
   monetizationEntitlements MonetizationEntitlement[]
   rewardedAdGrants RewardedAdGrant[]
+  socialNotifications SocialNotification[]
 }
 
 model PlayerIdentity {
@@ -60,17 +61,34 @@ model PlayerIdentity {
 }
 
 model PlayerProfile {
-  playerId       String   @id @db.Uuid
-  displayName    String?  @db.VarChar(24)
-  avatarId       String   @default("avatar_default") @db.VarChar(64)
-  country        String?  @db.Char(2)
-  publicProfile  Boolean  @default(true)
-  friendRequests Boolean  @default(true)
-  duelInvites    Boolean  @default(true)
-  updatedAt      DateTime @updatedAt
-  player         Player   @relation(fields: [playerId], references: [id], onDelete: Cascade)
+  playerId         String   @id @db.Uuid
+  displayName      String?  @db.VarChar(24)
+  avatarId         String   @default("avatar_default") @db.VarChar(64)
+  country          String?  @db.Char(2)
+  publicProfile    Boolean  @default(true)
+  friendRequests   Boolean  @default(true)
+  duelInvites      Boolean  @default(true)
+  showOnlineStatus Boolean  @default(true)
+  showCountry      Boolean  @default(true)
+  showPublicStats  Boolean  @default(true)
+  updatedAt        DateTime @updatedAt
+  player           Player   @relation(fields: [playerId], references: [id], onDelete: Cascade)
 
   @@index([country, publicProfile])
+}
+
+model SocialNotification {
+  id        String    @id @default(uuid()) @db.Uuid
+  playerId  String    @db.Uuid
+  player    Player    @relation(fields: [playerId], references: [id], onDelete: Cascade)
+  kind      String    @db.VarChar(32)
+  dedupeKey String    @db.VarChar(96)
+  payload   Json      @default("{}")
+  readAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@unique([playerId, kind, dedupeKey])
+  @@index([playerId, createdAt(sort: Desc)])
 }
 
 model PlayerSettings {
@@ -165,17 +183,19 @@ model PlayerBlock {
 }
 
 model PlayerReport {
-  id         String   @id @default(uuid()) @db.Uuid
-  reporterId String   @db.Uuid
-  targetId   String   @db.Uuid
-  category   String   @db.VarChar(32)
-  detail     String?  @db.VarChar(500)
-  createdAt  DateTime @default(now())
-  reporter   Player   @relation("ReportIssuer", fields: [reporterId], references: [id], onDelete: Cascade)
-  target     Player   @relation("ReportTarget", fields: [targetId], references: [id], onDelete: Cascade)
+  id           String   @id @default(uuid()) @db.Uuid
+  reporterId   String   @db.Uuid
+  targetId     String   @db.Uuid
+  category     String   @db.VarChar(32)
+  detail       String?  @db.VarChar(500)
+  reviewStatus String   @default("PENDING") @db.VarChar(16)
+  createdAt    DateTime @default(now())
+  reporter     Player   @relation("ReportIssuer", fields: [reporterId], references: [id], onDelete: Cascade)
+  target       Player   @relation("ReportTarget", fields: [targetId], references: [id], onDelete: Cascade)
 
   @@index([targetId, createdAt])
   @@index([reporterId, createdAt])
+  @@index([reporterId, targetId, category])
 }
 
 model Duel {

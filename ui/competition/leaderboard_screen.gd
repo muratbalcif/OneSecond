@@ -1,6 +1,6 @@
 extends SafeScreen
 
-const MODES: Array[String] = ["classic", "survival", "extreme", "ranked"]
+const MODES: Array[String] = ["classic", "survival", "extreme", "ranked", "daily"]
 const PERIODS: Array[String] = ["all_time", "weekly", "daily"]
 var _layout: VBoxContainer
 var _filters: VBoxContainer
@@ -57,9 +57,18 @@ func _rebuild_filters() -> void:
 	if not OnlineService.enabled("FEATURE_GLOBAL_LEADERBOARDS"):
 		ProgressionWidgets.text(_filters, "OS19_LEADERBOARDS_DISABLED")
 		return
-	var scopes: Array[String] = ["global"]
+	var scopes: Array[String] = []
+	if OnlineService.enabled("FEATURE_GLOBAL_LEADERBOARDS"):
+		scopes.append("global")
 	if OnlineService.enabled("FEATURE_COUNTRY_LEADERBOARDS"):
 		scopes.append("country")
+	if OnlineService.enabled("FEATURE_FRIENDS"):
+		scopes.append("friends")
+	if scopes.is_empty():
+		ProgressionWidgets.text(_filters, "OS19_LEADERBOARDS_DISABLED")
+		return
+	if not scopes.has(_scope):
+		_scope = scopes[0]
 	_chip_row(scopes, "OS19_SCOPE_", _scope, _select_scope)
 	var boards: Array[String] = ["score"]
 	if OnlineService.enabled("FEATURE_RANKED_PLAY"):
@@ -69,16 +78,22 @@ func _rebuild_filters() -> void:
 		_period = "all_time"
 	else:
 		_chip_row(PERIODS, "OS19_PERIOD_", _period, _select_period)
-		_chip_row(MODES, "MODE_", _mode, _select_mode)
-		if _mode != "extreme" and _mode != "ranked":
+		var modes: Array[String] = ["classic", "survival", "extreme", "ranked"]
+		if OnlineService.enabled("FEATURE_ONLINE_DAILY_CHALLENGES"):
+			modes.append("daily")
+		_chip_row(modes, "MODE_", _mode, _select_mode)
+		if _mode == "ranked":
+			_duration = 2000
+		elif _mode == "daily":
+			_duration = RankedCatalog.SESSION_DURATION_MS
+			_period = "daily"
+		elif _mode != "extreme":
 			var selector := DurationSelector.new()
 			selector.selected_ms = _duration
 			selector.duration_changed.connect(func(value: int) -> void:
 				_duration = value
 				_reload())
 			_filters.add_child(selector)
-		elif _mode == "ranked":
-			_duration = 2000
 	var actions := HBoxContainer.new()
 	actions.add_theme_constant_override("separation", 12)
 	_filters.add_child(actions)
@@ -128,16 +143,28 @@ func _select_mode(value: String) -> void:
 func _partition() -> Dictionary:
 	if _board == "rp":
 		return {"board": "rp", "scope": _scope, "period": "all_time"}
-	return {
+	var duration: int = 1000 if _mode == "extreme" else (2000 if _mode == "ranked" else _duration)
+	var ruleset: int = 1
+	var query: Dictionary = {
 		"board": "score",
 		"scope": _scope,
 		"mode_id": _mode,
-		"duration_ms": 1000 if _mode == "extreme" else (2000 if _mode == "ranked" else _duration),
+		"duration_ms": duration,
 		"period": _period,
-		"ruleset_version": 1,
+		"ruleset_version": ruleset,
 		"capability_partition": "one_handed",
 		"assistance_partition": "standard",
 	}
+	if _mode == "daily":
+		query["duration_ms"] = RankedCatalog.SESSION_DURATION_MS
+		query["ruleset_version"] = RankedCatalog.VERSION
+		query["period"] = "daily"
+		var day: Dictionary = Time.get_datetime_dict_from_system(true)
+		query["challenge_id"] = "ranked-daily:%04d-%02d-%02d:v%d:%d:one_handed" % [
+			int(day.year), int(day.month), int(day.day),
+			RankedCatalog.VERSION, RankedCatalog.SESSION_DURATION_MS,
+		]
+	return query
 
 
 func _reload() -> void:
@@ -148,7 +175,11 @@ func _reload() -> void:
 	_footer.visible = false
 	for child: Node in _list.get_children():
 		child.queue_free()
-	if not OnlineService.enabled("FEATURE_GLOBAL_LEADERBOARDS"):
+	if _scope == "friends":
+		if not OnlineService.enabled("FEATURE_FRIENDS"):
+			_empty("OS19_FRIENDS_COMING")
+			return
+	elif not OnlineService.enabled("FEATURE_GLOBAL_LEADERBOARDS"):
 		_empty("OS19_LEADERBOARDS_DISABLED")
 		return
 	if OnlineService.player.is_empty():

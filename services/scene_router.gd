@@ -10,6 +10,7 @@ const RANKED_DASHBOARD_PATH: String = "res://scenes/ranked_dashboard.tscn"
 const RANKED_RESULT_PATH: String = "res://scenes/ranked_result.tscn"
 const DAILY_DASHBOARD_PATH: String = "res://scenes/daily_dashboard.tscn"
 const DAILY_RESULT_PATH: String = "res://scenes/daily_result.tscn"
+const FRIENDS_DASHBOARD_PATH: String = "res://scenes/friends_dashboard.tscn"
 const SHOP_PATH: String = "res://scenes/cosmetic_shop.tscn"
 
 var _ranked_result: Dictionary = {}
@@ -68,7 +69,14 @@ func progression(page: StringName = &"dashboard") -> void:
 
 
 func online(page: StringName = &"account") -> void:
+	if page == &"friends":
+		friends_dashboard()
+		return
 	_request(ONLINE_PATH, 0, page)
+
+
+func friends_dashboard() -> void:
+	_request(FRIENDS_DASHBOARD_PATH)
 
 
 func competition() -> void:
@@ -162,7 +170,8 @@ func _change(path: String, score: int, reason: StringName, configuration: RunCon
 		_daily_result = {}
 	elif path in [PROGRESSION_PATH, ONLINE_PATH]:
 		scene.set("page", reason)
-	elif path in [COMPETITION_PATH, COMPETITION_LEADERBOARDS_PATH, RANKED_DASHBOARD_PATH, DAILY_DASHBOARD_PATH]:
+	elif path in [COMPETITION_PATH, COMPETITION_LEADERBOARDS_PATH, RANKED_DASHBOARD_PATH,
+			DAILY_DASHBOARD_PATH, FRIENDS_DASHBOARD_PATH]:
 		pass
 	elif path == SHOP_PATH:
 		scene.set("page", reason)

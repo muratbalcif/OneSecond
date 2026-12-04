@@ -244,6 +244,14 @@ export class LeaderboardService {
     }
   }
 
+  async invalidateFriends(playerId: string): Promise<void> {
+    try {
+      await this.redis.client.incr(`os:lb:ver:friends:${playerId}`);
+    } catch {
+      /* best effort */
+    }
+  }
+
   private parseCursor(cursor: string) {
     try {
       const [score, code]: unknown[] = JSON.parse(Buffer.from(cursor, 'base64url').toString('utf8'));
@@ -282,11 +290,15 @@ export class LeaderboardService {
     seasonId: string, view: string, cursor: string, playerId: string,
   ): Promise<string> {
     let version = '0';
+    let friendsVersion = '0';
     try {
       version = (await this.redis.client.get(`os:lb:ver:${part}`)) ?? '0';
+      if (scope === 'friends') {
+        friendsVersion = (await this.redis.client.get(`os:lb:ver:friends:${playerId}`)) ?? '0';
+      }
     } catch { /* fall through to unversioned key */ }
     return [
-      'os:lb', version, part, scope, country || '-', period, seasonId || '-',
+      'os:lb', version, friendsVersion, part, scope, country || '-', period, seasonId || '-',
       view, cursor || '-', playerId,
     ].join(':');
   }

@@ -1,6 +1,9 @@
-import { Body, Controller, Delete, Get, Module, Param, Post, UseGuards } from '@nestjs/common';
+import {
+  Body, Controller, Delete, Get, Module, Param, Patch, Post, Query, UseGuards,
+} from '@nestjs/common';
 import { AuthGuard, AuthenticatedPlayer, CurrentPlayer } from '../auth/auth.guard';
 import { CompetitionModule } from '../competitive-runs/competition.module';
+import { PresenceService } from './presence.service';
 import { SocialService } from './social.service';
 
 @Controller('friends')
@@ -8,36 +11,142 @@ import { SocialService } from './social.service';
 class FriendsController {
   constructor(private readonly social: SocialService) {}
 
-  @Get() list(@CurrentPlayer() player: AuthenticatedPlayer) {
-    return this.social.friends(player.id);
+  @Get()
+  list(
+    @CurrentPlayer() player: AuthenticatedPlayer,
+    @Query('sort') sort?: string,
+  ) {
+    return this.social.friends(player.id, sort ?? 'online');
   }
 
-  @Get('requests/incoming') incoming(@CurrentPlayer() player: AuthenticatedPlayer) {
+  @Get('me/code')
+  code(@CurrentPlayer() player: AuthenticatedPlayer) {
+    return this.social.myCode(player.id);
+  }
+
+  @Get('summary')
+  summary(@CurrentPlayer() player: AuthenticatedPlayer) {
+    return this.social.summary(player.id);
+  }
+
+  @Get('search')
+  search(
+    @CurrentPlayer() player: AuthenticatedPlayer,
+    @Query('q') query = '',
+  ) {
+    return this.social.search(player.id, query);
+  }
+
+  @Get('requests')
+  requests(
+    @CurrentPlayer() player: AuthenticatedPlayer,
+    @Query('direction') direction?: string,
+  ) {
+    if (direction === 'outgoing') return this.social.requests(player.id, false);
     return this.social.requests(player.id, true);
   }
 
-  @Get('requests/outgoing') outgoing(@CurrentPlayer() player: AuthenticatedPlayer) {
+  @Get('requests/incoming')
+  incoming(@CurrentPlayer() player: AuthenticatedPlayer) {
+    return this.social.requests(player.id, true);
+  }
+
+  @Get('requests/outgoing')
+  outgoing(@CurrentPlayer() player: AuthenticatedPlayer) {
     return this.social.requests(player.id, false);
   }
 
-  @Post('requests') invite(@CurrentPlayer() player: AuthenticatedPlayer, @Body() body: unknown) {
+  @Post('requests')
+  invite(@CurrentPlayer() player: AuthenticatedPlayer, @Body() body: unknown) {
     return this.social.inviteFriend(player.id, body);
   }
 
-  @Post('requests/:id/accept') accept(@CurrentPlayer() player: AuthenticatedPlayer, @Param('id') id: string) {
+  @Post('requests/:id/accept')
+  accept(@CurrentPlayer() player: AuthenticatedPlayer, @Param('id') id: string) {
     return this.social.respondFriend(player.id, id, 'ACCEPTED');
   }
 
-  @Post('requests/:id/decline') decline(@CurrentPlayer() player: AuthenticatedPlayer, @Param('id') id: string) {
+  @Post('requests/:id/decline')
+  decline(@CurrentPlayer() player: AuthenticatedPlayer, @Param('id') id: string) {
     return this.social.respondFriend(player.id, id, 'DECLINED');
   }
 
-  @Delete('requests/:id') cancel(@CurrentPlayer() player: AuthenticatedPlayer, @Param('id') id: string) {
+  @Delete('requests/:id')
+  cancel(@CurrentPlayer() player: AuthenticatedPlayer, @Param('id') id: string) {
     return this.social.respondFriend(player.id, id, 'CANCELLED');
   }
 
-  @Delete(':id') remove(@CurrentPlayer() player: AuthenticatedPlayer, @Param('id') id: string) {
+  @Get('blocked')
+  blocked(@CurrentPlayer() player: AuthenticatedPlayer) {
+    return this.social.blocked(player.id);
+  }
+
+  @Post('block')
+  block(@CurrentPlayer() player: AuthenticatedPlayer, @Body() body: unknown) {
+    return this.social.block(player.id, body);
+  }
+
+  @Delete('block/:playerId')
+  unblock(@CurrentPlayer() player: AuthenticatedPlayer, @Param('playerId') playerId: string) {
+    return this.social.unblock(player.id, playerId);
+  }
+
+  @Get('notifications')
+  notifications(@CurrentPlayer() player: AuthenticatedPlayer) {
+    return this.social.notifications(player.id);
+  }
+
+  @Post('notifications/read')
+  readNotifications(@CurrentPlayer() player: AuthenticatedPlayer) {
+    return this.social.markNotificationsRead(player.id);
+  }
+
+  @Delete(':id')
+  remove(@CurrentPlayer() player: AuthenticatedPlayer, @Param('id') id: string) {
     return this.social.removeFriend(player.id, id);
+  }
+}
+
+@Controller('social')
+@UseGuards(AuthGuard)
+class SocialPrivacyController {
+  constructor(private readonly social: SocialService) {}
+
+  @Get('privacy')
+  privacy(@CurrentPlayer() player: AuthenticatedPlayer) {
+    return this.social.privacy(player.id);
+  }
+
+  @Patch('privacy')
+  update(@CurrentPlayer() player: AuthenticatedPlayer, @Body() body: unknown) {
+    return this.social.updatePrivacy(player.id, body);
+  }
+}
+
+@Controller('presence')
+@UseGuards(AuthGuard)
+class PresenceController {
+  constructor(private readonly social: SocialService) {}
+
+  @Post('heartbeat')
+  heartbeat(@CurrentPlayer() player: AuthenticatedPlayer, @Body() body: unknown) {
+    return this.social.heartbeat(player.id, body);
+  }
+}
+
+@Controller('players')
+@UseGuards(AuthGuard)
+class PublicProfileController {
+  constructor(private readonly social: SocialService) {}
+
+  @Get('me/blocks')
+  blocks(@CurrentPlayer() player: AuthenticatedPlayer) {
+    return this.social.blocked(player.id);
+  }
+
+  @Get(':id/public-profile')
+  profile(@CurrentPlayer() player: AuthenticatedPlayer, @Param('id') id: string) {
+    return this.social.publicProfile(player.id, id);
   }
 }
 
@@ -81,8 +190,11 @@ class DuelsController {
 
 @Module({
   imports: [CompetitionModule],
-  controllers: [FriendsController, DuelsController],
-  providers: [SocialService],
-  exports: [SocialService],
+  controllers: [
+    FriendsController, SocialPrivacyController, PresenceController,
+    PublicProfileController, DuelsController,
+  ],
+  providers: [SocialService, PresenceService],
+  exports: [SocialService, PresenceService],
 })
 export class SocialModule {}

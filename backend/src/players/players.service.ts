@@ -24,6 +24,7 @@ const publicProfile = {
 } satisfies Prisma.PlayerProfileSelect;
 const privateProfile = {
   ...publicProfile, publicProfile: true, friendRequests: true, duelInvites: true,
+  showOnlineStatus: true, showCountry: true, showPublicStats: true,
 } satisfies Prisma.PlayerProfileSelect;
 
 function publicCode(): string {

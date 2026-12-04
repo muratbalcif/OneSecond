@@ -307,7 +307,7 @@ func _report_setup(id: String) -> void:
 	ProgressionWidgets.action(_body, "OS10_SEND_REPORT", func() -> void:
 		if not reason.text.strip_edges().is_empty():
 			_mutate("/players/" + id.uri_encode() + "/report", HTTPClient.METHOD_POST,
-				{"reason": "OTHER", "details": reason.text.strip_edges()}))
+				{"category": "OTHER", "detail": reason.text.strip_edges()}))
 
 
 func _requests() -> void:

@@ -119,8 +119,7 @@ func _module_grid() -> void:
 	_body.add_child(grid)
 	_module(grid, "OS19_LEADERBOARDS", "OS19_LEADERBOARDS_DESC", &"trophy",
 		OnlineService.enabled("FEATURE_GLOBAL_LEADERBOARDS"), _open_leaderboards, "OS19_LEADERBOARDS_DISABLED")
-	_module(grid, "OS19_FRIENDS", "OS19_FRIENDS_DESC", &"profile",
-		OnlineService.enabled("FEATURE_FRIENDS"), _open_friends, "OS19_FRIENDS_COMING")
+	_friends_module(grid)
 	_module(grid, "OS19_DUELS", "OS19_DUELS_DESC", &"play",
 		OnlineService.enabled("FEATURE_DUELS"), _open_duels, "OS19_DUELS_COMING")
 	_module(grid, "OS19_DAILY", "OS19_DAILY_DESC", &"timer",
@@ -162,8 +161,47 @@ func _open_leaderboards() -> void:
 	SceneRouter.competition_leaderboards()
 
 
+func _friends_module(grid: GridContainer) -> void:
+	var enabled: bool = OnlineService.enabled("FEATURE_FRIENDS")
+	var card := ArcadeCard.new()
+	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	card.custom_minimum_size = Vector2(0, 220)
+	grid.add_child(card)
+	var column := VBoxContainer.new()
+	column.add_theme_constant_override("separation", 8)
+	card.add_child(column)
+	var art := TextureRect.new()
+	art.texture = ArcadeIcons.texture(&"profile")
+	art.custom_minimum_size = Vector2(56, 56)
+	art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	art.modulate = DesignTokens.PRIMARY if enabled else DesignTokens.TEXT_SECONDARY
+	column.add_child(art)
+	ProgressionWidgets.text(column, "OS19_FRIENDS", DesignTokens.BODY)
+	var detail: Label = ProgressionWidgets.text(column,
+		"OS19_FRIENDS_DESC" if enabled else "OS19_COMING_SOON", DesignTokens.CAPTION, DesignTokens.TEXT_SECONDARY)
+	var button := Button.new()
+	button.flat = true
+	button.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	button.pressed.connect(_open_friends if enabled else _coming_soon.bind("OS19_FRIENDS_COMING"))
+	card.add_child(button)
+	if not enabled:
+		card.modulate = Color(1, 1, 1, 0.7)
+		return
+	if OnlineService.player.is_empty():
+		return
+	var generation: int = _generation
+	var reply: OnlineHttp.Reply = await OnlineService.call_api("/friends/summary")
+	if generation != _generation or not is_instance_valid(detail):
+		return
+	if reply.ok() and reply.data is Dictionary:
+		var friends: int = int(reply.data.get("friend_count", 0))
+		var pending: int = int(reply.data.get("pending_incoming", 0))
+		detail.text = tr("OS22_HUB_FRIENDS") % [friends, pending]
+
+
 func _open_friends() -> void:
-	SceneRouter.online(&"friends")
+	SceneRouter.friends_dashboard()
 
 
 func _open_duels() -> void:

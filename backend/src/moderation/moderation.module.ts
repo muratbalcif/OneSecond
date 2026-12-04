@@ -50,6 +50,10 @@ class ReportsController {
             where: { OR: pairs, state: { in: ['INVITED', 'ACCEPTED', 'IN_PROGRESS'] } }, data: { state: 'CANCELLED' },
           });
         }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
+        try {
+          await this.rate.client.incr(`os:lb:ver:friends:${player.id}`);
+          await this.rate.client.incr(`os:lb:ver:friends:${blockedId}`);
+        } catch { /* best-effort friends leaderboard invalidation */ }
         return { blocked: true };
       } catch (error) {
         if (!(error instanceof Prisma.PrismaClientKnownRequestError) || error.code !== 'P2034') throw error;
@@ -77,9 +81,20 @@ class ReportsController {
     })) {
       throw new ApiError(404, 'PLAYER_NOT_FOUND', 'The player was not found.');
     }
+    const recent = await this.prisma.playerReport.findFirst({
+      where: {
+        reporterId: player.id, targetId, category: input.category,
+        createdAt: { gt: new Date(Date.now() - 24 * 3600_000) },
+      },
+      select: { id: true },
+    });
+    if (recent) return { status: 'submitted', duplicate: true };
     await this.prisma.$transaction([
       this.prisma.playerReport.create({
-        data: { reporterId: player.id, targetId, category: input.category, detail: input.detail },
+        data: {
+          reporterId: player.id, targetId, category: input.category,
+          detail: input.detail, reviewStatus: 'PENDING',
+        },
       }),
       this.prisma.auditLog.create({ data: { playerId: player.id, action: 'PLAYER_REPORTED' } }),
     ]);

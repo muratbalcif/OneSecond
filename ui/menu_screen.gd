@@ -145,7 +145,7 @@ func _build_online_menu() -> void:
 	_online_menu_update(row, status)
 	OnlineService.changed.connect(_online_menu_update.bind(row, status))
 	var competition: Button = _action(row, "OS19_COMPETITION", &"trophy", SceneRouter.competition)
-	var friends: Button = _action(row, "OS10_FRIENDS", &"home", SceneRouter.online.bind(&"friends"))
+	var friends: Button = _action(row, "OS10_FRIENDS", &"home", SceneRouter.friends_dashboard)
 	_action(row, "OS10_ACCOUNT", &"settings", SceneRouter.online.bind(&"account"))
 	_online_buttons_update(competition, friends)
 	OnlineService.changed.connect(_online_buttons_update.bind(competition, friends))

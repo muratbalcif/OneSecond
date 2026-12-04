@@ -61,3 +61,4 @@ run_godot --script res://tests/os19_competition.gd
 run_godot --script res://tests/os20_ranked.gd
 run_godot --script res://tests/os20_1_ranked.gd
 run_godot --script res://tests/os21_daily.gd
+run_godot --script res://tests/os22_friends.gd

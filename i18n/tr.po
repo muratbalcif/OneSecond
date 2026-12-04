@@ -2608,6 +2608,9 @@ msgstr "Küresel"
 msgid "OS19_SCOPE_COUNTRY"
 msgstr "Ülke"
 
+msgid "OS19_SCOPE_FRIENDS"
+msgstr "Arkadaşlar"
+
 msgid "OS19_PERIOD_ALL_TIME"
 msgstr "Tüm zamanlar"
 
@@ -2895,3 +2898,126 @@ msgstr "Terk edildi"
 
 msgid "OS21_STATUS_EXPIRED"
 msgstr "Süresi doldu"
+
+msgid "OS22_FRIENDS_TITLE"
+msgstr "Arkadaşlar"
+
+msgid "OS22_YOUR_CODE"
+msgstr "Oyuncu kodun"
+
+msgid "OS22_COPY_CODE"
+msgstr "Kopyala"
+
+msgid "OS22_SHARE_CODE"
+msgstr "Paylaş"
+
+msgid "OS22_SHARE_TEXT"
+msgstr "Reflex Rush'ta beni ekle: %s"
+
+msgid "OS22_CODE_COPIED"
+msgstr "Kod kopyalandı"
+
+msgid "OS22_ADD_FRIEND"
+msgstr "Arkadaş ekle"
+
+msgid "OS22_TAB_FRIENDS"
+msgstr "Arkadaşlar"
+
+msgid "OS22_TAB_REQUESTS"
+msgstr "İstekler"
+
+msgid "OS22_TAB_LEADERBOARD"
+msgstr "Sıralama"
+
+msgid "OS22_TAB_PRIVACY"
+msgstr "Gizlilik"
+
+msgid "OS22_SORT_ONLINE"
+msgstr "Çevrimiçi"
+
+msgid "OS22_SORT_RP"
+msgstr "RP"
+
+msgid "OS22_SORT_LEVEL"
+msgstr "Seviye"
+
+msgid "OS22_SORT_ALPHA"
+msgstr "A–Z"
+
+msgid "OS22_FRIEND_COUNT"
+msgstr "%d arkadaş"
+
+msgid "OS22_EMPTY_FRIENDS"
+msgstr "Henüz arkadaş yok. Kodunu paylaş!"
+
+msgid "OS22_LEVEL"
+msgstr "Sv. %d"
+
+msgid "OS22_PRESENCE_ONLINE"
+msgstr "Çevrimiçi"
+
+msgid "OS22_PRESENCE_OFFLINE"
+msgstr "Çevrimdışı"
+
+msgid "OS22_PRESENCE_IN_GAME"
+msgstr "Oyunda"
+
+msgid "OS22_PRESENCE_UNKNOWN"
+msgstr "Bilinmiyor"
+
+msgid "OS22_SEARCH_PLACEHOLDER"
+msgstr "Oyuncu koduyla arkadaş bul"
+
+msgid "OS22_SEARCH_TOO_SHORT"
+msgstr "En az 3 karakter gir"
+
+msgid "OS22_NOT_FOUND"
+msgstr "Oyuncu bulunamadı"
+
+msgid "OS22_RATE_LIMITED"
+msgstr "Çok fazla istek. Sonra dene."
+
+msgid "OS22_REQUEST_COOLDOWN"
+msgstr "Yeniden istek için bekle"
+
+msgid "OS22_STATUS_NONE"
+msgstr "Arkadaş değil"
+
+msgid "OS22_STATUS_PENDING_INCOMING"
+msgstr "Gelen istek"
+
+msgid "OS22_STATUS_PENDING_OUTGOING"
+msgstr "İstek gönderildi"
+
+msgid "OS22_STATUS_FRIENDS"
+msgstr "Arkadaşlar"
+
+msgid "OS22_STATUS_BLOCKED"
+msgstr "Engelli"
+
+msgid "OS22_FRIENDS_LEADERBOARD"
+msgstr "Arkadaş sıralamaları"
+
+msgid "OS22_LEADERBOARD_HINT"
+msgstr "Sıralamada Arkadaşlar filtresini seç"
+
+msgid "OS22_SHOW_ONLINE"
+msgstr "Çevrimiçi durumu göster"
+
+msgid "OS22_SHOW_COUNTRY"
+msgstr "Ülkeyi göster"
+
+msgid "OS22_SHOW_STATS"
+msgstr "Herkese açık istatistikleri göster"
+
+msgid "OS22_RANKED_GAMES"
+msgstr "%d sıralı maç"
+
+msgid "OS22_ACCURACY"
+msgstr "İsabet %.0f%%"
+
+msgid "OS22_DUELS_COMING"
+msgstr "Düellolar yakında"
+
+msgid "OS22_HUB_FRIENDS"
+msgstr "%d arkadaş · %d istek"
