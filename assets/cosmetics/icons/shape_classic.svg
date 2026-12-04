@@ -1,1 +1,3 @@
-<svg xmlns='http://www.w3.org/2000/svg' width='96' height='96' viewBox='0 0 96 96'><rect x='8' y='8' width='80' height='80' rx='22' fill='#202231' stroke='#80C5FF' stroke-width='4'/><path d='M48 20 56 39 77 40 61 53 66 74 48 62 30 74 35 53 19 40 40 39Z' fill='#80C5FF'/><circle cx='48' cy='48' r='7' fill='#F6F7FB'/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="0 0 96 96" data-asset-id="shape_classic">
+<rect x='6' y='6' width='84' height='84' rx='20' fill='#202231'/><circle cx='48' cy='48' r='28' fill='#80C5FF'/><circle cx='48' cy='48' r='18' fill='#202231' opacity='.25'/>
+</svg>

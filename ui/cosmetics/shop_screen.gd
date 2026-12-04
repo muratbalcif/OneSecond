@@ -20,15 +20,21 @@ var _swipe_from: float = -1.0
 var _ad_button: Button
 var _ad_status: Label
 var _sc_packs: VBoxContainer
+var _sc_page: VBoxContainer
 var _premium: VBoxContainer
 var _store_status: Label
+var _sc_status: Label
 var _return_after_sc: bool = false
 var _page_scroll: ScrollContainer
+var _page_body: VBoxContainer
+var _swipe_origin: Vector2 = Vector2(-1, -1)
+var _preview_dialog: ProductPreviewDialog
 
 const CATEGORY_NAMES: Array[String] = ["COS_CATEGORY_FEATURED", "COS_CATEGORY_THEMES", "COS_CATEGORY_SHAPES",
 	"COS_CATEGORY_EFFECTS", "COS_CATEGORY_SOUNDS", "COS_CATEGORY_AVATARS", "COS_CATEGORY_FRAMES",
 	"COS_CATEGORY_TITLES", "COS_CATEGORY_BADGES", "COS_CATEGORY_BUNDLES"]
 const BUNDLES_TAB: int = 9
+const SC_TAB: int = 10
 const SC_PACKS: PackedStringArray = ["onesecond_coins_500", "onesecond_coins_1500", "onesecond_coins_4000", "onesecond_coins_10000"]
 const PREMIUM_PACKS: PackedStringArray = ["onesecond_remove_ads", "onesecond_premium_themes", "onesecond_premium_cosmetics", "onesecond_supporter_pack"]
 
@@ -61,6 +67,7 @@ func _build() -> void:
 	tabs.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
 	tabs.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	tabs.custom_minimum_size.y = 112
+	tabs.mouse_filter = Control.MOUSE_FILTER_STOP
 	content.add_child(tabs)
 	var tab_row := HBoxContainer.new()
 	tab_row.add_theme_constant_override("separation", 16)
@@ -68,14 +75,9 @@ func _build() -> void:
 	for index: int in CATEGORY_NAMES.size():
 		if customization and index == BUNDLES_TAB:
 			continue
-		var tab := Button.new()
-		tab.text = "COS_CATEGORY_ALL" if customization and index == 0 else CATEGORY_NAMES[index]
-		tab.custom_minimum_size = Vector2(0, 104)
-		tab.add_theme_font_size_override("font_size", DesignTokens.BODY + 2)
-		tab.add_theme_font_override("font", _bold(tab))
-		tab.pressed.connect(_select_category.bind(index))
-		tab_row.add_child(tab)
-		_tab_buttons.append(tab)
+		_add_tab(tab_row, "COS_CATEGORY_ALL" if customization and index == 0 else CATEGORY_NAMES[index], index)
+	if not customization:
+		_add_tab(tab_row, "MONETIZATION_SECTION_SC", SC_TAB)
 	_preview_label = Label.new()
 	_preview_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_preview_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -85,16 +87,18 @@ func _build() -> void:
 	content.add_child(_preview_label)
 	_page_scroll = ScrollContainer.new()
 	_page_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_page_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
+	_page_scroll.follow_focus = true
 	_page_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_page_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	content.add_child(_page_scroll)
-	var scroll := _page_scroll
-	var page_body := VBoxContainer.new()
-	page_body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	page_body.add_theme_constant_override("separation", 24)
-	scroll.add_child(page_body)
+	_page_body = VBoxContainer.new()
+	_page_body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_page_body.add_theme_constant_override("separation", 24)
+	_page_scroll.add_child(_page_body)
 	_featured = VBoxContainer.new()
 	_featured.add_theme_constant_override("separation", 20)
-	page_body.add_child(_featured)
+	_page_body.add_child(_featured)
 	_banner = VBoxContainer.new()
 	_featured.add_child(_banner)
 	_dots = HBoxContainer.new()
@@ -112,26 +116,48 @@ func _build() -> void:
 	_content_list.add_theme_constant_override("h_separation", 24)
 	_content_list.add_theme_constant_override("v_separation", 24)
 	_content_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	page_body.add_child(_content_list)
+	_page_body.add_child(_content_list)
 	_store = VBoxContainer.new()
 	_store.add_theme_constant_override("separation", 12)
-	page_body.add_child(_store)
+	_page_body.add_child(_store)
+	_sc_page = VBoxContainer.new()
+	_sc_page.add_theme_constant_override("separation", 16)
+	_sc_page.visible = false
+	_page_body.add_child(_sc_page)
 	_build_store()
+	_build_sc_page()
 	if customization:
-		_add_button(page_body, "COS_RESET", CosmeticService.reset_loadout)
+		_add_button(_page_body, "COS_RESET", CosmeticService.reset_loadout)
 	_dialog = PurchaseSheet.new()
 	_dialog.confirmed.connect(_confirm_purchase)
 	_dialog.get_more_sc_pressed.connect(_open_sc_packs)
 	_dialog.closed.connect(func() -> void: _return_after_sc = false)
 	add_child(_dialog)
+	_preview_dialog = ProductPreviewDialog.new()
+	_preview_dialog.buy_sc.connect(_ask_purchase)
+	_preview_dialog.buy_iap.connect(func(product_id: String) -> void:
+		MonetizationService.begin_store_purchase(product_id))
+	_preview_dialog.equip_requested.connect(func(cosmetic_id: String) -> void:
+		CosmeticService.equip(cosmetic_id)
+		_refresh())
+	add_child(_preview_dialog)
+	_fit_page_width.call_deferred()
+	get_viewport().size_changed.connect(_fit_page_width)
+
+
+func _add_tab(parent: Container, key: String, index: int) -> void:
+	var tab := Button.new()
+	tab.text = key
+	tab.custom_minimum_size = Vector2(0, 104)
+	tab.add_theme_font_size_override("font_size", DesignTokens.BODY + 2)
+	tab.add_theme_font_override("font", _bold(tab))
+	tab.pressed.connect(_select_category.bind(index))
+	parent.add_child(tab)
+	_tab_buttons.append(tab)
+	tab.set_meta("shop_tab_index", index)
 
 
 func _build_store() -> void:
-	var cosmetics_title := Label.new()
-	cosmetics_title.text = tr("MONETIZATION_SECTION_COSMETICS")
-	cosmetics_title.add_theme_font_size_override("font_size", DesignTokens.HEADING)
-	cosmetics_title.add_theme_font_override("font", _bold(cosmetics_title))
-	_store.add_child(cosmetics_title)
 	var earn := Label.new()
 	earn.text = tr("COS_EARN_INFO")
 	earn.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -143,9 +169,6 @@ func _build_store() -> void:
 	_store_status.add_theme_font_size_override("font_size", DesignTokens.CAPTION + 2)
 	_store_status.add_theme_color_override("font_color", DesignTokens.TEXT_SECONDARY)
 	_store.add_child(_store_status)
-	_sc_packs = VBoxContainer.new()
-	_sc_packs.add_theme_constant_override("separation", 12)
-	_store.add_child(_sc_packs)
 	_premium = VBoxContainer.new()
 	_premium.add_theme_constant_override("separation", 12)
 	_store.add_child(_premium)
@@ -160,92 +183,104 @@ func _build_store() -> void:
 	_rebuild_iap()
 
 
-func _rebuild_iap(_arg: Variant = null) -> void:
-	if not is_instance_valid(_sc_packs) or not is_instance_valid(_premium):
-		return
-	for child: Node in _sc_packs.get_children():
-		_sc_packs.remove_child(child)
-		child.queue_free()
-	for child: Node in _premium.get_children():
-		_premium.remove_child(child)
-		child.queue_free()
-	var sc_title := Label.new()
-	sc_title.text = tr("MONETIZATION_SECTION_SC")
-	sc_title.add_theme_font_size_override("font_size", DesignTokens.HEADING)
-	sc_title.add_theme_font_override("font", _bold(sc_title))
-	_sc_packs.add_child(sc_title)
-	var best_id: String = _best_value_pack()
-	for product_id: String in SC_PACKS:
-		_sc_packs.add_child(_iap_row(product_id, product_id == best_id))
-	var premium_title := Label.new()
-	premium_title.text = tr("MONETIZATION_SECTION_PREMIUM")
-	premium_title.add_theme_font_size_override("font_size", DesignTokens.HEADING)
-	premium_title.add_theme_font_override("font", _bold(premium_title))
-	_premium.add_child(premium_title)
-	for product_id: String in PREMIUM_PACKS:
-		_premium.add_child(_iap_row(product_id, false))
-	if _store_status != null:
-		var flow: String = MonetizationService.flow_name()
-		if flow in ["LOADING_PRODUCTS", "CONNECTING"]:
-			_store_status.text = tr("MONETIZATION_LOADING_PRODUCTS")
-		elif not MonetizationService.product_purchase_available():
-			_store_status.text = tr("MONETIZATION_STORE_UNAVAILABLE")
-		elif flow == "GRANT_PENDING":
-			_store_status.text = tr("MONETIZATION_PROCESSING")
-		else:
-			_store_status.text = ""
-	for child: Node in _store.get_children():
-		if child is Button and child.has_meta("iap_restore"):
-			(child as Button).disabled = not MonetizationService.product_purchase_available()
+func _build_sc_page() -> void:
+	var title := Label.new()
+	title.text = tr("MONETIZATION_SECTION_SC")
+	title.add_theme_font_size_override("font_size", DesignTokens.HEADING)
+	title.add_theme_font_override("font", _bold(title))
+	_sc_page.add_child(title)
+	var hint := Label.new()
+	hint.text = tr("MONETIZATION_GET_MORE_SC")
+	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	hint.add_theme_font_size_override("font_size", DesignTokens.CAPTION + 2)
+	hint.add_theme_color_override("font_color", DesignTokens.TEXT_SECONDARY)
+	_sc_page.add_child(hint)
+	_sc_status = Label.new()
+	_sc_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_sc_status.add_theme_font_size_override("font_size", DesignTokens.CAPTION + 2)
+	_sc_status.add_theme_color_override("font_color", DesignTokens.TEXT_SECONDARY)
+	_sc_page.add_child(_sc_status)
+	_sc_packs = VBoxContainer.new()
+	_sc_packs.add_theme_constant_override("separation", 12)
+	_sc_page.add_child(_sc_packs)
+	var restore := ArcadeButton.new()
+	restore.text = tr("MONETIZATION_RESTORE_PURCHASES")
+	restore.custom_minimum_size.y = DesignTokens.TOUCH
+	restore.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	restore.pressed.connect(MonetizationService.restore_store_purchases)
+	restore.disabled = not MonetizationService.product_purchase_available()
+	restore.set_meta("iap_restore", true)
+	_sc_page.add_child(restore)
+	_rebuild_iap()
 
+
+func _fit_page_width() -> void:
+	if not is_instance_valid(_page_body) or not is_instance_valid(_page_scroll):
+		return
+	var width: float = maxf(0.0, _page_scroll.size.x)
+	if width <= 1.0:
+		width = maxf(0.0, size.x - float(DesignTokens.INSET * 2))
+	_page_body.custom_minimum_size.x = width
+
+
+func _rebuild_iap(_arg: Variant = null) -> void:
+	if is_instance_valid(_sc_packs):
+		for child: Node in _sc_packs.get_children():
+			_sc_packs.remove_child(child)
+			child.queue_free()
+		var best_id: String = _best_value_pack()
+		for product_id: String in SC_PACKS:
+			_sc_packs.add_child(_iap_row(product_id, product_id == best_id))
+	if is_instance_valid(_premium):
+		for child: Node in _premium.get_children():
+			_premium.remove_child(child)
+			child.queue_free()
+		var premium_title := Label.new()
+		premium_title.text = tr("MONETIZATION_SECTION_PREMIUM")
+		premium_title.add_theme_font_size_override("font_size", DesignTokens.HEADING)
+		premium_title.add_theme_font_override("font", _bold(premium_title))
+		_premium.add_child(premium_title)
+		for product_id: String in PREMIUM_PACKS:
+			_premium.add_child(_iap_row(product_id, false))
+	var status_text := ""
+	var flow: String = MonetizationService.flow_name()
+	if flow in ["LOADING_PRODUCTS", "CONNECTING"]:
+		status_text = tr("MONETIZATION_LOADING_PRODUCTS")
+	elif not MonetizationService.product_purchase_available():
+		status_text = tr("MONETIZATION_STORE_UNAVAILABLE")
+	elif flow == "GRANT_PENDING":
+		status_text = tr("MONETIZATION_PROCESSING")
+	if _store_status != null:
+		_store_status.text = status_text
+	if _sc_status != null:
+		_sc_status.text = status_text
+	for root: Node in [_store, _sc_page]:
+		if not is_instance_valid(root):
+			continue
+		for child: Node in root.get_children():
+			if child is Button and child.has_meta("iap_restore"):
+				(child as Button).disabled = not MonetizationService.product_purchase_available()
+	_prepare_scrolling.call_deferred(_page_scroll)
 
 func _iap_row(product_id: String, best_value: bool) -> PanelContainer:
 	var catalog: MonetizationProductCatalog = load("res://data/monetization/product_catalog.tres")
 	var definition: PurchaseProduct = catalog.get_product(product_id) if catalog != null else null
 	var store_row: PurchaseResult = MonetizationService.store_product(product_id)
-	var card := PanelContainer.new()
-	var style := StyleBoxFlat.new()
-	style.bg_color = Color("#1A1F33")
-	style.border_color = Color("#323A57")
-	style.set_border_width_all(2)
-	style.set_corner_radius_all(28)
-	style.set_content_margin_all(20)
-	card.add_theme_stylebox_override("panel", style)
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 16)
-	card.add_child(row)
-	var lines := VBoxContainer.new()
-	lines.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	row.add_child(lines)
-	var title := Label.new()
-	title.text = tr(String(definition.display_name_key)) if definition != null else product_id
-	title.add_theme_font_size_override("font_size", DesignTokens.BODY + 4)
-	title.add_theme_font_override("font", _bold(title))
-	lines.add_child(title)
-	if best_value:
-		var badge := Label.new()
-		badge.text = tr("MONETIZATION_BEST_VALUE")
-		badge.add_theme_color_override("font_color", DesignTokens.REWARD)
-		badge.add_theme_font_size_override("font_size", DesignTokens.CAPTION + 2)
-		lines.add_child(badge)
 	var owned: bool = definition != null and definition.product_type == "NON_CONSUMABLE" \
 		and definition.entitlement_ids.size() > 0 \
 		and MonetizationService.entitlements != null \
 		and MonetizationService.entitlements.has_entitlement(definition.entitlement_ids[0], str(OnlineService.player.get("id", "")))
-	var buy := ArcadeButton.new()
-	buy.custom_minimum_size = Vector2(280, 104)
+	var price_text: String = tr("MONETIZATION_PRICE_UNAVAILABLE")
 	if owned:
-		buy.text = tr("COS_OWNED")
-		buy.disabled = true
-	elif store_row == null or store_row.localized_price.is_empty() or store_row.status != "AVAILABLE":
-		buy.text = tr("MONETIZATION_PRICE_UNAVAILABLE")
-		buy.disabled = true
-	else:
-		buy.text = store_row.localized_price
-		buy.disabled = not MonetizationService.product_purchase_available()
-		buy.pressed.connect(func() -> void:
-			MonetizationService.begin_store_purchase(product_id))
-	row.add_child(buy)
+		price_text = tr("COS_OWNED")
+	elif store_row != null and not store_row.localized_price.is_empty() and store_row.status == "AVAILABLE":
+		price_text = store_row.localized_price
+	var card := ShopProductCard.new()
+	card.configure_iap(product_id, String(definition.display_name_key) if definition != null else product_id, price_text, owned, best_value)
+	card.preview_requested.connect(func() -> void:
+		_preview_dialog.open_iap(product_id))
+	card.action_requested.connect(func() -> void:
+		_preview_dialog.open_iap(product_id))
 	return card
 
 
@@ -268,16 +303,13 @@ func _best_value_pack() -> String:
 
 func _open_sc_packs() -> void:
 	_return_after_sc = true
-	_selected_category = 0
+	_selected_category = SC_TAB
 	_refresh()
-	# SC IAP packs live below the cosmetics grid — scroll them into view.
 	await get_tree().process_frame
-	if is_instance_valid(_page_scroll) and is_instance_valid(_store):
-		_page_scroll.ensure_control_visible(_store)
-	if is_instance_valid(_sc_packs):
-		_sc_packs.grab_focus()
-		if is_instance_valid(_page_scroll):
-			_page_scroll.ensure_control_visible(_sc_packs)
+	if is_instance_valid(_page_scroll):
+		_page_scroll.scroll_vertical = 0
+		if is_instance_valid(_sc_page):
+			_page_scroll.ensure_control_visible(_sc_page)
 
 
 func _on_purchase_flow(state: String, _product_id: String) -> void:
@@ -307,6 +339,8 @@ func _add_button(parent: Container, key: String, action: Callable) -> void:
 
 func _select_category(index: int) -> void:
 	_selected_category = index
+	if is_instance_valid(_page_scroll):
+		_page_scroll.scroll_vertical = 0
 	_refresh()
 
 
@@ -315,22 +349,32 @@ func _refresh() -> void:
 		return
 	var customization: bool = page == &"customization"
 	var category: int = maxi(0, _selected_category)
-	for index: int in _tab_buttons.size():
-		_style_tab(_tab_buttons[index], index == category)
+	for tab: Button in _tab_buttons:
+		var tab_index: int = int(tab.get_meta("shop_tab_index", -1))
+		_style_tab(tab, tab_index == category)
 	_wallet.text = tr("HOME_WALLET") % WalletChip.grouped(CosmeticService.wallet_balance())
 	for child: Node in _content_list.get_children():
 		_content_list.remove_child(child)
 		child.queue_free()
+	var sc_view: bool = category == SC_TAB and not customization
 	var featured: bool = category == 0 and not customization
-	_featured.visible = featured and not CosmeticService.catalog.bundles.is_empty()
+	if is_instance_valid(_sc_page):
+		_sc_page.visible = sc_view
+	_featured.visible = featured
 	_store.visible = featured
+	_content_list.visible = not sc_view
 	_content_list.columns = 1 if category == BUNDLES_TAB else 2
+	_fit_page_width()
+	if sc_view:
+		_prepare_scrolling.call_deferred(_page_scroll)
+		return
 	if featured:
 		_show_banner()
 		_update_ad_offer()
 	if category == BUNDLES_TAB:
 		for bundle: ShopBundle in CosmeticService.catalog.bundles:
 			_content_list.add_child(_bundle_banner(bundle))
+		_prepare_scrolling.call_deferred(_page_scroll)
 		return
 	for item: CosmeticDefinition in CosmeticService.catalog.all_items():
 		if category >= 1 and item.category != category - 1:
@@ -338,6 +382,7 @@ func _refresh() -> void:
 		if featured and item.unlock_policy != CosmeticDefinition.UnlockPolicy.COIN_PURCHASE:
 			continue
 		_add_item(item)
+	_prepare_scrolling.call_deferred(_page_scroll)
 
 
 ## Rewarded-ad card: watch an ad for the shop SC bonus, limited per day by the reward config.
@@ -479,27 +524,30 @@ func _show_banner() -> void:
 
 
 func _on_banner_input(event: InputEvent) -> void:
-	# Buy/dot controls own the gesture; swiping only applies on empty banner chrome.
+	# Horizontal carousel only; vertical drag must keep scrolling the shop page.
 	if get_viewport().gui_get_hovered_control() is BaseButton:
+		_swipe_origin = Vector2(-1, -1)
 		_swipe_from = -1.0
 		return
 	var pressed: bool
-	var x: float
+	var point := Vector2.ZERO
 	if event is InputEventScreenTouch:
 		pressed = (event as InputEventScreenTouch).pressed
-		x = (event as InputEventScreenTouch).position.x
+		point = (event as InputEventScreenTouch).position
 	elif event is InputEventMouseButton and (event as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT:
 		pressed = (event as InputEventMouseButton).pressed
-		x = (event as InputEventMouseButton).position.x
+		point = (event as InputEventMouseButton).position
 	else:
 		return
 	if pressed:
-		_swipe_from = x
-	elif _swipe_from >= 0.0:
-		var distance: float = x - _swipe_from
+		_swipe_origin = point
+		_swipe_from = point.x
+	elif _swipe_origin.x >= 0.0:
+		var delta: Vector2 = point - _swipe_origin
+		_swipe_origin = Vector2(-1, -1)
 		_swipe_from = -1.0
-		if absf(distance) > 80.0:
-			_banner_index += -1 if distance > 0.0 else 1
+		if absf(delta.x) > 80.0 and absf(delta.x) > absf(delta.y) * 1.25:
+			_banner_index += -1 if delta.x > 0.0 else 1
 			_show_banner()
 
 
@@ -545,7 +593,14 @@ func _bundle_banner(bundle: ShopBundle) -> PanelContainer:
 	body.add_child(gap)
 	var price: int = bundle.price_for_unowned(CosmeticService.catalog, CosmeticService.inventory.entitlements())
 	var buy: Button = _price_pill(price, price <= 0)
-	buy.pressed.connect(_ask_purchase.bind(bundle.bundle_id, price))
+	buy.pressed.connect(func() -> void:
+		_preview_dialog.open_bundle(bundle, price))
+	var preview_btn := ArcadeButton.new()
+	preview_btn.text = tr("COS_PREVIEW")
+	preview_btn.custom_minimum_size = Vector2(240, 88)
+	preview_btn.pressed.connect(func() -> void:
+		_preview_dialog.open_bundle(bundle, price))
+	body.add_child(preview_btn)
 	body.add_child(buy)
 	return card
 
@@ -576,95 +631,21 @@ func _price_pill(price: int, owned: bool) -> Button:
 
 
 func _add_item(item: CosmeticDefinition) -> void:
-	var card := PanelContainer.new()
-	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var panel := StyleBoxFlat.new()
-	panel.bg_color = Color("#1A1F33")
-	panel.border_color = Color("#323A57")
-	panel.set_border_width_all(2)
-	panel.set_corner_radius_all(28)
-	panel.set_content_margin_all(16)
-	card.add_theme_stylebox_override("panel", panel)
-	_content_list.add_child(card)
-	var detail := VBoxContainer.new()
-	detail.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	detail.add_theme_constant_override("separation", 12)
-	card.add_child(detail)
-	var frame := PanelContainer.new()
-	frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var backdrop := StyleBoxFlat.new()
-	backdrop.bg_color = Color("#0F1222")
-	backdrop.set_corner_radius_all(20)
-	frame.add_theme_stylebox_override("panel", backdrop)
-	frame.custom_minimum_size.y = 260
-	detail.add_child(frame)
-	var preview := TextureRect.new()
-	preview.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	preview.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	preview.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	if ResourceLoader.exists(item.preview_reference):
-		preview.texture = load(item.preview_reference) as Texture2D
-	frame.add_child(preview)
-	var name_label := Label.new()
-	name_label.text = tr(item.title_key)
-	name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	name_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	name_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	name_label.add_theme_font_size_override("font_size", DesignTokens.BODY + 2)
-	name_label.add_theme_font_override("font", _bold(name_label))
-	detail.add_child(name_label)
 	var owned: bool = CosmeticService.owned(item.cosmetic_id)
 	var equipped: bool = _is_equipped(item.cosmetic_id)
 	var purchasable: bool = item.unlock_policy == CosmeticDefinition.UnlockPolicy.COIN_PURCHASE and page != &"customization"
-	var status := HBoxContainer.new()
-	status.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	status.alignment = BoxContainer.ALIGNMENT_CENTER
-	status.add_theme_constant_override("separation", 10)
-	detail.add_child(status)
-	var status_text := Label.new()
-	status_text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	status_text.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	status_text.add_theme_font_size_override("font_size", DesignTokens.BODY)
-	var tap: Callable
-	if owned:
-		status_text.text = tr("COS_EQUIPPED") if equipped else tr("COS_EQUIP")
-		status_text.add_theme_color_override("font_color", DesignTokens.PRIMARY if equipped else DesignTokens.TEXT_PRIMARY)
-		tap = CosmeticService.equip.bind(item.cosmetic_id)
-	elif purchasable:
-		var coin := TextureRect.new()
-		coin.texture = load("res://assets/home/coin.svg") as Texture2D
-		coin.custom_minimum_size = Vector2(40, 40)
-		coin.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		coin.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		status.add_child(coin)
-		status_text.text = tr("HOME_WALLET") % WalletChip.grouped(item.price_sc)
-		status_text.add_theme_font_override("font", _bold(status_text))
-		tap = _ask_purchase.bind(item.cosmetic_id, item.price_sc)
-	else:
-		status_text.text = tr("COS_METHOD_" + item.policy_key().to_upper())
-		status_text.add_theme_color_override("font_color", DesignTokens.TEXT_SECONDARY)
-		status_text.add_theme_font_size_override("font_size", DesignTokens.CAPTION + 2)
-		status_text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		status_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		tap = _preview_item.bind(item)
-	status.add_child(status_text)
-	var select := Button.new()
-	select.text = item.title_key
-	select.clip_text = true
-	select.accessibility_name = tr(item.title_key)
-	for state: String in ["", "_hover", "_pressed", "_focus", "_hover_pressed"]:
-		select.add_theme_color_override("font%s_color" % state, Color.TRANSPARENT)
-	select.add_theme_stylebox_override("normal", StyleBoxEmpty.new())
-	var glow := StyleBoxFlat.new()
-	glow.bg_color = Color(1, 1, 1, 0.06)
-	glow.set_corner_radius_all(28)
-	for state: StringName in [&"hover", &"pressed", &"hover_pressed"]:
-		select.add_theme_stylebox_override(state, glow)
-	select.pressed.connect(func() -> void:
-		_preview_item(item)
-		if tap != Callable() and not (owned and equipped):
-			tap.call())
-	card.add_child(select)
+	var card := ShopProductCard.new()
+	card.configure_cosmetic(item, owned, equipped, purchasable)
+	card.preview_requested.connect(func() -> void:
+		_open_product_preview(item, owned, equipped, purchasable))
+	card.action_requested.connect(func() -> void:
+		_open_product_preview(item, owned, equipped, purchasable))
+	_content_list.add_child(card)
+
+
+func _open_product_preview(item: CosmeticDefinition, owned: bool, equipped: bool, purchasable: bool) -> void:
+	_preview_item(item)
+	_preview_dialog.open_cosmetic(item, owned, equipped, purchasable)
 
 
 func _bold(host: Control) -> FontVariation:
@@ -687,8 +668,6 @@ func _preview_item(item: CosmeticDefinition) -> void:
 	var theme_preview: ThemeDefinition = CosmeticService.theme_preview(item.cosmetic_id)
 	if theme_preview != null:
 		_preview_label.add_theme_color_override("font_color", theme_preview.primary_accent)
-	elif item.category == CosmeticDefinition.Category.SOUND:
-		AudioService.play_pack_preview(item.cosmetic_id)
 
 
 func _ask_purchase(offer: String, price: int) -> void:
@@ -725,4 +704,6 @@ func _purchase_result(_result: Dictionary) -> void:
 
 
 func _exit_tree() -> void:
+	if is_instance_valid(_preview_dialog):
+		_preview_dialog.close()
 	AudioService.stop_pack_preview()

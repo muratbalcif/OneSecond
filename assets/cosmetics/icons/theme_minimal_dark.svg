@@ -1,1 +1,9 @@
-<svg xmlns='http://www.w3.org/2000/svg' width='96' height='96' viewBox='0 0 96 96'><rect x='8' y='8' width='80' height='80' rx='22' fill='#202231' stroke='#63D6C2' stroke-width='4'/><path d='M48 20 56 39 77 40 61 53 66 74 48 62 30 74 35 53 19 40 40 39Z' fill='#63D6C2'/><circle cx='48' cy='48' r='7' fill='#F6F7FB'/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="0 0 96 96" data-asset-id="theme_minimal_dark">
+<rect x='4' y='4' width='88' height='88' rx='16' fill='#171923'/>
+<rect x='10' y='12' width='76' height='58' rx='10' fill='#202231' stroke='#F6F7FB' stroke-opacity='.25' stroke-width='1'/>
+<rect x='14' y='16' width='68' height='7' rx='3.5' fill='#171923' opacity='.55'/>
+<rect x='14' y='16' width='28' height='7' rx='3.5' fill='#A3E6C7'/>
+<line x1='22' y1='40' x2='74' y2='40' stroke='#A3E6C7' stroke-width='4'/><line x1='48' y1='28' x2='48' y2='58' stroke='#91A9D9' stroke-width='4'/>
+<rect x='16' y='58' width='26' height='10' rx='5' fill='#91A9D9' opacity='.9'/>
+<rect x='54' y='58' width='26' height='10' rx='5' fill='#A3E6C7' opacity='.95'/>
+</svg>

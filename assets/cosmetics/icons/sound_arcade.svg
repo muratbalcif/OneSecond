@@ -1,1 +1,3 @@
-<svg xmlns='http://www.w3.org/2000/svg' width='96' height='96' viewBox='0 0 96 96'><rect x='8' y='8' width='80' height='80' rx='22' fill='#202231' stroke='#B89BFF' stroke-width='4'/><path d='M48 20 56 39 77 40 61 53 66 74 48 62 30 74 35 53 19 40 40 39Z' fill='#B89BFF'/><circle cx='48' cy='48' r='7' fill='#F6F7FB'/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="0 0 96 96" data-asset-id="sound_arcade">
+<rect x='8' y='8' width='80' height='80' rx='20' fill='#202231'/><rect x='20' y='44.0' width='7' height='8' rx='2' fill='#B89BFF'/><rect x='29' y='38.0' width='7' height='20' rx='2' fill='#B89BFF'/><rect x='38' y='44.0' width='7' height='8' rx='2' fill='#B89BFF'/><rect x='47' y='36.0' width='7' height='24' rx='2' fill='#B89BFF'/><rect x='56' y='44.0' width='7' height='8' rx='2' fill='#B89BFF'/><rect x='65' y='38.0' width='7' height='20' rx='2' fill='#B89BFF'/><rect x='74' y='44.0' width='7' height='8' rx='2' fill='#B89BFF'/>
+</svg>

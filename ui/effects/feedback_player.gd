@@ -21,6 +21,9 @@ class Slot extends RefCounted:
 
 @export var visual: FeedbackVisualConfig = FeedbackVisualConfig.new()
 
+## When set, preview uses this pack instead of the equipped loadout (shop isolation).
+var preview_pack: EffectPackDefinition = null
+
 var _slots: Array[Slot] = []
 var _sequence: int
 
@@ -64,13 +67,18 @@ func display(event: StringName, point: Vector2 = Vector2.INF, reduced: bool = fa
 			tone = DesignTokens.PRIMARY if event == &"round_start" else DesignTokens.ACCENT
 		_:
 			return
-	var pack: EffectPackDefinition = CosmeticService.effect_configuration()
+	var pack: EffectPackDefinition = preview_pack
+	if pack == null:
+		var cosmetics: Node = ShopServices.cosmetics()
+		if cosmetics != null:
+			pack = cosmetics.effect_configuration()
 	if pack != null:
 		if not pack.supported_events.has(String(event)):
 			return
 		duration = pack.duration_seconds
 		var low_motion: bool = SettingsService.reduced_motion or SaveService.store.effect_intensity == SaveStore.EffectIntensity.MINIMAL
 		count = mini(count, pack.particle_count(low_motion, OS.has_feature("low_processor")))
+		tone = _tone_for_pack(pack, event, tone)
 
 	var slot: Slot = _available_slot()
 	slot.active = false
@@ -209,3 +217,19 @@ func _draw_failure(slot: Slot, ink: Color, fraction: float) -> void:
 func _in_bounds(point: Vector2, margin: float) -> Vector2:
 	var inset: Vector2 = Vector2.ONE * margin
 	return point.clamp(inset.min(size * 0.5), (size - inset).max(size * 0.5))
+
+
+func _tone_for_pack(pack: EffectPackDefinition, event: StringName, fallback: Color) -> Color:
+	if pack == null:
+		return fallback
+	match pack.renderer_style:
+		1: return DesignTokens.REWARD # STAR
+		2: return ShopDesign.CYAN # ELECTRIC
+		3: return Color("#FF8BA0") # CONFETTI
+		4: return ShopDesign.PURPLE # DUST
+		5: return DesignTokens.PRIMARY # PIXEL
+		6: return Color("#FFAA70") # FIREWORK
+		7: return Color("#9AE5FF") # ICE
+		8: return ShopDesign.GOLD # SPARK
+		9: return Color("#A3E6C7") # SOFT
+		_: return fallback

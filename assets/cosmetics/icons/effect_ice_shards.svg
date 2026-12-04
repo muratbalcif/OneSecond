@@ -1,1 +1,3 @@
-<svg xmlns='http://www.w3.org/2000/svg' width='96' height='96' viewBox='0 0 96 96'><rect x='8' y='8' width='80' height='80' rx='22' fill='#202231' stroke='#79E8B0' stroke-width='4'/><path d='M48 20 56 39 77 40 61 53 66 74 48 62 30 74 35 53 19 40 40 39Z' fill='#79E8B0'/><circle cx='48' cy='48' r='7' fill='#F6F7FB'/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="0 0 96 96" data-asset-id="effect_ice_shards">
+<rect x='4' y='4' width='88' height='88' rx='18' fill='#171923'/><polygon points='48,14 58,38 78,42 60,54 64,78 48,64 32,78 36,54 18,42 38,38' fill='none' stroke='#79E8B0' stroke-width='2'/><polygon points='48,22 54,40 70,42 56,52 60,68 48,58 36,68 40,52 26,42 42,40' fill='#C9F3FF' opacity='.55'/>
+</svg>

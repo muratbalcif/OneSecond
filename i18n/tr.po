@@ -3711,3 +3711,96 @@ msgstr "Giriş tamamlanamadı. Tekrar dene."
 
 msgid "OS28_ERR_INVALID_REQUEST"
 msgstr "Sunucu formu reddetti. API güncellemesi gelene kadar şifreyi en az 12 karakter yap."
+
+msgid "SHOP_BUY"
+msgstr "Satın Al"
+
+msgid "SHOP_CLOSE"
+msgstr "Kapat"
+
+msgid "SHOP_LISTEN"
+msgstr "Dinle"
+
+msgid "SHOP_STOP"
+msgstr "Durdur"
+
+msgid "SHOP_REPLAY"
+msgstr "Tekrar Oynat"
+
+msgid "SHOP_TRY_EFFECT"
+msgstr "Efekti Dene"
+
+msgid "SHOP_TAP_TO_PREVIEW"
+msgstr "Önizlemek için dokun"
+
+msgid "SHOP_PLAYING"
+msgstr "Çalıyor: %s"
+
+msgid "SHOP_SOUND_MUTED"
+msgstr "Ses ayarlarda kapalı"
+
+msgid "SHOP_SOUND_CORRECT"
+msgstr "Doğru cevap"
+
+msgid "SHOP_SOUND_INCORRECT"
+msgstr "Yanlış cevap"
+
+msgid "SHOP_SOUND_UI_CLICK"
+msgstr "Buton tıklaması"
+
+msgid "SHOP_SOUND_ROUND_START"
+msgstr "Geri sayım"
+
+msgid "SHOP_SOUND_LEVEL_UP"
+msgstr "Seviye atlama"
+
+msgid "SHOP_SOUND_TIMEOUT"
+msgstr "Oyun sonu"
+
+msgid "SHOP_INCLUDED_ITEMS"
+msgstr "Paket İçeriği"
+
+msgid "SHOP_NOT_OWNED"
+msgstr "Sahip değil"
+
+msgid "SHOP_BUNDLE_SAVE"
+msgstr "Ayrı almaya göre %d SC tasarruf"
+
+msgid "SHOP_BUNDLE_OWNED_COUNT"
+msgstr "Sahip olunan %d / %d"
+
+msgid "SHOP_SC_AMOUNT"
+msgstr "%d Skill Coin"
+
+msgid "SHOP_PREVIEW_PLAYER"
+msgstr "Sen"
+
+msgid "SHOP_PREVIEW_PROFILE"
+msgstr "Profil görünümü"
+
+msgid "SHOP_PREVIEW_LEADERBOARD"
+msgstr "Sıralama görünümü"
+
+msgid "SHOP_PREVIEW_FRIENDS"
+msgstr "Arkadaşlar görünümü"
+
+msgid "SHOP_REMOVE_BANNER"
+msgstr "Banner reklamları kaldırır"
+
+msgid "SHOP_REMOVE_INTERSTITIAL"
+msgstr "Geçiş reklamlarını kaldırır"
+
+msgid "SHOP_REWARDED_REMAINS"
+msgstr "İsteğe bağlı ödüllü reklamlar entitlement politikasına göre kalır"
+
+msgid "COS_RARITY_COMMON"
+msgstr "Yaygın"
+
+msgid "COS_RARITY_RARE"
+msgstr "Nadir"
+
+msgid "COS_RARITY_EPIC"
+msgstr "Epik"
+
+msgid "COS_RARITY_LEGENDARY"
+msgstr "Efsanevi"

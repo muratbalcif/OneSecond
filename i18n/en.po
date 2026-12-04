@@ -3711,3 +3711,96 @@ msgstr "Sign-in could not be completed. Try again."
 
 msgid "OS28_ERR_INVALID_REQUEST"
 msgstr "Server rejected the form. Use a password of at least 12 characters until the API update is live."
+
+msgid "SHOP_BUY"
+msgstr "Buy"
+
+msgid "SHOP_CLOSE"
+msgstr "Close"
+
+msgid "SHOP_LISTEN"
+msgstr "Listen"
+
+msgid "SHOP_STOP"
+msgstr "Stop"
+
+msgid "SHOP_REPLAY"
+msgstr "Replay"
+
+msgid "SHOP_TRY_EFFECT"
+msgstr "Try Effect"
+
+msgid "SHOP_TAP_TO_PREVIEW"
+msgstr "Tap to preview"
+
+msgid "SHOP_PLAYING"
+msgstr "Playing %s"
+
+msgid "SHOP_SOUND_MUTED"
+msgstr "Sound is muted in settings"
+
+msgid "SHOP_SOUND_CORRECT"
+msgstr "Correct answer"
+
+msgid "SHOP_SOUND_INCORRECT"
+msgstr "Wrong answer"
+
+msgid "SHOP_SOUND_UI_CLICK"
+msgstr "Button click"
+
+msgid "SHOP_SOUND_ROUND_START"
+msgstr "Countdown"
+
+msgid "SHOP_SOUND_LEVEL_UP"
+msgstr "Level up"
+
+msgid "SHOP_SOUND_TIMEOUT"
+msgstr "Game over"
+
+msgid "SHOP_INCLUDED_ITEMS"
+msgstr "Included Items"
+
+msgid "SHOP_NOT_OWNED"
+msgstr "Not owned"
+
+msgid "SHOP_BUNDLE_SAVE"
+msgstr "Save %d SC vs buying separately"
+
+msgid "SHOP_BUNDLE_OWNED_COUNT"
+msgstr "Owned %d / %d"
+
+msgid "SHOP_SC_AMOUNT"
+msgstr "%d Skill Coins"
+
+msgid "SHOP_PREVIEW_PLAYER"
+msgstr "You"
+
+msgid "SHOP_PREVIEW_PROFILE"
+msgstr "Profile appearance"
+
+msgid "SHOP_PREVIEW_LEADERBOARD"
+msgstr "Leaderboard appearance"
+
+msgid "SHOP_PREVIEW_FRIENDS"
+msgstr "Friends appearance"
+
+msgid "SHOP_REMOVE_BANNER"
+msgstr "Removes banner ads"
+
+msgid "SHOP_REMOVE_INTERSTITIAL"
+msgstr "Removes interstitial ads"
+
+msgid "SHOP_REWARDED_REMAINS"
+msgstr "Optional rewarded ads stay available per entitlement policy"
+
+msgid "COS_RARITY_COMMON"
+msgstr "Common"
+
+msgid "COS_RARITY_RARE"
+msgstr "Rare"
+
+msgid "COS_RARITY_EPIC"
+msgstr "Epic"
+
+msgid "COS_RARITY_LEGENDARY"
+msgstr "Legendary"

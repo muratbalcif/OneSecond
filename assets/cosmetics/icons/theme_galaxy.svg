@@ -1,1 +1,9 @@
-<svg xmlns='http://www.w3.org/2000/svg' width='96' height='96' viewBox='0 0 96 96'><rect x='8' y='8' width='80' height='80' rx='22' fill='#202231' stroke='#79E8B0' stroke-width='4'/><path d='M48 20 56 39 77 40 61 53 66 74 48 62 30 74 35 53 19 40 40 39Z' fill='#79E8B0'/><circle cx='48' cy='48' r='7' fill='#F6F7FB'/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="0 0 96 96" data-asset-id="theme_galaxy">
+<rect x='4' y='4' width='88' height='88' rx='16' fill='#131127'/>
+<rect x='10' y='12' width='76' height='58' rx='10' fill='#211D3C' stroke='#F6F7FB' stroke-opacity='.25' stroke-width='1'/>
+<rect x='14' y='16' width='68' height='7' rx='3.5' fill='#131127' opacity='.55'/>
+<rect x='14' y='16' width='46' height='7' rx='3.5' fill='#B39CFF'/>
+<circle cx='32' cy='36' r='2' fill='#F6F7FB'/><circle cx='58' cy='30' r='1.5' fill='#F6F7FB'/><circle cx='66' cy='48' r='2' fill='#F6F7FB'/><circle cx='48' cy='44' r='10' fill='#B39CFF' opacity='.35'/>
+<rect x='16' y='58' width='26' height='10' rx='5' fill='#74C8FF' opacity='.9'/>
+<rect x='54' y='58' width='26' height='10' rx='5' fill='#B39CFF' opacity='.95'/>
+</svg>

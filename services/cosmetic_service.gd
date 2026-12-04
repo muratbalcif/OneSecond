@@ -328,11 +328,29 @@ func theme_preview(cosmetic_id: String) -> ThemeDefinition:
 
 
 func sound_preview(cosmetic_id: String) -> AudioStream:
+	return sound_event_stream(cosmetic_id, "round_start")
+
+
+func sound_event_stream(cosmetic_id: String, event_id: String) -> AudioStream:
 	var item: CosmeticDefinition = catalog.get_item(cosmetic_id) as CosmeticDefinition if catalog != null else null
 	if item == null or item.category != CosmeticDefinition.Category.SOUND or not ResourceLoader.exists(item.asset_reference):
 		return null
 	var pack: SoundPackDefinition = load(item.asset_reference) as SoundPackDefinition
-	return pack.stream_for("round_start") if pack != null else null
+	return pack.stream_for(event_id) if pack != null else null
+
+
+func effect_pack_preview(cosmetic_id: String) -> EffectPackDefinition:
+	var item: CosmeticDefinition = catalog.get_item(cosmetic_id) as CosmeticDefinition if catalog != null else null
+	if item == null or item.category != CosmeticDefinition.Category.EFFECT or not ResourceLoader.exists(item.asset_reference):
+		return null
+	return load(item.asset_reference) as EffectPackDefinition
+
+
+func shape_skin_preview(cosmetic_id: String) -> ShapeSkinDefinition:
+	var item: CosmeticDefinition = catalog.get_item(cosmetic_id) as CosmeticDefinition if catalog != null else null
+	if item == null or item.category != CosmeticDefinition.Category.SHAPE or not ResourceLoader.exists(item.asset_reference):
+		return null
+	return load(item.asset_reference) as ShapeSkinDefinition
 
 
 func shape_configuration(game_id: StringName) -> ShapeSkinDefinition:

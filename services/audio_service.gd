@@ -78,7 +78,11 @@ func play_effect(stream: AudioStream) -> void:
 
 
 func play_pack_preview(cosmetic_id: String) -> bool:
-	var stream: AudioStream = CosmeticService.sound_preview(cosmetic_id)
+	return play_pack_event_preview(cosmetic_id, "round_start")
+
+
+func play_pack_event_preview(cosmetic_id: String, event_id: String) -> bool:
+	var stream: AudioStream = CosmeticService.sound_event_stream(cosmetic_id, event_id)
 	if stream == null or not _effects_enabled():
 		return false
 	stop_pack_preview()
