@@ -47,6 +47,9 @@ func _ready() -> void:
 	ProgressionWidgets.text(content, tr("OS20_RESULT_BREAKDOWN") % [
 		int(stats.get("correct", 0)), int(stats.get("incorrect", 0)), int(stats.get("timeouts", 0)),
 	], DesignTokens.CAPTION, DesignTokens.TEXT_SECONDARY)
+	var season_id: Variant = rating.get("season_id")
+	if season_id is String and not str(season_id).is_empty():
+		ProgressionWidgets.text(content, "OS24_RP_SEASON_BOUND", DesignTokens.CAPTION, DesignTokens.PRIMARY)
 	ProgressionWidgets.action(content, "OS20_PLAY_AGAIN", SceneRouter.ranked_dashboard, true)
 	ProgressionWidgets.action(content, "OS19_LEADERBOARDS", SceneRouter.competition_leaderboards)
 	ProgressionWidgets.action(content, "OS19_COMPETITION", SceneRouter.competition)

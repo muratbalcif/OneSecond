@@ -57,10 +57,13 @@ func _render() -> void:
 	for child: Node in _body.get_children():
 		child.queue_free()
 	_league_card()
+	_season_strip()
 	_stats_row()
 	_history()
 	ProgressionWidgets.action(_body, "OS20_PLAY_RANKED", _prepare, true)
 	ProgressionWidgets.action(_body, "OS19_LEADERBOARDS", SceneRouter.competition_leaderboards)
+	if OnlineService.enabled("FEATURE_SEASONS"):
+		ProgressionWidgets.action(_body, "OS24_SEASONS_TITLE", SceneRouter.season_dashboard)
 
 
 func _league_card() -> void:
@@ -91,6 +94,34 @@ func _league_card() -> void:
 			DesignTokens.CAPTION, DesignTokens.TEXT_SECONDARY)
 	else:
 		ProgressionWidgets.text(column, "OS20_MAX_LEAGUE", DesignTokens.CAPTION, DesignTokens.TEXT_SECONDARY)
+
+
+func _season_strip() -> void:
+	if not OnlineService.enabled("FEATURE_SEASONS"):
+		return
+	var generation: int = _generation
+	var reply: OnlineHttp.Reply = await OnlineService.call_api("/seasons/current")
+	if generation != _generation:
+		return
+	if not reply.ok() or not reply.data is Dictionary:
+		return
+	var season: Dictionary = reply.data.get("season", {}) if reply.data.get("season") is Dictionary else {}
+	if season.is_empty():
+		return
+	var card := ArcadeCard.new()
+	_body.add_child(card)
+	var column := VBoxContainer.new()
+	column.add_theme_constant_override("separation", 6)
+	card.add_child(column)
+	ProgressionWidgets.text(column, "OS24_ACTIVE_SEASON", DesignTokens.CAPTION, DesignTokens.TEXT_SECONDARY)
+	ProgressionWidgets.text(column, str(season.get("title_key", "")), DesignTokens.BODY)
+	var remaining: Variant = season.get("remaining_ms")
+	if remaining is int and int(remaining) > 0:
+		var hours: int = int(remaining) / 3_600_000
+		var days: int = hours / 24
+		hours = hours % 24
+		ProgressionWidgets.text(column, tr("OS24_REMAINING_DAYS") % [days, hours],
+			DesignTokens.CAPTION, DesignTokens.PRIMARY)
 
 
 func _stats_row() -> void:

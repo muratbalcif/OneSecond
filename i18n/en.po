@@ -3127,3 +3127,152 @@ msgstr "Duel limit reached"
 msgid "OS23_RATE_LIMIT"
 msgstr "Too many duel invites"
 
+msgid "OS24_SEASONS_TITLE"
+msgstr "Seasons"
+
+msgid "OS24_COMING_SOON"
+msgstr "Seasons coming soon"
+
+msgid "OS24_NO_ACTIVE"
+msgstr "No active season"
+
+msgid "OS24_NO_ACTIVE_HINT"
+msgstr "A season will appear here once an administrator schedules one."
+
+msgid "OS24_SEASON_NUMBER"
+msgstr "Season %d"
+
+msgid "OS24_SEASON_TITLE_01"
+msgstr "Neon Awakening"
+
+msgid "OS24_SEASON_DESC_01"
+msgstr "Race through neon arenas and climb the ranked leagues."
+
+msgid "OS24_SCHEDULED"
+msgstr "Season scheduled"
+
+msgid "OS24_FINALIZING"
+msgstr "Season ending — results are being finalized"
+
+msgid "OS24_YOUR_LEAGUE"
+msgstr "Your season league"
+
+msgid "OS24_HIGHEST"
+msgstr "Season best: %s · %d RP"
+
+msgid "OS24_RANK_GLOBAL"
+msgstr "Global"
+
+msgid "OS24_RANK_COUNTRY"
+msgstr "Country"
+
+msgid "OS24_RANK_FRIENDS"
+msgstr "Friends"
+
+msgid "OS24_TAB_OVERVIEW"
+msgstr "Overview"
+
+msgid "OS24_TAB_BOARD"
+msgstr "Leaderboard"
+
+msgid "OS24_TAB_REWARDS"
+msgstr "Rewards"
+
+msgid "OS24_TAB_HISTORY"
+msgstr "History"
+
+msgid "OS24_VIEW_REWARDS"
+msgstr "Season rewards"
+
+msgid "OS24_HISTORY"
+msgstr "Season history"
+
+msgid "OS24_REWARDS_TITLE"
+msgstr "Season rewards"
+
+msgid "OS24_MIN_MATCHES"
+msgstr "Requires %d verified ranked matches"
+
+msgid "OS24_REWARD_SC"
+msgstr "%d SC"
+
+msgid "OS24_UNLOCKED"
+msgstr "Unlocked"
+
+msgid "OS24_LOCKED"
+msgstr "Locked"
+
+msgid "OS24_COLLECT"
+msgstr "Collect"
+
+msgid "OS24_REWARDS_FOOTER"
+msgstr "Season rewards are granted at the end of the season"
+
+msgid "OS24_SCOPE_GLOBAL"
+msgstr "Global"
+
+msgid "OS24_SCOPE_COUNTRY"
+msgstr "Country"
+
+msgid "OS24_SCOPE_FRIENDS"
+msgstr "Friends"
+
+msgid "OS24_BOARD_EMPTY"
+msgstr "No season rankings yet"
+
+msgid "OS24_HISTORY_EMPTY"
+msgstr "No previous seasons yet"
+
+msgid "OS24_HISTORY_LINE"
+msgstr "%s · %d RP · Rank #%d"
+
+msgid "OS24_REWARD_COLLECTED"
+msgstr "Reward collected"
+
+msgid "OS24_SEASON_STARTED"
+msgstr "New season started"
+
+msgid "OS24_REWARD_READY"
+msgstr "Season rewards ready"
+
+msgid "OS24_REMAINING_DAYS"
+msgstr "%d days %d hours left"
+
+msgid "OS24_REMAINING_HOURS"
+msgstr "%d hours left"
+
+msgid "OS24_ACTIVE_SEASON"
+msgstr "Active season"
+
+msgid "OS24_RP_SEASON_BOUND"
+msgstr "RP counted toward the active season"
+
+msgid "OS24_COS_PARTICIPANT_BADGE"
+msgstr "Season Participant Badge"
+
+msgid "OS24_COS_SILVER_BADGE"
+msgstr "Silver Season Badge"
+
+msgid "OS24_COS_GOLD_FRAME"
+msgstr "Gold Season Frame"
+
+msgid "OS24_COS_PLATINUM_AVATAR"
+msgstr "Platinum Season Avatar"
+
+msgid "OS24_COS_DIAMOND_TITLE"
+msgstr "Diamond Season Title"
+
+msgid "OS24_COS_MASTER_FRAME"
+msgstr "Master Season Frame"
+
+msgid "OS24_COS_LEGEND_FRAME"
+msgstr "Legend Season Frame"
+
+msgid "OS24_COS_LEGEND_AVATAR"
+msgstr "Legend Season Avatar"
+
+msgid "OS24_COS_LEGEND_TITLE"
+msgstr "Legend Season Title"
+
+msgid "OS24_COS_SEASON_REWARD"
+msgstr "Season reward cosmetic"

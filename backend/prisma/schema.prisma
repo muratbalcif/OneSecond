@@ -26,6 +26,7 @@ model Player {
   onlineDailyAttempts OnlineDailyAttempt[]
   onlineDailyStreak   OnlineDailyStreak?
   seasonRewards SeasonReward[]
+  seasonPlayerRatings SeasonPlayerRating[]
   rankedRating      RankedRating?
   rankedRatingEvents RankedRatingEvent[]
   sentRequests      FriendRequest[]          @relation("FriendSender")

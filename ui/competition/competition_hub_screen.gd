@@ -43,7 +43,9 @@ func _build() -> void:
 
 
 func _season_card() -> void:
-	# OS-20: show live ranked rating on the hub. Seasons stay gated until OS-24.
+	if OnlineService.enabled("FEATURE_SEASONS") and not OnlineService.player.is_empty():
+		_season_summary_card()
+		return
 	if OnlineService.enabled("FEATURE_RANKED_PLAY") and not OnlineService.player.is_empty():
 		_ranked_summary_card()
 		return
@@ -52,11 +54,87 @@ func _season_card() -> void:
 	var column := VBoxContainer.new()
 	column.add_theme_constant_override("separation", 10)
 	card.add_child(column)
-	ProgressionWidgets.text(column, "OS20_RANKED_TITLE", DesignTokens.CAPTION, DesignTokens.TEXT_SECONDARY)
-	if OnlineService.enabled("FEATURE_RANKED_PLAY"):
+	ProgressionWidgets.text(column, "OS24_SEASONS_TITLE", DesignTokens.CAPTION, DesignTokens.TEXT_SECONDARY)
+	if OnlineService.enabled("FEATURE_SEASONS"):
 		ProgressionWidgets.text(column, "OS10_AUTH_REQUIRED", DesignTokens.BODY, DesignTokens.TEXT_SECONDARY)
+	elif OnlineService.enabled("FEATURE_RANKED_PLAY"):
+		ProgressionWidgets.text(column, "OS20_RANKED_TITLE", DesignTokens.BODY, DesignTokens.TEXT_SECONDARY)
 	else:
 		ProgressionWidgets.text(column, "OS19_COMING_SOON", DesignTokens.BODY, DesignTokens.TEXT_SECONDARY)
+
+
+func _season_summary_card() -> void:
+	var card := ArcadeCard.new()
+	_body.add_child(card)
+	var column := VBoxContainer.new()
+	column.add_theme_constant_override("separation", 10)
+	card.add_child(column)
+	var loading: Label = ProgressionWidgets.text(column, "OS19_LOADING", DesignTokens.CAPTION)
+	var generation: int = _generation
+	var current: OnlineHttp.Reply = await OnlineService.call_api("/seasons/current")
+	if generation != _generation or not is_instance_valid(column):
+		return
+	loading.queue_free()
+	if not current.ok() or not current.data is Dictionary:
+		ProgressionWidgets.text(column, "OS24_SEASONS_TITLE", DesignTokens.CAPTION, DesignTokens.TEXT_SECONDARY)
+		ProgressionWidgets.text(column, _hub_error(current.code), DesignTokens.BODY)
+		return
+	var season: Dictionary = current.data.get("season", {}) if current.data.get("season") is Dictionary else {}
+	if season.is_empty():
+		ProgressionWidgets.text(column, "OS24_SEASONS_TITLE", DesignTokens.CAPTION, DesignTokens.TEXT_SECONDARY)
+		ProgressionWidgets.text(column, "OS24_NO_ACTIVE", DesignTokens.BODY, DesignTokens.TEXT_SECONDARY)
+		if OnlineService.enabled("FEATURE_RANKED_PLAY"):
+			_ranked_summary_into(column)
+		return
+	ProgressionWidgets.text(column, str(season.get("title_key", "OS24_SEASON_TITLE_01")), DesignTokens.HEADING)
+	var remaining: Variant = season.get("remaining_ms")
+	if remaining is int and int(remaining) > 0 and str(season.get("status", "")) == "ACTIVE":
+		var hours: int = int(remaining) / 3_600_000
+		var days: int = hours / 24
+		hours = hours % 24
+		ProgressionWidgets.text(column, tr("OS24_REMAINING_DAYS") % [days, hours],
+			DesignTokens.CAPTION, DesignTokens.PRIMARY)
+	elif str(season.get("status", "")) == "FINALIZING":
+		ProgressionWidgets.text(column, "OS24_FINALIZING", DesignTokens.CAPTION, DesignTokens.ACCENT)
+	var me: OnlineHttp.Reply = await OnlineService.call_api("/seasons/%s/me" % str(season.get("id", "")))
+	if generation != _generation or not is_instance_valid(column):
+		return
+	if me.ok() and me.data is Dictionary:
+		var rating: Dictionary = me.data.get("rating", {}) if me.data.get("rating") is Dictionary else {}
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 16)
+		column.add_child(row)
+		var badge := RankedLeagueBadge.new()
+		badge.league_id = str(rating.get("current_league", "bronze"))
+		badge.custom_minimum_size = Vector2(96, 96)
+		row.add_child(badge)
+		var info := VBoxContainer.new()
+		info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row.add_child(info)
+		ProgressionWidgets.text(info, "OS20_LEAGUE_%s" % str(rating.get("current_league", "bronze")).to_upper(),
+			DesignTokens.BODY)
+		ProgressionWidgets.text(info, tr("OS20_RP_VALUE") % int(rating.get("current_rating", 0)),
+			DesignTokens.BODY, DesignTokens.REWARD)
+		ProgressionWidgets.meter(column, int(rating.get("progress_earned", 0)), int(rating.get("progress_required", 1)))
+	var open := Button.new()
+	open.flat = true
+	open.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	open.pressed.connect(SceneRouter.season_dashboard)
+	card.add_child(open)
+
+
+func _ranked_summary_into(column: VBoxContainer) -> void:
+	var generation: int = _generation
+	var reply: OnlineHttp.Reply = await OnlineService.call_api("/ranked/me")
+	if generation != _generation or not is_instance_valid(column):
+		return
+	if not reply.ok() or not reply.data is Dictionary:
+		return
+	var profile: Dictionary = reply.data
+	ProgressionWidgets.text(column, "OS20_LEAGUE_%s" % str(profile.get("league", "bronze")).to_upper(),
+		DesignTokens.BODY)
+	ProgressionWidgets.text(column, tr("OS20_RP_VALUE") % int(profile.get("rating_points", 0)),
+		DesignTokens.CAPTION, DesignTokens.REWARD)
 
 
 func _ranked_summary_card() -> void:

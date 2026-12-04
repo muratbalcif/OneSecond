@@ -10,6 +10,7 @@ import {
   progressTowardNext, RANKED_DURATION_MS, rankedRuleset,
 } from './leagues';
 import { LeaderboardService } from '../leaderboards/leaderboards.service';
+import { SeasonsService } from '../seasons/seasons.service';
 
 export interface RatingReceipt {
   previous_rating: number;
@@ -20,6 +21,7 @@ export interface RatingReceipt {
   promoted: boolean;
   demoted: boolean;
   formula_version: number;
+  season_id: string | null;
   stats: MatchStats;
 }
 
@@ -29,6 +31,7 @@ export class RankedRatingService {
     private readonly db: PrismaService,
     private readonly config: Config,
     private readonly leaderboards: LeaderboardService,
+    private readonly seasons: SeasonsService,
   ) {}
 
   async profile(playerId: string) {
@@ -74,6 +77,7 @@ export class RankedRatingService {
     const items = rows.slice(0, 20).map((row) => ({
       id: row.id,
       competitive_run_id: row.competitiveRunId,
+      season_id: row.seasonId,
       previous_rating: row.previousRating,
       rating_delta: row.ratingDelta,
       new_rating: row.newRating,
@@ -144,6 +148,7 @@ export class RankedRatingService {
     score: number,
     rounds: Evidence[],
     durationMs: number = RANKED_DURATION_MS,
+    seasonId: string | null = null,
   ): Promise<RatingReceipt> {
     const existing = await db.rankedRatingEvent.findUnique({ where: { competitiveRunId: runId } });
     if (existing) {
@@ -158,11 +163,57 @@ export class RankedRatingService {
         demoted: existing.newLeague !== existing.previousLeague
           && leagueFor(existing.newRating).min_rp < leagueFor(existing.previousRating).min_rp,
         formula_version: existing.formulaVersion,
+        season_id: existing.seasonId,
         stats: this.summarize(rounds, durationMs),
       };
     }
 
     const stats = this.summarize(rounds, durationMs);
+    // Lazy soft-reset / first-season carry-over before applying match delta.
+    // Completed seasons are immutable; late tickets must not grant RP into a newer season.
+    if (seasonId) {
+      const season = await db.competitiveSeason.findUnique({ where: { id: seasonId } });
+      if (!season || ['COMPLETED', 'ARCHIVED', 'CANCELLED'].includes(season.status)) {
+        await db.rankedRating.upsert({ where: { playerId }, create: { playerId }, update: {} });
+        const current = await db.rankedRating.findUniqueOrThrow({ where: { playerId } });
+        await db.rankedRatingEvent.create({
+          data: {
+            playerId,
+            competitiveRunId: runId,
+            seasonId,
+            previousRating: current.ratingPoints,
+            ratingDelta: 0,
+            newRating: current.ratingPoints,
+            previousLeague: current.league,
+            newLeague: current.league,
+            formulaVersion: FORMULA_VERSION,
+            eventKind: 'season_closed',
+            score,
+            correctAnswers: stats.correct,
+            incorrectAnswers: stats.incorrect,
+            timeoutCount: stats.timeouts,
+            averageReactionMs: stats.average_reaction_ms,
+          },
+        });
+        return {
+          previous_rating: current.ratingPoints,
+          rating_delta: 0,
+          current_rating: current.ratingPoints,
+          previous_league: current.league,
+          current_league: current.league,
+          promoted: false,
+          demoted: false,
+          formula_version: FORMULA_VERSION,
+          season_id: seasonId,
+          stats,
+        };
+      }
+      if (season.status === 'ACTIVE' || season.status === 'FINALIZING') {
+        await this.seasons.ensurePlayerRatingTx(db, season, playerId);
+      } else {
+        seasonId = null;
+      }
+    }
     await db.rankedRating.upsert({
       where: { playerId },
       create: { playerId },
@@ -198,6 +249,7 @@ export class RankedRatingService {
       data: {
         playerId,
         competitiveRunId: runId,
+        seasonId,
         previousRating: current.ratingPoints,
         ratingDelta: computed.delta,
         newRating: computed.new_rating,
@@ -213,6 +265,10 @@ export class RankedRatingService {
       },
     });
 
+    await this.seasons.applySeasonMatch(
+      db, playerId, seasonId, computed.new_rating, computed.new_league,
+    );
+
     return {
       previous_rating: current.ratingPoints,
       rating_delta: computed.delta,
@@ -224,6 +280,7 @@ export class RankedRatingService {
       demoted: computed.new_league !== computed.previous_league
         && leagueFor(computed.new_rating).min_rp < leagueFor(current.ratingPoints).min_rp,
       formula_version: computed.formula_version,
+      season_id: seasonId,
       stats,
     };
   }
@@ -232,6 +289,7 @@ export class RankedRatingService {
     db: Prisma.TransactionClient,
     playerId: string,
     runId: string,
+    seasonId: string | null = null,
   ): Promise<RatingReceipt> {
     const existing = await db.rankedRatingEvent.findUnique({ where: { competitiveRunId: runId } });
     if (existing) {
@@ -244,11 +302,20 @@ export class RankedRatingService {
         promoted: false,
         demoted: existing.newLeague !== existing.previousLeague,
         formula_version: existing.formulaVersion,
+        season_id: existing.seasonId,
         stats: {
           correct: 0, incorrect: 0, timeouts: 0, average_reaction_ms: null,
           reaction_sum_ms: 0, reaction_samples: 0, accuracy: 0, duration_ms: RANKED_DURATION_MS,
         },
       };
+    }
+    if (seasonId) {
+      const season = await db.competitiveSeason.findUnique({ where: { id: seasonId } });
+      if (season?.status === 'ACTIVE') {
+        await this.seasons.ensurePlayerRatingTx(db, season, playerId);
+      } else {
+        seasonId = null;
+      }
     }
     await db.rankedRating.upsert({ where: { playerId }, create: { playerId }, update: {} });
     const current = await db.rankedRating.findUniqueOrThrow({ where: { playerId } });
@@ -264,6 +331,7 @@ export class RankedRatingService {
       data: {
         playerId,
         competitiveRunId: runId,
+        seasonId,
         previousRating: current.ratingPoints,
         ratingDelta: delta,
         newRating,
@@ -278,6 +346,7 @@ export class RankedRatingService {
         averageReactionMs: null,
       },
     });
+    await this.seasons.applySeasonAbandon(db, playerId, seasonId, newRating, nextLeague);
     return {
       previous_rating: current.ratingPoints,
       rating_delta: delta,
@@ -287,6 +356,7 @@ export class RankedRatingService {
       promoted: false,
       demoted: nextLeague !== previousLeague,
       formula_version: FORMULA_VERSION,
+      season_id: seasonId,
       stats: {
         correct: 0, incorrect: 0, timeouts: 0, average_reaction_ms: null,
         reaction_sum_ms: 0, reaction_samples: 0, accuracy: 0, duration_ms: RANKED_DURATION_MS,
@@ -294,8 +364,9 @@ export class RankedRatingService {
     };
   }
 
-  async invalidateRpBoards(): Promise<void> {
+  async invalidateRpBoards(seasonId?: string | null): Promise<void> {
     await this.leaderboards.invalidatePartition('ranked-rp');
+    if (seasonId) await this.leaderboards.invalidatePartition(`season-rp:${seasonId}`);
   }
 
   private async ensureRating(playerId: string) {

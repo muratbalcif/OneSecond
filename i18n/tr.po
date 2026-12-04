@@ -3127,3 +3127,152 @@ msgstr "Düello limitine ulaşıldı"
 msgid "OS23_RATE_LIMIT"
 msgstr "Çok fazla düello daveti"
 
+msgid "OS24_SEASONS_TITLE"
+msgstr "Sezonlar"
+
+msgid "OS24_COMING_SOON"
+msgstr "Sezonlar yakında"
+
+msgid "OS24_NO_ACTIVE"
+msgstr "Aktif sezon yok"
+
+msgid "OS24_NO_ACTIVE_HINT"
+msgstr "Yönetici bir sezon planladığında burada görünecek."
+
+msgid "OS24_SEASON_NUMBER"
+msgstr "Sezon %d"
+
+msgid "OS24_SEASON_TITLE_01"
+msgstr "Neon Uyanış"
+
+msgid "OS24_SEASON_DESC_01"
+msgstr "Neon arenlarda yarış ve dereceli liglerde yüksel."
+
+msgid "OS24_SCHEDULED"
+msgstr "Sezon planlandı"
+
+msgid "OS24_FINALIZING"
+msgstr "Sezon bitiyor — sonuçlar hesaplanıyor"
+
+msgid "OS24_YOUR_LEAGUE"
+msgstr "Sezon ligin"
+
+msgid "OS24_HIGHEST"
+msgstr "Sezon en iyisi: %s · %d RP"
+
+msgid "OS24_RANK_GLOBAL"
+msgstr "Global"
+
+msgid "OS24_RANK_COUNTRY"
+msgstr "Türkiye"
+
+msgid "OS24_RANK_FRIENDS"
+msgstr "Arkadaşlar"
+
+msgid "OS24_TAB_OVERVIEW"
+msgstr "Özet"
+
+msgid "OS24_TAB_BOARD"
+msgstr "Sıralama"
+
+msgid "OS24_TAB_REWARDS"
+msgstr "Ödüller"
+
+msgid "OS24_TAB_HISTORY"
+msgstr "Geçmiş"
+
+msgid "OS24_VIEW_REWARDS"
+msgstr "Sezon ödülleri"
+
+msgid "OS24_HISTORY"
+msgstr "Sezon geçmişi"
+
+msgid "OS24_REWARDS_TITLE"
+msgstr "Sezon ödülleri"
+
+msgid "OS24_MIN_MATCHES"
+msgstr "En az %d doğrulanmış dereceli maç gerekir"
+
+msgid "OS24_REWARD_SC"
+msgstr "%d SC"
+
+msgid "OS24_UNLOCKED"
+msgstr "Açık"
+
+msgid "OS24_LOCKED"
+msgstr "Kilitli"
+
+msgid "OS24_COLLECT"
+msgstr "Topla"
+
+msgid "OS24_REWARDS_FOOTER"
+msgstr "Sezon ödülleri sezon sonunda dağıtılır"
+
+msgid "OS24_SCOPE_GLOBAL"
+msgstr "Global"
+
+msgid "OS24_SCOPE_COUNTRY"
+msgstr "Türkiye"
+
+msgid "OS24_SCOPE_FRIENDS"
+msgstr "Arkadaşlar"
+
+msgid "OS24_BOARD_EMPTY"
+msgstr "Henüz sezon sıralaması yok"
+
+msgid "OS24_HISTORY_EMPTY"
+msgstr "Henüz geçmiş sezon yok"
+
+msgid "OS24_HISTORY_LINE"
+msgstr "%s · %d RP · Sıra #%d"
+
+msgid "OS24_REWARD_COLLECTED"
+msgstr "Ödül alındı"
+
+msgid "OS24_SEASON_STARTED"
+msgstr "Yeni sezon başladı"
+
+msgid "OS24_REWARD_READY"
+msgstr "Sezon ödülleri hazır"
+
+msgid "OS24_REMAINING_DAYS"
+msgstr "%d gün %d saat kaldı"
+
+msgid "OS24_REMAINING_HOURS"
+msgstr "%d saat kaldı"
+
+msgid "OS24_ACTIVE_SEASON"
+msgstr "Aktif sezon"
+
+msgid "OS24_RP_SEASON_BOUND"
+msgstr "RP aktif sezona yazıldı"
+
+msgid "OS24_COS_PARTICIPANT_BADGE"
+msgstr "Sezon Katılımcı Rozeti"
+
+msgid "OS24_COS_SILVER_BADGE"
+msgstr "Gümüş Sezon Rozeti"
+
+msgid "OS24_COS_GOLD_FRAME"
+msgstr "Altın Sezon Çerçevesi"
+
+msgid "OS24_COS_PLATINUM_AVATAR"
+msgstr "Platin Sezon Avatarı"
+
+msgid "OS24_COS_DIAMOND_TITLE"
+msgstr "Elmas Sezon Unvanı"
+
+msgid "OS24_COS_MASTER_FRAME"
+msgstr "Usta Sezon Çerçevesi"
+
+msgid "OS24_COS_LEGEND_FRAME"
+msgstr "Efsane Sezon Çerçevesi"
+
+msgid "OS24_COS_LEGEND_AVATAR"
+msgstr "Efsane Sezon Avatarı"
+
+msgid "OS24_COS_LEGEND_TITLE"
+msgstr "Efsane Sezon Unvanı"
+
+msgid "OS24_COS_SEASON_REWARD"
+msgstr "Sezon ödülü kozmetiği"

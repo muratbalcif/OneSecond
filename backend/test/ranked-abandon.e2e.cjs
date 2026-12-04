@@ -30,14 +30,22 @@ test('ranked begin/abandon/recovery/expire/duplicate-penalty and multi-game subm
   const db = new PrismaClient({ datasourceUrl: dbUrl });
   const created = [];
   const ranking = new LeaderboardService(db, flags, redis);
-  const ratings = new RankedRatingService(db, flags, ranking);
+  const seasons = {
+    async reconcile() {},
+    async bindSeasonToConfig(config) { return config; },
+    async resolveTicketSeasonId() { return null; },
+    async applySeasonMatch() {},
+    async applySeasonAbandon() {},
+    async ensurePlayerRatingTx() {},
+  };
+  const ratings = new RankedRatingService(db, flags, ranking, seasons);
   const daily = {
     async ensureToday() { return {}; },
     async applyOfficialRewards() {
       return { first_daily_completion: false, rewards: { completion_sc: 0, milestone_sc: 0, total_sc: 0, milestones_claimed: [] }, streak: null };
     },
   };
-  const service = new CompetitionService(db, flags, rate, ranking, ratings, daily);
+  const service = new CompetitionService(db, flags, rate, ranking, ratings, daily, seasons);
   try {
     const player = await db.player.create({
       data: {

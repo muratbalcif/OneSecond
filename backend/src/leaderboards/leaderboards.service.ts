@@ -135,11 +135,120 @@ export class LeaderboardService {
     return payload;
   }
 
+  async seasonBoard(playerId: string, seasonId: string, query: {
+    scope: string; country?: string; cursor?: string; view: View; immutable?: boolean;
+  }) {
+    this.config.require('FEATURE_SEASONS');
+    const scope = query.scope ?? 'global';
+    this.config.require(scope === 'country' ? 'FEATURE_COUNTRY_LEADERBOARDS'
+      : scope === 'friends' ? 'FEATURE_FRIENDS' : 'FEATURE_GLOBAL_LEADERBOARDS');
+    const view = query.view ?? 'page';
+    const player = await this.db.player.findUnique({ where: { id: playerId }, include: { profile: true } });
+    const mine = player?.publicCode ?? '';
+    const country = query.country ?? player?.profile?.country ?? '';
+    const part = `season-rp:${seasonId}`;
+    const cacheKey = await this.cacheKey(part, scope, country, 'seasonal', seasonId, view, query.cursor ?? '', playerId);
+    if (!query.immutable) {
+      const cached = await this.readCache(cacheKey);
+      if (cached) return cached;
+    } else {
+      const snapKey = `os:lb:snap:${part}:${scope}:${country || '-'}`;
+      const snap = await this.readCache(snapKey);
+      if (snap && view === 'page' && !query.cursor) return snap;
+    }
+
+    const ratingCol = query.immutable
+      ? Prisma.sql`COALESCE(r."finalRating", r."currentRating")`
+      : Prisma.sql`r."currentRating"`;
+    const leagueCol = query.immutable
+      ? Prisma.sql`COALESCE(r."finalLeague", r."currentLeague")`
+      : Prisma.sql`r."currentLeague"`;
+
+    const scopeFilter = scope === 'country' ? Prisma.sql`AND p."country" = ${country}`
+      : scope === 'friends' ? Prisma.sql`AND (r."playerId" = ${playerId}::uuid OR EXISTS (
+        SELECT 1 FROM "Friendship" f WHERE
+          (f."lowId" = ${playerId}::uuid AND f."highId" = r."playerId") OR
+          (f."highId" = ${playerId}::uuid AND f."lowId" = r."playerId")
+      ))` : Prisma.empty;
+
+    let window = Prisma.sql`TRUE`;
+    if (view === 'self') window = Prisma.sql`public_code = ${mine}`;
+    else if (view === 'near') window = Prisma.sql`
+      position BETWEEN (SELECT position - 5 FROM ranked WHERE public_code = ${mine})
+      AND (SELECT position + 5 FROM ranked WHERE public_code = ${mine})`;
+    else if (query.cursor) {
+      const cursor = this.parseCursor(query.cursor);
+      window = Prisma.sql`(score < ${cursor.score} OR (score = ${cursor.score} AND public_code > ${cursor.code}))`;
+    }
+
+    const rows = await this.db.$queryRaw<Array<RawEntry & { league: string; matches: number; frame_id: string }>>(Prisma.sql`
+      WITH best AS (
+        SELECT u."publicCode" public_code, COALESCE(p."displayName", '') display_name,
+          COALESCE(p."avatarId", 'avatar_default') avatar_id,
+          COALESCE(CASE WHEN COALESCE(p."showCountry", true) THEN p."country" ELSE '' END, '') country,
+          COALESCE((prog."snapshot"->'profile'->>'total_xp')::int, 0) total_xp,
+          (${ratingCol})::int score,
+          (${leagueCol})::text league,
+          r."verifiedMatches"::int matches,
+          COALESCE(loadout."payload"->>'frame_id', 'frame_default') frame_id
+        FROM "SeasonPlayerRating" r
+        JOIN "Player" u ON u."id" = r."playerId"
+        LEFT JOIN "PlayerProfile" p ON p."playerId" = r."playerId"
+        LEFT JOIN "PlayerProgression" prog ON prog."playerId" = r."playerId"
+        LEFT JOIN "CosmeticLoadout" loadout ON loadout."playerId" = r."playerId"
+        WHERE u."deletingAt" IS NULL AND r."seasonId" = ${seasonId}::uuid AND r."verifiedMatches" > 0
+          AND (COALESCE(p."publicProfile", false) OR r."playerId" = ${playerId}::uuid)
+          AND NOT EXISTS (SELECT 1 FROM "PlayerBlock" b WHERE
+            (b."blockerId" = ${playerId}::uuid AND b."blockedId" = r."playerId") OR
+            (b."blockedId" = ${playerId}::uuid AND b."blockerId" = r."playerId"))
+          ${scopeFilter}
+      ), ranked AS (
+        SELECT *, (RANK() OVER (ORDER BY score DESC))::integer rank,
+          (ROW_NUMBER() OVER (ORDER BY score DESC, public_code))::integer position FROM best
+      )
+      SELECT * FROM ranked WHERE ${window}
+      ORDER BY score DESC, public_code LIMIT 101
+    `);
+
+    const entries = rows.slice(0, 100).map((row) => ({
+      public_code: row.public_code,
+      display_name: row.display_name,
+      avatar_id: row.avatar_id,
+      frame_id: row.frame_id,
+      country: row.country,
+      level: levelFor(Number(row.total_xp) || 0),
+      score: row.score,
+      rating_points: row.score,
+      league: row.league,
+      verified_matches: row.matches,
+      rank: row.rank,
+      position: row.position,
+    }));
+    const last = entries[Math.min(100, rows.length) - 1];
+    const payload = {
+      season_id: seasonId,
+      entries,
+      next_cursor: view === 'page' && rows.length > 100 && last
+        ? Buffer.from(JSON.stringify([last.score, last.public_code])).toString('base64url') : null,
+    };
+    if (query.immutable && view === 'page' && !query.cursor) {
+      await this.writeCache(`os:lb:snap:${part}:${scope}:${country || '-'}`, payload);
+    } else {
+      await this.writeCache(cacheKey, payload);
+    }
+    return payload;
+  }
+
   async rpBoard(playerId: string, query: LeaderboardQuery, view: View = 'page') {
     const scope = query.scope ?? 'global';
     this.config.require('FEATURE_RANKED_PLAY');
     this.config.require(scope === 'country' ? 'FEATURE_COUNTRY_LEADERBOARDS'
       : scope === 'friends' ? 'FEATURE_FRIENDS' : 'FEATURE_GLOBAL_LEADERBOARDS');
+    if (query.period === 'seasonal' && query.season_id) {
+      return this.seasonBoard(playerId, query.season_id, {
+        scope, country: query.country, cursor: query.cursor, view,
+      });
+    }
     if (query.period && query.period !== 'all_time') {
       throw new BadRequestException('UNSUPPORTED_PERIOD');
     }

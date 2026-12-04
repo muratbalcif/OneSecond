@@ -6,6 +6,7 @@ import {
 
 export interface RunConfig {
   mode_id: string;
+  season_id?: string;
   duration_ms: number;
   category_id?: string;
   challenge_id?: string;

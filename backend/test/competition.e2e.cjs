@@ -54,7 +54,15 @@ test('PostgreSQL persists accepted scores, ranks ties, isolates durations, and r
       return { first_daily_completion: true, rewards: { completion_sc: 50, milestone_sc: 0, total_sc: 50, milestones_claimed: [] }, streak: null };
     },
   };
-  const service = new CompetitionService(db, flags, rate, ranking, ratings, daily);
+  const seasons = {
+    async reconcile() {},
+    async bindSeasonToConfig(config) { return config; },
+    async resolveTicketSeasonId() { return null; },
+    async applySeasonMatch() {},
+    async applySeasonAbandon() {},
+    async ensurePlayerRatingTx() {},
+  };
+  const service = new CompetitionService(db, flags, rate, ranking, ratings, daily, seasons);
   try {
     const first = await player('OS-CPTE22', 'TR');
     const second = await player('OS-CPTE23', 'US');

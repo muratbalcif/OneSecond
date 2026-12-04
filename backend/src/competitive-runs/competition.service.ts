@@ -8,6 +8,7 @@ import { ApiError } from '../common/http';
 import { LeaderboardService } from '../leaderboards/leaderboards.service';
 import { RankedRatingService } from '../ranked/rating.service';
 import { DailyChallengeService } from '../challenges/daily.service';
+import { SeasonsService } from '../seasons/seasons.service';
 import { DuelsService } from '../social/duels.service';
 import {
   ABANDON_PENALTY_RP, NETWORK_GRACE_MS, RANKED_CATALOG_VERSION, RANKED_SESSION_DURATION_MS,
@@ -35,6 +36,7 @@ export class CompetitionService {
   constructor(private readonly db: PrismaService, private readonly config: Config,
     private readonly redis: RedisService, private readonly leaderboards: LeaderboardService,
     private readonly ratings: RankedRatingService, private readonly daily: DailyChallengeService,
+    private readonly seasons: SeasonsService,
     @Inject(forwardRef(() => DuelsService)) private readonly duels: DuelsService) {}
 
   async issue(playerId: string, cfg: RunConfig, seed?: string, db: Prisma.TransactionClient = this.db) {
@@ -50,6 +52,10 @@ export class CompetitionService {
         category_id: undefined,
       }
       : cfg;
+    if (normalized.mode_id === 'ranked') {
+      const bound = await this.seasons.bindSeasonToConfig(normalized as unknown as Record<string, unknown>);
+      normalized = bound as unknown as RunConfig;
+    }
     if (cfg.mode_id === 'daily') {
       await this.daily.ensureToday();
       normalized = {
@@ -228,7 +234,9 @@ export class CompetitionService {
         if (latest?.submissionKey === input.idempotency_key) return latest.receipt;
         throw new ApiError(409, 'TICKET_USED', 'The competitive run request could not be processed.');
       }
-      const rating = await this.ratings.applyAbandonPenalty(db, playerId, run.id);
+      const runCfg = run.config as unknown as RunConfig;
+      const seasonId = typeof runCfg.season_id === 'string' ? runCfg.season_id : null;
+      const rating = await this.ratings.applyAbandonPenalty(db, playerId, run.id, seasonId);
       const receipt = {
         run_id: run.id, status: 'ABANDONED', penalty_applied: true,
         reason: input.reason, abandon_penalty_rp: ABANDON_PENALTY_RP, rating,
@@ -239,7 +247,9 @@ export class CompetitionService {
       });
       return receipt;
     }, { isolationLevel: 'Serializable' }).then(async (receipt) => {
-      await this.ratings.invalidateRpBoards();
+      const runCfg = run.config as unknown as RunConfig;
+      const seasonId = typeof runCfg.season_id === 'string' ? runCfg.season_id : null;
+      await this.ratings.invalidateRpBoards(seasonId);
       return receipt;
     });
   }
@@ -380,8 +390,9 @@ export class CompetitionService {
           receipt.stats = stats;
         }
         if (cfg.mode_id === 'ranked') {
+          const seasonId = typeof cfg.season_id === 'string' ? cfg.season_id : null;
           receipt.rating = await this.ratings.applyAcceptedMatch(
-            db, playerId, run.id, verified!.score, rounds, cfg.duration_ms,
+            db, playerId, run.id, verified!.score, rounds, cfg.duration_ms, seasonId,
           );
         }
         if (cfg.mode_id !== 'daily' || receipt.first_daily_completion) {
@@ -404,7 +415,10 @@ export class CompetitionService {
       if (result && (result as { status?: string }).status === 'ACCEPTED' && cfg.mode_id !== 'duel'
         && !isDailyPractice(cfg)) {
         await this.leaderboards.invalidatePartition(run.partition);
-        if (cfg.mode_id === 'ranked') await this.ratings.invalidateRpBoards();
+        if (cfg.mode_id === 'ranked') {
+          const seasonId = typeof cfg.season_id === 'string' ? cfg.season_id : null;
+          await this.ratings.invalidateRpBoards(seasonId);
+        }
       }
       return result;
     });

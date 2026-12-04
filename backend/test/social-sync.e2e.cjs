@@ -46,7 +46,15 @@ test('friend request races, ownership, duel attempt isolation, and sync idempote
       };
     },
   };
-  const competition = new CompetitionService(db, config, redisStub, leaderboards, ratings, daily, {
+  const seasons = {
+    async reconcile() {},
+    async bindSeasonToConfig(config) { return config; },
+    async resolveTicketSeasonId() { return null; },
+    async applySeasonMatch() {},
+    async applySeasonAbandon() {},
+    async ensurePlayerRatingTx() {},
+  };
+  const competition = new CompetitionService(db, config, redisStub, leaderboards, ratings, daily, seasons, {
     async recordAcceptedRun() {},
     async resolveIfReady() {},
   });

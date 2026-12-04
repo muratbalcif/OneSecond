@@ -48,9 +48,17 @@ test('online daily: shared challenge, single official attempt, rewards, practice
   const db = new PrismaClient({ datasourceUrl: dbUrl });
   const created = [];
   const ranking = new LeaderboardService(db, flags, redis);
-  const ratings = new RankedRatingService(db, flags, ranking);
+  const seasons = {
+    async reconcile() {},
+    async bindSeasonToConfig(config) { return config; },
+    async resolveTicketSeasonId() { return null; },
+    async applySeasonMatch() {},
+    async applySeasonAbandon() {},
+    async ensurePlayerRatingTx() {},
+  };
+  const ratings = new RankedRatingService(db, flags, ranking, seasons);
   const daily = new DailyChallengeService(db, flags, ranking);
-  const service = new CompetitionService(db, flags, rate, ranking, ratings, daily);
+  const service = new CompetitionService(db, flags, rate, ranking, ratings, daily, seasons);
   try {
     const player = await db.player.create({
       data: {

@@ -20,7 +20,7 @@ test('online cosmetics economy grants starter SC once and processes purchases id
     return row.id;
   }
   try {
-    assert.equal(await db.cosmeticCatalogItem.count(), 120);
+    assert.equal(await db.cosmeticCatalogItem.count(), 129);
     const first = await player();
     assert.deepEqual(await service.wallet(first), { currency_code: 'SC', balance: 200, revision: 1 });
     assert.equal((await service.wallet(first)).balance, 200, 'starter grant is one time');

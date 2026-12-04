@@ -13,6 +13,7 @@ const DAILY_RESULT_PATH: String = "res://scenes/daily_result.tscn"
 const FRIENDS_DASHBOARD_PATH: String = "res://scenes/friends_dashboard.tscn"
 const DUELS_DASHBOARD_PATH: String = "res://scenes/duels_dashboard.tscn"
 const DUEL_RESULT_PATH: String = "res://scenes/duel_result.tscn"
+const SEASON_DASHBOARD_PATH: String = "res://scenes/season_dashboard.tscn"
 const SHOP_PATH: String = "res://scenes/cosmetic_shop.tscn"
 
 var _ranked_result: Dictionary = {}
@@ -89,6 +90,10 @@ func duels_dashboard() -> void:
 func duel_result(id: String) -> void:
 	_duel_id = id
 	_request(DUEL_RESULT_PATH)
+
+
+func season_dashboard() -> void:
+	_request(SEASON_DASHBOARD_PATH)
 
 
 func competition() -> void:

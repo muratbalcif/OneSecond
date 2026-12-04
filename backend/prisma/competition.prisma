@@ -35,14 +35,25 @@ model CompetitiveScore {
 model CompetitiveSeason {
   id                  String   @id @db.Uuid
   nameKey             String
+  seasonNumber        Int      @unique
+  code                String   @unique @db.VarChar(32)
+  titleKey            String   @db.VarChar(96)
+  descriptionKey      String   @db.VarChar(96)
+  themeConfig         Json     @default("{}")
   startsAt            DateTime
   endsAt              DateTime
   rulesetVersion      Int      @default(1)
-  status              String   @default("UPCOMING")
+  status              String   @default("DRAFT") @db.VarChar(24)
   rewardPolicyVersion Int      @default(1)
+  resetConfigVersion  Int      @default(1)
+  createdAt           DateTime @default(now())
   rewards             SeasonReward[]
+  playerRatings       SeasonPlayerRating[]
+  finalizationJob     SeasonFinalizationJob?
+  ratingEvents        RankedRatingEvent[]
 
   @@index([startsAt, endsAt])
+  @@index([status, startsAt])
 }
 
 model DailyCompetitionCompletion {
@@ -94,14 +105,59 @@ model OnlineDailyStreak {
 }
 
 model SeasonReward {
-  seasonId String @db.Uuid
-  season CompetitiveSeason @relation(fields: [seasonId], references: [id], onDelete: Cascade)
-  playerId String @db.Uuid
-  player Player @relation(fields: [playerId], references: [id], onDelete: Cascade)
-  entitlementId String @db.VarChar(64)
-  claimedAt DateTime?
+  seasonId        String    @db.Uuid
+  season          CompetitiveSeason @relation(fields: [seasonId], references: [id], onDelete: Cascade)
+  playerId        String    @db.Uuid
+  player          Player    @relation(fields: [playerId], references: [id], onDelete: Cascade)
+  entitlementId   String    @db.VarChar(64)
+  claimedAt       DateTime?
+  status          String    @default("PENDING") @db.VarChar(24)
+  finalLeague     String?   @db.VarChar(16)
+  finalRating     Int?
+  scAmount        Int       @default(0)
+  cosmetics       Json      @default("[]")
+  grantedAt       DateTime?
+  acknowledgedAt  DateTime?
+  failureReason   String?   @db.VarChar(96)
 
   @@id([seasonId, playerId])
+}
+
+model SeasonPlayerRating {
+  seasonId         String   @db.Uuid
+  season           CompetitiveSeason @relation(fields: [seasonId], references: [id], onDelete: Cascade)
+  playerId         String   @db.Uuid
+  player           Player   @relation(fields: [playerId], references: [id], onDelete: Cascade)
+  initialRating    Int      @default(0)
+  currentRating    Int      @default(0)
+  highestRating    Int      @default(0)
+  currentLeague    String   @default("bronze") @db.VarChar(16)
+  highestLeague    String   @default("bronze") @db.VarChar(16)
+  verifiedMatches  Int      @default(0)
+  finalRating      Int?
+  finalLeague      String?  @db.VarChar(16)
+  globalRank       Int?
+  countryRank      Int?
+  resetApplied     Boolean  @default(false)
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  @@id([seasonId, playerId])
+  @@index([seasonId, currentRating(sort: Desc)])
+  @@index([playerId])
+}
+
+model SeasonFinalizationJob {
+  id             String    @id @default(uuid()) @db.Uuid
+  seasonId       String    @unique @db.Uuid
+  season         CompetitiveSeason @relation(fields: [seasonId], references: [id], onDelete: Cascade)
+  status         String    @default("PENDING") @db.VarChar(24)
+  cursor         String?   @db.VarChar(64)
+  processedCount Int       @default(0)
+  failedCount    Int       @default(0)
+  startedAt      DateTime?
+  completedAt    DateTime?
+  createdAt      DateTime  @default(now())
 }
 
 model RankedRating {
@@ -131,6 +187,8 @@ model RankedRatingEvent {
   player           Player   @relation(fields: [playerId], references: [id], onDelete: Cascade)
   competitiveRunId String   @unique @db.Uuid
   competitiveRun   CompetitiveRun @relation(fields: [competitiveRunId], references: [id], onDelete: Cascade)
+  seasonId         String?  @db.Uuid
+  season           CompetitiveSeason? @relation(fields: [seasonId], references: [id], onDelete: SetNull)
   previousRating   Int
   ratingDelta      Int
   newRating        Int
@@ -146,4 +204,5 @@ model RankedRatingEvent {
   createdAt        DateTime @default(now())
 
   @@index([playerId, createdAt(sort: Desc)])
+  @@index([seasonId, createdAt(sort: Desc)])
 }
