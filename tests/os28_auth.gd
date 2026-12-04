@@ -1,5 +1,10 @@
 extends SceneTree
 
+class NullStorage extends OnlineSecureStorage:
+	func write_refresh_token(_token: String) -> void:
+		pass
+
+
 var _checks: int = 0
 var _failures: int = 0
 
@@ -20,6 +25,7 @@ func _run() -> void:
 
 	var auth_api: String = FileAccess.get_file_as_string("res://services/online/online_auth.gd")
 	_check(auth_api.contains("func sign_in_with_custom_token"), "OnlineAuth supports custom tokens")
+	_custom_token_reply()
 
 	var online_api: String = FileAccess.get_file_as_string("res://services/online/online_service.gd")
 	for method: String in [
@@ -37,6 +43,7 @@ func _run() -> void:
 		for key: String in [
 			"OS28_SIGN_IN", "OS28_CREATE_ACCOUNT", "OS28_CONTINUE_GUEST", "OS28_RECOVERY_WARN",
 			"OS28_SWITCH_HINT", "OS28_ACCOUNT_SETTINGS", "OS28_ERR_INVALID_CREDENTIALS",
+			"OS28_PROGRESS_SIGN_IN", "OS28_PROGRESS_REGISTER",
 		]:
 			_check(tr(key) != key, "%s translates %s" % [language, key])
 	TranslationServer.set_locale(locale)
@@ -61,3 +68,21 @@ func _check(condition: bool, label: String) -> void:
 		push_error("FAIL: %s" % label)
 	else:
 		print("PASS: %s" % label)
+
+
+## Firebase signInWithCustomToken replies without localId; the uid must come from the ID token.
+func _custom_token_reply() -> void:
+	var claims: String = Marshalls.utf8_to_base64(JSON.stringify({"user_id": "uid-42", "sub": "uid-42"}))
+	claims = claims.replace("+", "-").replace("/", "_").trim_suffix("=").trim_suffix("=")
+	var id_token: String = "e30.%s.sig" % claims
+	_check(OnlineAuth.uid_from_id_token(id_token) == "uid-42", "uid is read from a Firebase ID token")
+	_check(OnlineAuth.uid_from_id_token("not-a-jwt").is_empty(), "malformed ID token yields no uid")
+	var auth := OnlineAuth.new()
+	auth.storage = NullStorage.new()
+	var reply := OnlineHttp.Reply.new()
+	reply.status = 200
+	reply.code = ""
+	reply.data = {"idToken": id_token, "refreshToken": "refresh", "expiresIn": "3600", "isNewUser": false}
+	_check(auth.call("_take", reply, 0) and auth.uid == "uid-42",
+		"custom token exchange without localId signs in %s" % auth.error_code)
+	auth.free()

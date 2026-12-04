@@ -3822,3 +3822,9 @@ msgstr "Supporter profile frame"
 
 msgid "SHOP_ENT_TITLE_SUPPORTER"
 msgstr "Supporter title"
+
+msgid "OS28_PROGRESS_SIGN_IN"
+msgstr "Signing in…"
+
+msgid "OS28_PROGRESS_REGISTER"
+msgstr "Creating your account…"

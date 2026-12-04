@@ -10,6 +10,7 @@ var _generation: int
 var _pending_recovery: String = ""
 var _switch_username: String = ""
 var _switch_password: String = ""
+var _progress: AuthProgressDialog
 
 
 func _ready() -> void:
@@ -25,8 +26,17 @@ func _ready() -> void:
 	_body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_body.add_theme_constant_override("separation", 20)
 	scroll.add_child(_body)
+	_progress = AuthProgressDialog.new()
+	add_child(_progress)
 	OnlineService.changed.connect(_on_online_changed)
 	_open(page)
+
+
+func handle_back() -> void:
+	# Keep the request's screen while it is in flight.
+	if _progress != null and _progress.visible:
+		return
+	super()
 
 
 func _active_destination() -> int:
@@ -293,7 +303,9 @@ func _finish_switch_login() -> void:
 func _finish_login(username: String, password: String) -> void:
 	var generation: int = _generation
 	_status.text = "OS28_AUTHENTICATING"
+	_progress.show_progress("OS28_PROGRESS_SIGN_IN")
 	var result: Dictionary = await OnlineService.login_username(username, password)
+	_progress.hide_progress()
 	if generation != _generation:
 		return
 	if not result.get("ok", false):
@@ -312,7 +324,9 @@ func _do_register(username: String, password: String, confirm: String) -> void:
 		return
 	var generation: int = _generation
 	_status.text = "OS28_AUTHENTICATING"
+	_progress.show_progress("OS28_PROGRESS_REGISTER")
 	var result: Dictionary = await OnlineService.register_username(username.strip_edges(), password)
+	_progress.hide_progress()
 	if generation != _generation:
 		return
 	if not result.get("ok", false):

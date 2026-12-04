@@ -3822,3 +3822,9 @@ msgstr "Destekçi profil çerçevesi"
 
 msgid "SHOP_ENT_TITLE_SUPPORTER"
 msgstr "Destekçi unvanı"
+
+msgid "OS28_PROGRESS_SIGN_IN"
+msgstr "Giriş yapılıyor…"
+
+msgid "OS28_PROGRESS_REGISTER"
+msgstr "Hesabın oluşturuluyor…"

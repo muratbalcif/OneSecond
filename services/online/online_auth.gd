@@ -128,6 +128,9 @@ func _take(reply: OnlineHttp.Reply, generation: int) -> bool:
 	var result: Dictionary = reply.data
 	var next_id: String = str(result.get("localId", result.get("user_id", "")))
 	var next_token: String = str(result.get("idToken", result.get("id_token", "")))
+	if next_id.is_empty():
+		# signInWithCustomToken returns no localId; the uid is in the ID token itself.
+		next_id = uid_from_id_token(next_token)
 	var next_refresh: String = str(result.get("refreshToken", result.get("refresh_token", "")))
 	var expiry: int = str(result.get("expiresIn", result.get("expires_in", "0"))).to_int()
 	if next_id.is_empty() or next_token.is_empty() or next_refresh.is_empty() or expiry < 30:
@@ -143,6 +146,20 @@ func _take(reply: OnlineHttp.Reply, generation: int) -> bool:
 	storage.write_refresh_token(_refresh_token)
 	error_code = ""
 	return true
+
+
+## Reads `user_id` (or `sub`) from a Firebase ID token payload. Signature is the server's job; this is only for local binding.
+static func uid_from_id_token(id_token_value: String) -> String:
+	var parts: PackedStringArray = id_token_value.split(".")
+	if parts.size() != 3:
+		return ""
+	var payload: String = parts[1].replace("-", "+").replace("_", "/")
+	while payload.length() % 4 != 0:
+		payload += "="
+	var claims: Variant = JSON.parse_string(Marshalls.base64_to_utf8(payload))
+	if not claims is Dictionary:
+		return ""
+	return str((claims as Dictionary).get("user_id", (claims as Dictionary).get("sub", "")))
 
 
 func _firebase(action: String, payload: Dictionary) -> OnlineHttp.Reply:
