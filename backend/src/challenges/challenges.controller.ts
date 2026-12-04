@@ -5,7 +5,8 @@ import { ApiError } from '../common/http';
 import { Config } from '../config/config';
 import { PrismaService } from '../common/prisma.service';
 import { dailyId, dailySeed, roundManifest } from '../competitive-runs/rules';
-import { LeaderboardQuery, LeaderboardService } from '../leaderboards/leaderboards.controller';
+import { LeaderboardQuery } from '../leaderboards/leaderboards.dto';
+import { LeaderboardService } from '../leaderboards/leaderboards.service';
 
 class DailyQuery {
   @IsOptional() @IsIn(['1000', '2000', '3000', '4000', '5000'])

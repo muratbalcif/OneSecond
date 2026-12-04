@@ -1,0 +1,244 @@
+import { BadRequestException, Injectable } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
+import { PrismaService } from '../common/prisma.service';
+import { RedisService } from '../common/redis.service';
+import { Config } from '../config/config';
+import { partition, supports } from '../competitive-runs/rules';
+import { LeaderboardQuery } from './leaderboards.dto';
+
+const CACHE_TTL_SECONDS = 20;
+const MAX_LEVEL = 100;
+const BASE_LEVEL_XP = 100;
+const LINEAR_LEVEL_XP = 25;
+const QUADRATIC_LEVEL_XP = 5;
+
+export interface LeaderboardEntry {
+  public_code: string;
+  display_name: string;
+  avatar_id: string;
+  country: string;
+  level: number;
+  score: number;
+  rank: number;
+  position: number;
+}
+
+type View = 'page' | 'self' | 'near';
+
+interface RawEntry {
+  public_code: string;
+  display_name: string;
+  avatar_id: string;
+  country: string;
+  total_xp: number;
+  score: number;
+  rank: number;
+  position: number;
+}
+
+@Injectable()
+export class LeaderboardService {
+  constructor(
+    private readonly db: PrismaService,
+    private readonly config: Config,
+    private readonly redis: RedisService,
+  ) {}
+
+  async board(playerId: string, query: LeaderboardQuery, view: View = 'page') {
+    const scope = query.scope ?? 'global';
+    this.config.require(scope === 'country' ? 'FEATURE_COUNTRY_LEADERBOARDS'
+      : scope === 'friends' ? 'FEATURE_FRIENDS' : 'FEATURE_GLOBAL_LEADERBOARDS');
+    const cfg = {
+      ...query, duration_ms: Number(query.duration_ms), ruleset_version: Number(query.ruleset_version ?? '1'),
+      client_version: query.client_version ?? '1.0', capability_partition: query.capability_partition ?? 'one_handed',
+      assistance_partition: query.assistance_partition ?? 'standard',
+    };
+    if (!supports(cfg)) throw new BadRequestException('UNSUPPORTED_RULESET');
+    const part = partition(cfg);
+    const from = await this.timeWindow(query);
+    const player = await this.db.player.findUnique({ where: { id: playerId }, include: { profile: true } });
+    const mine = player?.publicCode ?? '';
+    const country = query.country ?? player?.profile?.country ?? '';
+    const cacheKey = await this.cacheKey(part, scope, country, query.period ?? 'all_time',
+      query.season_id ?? '', view, query.cursor ?? '', playerId);
+    const cached = await this.readCache(cacheKey);
+    if (cached) return cached;
+
+    const scopeFilter = scope === 'country' ? Prisma.sql`AND p."country" = ${country}`
+      : scope === 'friends' ? Prisma.sql`AND (s."playerId" = ${playerId}::uuid OR EXISTS (
+        SELECT 1 FROM "Friendship" f WHERE
+          (f."lowId" = ${playerId}::uuid AND f."highId" = s."playerId") OR
+          (f."highId" = ${playerId}::uuid AND f."lowId" = s."playerId")
+      ))` : Prisma.empty;
+
+    let window = Prisma.sql`TRUE`;
+    if (view === 'self') window = Prisma.sql`public_code = ${mine}`;
+    else if (view === 'near') window = Prisma.sql`
+      position BETWEEN (SELECT position - 5 FROM ranked WHERE public_code = ${mine})
+      AND (SELECT position + 5 FROM ranked WHERE public_code = ${mine})`;
+    else if (query.cursor) {
+      const cursor = this.parseCursor(query.cursor);
+      window = Prisma.sql`(score < ${cursor.score} OR (score = ${cursor.score} AND public_code > ${cursor.code}))`;
+    }
+
+    const rows = await this.db.$queryRaw<RawEntry[]>(Prisma.sql`
+      WITH best AS (
+        SELECT u."publicCode" public_code, COALESCE(p."displayName", '') display_name,
+          COALESCE(p."avatarId", 'avatar_default') avatar_id,
+          COALESCE(p."country", '') country,
+          COALESCE((prog."snapshot"->'profile'->>'total_xp')::int, 0) total_xp,
+          MAX(s."score") score
+        FROM "CompetitiveScore" s
+        JOIN "Player" u ON u."id" = s."playerId"
+        LEFT JOIN "PlayerProfile" p ON p."playerId" = s."playerId"
+        LEFT JOIN "PlayerProgression" prog ON prog."playerId" = s."playerId"
+        WHERE u."deletingAt" IS NULL AND s."partition" = ${part}
+          AND s."acceptedAt" >= ${from.start} AND s."acceptedAt" < ${from.end}
+          AND (COALESCE(p."publicProfile", false) OR s."playerId" = ${playerId}::uuid)
+          AND NOT EXISTS (SELECT 1 FROM "PlayerBlock" b WHERE
+            (b."blockerId" = ${playerId}::uuid AND b."blockedId" = s."playerId") OR
+            (b."blockedId" = ${playerId}::uuid AND b."blockerId" = s."playerId"))
+          ${scopeFilter}
+        GROUP BY u."publicCode", p."displayName", p."avatarId", p."country", prog."snapshot"
+      ), ranked AS (
+        SELECT *, (RANK() OVER (ORDER BY score DESC))::integer rank,
+          (ROW_NUMBER() OVER (ORDER BY score DESC, public_code))::integer position FROM best
+      )
+      SELECT * FROM ranked WHERE ${window}
+      ORDER BY score DESC, public_code LIMIT 101
+    `);
+
+    const entries: LeaderboardEntry[] = rows.slice(0, 100).map((row) => ({
+      public_code: row.public_code,
+      display_name: row.display_name,
+      avatar_id: row.avatar_id,
+      country: row.country,
+      level: levelFor(Number(row.total_xp) || 0),
+      score: row.score,
+      rank: row.rank,
+      position: row.position,
+    }));
+    const last = entries[Math.min(100, rows.length) - 1];
+    const payload = {
+      entries,
+      next_cursor: view === 'page' && rows.length > 100 && last
+        ? Buffer.from(JSON.stringify([last.score, last.public_code])).toString('base64url') : null,
+    };
+    await this.writeCache(cacheKey, payload);
+    return payload;
+  }
+
+  async weeklyObjectives(playerId: string) {
+    const now = new Date();
+    const midnight = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate());
+    const startsAt = new Date(midnight - (now.getUTCDay() + 6) % 7 * 86_400_000);
+    const endsAt = new Date(startsAt.getTime() + 7 * 86_400_000);
+    const [runs, completions] = await this.db.$transaction([
+      this.db.competitiveScore.aggregate({
+        where: { playerId, acceptedAt: { gte: startsAt, lt: endsAt } },
+        _count: true, _sum: { score: true },
+      }),
+      this.db.dailyCompetitionCompletion.count({
+        where: { playerId, utcDate: { gte: startsAt.toISOString().slice(0, 10), lt: endsAt.toISOString().slice(0, 10) } },
+      }),
+    ]);
+    return {
+      challenge_id: `ranked-weekly:${startsAt.toISOString().slice(0, 10)}:v1`,
+      starts_at: startsAt, ends_at: endsAt, competitive: true, objectives: [
+        { id: 'verified_rounds', target: 50, progress: runs._sum.score ?? 0 },
+        { id: 'verified_runs', target: 10, progress: runs._count },
+        { id: 'daily_completions', target: 5, progress: completions },
+      ],
+    };
+  }
+
+  async invalidatePartition(part: string): Promise<void> {
+    try {
+      await this.redis.client.incr(`os:lb:ver:${part}`);
+    } catch {
+      /* cache invalidation is best-effort; rankings remain correct from PostgreSQL */
+    }
+  }
+
+  private parseCursor(cursor: string) {
+    try {
+      const [score, code]: unknown[] = JSON.parse(Buffer.from(cursor, 'base64url').toString('utf8'));
+      if (typeof score === 'number' && Number.isSafeInteger(score) && score >= 0 && score <= 2048
+        && typeof code === 'string' && /^[a-z0-9-]{1,32}$/i.test(code)) return { score, code };
+    } catch { /* malformed cursors share the same public error */ }
+    throw new BadRequestException('INVALID_CURSOR');
+  }
+
+  private async timeWindow(query: LeaderboardQuery) {
+    const now = new Date();
+    const midnight = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
+    const end = new Date('9999-12-31T23:59:59.999Z');
+    if (query.period === 'daily') return { start: midnight, end };
+    if (query.period === 'weekly') {
+      return { start: new Date(midnight.getTime() - (midnight.getUTCDay() + 6) % 7 * 86_400_000), end };
+    }
+    if (query.period === 'monthly') {
+      return { start: new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1)), end };
+    }
+    if (query.period === 'seasonal') {
+      this.config.require('FEATURE_SEASONS');
+      const season = await this.db.competitiveSeason.findFirst({
+        where: query.season_id
+          ? { id: query.season_id }
+          : { startsAt: { lte: now }, endsAt: { gt: now } },
+      });
+      if (!season) throw new BadRequestException('UNKNOWN_SEASON');
+      return { start: season.startsAt, end: season.endsAt };
+    }
+    return { start: new Date(0), end };
+  }
+
+  private async cacheKey(
+    part: string, scope: string, country: string, period: string,
+    seasonId: string, view: string, cursor: string, playerId: string,
+  ): Promise<string> {
+    let version = '0';
+    try {
+      version = (await this.redis.client.get(`os:lb:ver:${part}`)) ?? '0';
+    } catch { /* fall through to unversioned key */ }
+    return [
+      'os:lb', version, part, scope, country || '-', period, seasonId || '-',
+      view, cursor || '-', playerId,
+    ].join(':');
+  }
+
+  private async readCache(key: string): Promise<{ entries: LeaderboardEntry[]; next_cursor: string | null } | null> {
+    try {
+      const raw = await this.redis.client.get(key);
+      if (!raw) return null;
+      const parsed: unknown = JSON.parse(raw);
+      if (!parsed || typeof parsed !== 'object' || !Array.isArray((parsed as { entries?: unknown }).entries)) {
+        return null;
+      }
+      return parsed as { entries: LeaderboardEntry[]; next_cursor: string | null };
+    } catch {
+      return null;
+    }
+  }
+
+  private async writeCache(
+    key: string,
+    payload: { entries: LeaderboardEntry[]; next_cursor: string | null },
+  ): Promise<void> {
+    try {
+      await this.redis.client.set(key, JSON.stringify(payload), { EX: CACHE_TTL_SECONDS });
+    } catch {
+      /* cache write is best-effort */
+    }
+  }
+}
+
+export function levelFor(xp: number): number {
+  let total = 0;
+  const safe = Number.isFinite(xp) ? Math.max(0, Math.floor(xp)) : 0;
+  for (let index = 0; index < MAX_LEVEL - 1; index += 1) {
+    total += BASE_LEVEL_XP + LINEAR_LEVEL_XP * index + QUADRATIC_LEVEL_XP * index * index;
+    if (safe < total) return index + 1;
+  }
+  return MAX_LEVEL;
+}

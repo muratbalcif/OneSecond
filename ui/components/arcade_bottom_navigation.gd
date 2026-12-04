@@ -3,7 +3,7 @@ extends PanelContainer
 
 const DESTINATIONS: Array[Dictionary] = [
 	{"key": "NAV_HOME", "icon": &"home", "route": 0},
-	{"key": "NAV_CHALLENGES", "icon": &"challenges", "route": 1},
+	{"key": "NAV_COMPETITION", "icon": &"trophy", "route": 1},
 	{"key": "NAV_SHOP", "icon": &"shop", "route": 2},
 	{"key": "NAV_PROFILE", "icon": &"profile", "route": 3},
 ]
@@ -83,7 +83,7 @@ func _make_item(index: int) -> Button:
 func _navigate(destination: int) -> void:
 	match destination:
 		0: SceneRouter.menu()
-		1: SceneRouter.progression(&"dashboard")
+		1: SceneRouter.competition()
 		2: SceneRouter.shop()
 		3: SceneRouter.progression(&"profile")
 

@@ -27,6 +27,7 @@ model CompetitiveScore {
 
   @@index([partition, acceptedAt])
   @@index([playerId, partition])
+  @@index([partition, score])
 }
 
 model CompetitiveSeason {

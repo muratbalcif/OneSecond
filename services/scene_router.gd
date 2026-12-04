@@ -4,6 +4,8 @@ const GAMEPLAY_PATH: String = "res://scenes/gameplay.tscn"
 const PROGRESSION_PATH: String = "res://scenes/progression.tscn"
 const RANKED_PATH: String = "res://scenes/ranked.tscn"
 const ONLINE_PATH: String = "res://scenes/online.tscn"
+const COMPETITION_PATH: String = "res://scenes/competition.tscn"
+const COMPETITION_LEADERBOARDS_PATH: String = "res://scenes/competition_leaderboards.tscn"
 const SHOP_PATH: String = "res://scenes/cosmetic_shop.tscn"
 
 var _pending: bool = false
@@ -61,6 +63,13 @@ func progression(page: StringName = &"dashboard") -> void:
 func online(page: StringName = &"account") -> void:
 	_request(ONLINE_PATH, 0, page)
 
+
+func competition() -> void:
+	_request(COMPETITION_PATH)
+
+
+func competition_leaderboards() -> void:
+	_request(COMPETITION_LEADERBOARDS_PATH)
 
 
 func ranked(data: Dictionary) -> bool:
@@ -122,6 +131,8 @@ func _change(path: String, score: int, reason: StringName, configuration: RunCon
 		scene.set("ticket", ticket)
 	elif path in [PROGRESSION_PATH, ONLINE_PATH]:
 		scene.set("page", reason)
+	elif path in [COMPETITION_PATH, COMPETITION_LEADERBOARDS_PATH]:
+		pass
 	elif path == SHOP_PATH:
 		scene.set("page", reason)
 	elif path == "res://scenes/mode_configuration.tscn":
