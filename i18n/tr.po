@@ -3680,10 +3680,34 @@ msgid "OS28_ERR_INVALID_USERNAME"
 msgstr "Kullanıcı adı 3–20 harf, rakam veya alt çizgi olmalı"
 
 msgid "OS28_ERR_PASSWORD_SHORT"
-msgstr "Şifre en az 12 karakter olmalı"
+msgstr "Şifre en az 6 karakter olmalı"
 
 msgid "OS28_ERR_PASSWORD_MISMATCH"
 msgstr "Şifreler eşleşmiyor"
 
 msgid "OS28_ERR_ALREADY_LINKED"
 msgstr "Bu hesabın zaten bir kullanıcı adı var"
+
+msgid "OS28_OR"
+msgstr "veya"
+
+msgid "OS28_RECOVERY_TIP"
+msgstr "Hesap oluşturduktan sonra bir kurtarma kodu gösterilecek. Güvenli bir yerde sakla."
+
+msgid "OS28_PASSWORD_WEAK"
+msgstr "Zayıf şifre"
+
+msgid "OS28_PASSWORD_FAIR"
+msgstr "Orta şifre"
+
+msgid "OS28_PASSWORD_GOOD"
+msgstr "İyi şifre"
+
+msgid "OS28_PASSWORD_STRONG"
+msgstr "Güçlü şifre"
+
+msgid "OS28_ERR_AUTH_FAILED"
+msgstr "Giriş tamamlanamadı. Tekrar dene."
+
+msgid "OS28_ERR_INVALID_REQUEST"
+msgstr "Sunucu formu reddetti. API güncellemesi gelene kadar şifreyi en az 12 karakter yap."

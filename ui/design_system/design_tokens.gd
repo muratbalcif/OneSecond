@@ -18,14 +18,16 @@ const CORNERS: Array[int] = [8, 12, 16, 24, 32]
 
 const TOUCH: int = 144
 const INSET: int = 40
+## Floor for all UI type (≈16sp at 1080 design width).
+const FONT_MIN: int = 16
 const TITLE: int = 58
 const SCORE: int = 96
-const HEADING: int = 42
-const BODY: int = 28
-const CAPTION: int = 20
+const HEADING: int = 48
+const BODY: int = 36
+const CAPTION: int = 28
 const ICON: int = 48
 const METRIC: int = 38
-const CHART_LABEL: int = 18
+const CHART_LABEL: int = 16
 const NAV_LABEL: int = 28
 const NAV_HEIGHT: int = 188
 const NAV_ICON: int = 68

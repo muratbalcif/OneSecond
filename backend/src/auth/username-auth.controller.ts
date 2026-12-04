@@ -9,22 +9,22 @@ import { UsernameAuthService } from './username-auth.service';
 
 class UsernamePasswordDto {
   @IsString() @MinLength(3) @MaxLength(20) username!: string;
-  @IsString() @MinLength(12) @MaxLength(128) password!: string;
+  @IsString() @MinLength(6) @MaxLength(128) password!: string;
 }
 
 class ChangePasswordDto {
-  @IsString() @MinLength(12) @MaxLength(128) current_password!: string;
-  @IsString() @MinLength(12) @MaxLength(128) new_password!: string;
+  @IsString() @MinLength(6) @MaxLength(128) current_password!: string;
+  @IsString() @MinLength(6) @MaxLength(128) new_password!: string;
 }
 
 class ResetPasswordDto {
   @IsString() @MinLength(3) @MaxLength(20) username!: string;
   @IsString() @MinLength(8) @MaxLength(64) recovery_code!: string;
-  @IsString() @MinLength(12) @MaxLength(128) new_password!: string;
+  @IsString() @MinLength(6) @MaxLength(128) new_password!: string;
 }
 
 class PasswordOnlyDto {
-  @IsString() @MinLength(12) @MaxLength(128) password!: string;
+  @IsString() @MinLength(6) @MaxLength(128) password!: string;
 }
 
 @ApiTags('auth')

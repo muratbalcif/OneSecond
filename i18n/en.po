@@ -3680,10 +3680,34 @@ msgid "OS28_ERR_INVALID_USERNAME"
 msgstr "Username must be 3–20 letters, numbers, or underscores"
 
 msgid "OS28_ERR_PASSWORD_SHORT"
-msgstr "Password must be at least 12 characters"
+msgstr "Password must be at least 6 characters"
 
 msgid "OS28_ERR_PASSWORD_MISMATCH"
 msgstr "Passwords do not match"
 
 msgid "OS28_ERR_ALREADY_LINKED"
 msgstr "This account already has a username"
+
+msgid "OS28_OR"
+msgstr "or"
+
+msgid "OS28_RECOVERY_TIP"
+msgstr "A recovery code will be shown after you create your account. Keep it in a safe place."
+
+msgid "OS28_PASSWORD_WEAK"
+msgstr "Weak password"
+
+msgid "OS28_PASSWORD_FAIR"
+msgstr "Fair password"
+
+msgid "OS28_PASSWORD_GOOD"
+msgstr "Good password"
+
+msgid "OS28_PASSWORD_STRONG"
+msgstr "Strong password"
+
+msgid "OS28_ERR_AUTH_FAILED"
+msgstr "Sign-in could not be completed. Try again."
+
+msgid "OS28_ERR_INVALID_REQUEST"
+msgstr "Server rejected the form. Use a password of at least 12 characters until the API update is live."
