@@ -1,11 +1,10 @@
 import { Injectable } from '@nestjs/common';
-import { Duel, Prisma } from '@prisma/client';
-import { randomBytes, randomUUID } from 'node:crypto';
+import { Prisma } from '@prisma/client';
+import { randomUUID } from 'node:crypto';
 import { PrismaService } from '../common/prisma.service';
 import { Config } from '../config/config';
 import { ApiError } from '../common/http';
 import { RedisService } from '../common/redis.service';
-import { CompetitionService } from '../competitive-runs/competition.service';
 import { LeaderboardService, levelFor } from '../leaderboards/leaderboards.service';
 import { PresenceService } from './presence.service';
 import { FRIEND_LIMITS } from './social-limits';
@@ -52,7 +51,6 @@ export class SocialService {
   constructor(
     private readonly db: PrismaService,
     private readonly config: Config,
-    private readonly competition: CompetitionService,
     private readonly redis: RedisService,
     private readonly presence: PresenceService,
     private readonly leaderboards: LeaderboardService,
@@ -283,8 +281,8 @@ export class SocialService {
         ? Math.round((rating!.totalCorrectAnswers / totalAnswers) * 1000) / 1000
         : null,
       best_competitive_score: showStats ? (rating?.bestScore ?? 0) : null,
-      duel_available: false,
-      duel_coming_soon: true,
+      duel_available: status === 'FRIENDS' && this.config.enabled('FEATURE_DUELS'),
+      duel_coming_soon: !this.config.enabled('FEATURE_DUELS'),
     };
   }
 
@@ -561,140 +559,4 @@ export class SocialService {
     }
   }
 
-  inviteDuel(creatorId: string, raw: unknown) {
-    this.config.require('FEATURE_DUELS');
-    const body = input(raw);
-    const durationMs = body.durationMs;
-    if (typeof durationMs !== 'number' || ![1000, 2000, 3000, 4000, 5000].includes(durationMs)
-      || (body.capability !== undefined && body.capability !== 'one_handed')) {
-      throw new ApiError(400, 'INVALID_DUEL_CONFIG', 'The requested social action is unavailable.');
-    }
-    return this.serial(async (tx) => {
-      const inviteeId = await this.target(tx, creatorId, body.publicCode, true);
-      if (!(await tx.friendship.findUnique({ where: { lowId_highId: pair(creatorId, inviteeId) } }))) {
-        throw new ApiError(403, 'DUEL_FRIEND_REQUIRED', 'The requested social action is unavailable.');
-      }
-      const expiresAt = new Date(Date.now() + 48 * 3600_000);
-      const existing = await tx.duel.findFirst({
-        where: {
-          OR: [{ creatorId, inviteeId }, { creatorId: inviteeId, inviteeId: creatorId }],
-          state: { in: ['INVITED', 'ACCEPTED', 'IN_PROGRESS'] }, expiresAt: { gt: new Date() },
-        },
-      });
-      if (existing) throw new ApiError(409, 'DUEL_ALREADY_ACTIVE', 'The requested social action is unavailable.');
-      const row = await tx.duel.create({
-        data: {
-          creatorId, inviteeId, seed: randomBytes(32).toString('hex'),
-          capability: 'one_handed', rulesetVersion: 1, durationMs, expiresAt, state: 'INVITED',
-        },
-      });
-      return { id: row.id, state: row.state, durationMs, expiresAt };
-    });
-  }
-
-  private async findDuel(db: Prisma.TransactionClient, actor: string, id: string) {
-    const duel = await db.duel.findFirst({
-      where: { id: safeId(id), OR: [{ creatorId: actor }, { inviteeId: actor }] },
-    });
-    if (!duel) throw new ApiError(404, 'DUEL_NOT_FOUND', 'The requested social action is unavailable.');
-    return duel;
-  }
-
-  respondDuel(actor: string, id: string, state: 'ACCEPTED' | 'DECLINED' | 'CANCELLED') {
-    this.config.require('FEATURE_DUELS');
-    return this.serial(async (tx) => {
-      const duel = await this.findDuel(tx, actor, id);
-      if ((state === 'CANCELLED' ? duel.creatorId : duel.inviteeId) !== actor) {
-        throw new ApiError(403, 'DUEL_ROLE', 'The requested social action is unavailable.');
-      }
-      if (duel.state === state) return { id, state };
-      if (duel.state !== 'INVITED' || duel.expiresAt <= new Date()) {
-        throw new ApiError(409, 'DUEL_CLOSED', 'The requested social action is unavailable.');
-      }
-      await this.unblocked(tx, duel.creatorId, duel.inviteeId);
-      await tx.duel.update({ where: { id }, data: { state } });
-      return { id, state };
-    });
-  }
-
-  async startDuel(playerId: string, id: string) {
-    this.config.require('FEATURE_DUELS');
-    return this.serial(async (tx) => {
-      const duel = await this.findDuel(tx, playerId, id);
-      await this.unblocked(tx, duel.creatorId, duel.inviteeId);
-      if (!['ACCEPTED', 'IN_PROGRESS'].includes(duel.state) || duel.expiresAt <= new Date()) {
-        throw new ApiError(409, 'DUEL_CLOSED', 'The requested social action is unavailable.');
-      }
-      const old = await tx.duelParticipant.findFirst({ where: { duelId: id, playerId } });
-      if (old?.runId) throw new ApiError(409, 'DUEL_ATTEMPT_USED', 'The requested social action is unavailable.');
-      const run = await this.competition.issue(playerId, {
-        mode_id: 'duel', challenge_id: id, duration_ms: duel.durationMs,
-        capability_partition: 'one_handed', assistance_partition: 'standard',
-        ruleset_version: duel.rulesetVersion, client_version: '1.0',
-      }, duel.seed, tx);
-      await tx.duelParticipant.create({ data: { duelId: id, playerId, runId: String(run.run_id) } });
-      await tx.duel.update({ where: { id }, data: { state: 'IN_PROGRESS' } });
-      return run;
-    });
-  }
-
-  async duels(playerId: string) {
-    this.config.require('FEATURE_DUELS');
-    const rows = await this.db.duel.findMany({
-      where: { OR: [{ creatorId: playerId }, { inviteeId: playerId }] },
-      take: 50, orderBy: { createdAt: 'desc' },
-    });
-    return { items: await Promise.all(rows.map((row) => this.visibleDuel(playerId, row))) };
-  }
-
-  async duel(playerId: string, id: string) {
-    this.config.require('FEATURE_DUELS');
-    return this.visibleDuel(playerId, await this.findDuel(this.db, playerId, id));
-  }
-
-  private async visibleDuel(playerId: string, duel: Duel) {
-    const other = duel.creatorId === playerId ? duel.inviteeId : duel.creatorId;
-    const player = await this.db.player.findUnique({ where: { id: other }, select: publicPlayer });
-    const participants = await this.db.duelParticipant.findMany({ where: { duelId: duel.id } });
-    const runs = await this.db.competitiveRun.findMany({
-      where: {
-        id: { in: participants.flatMap((item) => (item.runId ? [item.runId] : [])) },
-        status: 'ACCEPTED',
-      },
-    });
-    const scoreFor = (id: string) => {
-      const receipt = runs.find((run) => run.playerId === id)?.receipt;
-      if (receipt && typeof receipt === 'object' && !Array.isArray(receipt)
-        && typeof (receipt as { score?: unknown }).score === 'number') {
-        return (receipt as { score: number }).score;
-      }
-      return undefined;
-    };
-    const ownScore = scoreFor(playerId);
-    const opponentScore = scoreFor(other);
-    const terminal = ownScore !== undefined && opponentScore !== undefined;
-    if (terminal) {
-      const winnerId = ownScore === opponentScore ? null : ownScore > opponentScore ? playerId : other;
-      await this.serial(async (tx) => {
-        await tx.duelResult.upsert({
-          where: { duelId: duel.id }, create: { duelId: duel.id, winnerId }, update: {},
-        });
-        await tx.duel.updateMany({
-          where: { id: duel.id, state: 'IN_PROGRESS' }, data: { state: 'COMPLETED' },
-        });
-      });
-    }
-    const expired = duel.expiresAt <= new Date()
-      && ['INVITED', 'ACCEPTED', 'IN_PROGRESS'].includes(duel.state);
-    return {
-      id: duel.id,
-      state: terminal ? 'COMPLETED' : expired ? 'EXPIRED' : duel.state,
-      durationMs: duel.durationMs,
-      expiresAt: duel.expiresAt,
-      opponent: player ? this.present(player) : null,
-      incoming: duel.inviteeId === playerId,
-      ownScore,
-      opponentScore: ownScore === undefined ? undefined : opponentScore,
-    };
-  }
 }

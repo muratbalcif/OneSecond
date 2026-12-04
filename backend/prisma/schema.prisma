@@ -40,6 +40,9 @@ model Player {
   invitedDuels      Duel[]                   @relation("DuelInvitee")
   duelParticipants  DuelParticipant[]
   wonDuels          DuelResult[]
+  duelStats         PlayerDuelStats?
+  h2hLow            DuelHeadToHead[]         @relation("H2HLow")
+  h2hHigh           DuelHeadToHead[]         @relation("H2HHigh")
   syncOperations    SyncOperation[]
   moderationActions ModerationAction[]
   auditLogs         AuditLog[]
@@ -207,7 +210,9 @@ model Duel {
   durationMs     Int
   capability     String            @db.VarChar(64)
   rulesetVersion Int
+  catalogVersion Int               @default(2)
   expiresAt      DateTime
+  playExpiresAt  DateTime?
   createdAt      DateTime          @default(now())
   creator        Player            @relation("DuelCreator", fields: [creatorId], references: [id], onDelete: Cascade)
   invitee        Player            @relation("DuelInvitee", fields: [inviteeId], references: [id], onDelete: Cascade)
@@ -216,26 +221,70 @@ model Duel {
 
   @@index([creatorId, state, createdAt])
   @@index([inviteeId, state, createdAt])
+  @@index([state, expiresAt])
+  @@index([state, playExpiresAt])
 }
 
 model DuelParticipant {
-  duelId   String  @db.Uuid
-  playerId String  @db.Uuid
-  runId    String? @unique @db.Uuid
-  score    Int?
-  duel     Duel    @relation(fields: [duelId], references: [id], onDelete: Cascade)
-  player   Player  @relation(fields: [playerId], references: [id], onDelete: Cascade)
+  duelId        String    @db.Uuid
+  playerId      String    @db.Uuid
+  runId         String?   @unique @db.Uuid
+  score         Int?
+  status        String    @default("NONE") @db.VarChar(16)
+  verifiedScore Int?
+  correctCount  Int?
+  timeoutCount  Int?
+  reactionMs    Int?
+  completedAt   DateTime?
+  duel          Duel      @relation(fields: [duelId], references: [id], onDelete: Cascade)
+  player        Player    @relation(fields: [playerId], references: [id], onDelete: Cascade)
 
   @@id([duelId, playerId])
   @@index([playerId])
 }
 
 model DuelResult {
-  duelId     String   @id @db.Uuid
-  winnerId   String?  @db.Uuid
-  resolvedAt DateTime @default(now())
-  duel       Duel     @relation(fields: [duelId], references: [id], onDelete: Cascade)
-  winner     Player?  @relation(fields: [winnerId], references: [id], onDelete: SetNull)
+  duelId         String   @id @db.Uuid
+  winnerId       String?  @db.Uuid
+  outcome        String   @default("PENDING") @db.VarChar(24)
+  resolutionKind String   @default("SCORE") @db.VarChar(24)
+  creatorScore   Int?
+  inviteeScore   Int?
+  payload        Json     @default("{}")
+  resolvedAt     DateTime @default(now())
+  duel           Duel     @relation(fields: [duelId], references: [id], onDelete: Cascade)
+  winner         Player?  @relation(fields: [winnerId], references: [id], onDelete: SetNull)
+}
+
+model PlayerDuelStats {
+  playerId      String   @id @db.Uuid
+  completed     Int      @default(0)
+  wins          Int      @default(0)
+  losses        Int      @default(0)
+  draws         Int      @default(0)
+  forfeitWins   Int      @default(0)
+  forfeitLosses Int      @default(0)
+  bestScore     Int      @default(0)
+  currentStreak Int      @default(0)
+  bestStreak    Int      @default(0)
+  updatedAt     DateTime @updatedAt
+  player        Player   @relation(fields: [playerId], references: [id], onDelete: Cascade)
+}
+
+model DuelHeadToHead {
+  lowId       String   @db.Uuid
+  highId      String   @db.Uuid
+  matches     Int      @default(0)
+  winsLow     Int      @default(0)
+  winsHigh    Int      @default(0)
+  draws       Int      @default(0)
+  lastOutcome String?  @db.VarChar(24)
+  lastDuelId  String?  @db.Uuid
+  updatedAt   DateTime @updatedAt
+  low         Player   @relation("H2HLow", fields: [lowId], references: [id], onDelete: Cascade)
+  high        Player   @relation("H2HHigh", fields: [highId], references: [id], onDelete: Cascade)
+
+  @@id([lowId, highId])
 }
 
 model SyncOperation {

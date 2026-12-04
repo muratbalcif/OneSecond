@@ -3021,3 +3021,109 @@ msgstr "Düellolar yakında"
 
 msgid "OS22_HUB_FRIENDS"
 msgstr "%d arkadaş · %d istek"
+
+msgid "OS23_DUELS_TITLE"
+msgstr "Düellolar"
+
+msgid "OS23_NEW_DUEL"
+msgstr "Yeni düello başlat"
+
+msgid "OS23_SELECT_FRIEND"
+msgstr "Arkadaş seç"
+
+msgid "OS23_CHALLENGE"
+msgstr "Meydan oku"
+
+msgid "OS23_CHALLENGING"
+msgstr "%s sana meydan okuyor!"
+
+msgid "OS23_ACTIVE"
+msgstr "Aktif düellolar"
+
+msgid "OS23_INCOMING"
+msgstr "Gelen davetler"
+
+msgid "OS23_RECENT"
+msgstr "Son düellolar"
+
+msgid "OS23_EMPTY"
+msgstr "Henüz düello yok"
+
+msgid "OS23_YOU"
+msgstr "Sen"
+
+msgid "OS23_VS"
+msgstr "VS"
+
+msgid "OS23_WAITING_OPPONENT"
+msgstr "Rakibinin oynaması bekleniyor"
+
+msgid "OS23_ROUNDS_LEFT"
+msgstr "%d mini oyun · %s kaldı"
+
+msgid "OS23_ROUNDS_INFO"
+msgstr "%d rekabetçi mini oyun · ortak seed"
+
+msgid "OS23_PLAY_NOW"
+msgstr "Şimdi oyna"
+
+msgid "OS23_VIEW"
+msgstr "Görüntüle"
+
+msgid "OS23_WINS"
+msgstr "Galibiyet"
+
+msgid "OS23_LOSSES"
+msgstr "Mağlubiyet"
+
+msgid "OS23_DRAWS"
+msgstr "Beraberlik"
+
+msgid "OS23_STREAK"
+msgstr "Galibiyet serisi %d"
+
+msgid "OS23_VICTORY"
+msgstr "Galibiyet"
+
+msgid "OS23_DEFEAT"
+msgstr "Mağlubiyet"
+
+msgid "OS23_DRAW"
+msgstr "Beraberlik"
+
+msgid "OS23_RESULT_TITLE"
+msgstr "Düello Sonucu"
+
+msgid "OS23_YOUR_SCORE"
+msgstr "Skorun: %s"
+
+msgid "OS23_SCORE_LINE"
+msgstr "%s — %s · %s"
+
+msgid "OS23_DETAIL_STATS"
+msgstr "Doğru %d · Süre aşımı %d · Tepki %d ms"
+
+msgid "OS23_OPP_STATS"
+msgstr "Rakip doğru %d · süre aşımı %d"
+
+msgid "OS23_REWARD"
+msgstr "+%d SC"
+
+msgid "OS23_BACK_DUELS"
+msgstr "Düellolara dön"
+
+msgid "OS23_READY"
+msgstr "Oynamaya hazır"
+
+msgid "OS23_HUB_BADGE"
+msgstr "%d davet · %d aktif"
+
+msgid "OS23_FRIENDS_REQUIRED"
+msgstr "Düello için arkadaş gerekli"
+
+msgid "OS23_LIMIT"
+msgstr "Düello limitine ulaşıldı"
+
+msgid "OS23_RATE_LIMIT"
+msgstr "Çok fazla düello daveti"
+

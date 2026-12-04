@@ -3021,3 +3021,109 @@ msgstr "Duels coming soon"
 
 msgid "OS22_HUB_FRIENDS"
 msgstr "%d friends · %d requests"
+
+msgid "OS23_DUELS_TITLE"
+msgstr "Duels"
+
+msgid "OS23_NEW_DUEL"
+msgstr "Start new duel"
+
+msgid "OS23_SELECT_FRIEND"
+msgstr "Choose a friend"
+
+msgid "OS23_CHALLENGE"
+msgstr "Challenge"
+
+msgid "OS23_CHALLENGING"
+msgstr "%s is challenging you!"
+
+msgid "OS23_ACTIVE"
+msgstr "Active duels"
+
+msgid "OS23_INCOMING"
+msgstr "Incoming invites"
+
+msgid "OS23_RECENT"
+msgstr "Recent duels"
+
+msgid "OS23_EMPTY"
+msgstr "No duels yet"
+
+msgid "OS23_YOU"
+msgstr "You"
+
+msgid "OS23_VS"
+msgstr "VS"
+
+msgid "OS23_WAITING_OPPONENT"
+msgstr "Waiting for opponent to play"
+
+msgid "OS23_ROUNDS_LEFT"
+msgstr "%d mini-games · %s left"
+
+msgid "OS23_ROUNDS_INFO"
+msgstr "%d competitive mini-games · shared seed"
+
+msgid "OS23_PLAY_NOW"
+msgstr "Play now"
+
+msgid "OS23_VIEW"
+msgstr "View"
+
+msgid "OS23_WINS"
+msgstr "Wins"
+
+msgid "OS23_LOSSES"
+msgstr "Losses"
+
+msgid "OS23_DRAWS"
+msgstr "Draws"
+
+msgid "OS23_STREAK"
+msgstr "Win streak %d"
+
+msgid "OS23_VICTORY"
+msgstr "Victory"
+
+msgid "OS23_DEFEAT"
+msgstr "Defeat"
+
+msgid "OS23_DRAW"
+msgstr "Draw"
+
+msgid "OS23_RESULT_TITLE"
+msgstr "Duel Result"
+
+msgid "OS23_YOUR_SCORE"
+msgstr "Your score: %s"
+
+msgid "OS23_SCORE_LINE"
+msgstr "%s vs %s · %s"
+
+msgid "OS23_DETAIL_STATS"
+msgstr "Correct %d · Timeouts %d · Reaction %d ms"
+
+msgid "OS23_OPP_STATS"
+msgstr "Opponent correct %d · timeouts %d"
+
+msgid "OS23_REWARD"
+msgstr "+%d SC"
+
+msgid "OS23_BACK_DUELS"
+msgstr "Back to Duels"
+
+msgid "OS23_READY"
+msgstr "Ready to play"
+
+msgid "OS23_HUB_BADGE"
+msgstr "%d invites · %d active"
+
+msgid "OS23_FRIENDS_REQUIRED"
+msgstr "Friends required for duels"
+
+msgid "OS23_LIMIT"
+msgstr "Duel limit reached"
+
+msgid "OS23_RATE_LIMIT"
+msgstr "Too many duel invites"
+

@@ -276,7 +276,7 @@ func abandon_ranked(ticket: RankedTicket, reason: String) -> Dictionary:
 func queue_ranked(ticket: RankedTicket, rounds: Array[Dictionary], score: int, session_ms: int) -> bool:
 	if player.is_empty() or _ranked_queue.size() >= MAX_QUEUED_RUNS:
 		return false
-	var ruleset: int = ticket.ruleset_version if ticket.mode == "ranked" else 1
+	var ruleset: int = ticket.ruleset_version if ticket.uses_catalog() else 1
 	var entry: Dictionary = {
 		"owner": player["id"], "id": ticket.id, "expiry": ticket.expires_at,
 		"payload": {"ticket": ticket.proof, "ruleset_version": ruleset, "final_score": score,

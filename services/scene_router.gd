@@ -11,10 +11,13 @@ const RANKED_RESULT_PATH: String = "res://scenes/ranked_result.tscn"
 const DAILY_DASHBOARD_PATH: String = "res://scenes/daily_dashboard.tscn"
 const DAILY_RESULT_PATH: String = "res://scenes/daily_result.tscn"
 const FRIENDS_DASHBOARD_PATH: String = "res://scenes/friends_dashboard.tscn"
+const DUELS_DASHBOARD_PATH: String = "res://scenes/duels_dashboard.tscn"
+const DUEL_RESULT_PATH: String = "res://scenes/duel_result.tscn"
 const SHOP_PATH: String = "res://scenes/cosmetic_shop.tscn"
 
 var _ranked_result: Dictionary = {}
 var _daily_result: Dictionary = {}
+var _duel_id: String = ""
 
 var _pending: bool = false
 
@@ -77,6 +80,15 @@ func online(page: StringName = &"account") -> void:
 
 func friends_dashboard() -> void:
 	_request(FRIENDS_DASHBOARD_PATH)
+
+
+func duels_dashboard() -> void:
+	_request(DUELS_DASHBOARD_PATH)
+
+
+func duel_result(id: String) -> void:
+	_duel_id = id
+	_request(DUEL_RESULT_PATH)
 
 
 func competition() -> void:
@@ -170,8 +182,11 @@ func _change(path: String, score: int, reason: StringName, configuration: RunCon
 		_daily_result = {}
 	elif path in [PROGRESSION_PATH, ONLINE_PATH]:
 		scene.set("page", reason)
+	elif path == DUEL_RESULT_PATH:
+		scene.set("duel_id", _duel_id)
+		_duel_id = ""
 	elif path in [COMPETITION_PATH, COMPETITION_LEADERBOARDS_PATH, RANKED_DASHBOARD_PATH,
-			DAILY_DASHBOARD_PATH, FRIENDS_DASHBOARD_PATH]:
+			DAILY_DASHBOARD_PATH, FRIENDS_DASHBOARD_PATH, DUELS_DASHBOARD_PATH]:
 		pass
 	elif path == SHOP_PATH:
 		scene.set("page", reason)

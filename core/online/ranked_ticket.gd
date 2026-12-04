@@ -28,7 +28,8 @@ static func parse(data: Dictionary) -> RankedTicket:
 	var ruleset: int = int(data.get("ruleset_version", 0))
 	var generator: int = int(data.get("generator_version", 0))
 	var mode_id: String = str(config.get("mode_id", ""))
-	var catalog_mode: bool = mode_id == "ranked" or (mode_id == "daily" and ruleset == RankedCatalog.VERSION)
+	var catalog_mode: bool = mode_id == "ranked" or mode_id == "duel" \
+		or (mode_id == "daily" and ruleset == RankedCatalog.VERSION)
 	if catalog_mode:
 		if ruleset != RankedCatalog.VERSION or generator != RankedCatalog.VERSION:
 			return null
@@ -73,7 +74,8 @@ static func parse(data: Dictionary) -> RankedTicket:
 
 
 func uses_catalog() -> bool:
-	return mode == "ranked" or (mode == "daily" and ruleset_version == RankedCatalog.VERSION)
+	return mode == "ranked" or mode == "duel" \
+		or (mode == "daily" and ruleset_version == RankedCatalog.VERSION)
 
 
 func challenge_for(round_id: int) -> Dictionary:

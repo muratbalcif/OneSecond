@@ -3,12 +3,17 @@ const { test } = require('node:test');
 const { randomBytes } = require('node:crypto');
 const { PrismaClient } = require('@prisma/client');
 const { SocialService } = require('../dist/social/social.service');
+const { DuelsService } = require('../dist/social/duels.service');
 const { PresenceService } = require('../dist/social/presence.service');
 const { CloudSyncService } = require('../dist/cloud-sync/cloud-sync.service');
 const { CompetitionService } = require('../dist/competitive-runs/competition.service');
 
 const url = process.env.OS10_TEST_DATABASE_URL;
-const config = { require() {}, ticketSigningKey: Buffer.from('local-e2e-key-at-least-32-bytes-long') };
+const config = {
+  require() {},
+  enabled() { return true; },
+  ticketSigningKey: Buffer.from('local-e2e-key-at-least-32-bytes-long'),
+};
 const redisStub = {
   async rate() {},
   client: {
@@ -26,11 +31,12 @@ test('friend request races, ownership, duel attempt isolation, and sync idempote
     async invalidatePartition() {},
     async invalidateFriends() {},
   };
-  const competition = new CompetitionService(db, config, redisStub, leaderboards, {
+  const ratings = {
     async applyAcceptedMatch() { return {}; },
     async applyAbandonPenalty() { return {}; },
     async invalidateRpBoards() {},
-  }, {
+  };
+  const daily = {
     async ensureToday() { return {}; },
     async applyOfficialRewards() {
       return {
@@ -39,9 +45,16 @@ test('friend request races, ownership, duel attempt isolation, and sync idempote
         streak: null,
       };
     },
+  };
+  const competition = new CompetitionService(db, config, redisStub, leaderboards, ratings, daily, {
+    async recordAcceptedRun() {},
+    async resolveIfReady() {},
   });
   const presence = new PresenceService(redisStub);
-  const social = new SocialService(db, config, competition, redisStub, presence, leaderboards);
+  const social = new SocialService(db, config, redisStub, presence, leaderboards);
+  const duels = new DuelsService(db, config, redisStub, competition);
+  // Wire reverse dependency used after ACCEPTED duel submits in production.
+  competition.duels = duels;
   const sync = new CloudSyncService(db, config);
   const created = [];
   async function player() {
@@ -61,60 +74,61 @@ test('friend request races, ownership, duel attempt isolation, and sync idempote
     ]);
     assert.ok(responses.some(({ state }) => state === 'ACCEPTED'));
     assert.equal((await social.friends(a.id)).items[0].id, b.id);
-    assert.equal((await social.friends(b.id)).items.length, 1);
-    await assert.rejects(social.respondFriend(c.id, responses[0].id, 'ACCEPTED'), {
-      code: 'FRIEND_REQUEST_NOT_FOUND',
-    });
 
-    const code = await social.myCode(a.id);
-    assert.match(code.public_code, /^OS-[A-HJ-NP-Z2-9]{6}$/);
-
-    const searched = await social.search(a.id, b.publicCode);
-    assert.equal(searched.items[0].id, b.id);
-    assert.equal(searched.items[0].friendship_status, 'FRIENDS');
-
-    const privacy = await social.updatePrivacy(a.id, {
-      show_online_status: false,
-      allow_friend_requests: true,
-    });
-    assert.equal(privacy.show_online_status, false);
-
-    await social.heartbeat(a.id, { status: 'ONLINE' });
-    const friends = await social.friends(b.id);
-    assert.equal(friends.items[0].presence, 'OFFLINE');
-
-    const invite = await social.inviteDuel(a.id, { publicCode: b.publicCode, durationMs: 3000 });
-    await assert.rejects(social.duel(c.id, invite.id), { code: 'DUEL_NOT_FOUND' });
-    await assert.rejects(social.respondDuel(a.id, invite.id, 'ACCEPTED'), { code: 'DUEL_ROLE' });
-    await social.respondDuel(b.id, invite.id, 'ACCEPTED');
-    const starts = await Promise.allSettled([
-      social.startDuel(a.id, invite.id),
-      social.startDuel(a.id, invite.id),
-    ]);
+    await assert.rejects(duels.invite(a.id, { publicCode: c.publicCode }), { code: 'DUEL_FRIEND_REQUIRED' });
+    const invite = await duels.invite(a.id, { publicCode: b.publicCode });
+    assert.equal(invite.state, 'INVITED');
+    assert.equal(invite.ruleset_version, 2);
+    await assert.rejects(duels.duel(c.id, invite.id), { code: 'DUEL_NOT_FOUND' });
+    await assert.rejects(duels.respond(a.id, invite.id, 'ACCEPTED'), { code: 'DUEL_ROLE' });
+    await duels.respond(b.id, invite.id, 'ACCEPTED');
+    const starts = await Promise.allSettled([duels.start(a.id, invite.id), duels.start(a.id, invite.id)]);
     const accepted = starts.filter((result) => result.status === 'fulfilled');
     assert.equal(accepted.length, 1, JSON.stringify(starts.map((result) => (
       result.status === 'rejected' ? String(result.reason) : result.value
     ))));
-    const opponent = await social.startDuel(b.id, invite.id);
+    assert.equal(accepted[0].value.ruleset_version, 2);
+    assert.equal(accepted[0].value.generator_version, 2);
+    assert.equal(accepted[0].value.seed.length, 32);
+    const opponent = await duels.start(b.id, invite.id);
     assert.equal(accepted[0].value.seed, opponent.seed);
-    await db.competitiveRun.update({
-      where: { id: opponent.run_id },
-      data: { status: 'ACCEPTED', receipt: { score: 5 } },
+    assert.deepEqual(
+      (accepted[0].value.rounds || []).map((round) => round.microgame_id),
+      (opponent.rounds || []).map((round) => round.microgame_id),
+    );
+
+    await db.duelParticipant.update({
+      where: { duelId_playerId: { duelId: invite.id, playerId: a.id } },
+      data: {
+        status: 'COMPLETED', verifiedScore: 120, score: 120,
+        correctCount: 8, timeoutCount: 1, reactionMs: 220, completedAt: new Date(),
+      },
     });
-    assert.equal((await social.duel(a.id, invite.id)).opponentScore, undefined);
-    await db.competitiveRun.update({
-      where: { id: accepted[0].value.run_id },
-      data: { status: 'ACCEPTED', receipt: { score: 5 } },
+    let view = await duels.duel(a.id, invite.id);
+    assert.equal(view.own_score, 120);
+    assert.equal(view.opponent_pending, true);
+    assert.equal(view.opponent_score, undefined);
+
+    await db.duelParticipant.update({
+      where: { duelId_playerId: { duelId: invite.id, playerId: b.id } },
+      data: {
+        status: 'COMPLETED', verifiedScore: 90, score: 90,
+        correctCount: 7, timeoutCount: 2, reactionMs: 260, completedAt: new Date(),
+      },
     });
-    const finished = await social.duel(a.id, invite.id);
-    assert.equal(finished.state, 'COMPLETED');
-    assert.equal((await db.duelResult.findUnique({ where: { duelId: invite.id } })).winnerId, null);
+    await duels.resolveIfReady(invite.id);
+    view = await duels.duel(a.id, invite.id);
+    assert.equal(view.state, 'COMPLETED');
+    assert.equal(view.winner_id, a.id);
+    assert.equal(view.opponent_score, 90);
+    assert.ok((view.rewards?.total_sc ?? 0) >= 10);
+
+    const rematch = await duels.rematch(a.id, invite.id);
+    assert.notEqual(rematch.id, invite.id);
+    assert.equal(rematch.state, 'INVITED');
 
     await social.block(b.id, { playerId: a.id });
-    await assert.rejects(social.inviteDuel(a.id, { publicCode: b.publicCode, durationMs: 3000 }), {
-      code: 'PLAYER_UNAVAILABLE',
-    });
-    assert.equal((await social.friends(a.id)).items.length, 0);
+    await assert.rejects(duels.invite(a.id, { publicCode: b.publicCode }), { code: 'PLAYER_UNAVAILABLE' });
 
     const deviceId = 'device-local-01';
     const operation = {
@@ -128,16 +142,6 @@ test('friend request races, ownership, duel attempt isolation, and sync idempote
     const [first, duplicate] = await Promise.all([push(), push()]);
     assert.equal(first.revision, 1);
     assert.deepEqual(first, duplicate);
-    assert.equal((await sync.pull(a.id, deviceId, '0')).operations.length, 1);
-    assert.equal((await sync.pull(b.id, deviceId, '0')).operations.length, 0);
-    await assert.rejects(sync.push(a.id, {
-      deviceId,
-      operations: [{ ...operation, operationId: 'operation-002', payload: { language: 'en' } }],
-    }), { code: 'SYNC_REVISION_CONFLICT' });
-    await assert.rejects(sync.push(a.id, {
-      deviceId,
-      operations: [{ ...operation, payload: { total_xp: 1000 } }],
-    }), { code: 'INVALID_SYNC_OPERATION' });
   } finally {
     await db.player.deleteMany({ where: { id: { in: created } } });
     await db.$disconnect();

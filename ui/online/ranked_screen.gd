@@ -38,7 +38,11 @@ func _ready() -> void:
 		return
 	_is_ladder = ticket.uses_catalog()
 	MonetizationService.set_ranked_session_active(true)
-	var title_key: String = "OS20_RANKED_TITLE" if ticket.mode == "ranked" else ("OS21_DAILY_TITLE" if ticket.mode == "daily" else "OS10_RANKED")
+	var title_key: String = "OS20_RANKED_TITLE"
+	if ticket.mode == "daily":
+		title_key = "OS21_DAILY_TITLE"
+	elif ticket.mode == "duel":
+		title_key = "OS23_DUELS_TITLE"
 	_title = label(title_key, DesignTokens.HEADING)
 	_meta = label("", DesignTokens.CAPTION, DesignTokens.TEXT_SECONDARY)
 	_current_duration = ticket.round_duration(1)
@@ -61,7 +65,7 @@ func _ready() -> void:
 	_round.resolved.connect(_resolve)
 	AppState.foreground_changed.connect(_foreground)
 	_started_usec = Time.get_ticks_usec()
-	if ticket.mode in ["ranked", "daily"]:
+	if ticket.mode in ["ranked", "daily", "duel"]:
 		_begin_match()
 	else:
 		_prepare()
@@ -229,6 +233,12 @@ func _submission_status() -> void:
 		receipt = {"status": status, "score": _score.score}
 	if ticket.mode == "daily":
 		SceneRouter.daily_result(receipt)
+	elif ticket.mode == "duel":
+		var duel_id: String = ticket.challenge_id
+		if duel_id.is_empty():
+			SceneRouter.duels_dashboard()
+		else:
+			SceneRouter.duel_result(duel_id)
 	else:
 		SceneRouter.ranked_result(receipt)
 

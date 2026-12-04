@@ -359,7 +359,6 @@ func _profile_tab() -> void:
 	if profile.get("average_accuracy") != null:
 		ProgressionWidgets.text(card, tr("OS22_ACCURACY") % (float(profile.get("average_accuracy", 0.0)) * 100.0),
 			DesignTokens.CAPTION, DesignTokens.TEXT_SECONDARY)
-	ProgressionWidgets.text(card, "OS22_DUELS_COMING", DesignTokens.CAPTION, DesignTokens.TEXT_SECONDARY)
 	var status: String = str(profile.get("friendship_status", "NONE")).to_upper()
 	var code: String = str(profile.get("public_code", profile.get("publicCode", "")))
 	var id: String = str(profile.get("id", ""))
@@ -376,10 +375,27 @@ func _profile_tab() -> void:
 			if not id.is_empty():
 				ProgressionWidgets.action(card, "OS10_REMOVE_FRIEND", _mutate.bind(
 					"/friends/" + id.uri_encode(), HTTPClient.METHOD_DELETE, {}))
+			if OnlineService.enabled("FEATURE_DUELS") and not code.is_empty():
+				ProgressionWidgets.action(card, "OS23_CHALLENGE", _challenge.bind(code), true)
+			elif not OnlineService.enabled("FEATURE_DUELS"):
+				ProgressionWidgets.text(card, "OS22_DUELS_COMING", DesignTokens.CAPTION, DesignTokens.TEXT_SECONDARY)
 	if not id.is_empty() and id != str(OnlineService.player.get("id", "")):
 		ProgressionWidgets.action(card, "OS10_BLOCK", _mutate.bind(
 			"/friends/block", HTTPClient.METHOD_POST, {"playerId": id}))
 		ProgressionWidgets.action(card, "OS10_REPORT", _report.bind(id))
+
+
+func _challenge(code: String) -> void:
+	var generation: int = _generation
+	var reply: OnlineHttp.Reply = await OnlineService.call_api("/duels/invite", HTTPClient.METHOD_POST, {
+		"publicCode": code,
+	})
+	if generation != _generation:
+		return
+	if not reply.ok():
+		_status.text = _error_key(reply.code)
+		return
+	SceneRouter.duels_dashboard()
 
 
 func _report(id: String) -> void:

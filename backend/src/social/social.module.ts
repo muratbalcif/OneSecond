@@ -1,8 +1,9 @@
 import {
-  Body, Controller, Delete, Get, Module, Param, Patch, Post, Query, UseGuards,
+  Body, Controller, Delete, Get, Module, Param, Patch, Post, Query, UseGuards, forwardRef,
 } from '@nestjs/common';
 import { AuthGuard, AuthenticatedPlayer, CurrentPlayer } from '../auth/auth.guard';
 import { CompetitionModule } from '../competitive-runs/competition.module';
+import { DuelsService } from './duels.service';
 import { PresenceService } from './presence.service';
 import { SocialService } from './social.service';
 
@@ -153,48 +154,102 @@ class PublicProfileController {
 @Controller('duels')
 @UseGuards(AuthGuard)
 class DuelsController {
-  constructor(private readonly social: SocialService) {}
+  constructor(private readonly duels: DuelsService) {}
 
-  @Get() list(@CurrentPlayer() player: AuthenticatedPlayer) {
-    return this.social.duels(player.id);
+  @Get()
+  list(
+    @CurrentPlayer() player: AuthenticatedPlayer,
+    @Query('filter') filter?: string,
+  ) {
+    return this.duels.list(player.id, filter);
   }
 
-  @Post() invite(@CurrentPlayer() player: AuthenticatedPlayer, @Body() body: unknown) {
-    return this.social.inviteDuel(player.id, body);
+  @Get('summary')
+  summary(@CurrentPlayer() player: AuthenticatedPlayer) {
+    return this.duels.summary(player.id);
   }
 
-  @Get(':id') details(@CurrentPlayer() player: AuthenticatedPlayer, @Param('id') id: string) {
-    return this.social.duel(player.id, id);
+  @Get('stats')
+  stats(@CurrentPlayer() player: AuthenticatedPlayer) {
+    return this.duels.stats(player.id);
   }
 
-  @Get(':id/result') result(@CurrentPlayer() player: AuthenticatedPlayer, @Param('id') id: string) {
-    return this.social.duel(player.id, id);
+  @Get('incoming')
+  incoming(@CurrentPlayer() player: AuthenticatedPlayer) {
+    return this.duels.list(player.id, 'incoming');
   }
 
-  @Post(':id/accept') accept(@CurrentPlayer() player: AuthenticatedPlayer, @Param('id') id: string) {
-    return this.social.respondDuel(player.id, id, 'ACCEPTED');
+  @Get('outgoing')
+  outgoing(@CurrentPlayer() player: AuthenticatedPlayer) {
+    return this.duels.list(player.id, 'outgoing');
   }
 
-  @Post(':id/decline') decline(@CurrentPlayer() player: AuthenticatedPlayer, @Param('id') id: string) {
-    return this.social.respondDuel(player.id, id, 'DECLINED');
+  @Get('history')
+  history(@CurrentPlayer() player: AuthenticatedPlayer) {
+    return this.duels.list(player.id, 'history');
   }
 
-  @Post(':id/cancel') cancel(@CurrentPlayer() player: AuthenticatedPlayer, @Param('id') id: string) {
-    return this.social.respondDuel(player.id, id, 'CANCELLED');
+  @Get('head-to-head/:playerId')
+  headToHead(
+    @CurrentPlayer() player: AuthenticatedPlayer,
+    @Param('playerId') otherId: string,
+  ) {
+    return this.duels.headToHead(player.id, otherId);
   }
 
-  @Post(':id/start') start(@CurrentPlayer() player: AuthenticatedPlayer, @Param('id') id: string) {
-    return this.social.startDuel(player.id, id);
+  @Post()
+  inviteLegacy(@CurrentPlayer() player: AuthenticatedPlayer, @Body() body: unknown) {
+    return this.duels.invite(player.id, body);
+  }
+
+  @Post('invite')
+  invite(@CurrentPlayer() player: AuthenticatedPlayer, @Body() body: unknown) {
+    return this.duels.invite(player.id, body);
+  }
+
+  @Get(':id')
+  details(@CurrentPlayer() player: AuthenticatedPlayer, @Param('id') id: string) {
+    return this.duels.duel(player.id, id);
+  }
+
+  @Get(':id/result')
+  result(@CurrentPlayer() player: AuthenticatedPlayer, @Param('id') id: string) {
+    return this.duels.duel(player.id, id);
+  }
+
+  @Post(':id/accept')
+  accept(@CurrentPlayer() player: AuthenticatedPlayer, @Param('id') id: string) {
+    return this.duels.respond(player.id, id, 'ACCEPTED');
+  }
+
+  @Post(':id/decline')
+  decline(@CurrentPlayer() player: AuthenticatedPlayer, @Param('id') id: string) {
+    return this.duels.respond(player.id, id, 'DECLINED');
+  }
+
+  @Post(':id/cancel')
+  cancel(@CurrentPlayer() player: AuthenticatedPlayer, @Param('id') id: string) {
+    return this.duels.respond(player.id, id, 'CANCELLED');
+  }
+
+  @Post(':id/start')
+  start(@CurrentPlayer() player: AuthenticatedPlayer, @Param('id') id: string) {
+    return this.duels.start(player.id, id);
+  }
+
+  @Post(':id/rematch')
+  rematch(@CurrentPlayer() player: AuthenticatedPlayer, @Param('id') id: string) {
+    return this.duels.rematch(player.id, id);
   }
 }
 
 @Module({
-  imports: [CompetitionModule],
+  imports: [forwardRef(() => CompetitionModule)],
   controllers: [
     FriendsController, SocialPrivacyController, PresenceController,
     PublicProfileController, DuelsController,
   ],
-  providers: [SocialService, PresenceService],
-  exports: [SocialService, PresenceService],
+  providers: [SocialService, PresenceService, DuelsService],
+  exports: [SocialService, PresenceService, DuelsService],
 })
 export class SocialModule {}

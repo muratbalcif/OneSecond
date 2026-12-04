@@ -347,8 +347,7 @@ func _blocked_row(row: VBoxContainer, item: Dictionary) -> void:
 
 
 func _duels() -> void:
-	if _require_account():
-		_list("/duels", _duel_row)
+	SceneRouter.duels_dashboard()
 
 
 func _duel_setup(code: String) -> void:

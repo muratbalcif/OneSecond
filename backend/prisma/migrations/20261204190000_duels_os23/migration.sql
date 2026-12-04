@@ -1,0 +1,63 @@
+-- OS-23 asynchronous duels: participant results, resolution metadata, stats.
+
+ALTER TABLE "Duel"
+  ADD COLUMN IF NOT EXISTS "playExpiresAt" TIMESTAMP(3),
+  ADD COLUMN IF NOT EXISTS "catalogVersion" INTEGER NOT NULL DEFAULT 2;
+
+ALTER TABLE "DuelParticipant"
+  ADD COLUMN IF NOT EXISTS "status" VARCHAR(16) NOT NULL DEFAULT 'NONE',
+  ADD COLUMN IF NOT EXISTS "verifiedScore" INTEGER,
+  ADD COLUMN IF NOT EXISTS "correctCount" INTEGER,
+  ADD COLUMN IF NOT EXISTS "timeoutCount" INTEGER,
+  ADD COLUMN IF NOT EXISTS "reactionMs" INTEGER,
+  ADD COLUMN IF NOT EXISTS "completedAt" TIMESTAMP(3);
+
+ALTER TABLE "DuelResult"
+  ADD COLUMN IF NOT EXISTS "outcome" VARCHAR(24) NOT NULL DEFAULT 'PENDING',
+  ADD COLUMN IF NOT EXISTS "resolutionKind" VARCHAR(24) NOT NULL DEFAULT 'SCORE',
+  ADD COLUMN IF NOT EXISTS "creatorScore" INTEGER,
+  ADD COLUMN IF NOT EXISTS "inviteeScore" INTEGER,
+  ADD COLUMN IF NOT EXISTS "payload" JSONB NOT NULL DEFAULT '{}';
+
+CREATE TABLE IF NOT EXISTS "PlayerDuelStats" (
+  "playerId" UUID NOT NULL,
+  "completed" INTEGER NOT NULL DEFAULT 0,
+  "wins" INTEGER NOT NULL DEFAULT 0,
+  "losses" INTEGER NOT NULL DEFAULT 0,
+  "draws" INTEGER NOT NULL DEFAULT 0,
+  "forfeitWins" INTEGER NOT NULL DEFAULT 0,
+  "forfeitLosses" INTEGER NOT NULL DEFAULT 0,
+  "bestScore" INTEGER NOT NULL DEFAULT 0,
+  "currentStreak" INTEGER NOT NULL DEFAULT 0,
+  "bestStreak" INTEGER NOT NULL DEFAULT 0,
+  "updatedAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT "PlayerDuelStats_pkey" PRIMARY KEY ("playerId")
+);
+
+ALTER TABLE "PlayerDuelStats"
+  ADD CONSTRAINT "PlayerDuelStats_playerId_fkey"
+  FOREIGN KEY ("playerId") REFERENCES "Player"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+CREATE TABLE IF NOT EXISTS "DuelHeadToHead" (
+  "lowId" UUID NOT NULL,
+  "highId" UUID NOT NULL,
+  "matches" INTEGER NOT NULL DEFAULT 0,
+  "winsLow" INTEGER NOT NULL DEFAULT 0,
+  "winsHigh" INTEGER NOT NULL DEFAULT 0,
+  "draws" INTEGER NOT NULL DEFAULT 0,
+  "lastOutcome" VARCHAR(24),
+  "lastDuelId" UUID,
+  "updatedAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT "DuelHeadToHead_pkey" PRIMARY KEY ("lowId", "highId")
+);
+
+ALTER TABLE "DuelHeadToHead"
+  ADD CONSTRAINT "DuelHeadToHead_lowId_fkey"
+  FOREIGN KEY ("lowId") REFERENCES "Player"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+ALTER TABLE "DuelHeadToHead"
+  ADD CONSTRAINT "DuelHeadToHead_highId_fkey"
+  FOREIGN KEY ("highId") REFERENCES "Player"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+CREATE INDEX IF NOT EXISTS "Duel_state_expiresAt_idx" ON "Duel"("state", "expiresAt");
+CREATE INDEX IF NOT EXISTS "Duel_state_playExpiresAt_idx" ON "Duel"("state", "playExpiresAt");

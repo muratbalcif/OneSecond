@@ -82,17 +82,23 @@ export function supports(config: RunConfig): boolean {
       return v2 || v1;
     }
     case 'duel':
-      return config.ruleset_version === 1 && !category_id
+      return config.ruleset_version === RANKED_CATALOG_VERSION
+        && duration_ms === RANKED_SESSION_DURATION_MS
+        && !category_id
         && typeof challenge_id === 'string' && /^[a-f0-9-]{36}$/i.test(challenge_id);
     default:
       return false;
   }
 }
 
+export function isCatalogMode(config: RunConfig): boolean {
+  return config.mode_id === 'ranked'
+    || (config.mode_id === 'daily' && config.ruleset_version === DAILY_CATALOG_VERSION)
+    || (config.mode_id === 'duel' && config.ruleset_version === RANKED_CATALOG_VERSION);
+}
+
 export function partition(config: RunConfig): string {
-  const policy = config.mode_id === 'ranked' || (config.mode_id === 'daily' && config.ruleset_version === DAILY_CATALOG_VERSION)
-    ? `c${RANKED_CATALOG_VERSION}`
-    : 'p1';
+  const policy = isCatalogMode(config) ? `c${RANKED_CATALOG_VERSION}` : 'p1';
   return [config.mode_id, config.duration_ms, config.category_id ?? '', config.challenge_id ?? '',
     config.ruleset_version, policy,
     config.capability_partition, config.assistance_partition].join('|');
@@ -132,8 +138,7 @@ const boundedInteger = (value: unknown, min: number, max: number): value is numb
 
 export function replay(config: RunConfig, seed: string, rounds: Evidence[], submission: Submission) {
   if (!Array.isArray(rounds) || rounds.length === 0 || rounds.length > MAX_ROUNDS) return null;
-  if (config.mode_id === 'ranked'
-    || (config.mode_id === 'daily' && config.ruleset_version === DAILY_CATALOG_VERSION)) {
+  if (isCatalogMode(config)) {
     return replayCatalog(seed, rounds, submission);
   }
   const fixedLength = ['daily', 'duel'].includes(config.mode_id);
