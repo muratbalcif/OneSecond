@@ -2,7 +2,7 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { PrismaClient } = require('@prisma/client');
 const { CompetitionService } = require('../dist/competitive-runs/competition.service');
-const { LeaderboardService } = require('../dist/leaderboards/leaderboards.controller');
+const { LeaderboardService } = require('../dist/leaderboards/leaderboards.service');
 const { dailyId, roundManifest, sha256 } = require('../dist/competitive-runs/rules');
 
 const cfg = { mode_id: 'classic', duration_ms: 1000, ruleset_version: 1,
@@ -10,17 +10,26 @@ const cfg = { mode_id: 'classic', duration_ms: 1000, ruleset_version: 1,
 const dbUrl = process.env.OS10_TEST_DATABASE_URL;
 const flags = { require() {}, ticketSigningKey: Buffer.alloc(32, 21) };
 const rate = { async rate() {} };
+const redis = {
+  client: {
+    async get() { return null; },
+    async set() { return 'OK'; },
+    async incr() { return 1; },
+  },
+};
 
 test('PostgreSQL persists accepted scores, ranks ties, isolates durations, and rejects reused tickets', { skip: !dbUrl }, async () => {
   const db = new PrismaClient({ datasourceUrl: dbUrl });
   const created = [];
   async function player(code, country) {
     const row = await db.player.create({ data: { publicCode: code,
-      profile: { create: { displayName: 'Competitive fixture', country } } } });
+      profile: { create: { displayName: 'Competitive fixture', country } },
+      progression: { create: { snapshot: { profile: { total_xp: 250 } } } } } });
     created.push(row.id);
     return row.id;
   }
-  const service = new CompetitionService(db, flags, rate);
+  const ranking = new LeaderboardService(db, flags, redis);
+  const service = new CompetitionService(db, flags, rate, ranking);
   try {
     const first = await player('OS-CPTE22', 'TR');
     const second = await player('OS-CPTE23', 'US');
@@ -61,14 +70,17 @@ test('PostgreSQL persists accepted scores, ranks ties, isolates durations, and r
     await db.playerBlock.create({ data: { blockerId: blocked, blockedId: first } });
     const [lowId, highId] = [first, second].sort();
     await db.friendship.create({ data: { lowId, highId } });
-    const ranking = new LeaderboardService(db, flags, rate);
     const query = { mode_id: 'classic', duration_ms: '1000' };
     const global = await ranking.board(first, query);
     assert.deepEqual(global.entries.map((row) => [row.public_code, row.rank, row.score]),
       [['OS-CPTE22', 1, 1], ['OS-CPTE23', 1, 1]]);
+    assert.equal(global.entries[0].country, 'TR');
+    assert.equal(global.entries[0].level, 3);
     assert.deepEqual((await ranking.board(first, { ...query, scope: 'friends' })).entries, global.entries);
     assert.equal((await ranking.board(first, { ...query, scope: 'country' })).entries.length, 1);
     assert.deepEqual((await ranking.board(first, query, 'self')).entries, [global.entries[0]]);
+    assert.equal((await ranking.board(first, { ...query, period: 'daily' })).entries.length, 2);
+    assert.equal((await ranking.board(first, { ...query, period: 'weekly' })).entries.length, 2);
 
     const daily = { ...cfg, mode_id: 'daily', challenge_id: dailyId(new Date(), 1000) };
     assert.equal((await finish(first, daily, 2, 'ACCEPTED', true)).first_daily_completion, true);

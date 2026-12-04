@@ -2287,6 +2287,9 @@ msgstr "Home"
 msgid "NAV_CHALLENGES"
 msgstr "Challenges"
 
+msgid "NAV_COMPETITION"
+msgstr "Competition"
+
 msgid "NAV_SHOP"
 msgstr "Shop"
 
@@ -2490,3 +2493,195 @@ msgstr "Starter reward"
 
 msgid "ONBOARD_PLAY_FIRST"
 msgstr "Play your first game"
+
+msgid "OS19_COMPETITION"
+msgstr "Competition"
+
+msgid "OS19_LEADERBOARDS"
+msgstr "Leaderboards"
+
+msgid "OS19_LEADERBOARDS_DESC"
+msgstr "World and country"
+
+msgid "OS19_FRIENDS"
+msgstr "Friends"
+
+msgid "OS19_FRIENDS_DESC"
+msgstr "Find your friends"
+
+msgid "OS19_DUELS"
+msgstr "Duels"
+
+msgid "OS19_DUELS_DESC"
+msgstr "Challenge a rival"
+
+msgid "OS19_DAILY"
+msgstr "Daily Challenge"
+
+msgid "OS19_DAILY_DESC"
+msgstr "Today's ranking"
+
+msgid "OS19_PLAY_RANKED"
+msgstr "Play Ranked"
+
+msgid "OS19_SEASON_TITLE"
+msgstr "SEASON 01"
+
+msgid "OS19_SEASON_RANK_PLACEHOLDER"
+msgstr "Unranked"
+
+msgid "OS19_SEASON_DETAIL_PLACEHOLDER"
+msgstr "Verified ranked results will appear here"
+
+msgid "OS19_OPEN_SEASON"
+msgstr "Season details"
+
+msgid "OS19_SEASON_COMING"
+msgstr "Seasons coming soon"
+
+msgid "OS19_RANKED_COMING"
+msgstr "Ranked Play coming soon"
+
+msgid "OS19_FRIENDS_COMING"
+msgstr "Friends coming soon"
+
+msgid "OS19_DUELS_COMING"
+msgstr "Duels coming soon"
+
+msgid "OS19_DAILY_COMING"
+msgstr "Online daily challenges coming soon"
+
+msgid "OS19_COMING_SOON"
+msgstr "Coming soon"
+
+msgid "OS19_LOCAL_CHALLENGES"
+msgstr "Local challenges & missions"
+
+msgid "OS19_ONLINE_UNAVAILABLE"
+msgstr "Online competition is unavailable right now"
+
+msgid "OS19_OPEN_LEADERBOARDS"
+msgstr "Open leaderboards"
+
+msgid "OS19_LEADERBOARDS_DISABLED"
+msgstr "Leaderboards are currently disabled"
+
+msgid "OS19_LOADING"
+msgstr "Loading rankings…"
+
+msgid "OS19_REFRESH"
+msgstr "Refresh"
+
+msgid "OS19_RETRY"
+msgstr "Retry"
+
+msgid "OS19_MORE"
+msgstr "Load more"
+
+msgid "OS19_EMPTY_LEADERBOARD"
+msgstr "No verified scores yet. Play Ranked to appear here."
+
+msgid "OS19_OFFLINE"
+msgstr "You are offline"
+
+msgid "OS19_REQUEST_FAILED"
+msgstr "Could not load the leaderboard"
+
+msgid "OS19_YOUR_RANK"
+msgstr "Your rank"
+
+msgid "OS19_ROW_META"
+msgstr "%s · Lv. %d"
+
+msgid "OS19_GOLD"
+msgstr "Gold"
+
+msgid "OS19_SILVER"
+msgstr "Silver"
+
+msgid "OS19_BRONZE"
+msgstr "Bronze"
+
+msgid "OS19_SCOPE_GLOBAL"
+msgstr "Global"
+
+msgid "OS19_SCOPE_COUNTRY"
+msgstr "Country"
+
+msgid "OS19_PERIOD_ALL_TIME"
+msgstr "All time"
+
+msgid "OS19_PERIOD_WEEKLY"
+msgstr "Weekly"
+
+msgid "OS19_PERIOD_DAILY"
+msgstr "Daily"
+
+msgid "OS10_LEADERBOARDS"
+msgstr "Leaderboards"
+
+msgid "OS10_FRIENDS"
+msgstr "Friends"
+
+msgid "OS10_DUELS"
+msgstr "Duels"
+
+msgid "OS10_ACCOUNT"
+msgstr "Account"
+
+msgid "OS10_SIGN_IN"
+msgstr "Sign in"
+
+msgid "OS10_SIGN_OUT"
+msgstr "Sign out"
+
+msgid "OS10_REFRESH"
+msgstr "Refresh"
+
+msgid "OS10_LOADING"
+msgstr "Loading…"
+
+msgid "OS10_EMPTY"
+msgstr "Nothing here yet"
+
+msgid "OS10_MORE"
+msgstr "Load more"
+
+msgid "OS10_AUTH_REQUIRED"
+msgstr "Sign in to continue"
+
+msgid "OS10_OFFLINE"
+msgstr "You are offline"
+
+msgid "OS10_DISABLED"
+msgstr "This feature is disabled"
+
+msgid "OS10_REQUEST_FAILED"
+msgstr "Request failed"
+
+msgid "OS10_ACCOUNT_CONFLICT"
+msgstr "Account conflict"
+
+msgid "OS10_ANONYMOUS"
+msgstr "Player"
+
+msgid "OS10_RANKED"
+msgstr "Ranked"
+
+msgid "OS10_ONLINE_DAILY"
+msgstr "Online daily"
+
+msgid "OS10_MY_RANK"
+msgstr "Your rank: #%s · %s"
+
+msgid "OS10_COUNTRY_CODE"
+msgstr "Country (ISO)"
+
+msgid "OS10_PUBLIC_NAME"
+msgstr "Public name"
+
+msgid "OS10_PUBLIC_PROFILE"
+msgstr "Public profile"
+
+msgid "OS10_PLAYER_CODE"
+msgstr "Player code: %s"
