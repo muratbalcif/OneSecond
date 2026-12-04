@@ -2513,19 +2513,19 @@ msgid "OS19_FRIENDS"
 msgstr "Arkadaşlar"
 
 msgid "OS19_FRIENDS_DESC"
-msgstr "Ekle ve yarış"
+msgstr "Birlikte yarış"
 
 msgid "OS19_DUELS"
 msgstr "Düello"
 
 msgid "OS19_DUELS_DESC"
-msgstr "Arkadaşına meydan oku"
+msgstr "Rakibine meydan oku"
 
 msgid "OS19_DAILY"
 msgstr "Günlük Mücadele"
 
 msgid "OS19_DAILY_DESC"
-msgstr "Günün sıralaması"
+msgstr "Her gün yeni hedef"
 
 msgid "OS19_PLAY_RANKED"
 msgstr "Dereceli Oyna"
@@ -3411,3 +3411,36 @@ msgstr "Açılan başarılar"
 
 msgid "OS27_BEST_LINE"
 msgstr "En iyi · %s · %d"
+
+msgid "ARENA_TITLE"
+msgstr "Arena"
+
+msgid "ARENA_STATUS_ONLINE"
+msgstr "Çevrimiçi"
+
+msgid "ARENA_STATUS_OFFLINE"
+msgstr "Çevrimdışı"
+
+msgid "ARENA_SEASON_NUMBER"
+msgstr "SEZON %02d"
+
+msgid "ARENA_SEASON_LOADING"
+msgstr "Sezon yükleniyor…"
+
+msgid "ARENA_EXPLORE_SEASON"
+msgstr "Sezonu Keşfet"
+
+msgid "ARENA_CURRENT_LEAGUE"
+msgstr "Mevcut lig: %s"
+
+msgid "ARENA_LEAGUE_POINTS"
+msgstr "Lig puanı: %s RP"
+
+msgid "ARENA_NEXT_LEAGUE"
+msgstr "Sonraki lig: %s"
+
+msgid "ARENA_RANKED_DESC"
+msgstr "Rakiplerini geç, ligini yükselt"
+
+msgid "ARENA_LOCAL_TASKS"
+msgstr "Yerel Görevler"

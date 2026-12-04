@@ -242,13 +242,13 @@ static func module_tile(parent: GridContainer, title_key: String, body_key: Stri
 	var title := Label.new()
 	title.text = title_key
 	title.add_theme_font_override("font", bold_font(title))
-	title.add_theme_font_size_override("font_size", DesignTokens.BODY + 2)
+	title.add_theme_font_size_override("font_size", DesignTokens.BODY + 12)
 	title.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	column.add_child(title)
 	var body := Label.new()
 	body.text = body_key if enabled else "OS19_COMING_SOON"
 	body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	body.add_theme_font_size_override("font_size", DesignTokens.CAPTION + 4)
+	body.add_theme_font_size_override("font_size", DesignTokens.CAPTION + 16)
 	body.add_theme_color_override("font_color", DesignTokens.TEXT_SECONDARY)
 	body.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	column.add_child(body)

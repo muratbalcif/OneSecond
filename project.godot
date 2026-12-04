@@ -15,10 +15,10 @@ compatibility/default_parent_skeleton_in_mesh_instance_3d=true
 [application]
 
 config/name="Reflex Rush"
-config/version="1.0.6"
+config/version="1.0.7"
 run/main_scene="res://scenes/bootstrap.tscn"
-run/max_fps=60
 config/features=PackedStringArray("4.7", "GL Compatibility")
+run/max_fps=60
 boot_splash/bg_color=Color(0.0431373, 0.0509804, 0.109804, 1)
 boot_splash/image="res://assets/branding/splash_wordmark.png"
 config/icon="res://assets/branding/app_icon.svg"
@@ -50,9 +50,19 @@ window/stretch/mode="canvas_items"
 window/stretch/aspect="expand"
 window/handheld/orientation=1
 
+[editor_plugins]
+
+enabled=PackedStringArray("res://addons/mobile_firebase/plugin.cfg", "res://addons/onesecond_ads/plugin.cfg")
+
 [internationalization]
 
 locale/translations=PackedStringArray("res://i18n/en.po", "res://i18n/tr.po")
+
+[online]
+
+api_base_url="https://reflexrush-api.mzgstudio.com"
+firebase_api_key="AIzaSyABnhswcE3Mw8mu6BgrhsDVdPK6-k2saas"
+mzg_purchase_api_base_url="https://api.mzgstudio.com"
 
 [rendering]
 
@@ -60,13 +70,3 @@ renderer/rendering_method="gl_compatibility"
 renderer/rendering_method.mobile="gl_compatibility"
 textures/vram_compression/import_etc2_astc=true
 environment/defaults/default_clear_color=Color(0.0784314, 0.0823529, 0.129412, 1)
-
-[editor_plugins]
-
-enabled=PackedStringArray("res://addons/mobile_firebase/plugin.cfg", "res://addons/onesecond_ads/plugin.cfg")
-
-[online]
-
-api_base_url="https://reflexrush-api.mzgstudio.com"
-firebase_api_key="AIzaSyABnhswcE3Mw8mu6BgrhsDVdPK6-k2saas"
-mzg_purchase_api_base_url="https://api.mzgstudio.com"

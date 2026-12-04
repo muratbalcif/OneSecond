@@ -222,7 +222,7 @@ func _build_game_over() -> void:
 	if run_configuration != null and run_configuration.daily_challenge != null and run_performance != null:
 		_build_daily_result()
 		return
-	content.add_theme_constant_override("separation", 16)
+	content.add_theme_constant_override("separation", 12)
 	_result_session = ResultSessionService.active
 	if _result_session == null:
 		_result_session = ResultSession.new()
@@ -242,15 +242,16 @@ func _build_game_over() -> void:
 	var best_text: String = ""
 	if _result_session.previous_best >= 0:
 		best_text = tr("OS27_BEST_LINE") % [duration_key, maxi(_result_session.previous_best, _result_session.raw_score)]
-	_score_label = GameResultLayout.hero(content, record, display_score, failure_reason, mode_key, duration_key, best_text)
 	var scroll := ScrollContainer.new()
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.follow_focus = true
 	content.add_child(scroll)
 	var details := VBoxContainer.new()
 	details.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	details.add_theme_constant_override("separation", 14)
 	scroll.add_child(details)
+	_score_label = GameResultLayout.hero(details, record, display_score, failure_reason, mode_key, duration_key, best_text)
 	_mode_chips = HBoxContainer.new()
 	_stat_grid = GridContainer.new()
 	_reward_row = HBoxContainer.new()
@@ -270,19 +271,24 @@ func _build_game_over() -> void:
 			rewards.append({"icon": &"trophy", "value": str(run_performance.progression_achievements.size()), "label": "OS27_ACHIEVEMENTS_DONE", "tone": DesignTokens.REWARD})
 		GameResultLayout.rewards_row(details, rewards)
 		if _result_session.double_score_used:
-			ProgressionWidgets.text(details, tr("OS27_SCORE_BREAKDOWN") % [
+			var breakdown := Label.new()
+			breakdown.text = tr("OS27_SCORE_BREAKDOWN") % [
 				_result_session.raw_score, _result_session.bonus_score(), _result_session.display_score(),
-			], DesignTokens.BODY, DesignTokens.REWARD)
+			]
+			breakdown.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			breakdown.add_theme_font_size_override("font_size", GameResultLayout.BODY)
+			breakdown.add_theme_color_override("font_color", DesignTokens.REWARD)
+			details.add_child(breakdown)
 	_build_rewarded_actions(details)
 	var again := ArcadeButton.new()
 	again.text = "OS27_PLAY_AGAIN"
 	again.primary = true
 	again.pressed.connect(_restart)
-	content.add_child(again)
-	_style_play(again, &"restart", 160, 56)
+	details.add_child(again)
+	_style_play(again, &"restart", 168, 58)
 	var navigation := HBoxContainer.new()
 	navigation.add_theme_constant_override("separation", 16)
-	content.add_child(navigation)
+	details.add_child(navigation)
 	_action(navigation, "OS27_CHANGE_MODE", &"settings", _leave_to_modes)
 	_action(navigation, "OS27_MAIN_MENU", &"home", _leave_to_menu)
 	MonetizationService.preload_game_over_rewarded()

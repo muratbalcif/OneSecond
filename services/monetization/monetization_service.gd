@@ -454,10 +454,13 @@ func feature_rewarded_double_score() -> bool:
 func _feature_rewarded_gate(local_enabled: bool, feature: String) -> bool:
 	if not local_enabled or _ad_config == null or not _ad_config.rewarded_enabled:
 		return false
-	if OnlineService.configured() and not OnlineService.enabled("FEATURE_REWARDED_ADS"):
+	# Only enforce remote flags when the server explicitly published them.
+	if OnlineService.configured() and OnlineService.has_feature("FEATURE_REWARDED_ADS") \
+			and not OnlineService.enabled("FEATURE_REWARDED_ADS"):
 		return false
-	if OnlineService.configured() and OnlineService.has_feature(feature):
-		return OnlineService.enabled(feature)
+	if OnlineService.configured() and OnlineService.has_feature(feature) \
+			and not OnlineService.enabled(feature):
+		return false
 	return true
 
 

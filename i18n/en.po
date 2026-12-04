@@ -2507,25 +2507,25 @@ msgid "OS19_LEADERBOARDS"
 msgstr "Leaderboards"
 
 msgid "OS19_LEADERBOARDS_DESC"
-msgstr "World & Country"
+msgstr "World and country"
 
 msgid "OS19_FRIENDS"
 msgstr "Friends"
 
 msgid "OS19_FRIENDS_DESC"
-msgstr "Add & compete"
+msgstr "Compete together"
 
 msgid "OS19_DUELS"
 msgstr "Duels"
 
 msgid "OS19_DUELS_DESC"
-msgstr "Challenge a friend"
+msgstr "Challenge a rival"
 
 msgid "OS19_DAILY"
 msgstr "Daily Challenge"
 
 msgid "OS19_DAILY_DESC"
-msgstr "Today's ranking"
+msgstr "A new goal every day"
 
 msgid "OS19_PLAY_RANKED"
 msgstr "Play Ranked"
@@ -3411,3 +3411,36 @@ msgstr "Achievements unlocked"
 
 msgid "OS27_BEST_LINE"
 msgstr "Best · %s · %d"
+
+msgid "ARENA_TITLE"
+msgstr "Arena"
+
+msgid "ARENA_STATUS_ONLINE"
+msgstr "Online"
+
+msgid "ARENA_STATUS_OFFLINE"
+msgstr "Offline"
+
+msgid "ARENA_SEASON_NUMBER"
+msgstr "SEASON %02d"
+
+msgid "ARENA_SEASON_LOADING"
+msgstr "Loading season…"
+
+msgid "ARENA_EXPLORE_SEASON"
+msgstr "Explore Season"
+
+msgid "ARENA_CURRENT_LEAGUE"
+msgstr "Current league: %s"
+
+msgid "ARENA_LEAGUE_POINTS"
+msgstr "League points: %s RP"
+
+msgid "ARENA_NEXT_LEAGUE"
+msgstr "Next league: %s"
+
+msgid "ARENA_RANKED_DESC"
+msgstr "Climb the ladder and raise your league"
+
+msgid "ARENA_LOCAL_TASKS"
+msgstr "Local Tasks"
