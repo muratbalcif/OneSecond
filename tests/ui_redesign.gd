@@ -12,6 +12,7 @@ const NAVIGATION_ROUTES: Array[String] = [
 	"res://scenes/online.tscn",
 	"res://scenes/competition.tscn",
 	"res://scenes/competition_leaderboards.tscn",
+	"res://scenes/ranked_dashboard.tscn",
 ]
 
 

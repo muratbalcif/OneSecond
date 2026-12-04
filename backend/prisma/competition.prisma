@@ -12,6 +12,7 @@ model CompetitiveRun {
   receipt       Json?
   submissionKey String?
   score         CompetitiveScore?
+  ratingEvent   RankedRatingEvent?
 
   @@index([playerId, issuedAt])
 }
@@ -61,4 +62,47 @@ model SeasonReward {
   claimedAt DateTime?
 
   @@id([seasonId, playerId])
+}
+
+model RankedRating {
+  playerId              String   @id @db.Uuid
+  player                Player   @relation(fields: [playerId], references: [id], onDelete: Cascade)
+  ratingPoints          Int      @default(0)
+  league                String   @default("bronze") @db.VarChar(16)
+  highestRatingPoints   Int      @default(0)
+  highestLeague         String   @default("bronze") @db.VarChar(16)
+  totalMatches          Int      @default(0)
+  totalCorrectAnswers   Int      @default(0)
+  totalIncorrectAnswers Int      @default(0)
+  totalTimeouts         Int      @default(0)
+  totalReactionMs       BigInt   @default(0)
+  totalReactionSamples  Int      @default(0)
+  bestScore             Int      @default(0)
+  createdAt             DateTime @default(now())
+  updatedAt             DateTime @updatedAt
+
+  @@index([ratingPoints(sort: Desc), playerId])
+  @@index([league, ratingPoints(sort: Desc)])
+}
+
+model RankedRatingEvent {
+  id               String   @id @default(uuid()) @db.Uuid
+  playerId         String   @db.Uuid
+  player           Player   @relation(fields: [playerId], references: [id], onDelete: Cascade)
+  competitiveRunId String   @unique @db.Uuid
+  competitiveRun   CompetitiveRun @relation(fields: [competitiveRunId], references: [id], onDelete: Cascade)
+  previousRating   Int
+  ratingDelta      Int
+  newRating        Int
+  previousLeague   String   @db.VarChar(16)
+  newLeague        String   @db.VarChar(16)
+  formulaVersion   Int
+  score            Int
+  correctAnswers   Int
+  incorrectAnswers Int
+  timeoutCount     Int
+  averageReactionMs Int?
+  createdAt        DateTime @default(now())
+
+  @@index([playerId, createdAt(sort: Desc)])
 }

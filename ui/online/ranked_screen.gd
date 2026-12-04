@@ -10,16 +10,21 @@ var _round: RoundController = RoundController.new()
 var _phase: RoundTimer = RoundTimer.new()
 var _score: ScoreManager = ScoreManager.new()
 var _failure_count: int
+var _correct: int
+var _incorrect: int
+var _timeouts: int
 var _started_usec: int
 var _pause_started: int
 var _pauses: Array[Dictionary] = []
 var _rounds: Array[Dictionary] = []
 var _definition: MiniGameDefinition
 var _title: Label
+var _meta: Label
 var _timer: ProgressBar
 var _arena: AspectRatioContainer
 var _host: Control
 var _pause_button: Button
+var _is_ladder: bool
 
 
 func _ready() -> void:
@@ -27,16 +32,19 @@ func _ready() -> void:
 	if ticket == null:
 		SceneRouter.menu()
 		return
-	_title = label("OS10_RANKED", DesignTokens.HEADING)
+	_is_ladder = ticket.mode == "ranked"
+	MonetizationService.set_ranked_session_active(true)
+	_title = label("OS20_RANKED_TITLE" if _is_ladder else "OS10_RANKED", DesignTokens.HEADING)
+	_meta = label("", DesignTokens.CAPTION, DesignTokens.TEXT_SECONDARY)
 	_timer = ProgressionWidgets.meter(content, ticket.duration, ticket.duration)
-	_pause_button = button("ACTION_PAUSE", _toggle_pause)
+	if not _is_ladder:
+		_pause_button = button("ACTION_PAUSE", _toggle_pause)
 	_arena = AspectRatioContainer.new()
 	_arena.size_flags_vertical = SIZE_EXPAND_FILL
 	content.add_child(_arena)
 	_host = Control.new()
 	_host.mouse_filter = MOUSE_FILTER_IGNORE
 	_arena.add_child(_host)
-	button("ACTION_MENU", SceneRouter.menu)
 	_definition = MiniGameDefinition.new()
 	_definition.id = &"tap_target"
 	_definition.category = &"reflex"
@@ -46,6 +54,11 @@ func _ready() -> void:
 	AppState.foreground_changed.connect(_foreground)
 	_started_usec = Time.get_ticks_usec()
 	_prepare()
+
+
+func _exit_tree() -> void:
+	MonetizationService.set_ranked_session_active(false)
+	_round.dispose()
 
 
 func _prepare() -> void:
@@ -61,7 +74,7 @@ func _prepare() -> void:
 	_phase.start(COUNTDOWN)
 	_session.advance(GameState.Phase.COUNTDOWN)
 	_timer.value = ticket.duration
-	_title.text = tr("OS10_RANKED_READY") % _score.score
+	_update_hud("OS20_GET_READY" if _is_ladder else "OS10_RANKED_READY")
 
 
 func _process(_delta: float) -> void:
@@ -77,7 +90,7 @@ func _process(_delta: float) -> void:
 				if _session.phase == GameState.Phase.COUNTDOWN:
 					_round.start()
 					_session.advance(GameState.Phase.PLAYING)
-					_title.text = tr("OS10_RANKED_GO") % _score.score
+					_update_hud("OS20_GO" if _is_ladder else "OS10_RANKED_GO")
 		GameState.Phase.PLAYING:
 			_round.poll()
 			_timer.value = _round.timer.remaining_ms()
@@ -103,16 +116,23 @@ func _resolve(id: int, success: bool, _reason: StringName) -> void:
 		"inputs": input.duplicate(true), "pause_intervals": _pauses.duplicate(true)})
 	if success:
 		_score.award(id)
+		_correct += 1
 		_session.advance(GameState.Phase.ROUND_SUCCESS)
+		_title.text = tr("OS20_CORRECT")
 	else:
 		_failure_count += 1
+		if input.is_empty():
+			_timeouts += 1
+		else:
+			_incorrect += 1
 		_session.advance(GameState.Phase.ROUND_FAILED)
+		_title.text = tr("OS20_INCORRECT")
 	var finished: bool = id == 10 if ticket.uses_fixed_round_count() else _failure_count >= (3 if ticket.mode == "survival" else 1)
 	if finished or id >= RankedTicket.MAX_ROUNDS:
 		_complete(finished)
 	else:
 		_phase.start(FEEDBACK)
-		_title.text = tr("OS10_RANKED_READY") % _score.score
+		_update_hud("")
 
 
 func _complete(eligible: bool) -> void:
@@ -120,37 +140,79 @@ func _complete(eligible: bool) -> void:
 	if _session.phase == GameState.Phase.PAUSED:
 		_session.advance(_session.suspended)
 	_session.advance(GameState.Phase.GAME_OVER)
-	_pause_button.hide()
-	_title.text = tr("OS10_RANKED_SCORE") % _score.score
+	if _pause_button != null:
+		_pause_button.hide()
 	_arena.hide()
+	_timer.hide()
 	if not eligible:
-		ProgressionWidgets.text(content, "OS10_TICKET_INVALID")
+		_title.text = tr("OS10_TICKET_INVALID")
+		ProgressionWidgets.action(content, "OS19_COMPETITION", SceneRouter.competition, true)
 		return
 	@warning_ignore("integer_division")
 	var duration: int = (Time.get_ticks_usec() - _started_usec) / 1000
 	var queued: bool = OnlineService.queue_ranked(ticket, _rounds, _score.score, duration)
 	if not queued:
-		ProgressionWidgets.text(content, "OS10_REQUEST_FAILED")
+		_title.text = tr("OS10_REQUEST_FAILED")
+		ProgressionWidgets.action(content, "OS19_RETRY", OnlineService.retry_ranked, true)
 		return
+	_title.text = tr("OS20_SUBMITTING")
+	_meta.text = tr("OS20_ROUND_META") % [_correct, _incorrect, _timeouts]
 	_submission_status()
-	OnlineService.changed.connect(_submission_status)
+	if not OnlineService.changed.is_connected(_submission_status):
+		OnlineService.changed.connect(_submission_status)
 	ProgressionWidgets.action(content, "OS10_REFRESH", OnlineService.retry_ranked)
 
 
 var _receipt_label: Label
+var _result_opened: bool
 
 
 func _submission_status() -> void:
 	var status: String = OnlineService.ranked_status(ticket.id)
 	if _receipt_label == null:
 		_receipt_label = label("", DesignTokens.BODY)
-	_receipt_label.text = "OS10_SUBMISSION_" + status
+	var key: String = "OS20_SUBMISSION_%s" % status
+	_receipt_label.text = key
+	if _result_opened or status not in ["ACCEPTED", "REJECTED", "REVIEW_REQUIRED"]:
+		return
+	_result_opened = true
+	if OnlineService.changed.is_connected(_submission_status):
+		OnlineService.changed.disconnect(_submission_status)
+	var receipt: Dictionary = OnlineService.ranked_receipt(ticket.id)
+	if receipt.is_empty():
+		receipt = {"status": status, "score": _score.score}
+	SceneRouter.ranked_result(receipt)
+
+
+func _update_hud(title_key: String) -> void:
+	if not title_key.is_empty():
+		_title.text = tr(title_key) % _score.score if title_key.begins_with("OS10_") else tr(title_key)
+	_meta.text = tr("OS20_ROUND_PROGRESS") % [_session.round_id, 10 if ticket.uses_fixed_round_count() else maxi(1, _session.round_id)]
+	_meta.text += " · " + tr("OS20_ROUND_META") % [_correct, _incorrect, _timeouts]
 
 
 func _foreground(active: bool) -> void:
 	if not active and _session.phase in [GameState.Phase.PLAYING, GameState.Phase.COUNTDOWN,
 			GameState.Phase.ROUND_SUCCESS, GameState.Phase.ROUND_FAILED]:
+		if _is_ladder:
+			# Backgrounding must not grant free time; record pause evidence only.
+			_auto_suspend()
+		else:
+			_toggle_pause()
+	elif active and _is_ladder and _session.phase == GameState.Phase.PAUSED:
 		_toggle_pause()
+
+
+func _auto_suspend() -> void:
+	if _session.phase == GameState.Phase.PAUSED:
+		return
+	if _session.phase == GameState.Phase.PLAYING:
+		@warning_ignore("integer_division")
+		_pause_started = (Time.get_ticks_usec() - _started_usec) / 1000
+		_round.pause()
+	else:
+		_phase.pause()
+	_session.advance(GameState.Phase.PAUSED)
 
 
 func _toggle_pause() -> void:
@@ -173,7 +235,8 @@ func _toggle_pause() -> void:
 			_round.resume()
 		else:
 			_phase.resume()
-		_pause_button.text = "ACTION_PAUSE"
+		if _pause_button != null:
+			_pause_button.text = "ACTION_PAUSE"
 		return
 	if _session.phase == GameState.Phase.PLAYING:
 		@warning_ignore("integer_division")
@@ -182,8 +245,5 @@ func _toggle_pause() -> void:
 	else:
 		_phase.pause()
 	_session.advance(GameState.Phase.PAUSED)
-	_pause_button.text = "ACTION_RESUME"
-
-
-func _exit_tree() -> void:
-	_round.dispose()
+	if _pause_button != null:
+		_pause_button.text = "ACTION_RESUME"

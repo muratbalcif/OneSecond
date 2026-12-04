@@ -415,13 +415,9 @@ func _duel_result(path: String, item: Dictionary) -> void:
 
 
 func _ranked() -> void:
-	if not _require_account():
-		return
-	ProgressionWidgets.text(_body, "OS10_RANKED_RULES")
-	_picker("GAME_MODES", ["classic", "survival", "extreme"], "MODE_", _mode, _select_mode)
-	if _mode != "extreme":
-		_selector()
-	ProgressionWidgets.action(_body, "OS10_RANKED", _ranked_start, true)
+	ProgressionWidgets.text(_body, "OS20_RANKED_TITLE", DesignTokens.HEADING)
+	ProgressionWidgets.action(_body, "OS20_PLAY_RANKED", SceneRouter.ranked_dashboard, true)
+	ProgressionWidgets.action(_body, "OS19_COMPETITION", SceneRouter.competition)
 
 
 func _ranked_start() -> void:

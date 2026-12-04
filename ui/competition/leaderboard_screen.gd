@@ -1,14 +1,14 @@
 extends SafeScreen
 
-const MODES: Array[String] = ["classic", "survival", "extreme"]
+const MODES: Array[String] = ["classic", "survival", "extreme", "ranked"]
 const PERIODS: Array[String] = ["all_time", "weekly", "daily"]
-
 var _layout: VBoxContainer
 var _filters: VBoxContainer
 var _list: VBoxContainer
 var _footer: PanelContainer
 var _status: Label
 var _scope: String = "global"
+var _board: String = "score"
 var _mode: String = "classic"
 var _period: String = "all_time"
 var _duration: int = 1000
@@ -61,15 +61,24 @@ func _rebuild_filters() -> void:
 	if OnlineService.enabled("FEATURE_COUNTRY_LEADERBOARDS"):
 		scopes.append("country")
 	_chip_row(scopes, "OS19_SCOPE_", _scope, _select_scope)
-	_chip_row(PERIODS, "OS19_PERIOD_", _period, _select_period)
-	_chip_row(MODES, "MODE_", _mode, _select_mode)
-	if _mode != "extreme":
-		var selector := DurationSelector.new()
-		selector.selected_ms = _duration
-		selector.duration_changed.connect(func(value: int) -> void:
-			_duration = value
-			_reload())
-		_filters.add_child(selector)
+	var boards: Array[String] = ["score"]
+	if OnlineService.enabled("FEATURE_RANKED_PLAY"):
+		boards.append("rp")
+	_chip_row(boards, "OS20_BOARD_", _board, _select_board)
+	if _board == "rp":
+		_period = "all_time"
+	else:
+		_chip_row(PERIODS, "OS19_PERIOD_", _period, _select_period)
+		_chip_row(MODES, "MODE_", _mode, _select_mode)
+		if _mode != "extreme" and _mode != "ranked":
+			var selector := DurationSelector.new()
+			selector.selected_ms = _duration
+			selector.duration_changed.connect(func(value: int) -> void:
+				_duration = value
+				_reload())
+			_filters.add_child(selector)
+		elif _mode == "ranked":
+			_duration = 2000
 	var actions := HBoxContainer.new()
 	actions.add_theme_constant_override("separation", 12)
 	_filters.add_child(actions)
@@ -96,6 +105,12 @@ func _select_scope(value: String) -> void:
 	_reload()
 
 
+func _select_board(value: String) -> void:
+	_board = value
+	_rebuild_filters()
+	_reload()
+
+
 func _select_period(value: String) -> void:
 	_period = value
 	_rebuild_filters()
@@ -104,15 +119,20 @@ func _select_period(value: String) -> void:
 
 func _select_mode(value: String) -> void:
 	_mode = value
+	if _mode == "ranked":
+		_duration = 2000
 	_rebuild_filters()
 	_reload()
 
 
 func _partition() -> Dictionary:
+	if _board == "rp":
+		return {"board": "rp", "scope": _scope, "period": "all_time"}
 	return {
+		"board": "score",
 		"scope": _scope,
 		"mode_id": _mode,
-		"duration_ms": 1000 if _mode == "extreme" else _duration,
+		"duration_ms": 1000 if _mode == "extreme" else (2000 if _mode == "ranked" else _duration),
 		"period": _period,
 		"ruleset_version": 1,
 		"capability_partition": "one_handed",

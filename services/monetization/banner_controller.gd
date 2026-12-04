@@ -53,6 +53,10 @@ func sync_screen(scene_path: String, page: StringName = &"") -> void:
 	_refresh()
 
 
+func hide_banner() -> void:
+	_destroy()
+
+
 func on_foreground(active: bool) -> void:
 	if not active:
 		_hide_native()

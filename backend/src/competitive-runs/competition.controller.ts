@@ -6,7 +6,7 @@ import { CompetitionService } from './competition.service';
 import { Evidence, RunConfig, Submission } from './rules';
 
 export class RunRequest implements RunConfig {
-  @IsIn(['classic', 'survival', 'extreme', 'daily'])
+  @IsIn(['classic', 'survival', 'extreme', 'daily', 'ranked'])
   mode_id!: string;
   @IsIn([1000, 2000, 3000, 4000, 5000])
   duration_ms!: number;

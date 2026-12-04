@@ -2685,3 +2685,126 @@ msgstr "Herkese açık profil"
 
 msgid "OS10_PLAYER_CODE"
 msgstr "Oyuncu kodu: %s"
+
+msgid "OS20_RANKED_TITLE"
+msgstr "Dereceli Oyun"
+
+msgid "OS20_PLAY_RANKED"
+msgstr "Dereceli Oyna"
+
+msgid "OS20_PLAY_AGAIN"
+msgstr "Tekrar Oyna"
+
+msgid "OS20_RP_VALUE"
+msgstr "%d RP"
+
+msgid "OS20_NEXT_LEAGUE"
+msgstr "%s ligine %d RP kaldı"
+
+msgid "OS20_MAX_LEAGUE"
+msgstr "En üst ligdesin"
+
+msgid "OS20_STAT_GAMES"
+msgstr "%d Oyun"
+
+msgid "OS20_STAT_ACCURACY"
+msgstr "%%%d Doğruluk"
+
+msgid "OS20_STAT_REACTION"
+msgstr "%d ms Tepki"
+
+msgid "OS20_RECENT"
+msgstr "Son oyunlar"
+
+msgid "OS20_NO_HISTORY"
+msgstr "Henüz dereceli maç yok"
+
+msgid "OS20_HISTORY_SCORE"
+msgstr "%d/10 doğru"
+
+msgid "OS20_MATCH_PREP"
+msgstr "Maç hazırlığı"
+
+msgid "OS20_MATCH_RULES"
+msgstr "%d eşit tur. Herkes aynı seed ile oynar."
+
+msgid "OS20_START_MATCH"
+msgstr "Başla"
+
+msgid "OS20_TICKET_REQUEST"
+msgstr "Bilet isteniyor…"
+
+msgid "OS20_GET_READY"
+msgstr "Hazır ol"
+
+msgid "OS20_GO"
+msgstr "Başla!"
+
+msgid "OS20_CORRECT"
+msgstr "Doğru"
+
+msgid "OS20_INCORRECT"
+msgstr "Kaçırdı"
+
+msgid "OS20_SUBMITTING"
+msgstr "Doğrulanıyor…"
+
+msgid "OS20_ROUND_PROGRESS"
+msgstr "Tur %d/%d"
+
+msgid "OS20_ROUND_META"
+msgstr "%d doğru · %d yanlış · %d süre aşımı"
+
+msgid "OS20_RESULT_TITLE"
+msgstr "Dereceli Sonuç"
+
+msgid "OS20_RESULT_ACCURACY"
+msgstr "%d/10 · %%%d doğruluk"
+
+msgid "OS20_RESULT_BREAKDOWN"
+msgstr "%d doğru · %d yanlış · %d süre aşımı"
+
+msgid "OS20_PROMOTED"
+msgstr "Lig yükseltmesi!"
+
+msgid "OS20_DEMOTED"
+msgstr "Lig düşüşü"
+
+msgid "OS20_SUBMISSION_ACCEPTED"
+msgstr "Doğrulandı"
+
+msgid "OS20_SUBMISSION_REJECTED"
+msgstr "Reddedildi"
+
+msgid "OS20_SUBMISSION_PENDING"
+msgstr "Doğrulama bekleniyor"
+
+msgid "OS20_SUBMISSION_REVIEW_REQUIRED"
+msgstr "İncelemede"
+
+msgid "OS20_LEAGUE_BRONZE"
+msgstr "Bronz"
+
+msgid "OS20_LEAGUE_SILVER"
+msgstr "Gümüş"
+
+msgid "OS20_LEAGUE_GOLD"
+msgstr "Altın"
+
+msgid "OS20_LEAGUE_PLATINUM"
+msgstr "Platin"
+
+msgid "OS20_LEAGUE_DIAMOND"
+msgstr "Elmas"
+
+msgid "OS20_LEAGUE_MASTER"
+msgstr "Usta"
+
+msgid "OS20_LEAGUE_LEGEND"
+msgstr "Efsane"
+
+msgid "OS20_BOARD_RP"
+msgstr "Dereceli RP"
+
+msgid "OS20_BOARD_SCORE"
+msgstr "Skor"

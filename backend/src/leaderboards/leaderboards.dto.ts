@@ -1,13 +1,20 @@
-import { IsIn, IsOptional, IsString, Length, Matches } from 'class-validator';
+import { IsIn, IsOptional, IsString, Length, Matches, ValidateIf } from 'class-validator';
 
 const ALL_TIMES = ['all_time', 'daily', 'weekly', 'monthly', 'seasonal'];
 const SCOPES = ['global', 'country', 'friends'];
 
 export class LeaderboardQuery {
-  @IsIn(['classic', 'survival', 'extreme', 'daily'])
-  mode_id!: string;
+  @IsOptional() @IsIn(['score', 'rp'])
+  board?: string;
+
+  @ValidateIf((query: LeaderboardQuery) => (query.board ?? 'score') !== 'rp')
+  @IsIn(['classic', 'survival', 'extreme', 'daily', 'ranked'])
+  mode_id?: string;
+
+  @ValidateIf((query: LeaderboardQuery) => (query.board ?? 'score') !== 'rp')
   @IsIn(['1000', '2000', '3000', '4000', '5000'])
-  duration_ms!: string;
+  duration_ms?: string;
+
   @IsOptional() @IsString() @Length(0, 32)
   category_id?: string;
   @IsOptional() @IsString() @Length(0, 80)

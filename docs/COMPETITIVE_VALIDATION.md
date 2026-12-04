@@ -3,10 +3,18 @@
 The service issues an HMAC-SHA256 ticket tied to the player, run UUID, seed,
 partition and expiration. The client starts play after a ticket arrives and
 keeps all network work outside active rounds. Classic and Extreme end on their
-first failure. Survival ends on its third failure. Online daily and duel runs
-settle ten rounds. Selecting Extreme requires exactly 1,000 ms. Zen, Marathon,
-and Category Master cannot request a v1 ranked ticket. All local modes and
-microgames remain available.
+first failure. Survival ends on its third failure. Ranked ladder (`mode_id`
+`ranked`), online daily and duel runs settle ten rounds. Ranked ladder forces
+ruleset duration `2000` ms and ignores the player's local duration preference.
+Selecting Extreme requires exactly 1,000 ms. Zen, Marathon, and Category Master
+cannot request a v1 competitive ticket. All local modes and microgames remain
+available.
+
+Accepted ranked ladder runs update `RankedRating` / `RankedRatingEvent` in the
+same transaction as the competitive score write. Duplicate submissions reuse the
+idempotency key and never apply RP twice. Abandoned or expired tickets grant no
+RP. `REVIEW_REQUIRED` and `REJECTED` receipts never mutate rating or public
+boards.
 
 ## Version 1 target contract
 

@@ -49,6 +49,18 @@ var _mzg_http: OnlineHttp
 var _pending_verifications: Array[Dictionary] = []
 var _active_product_id: String = ""
 var _catalog: MonetizationProductCatalog
+var _ranked_session_active: bool = false
+
+
+func set_ranked_session_active(active: bool) -> void:
+	_ranked_session_active = active
+	if active and banner_ads != null:
+		banner_ads.hide_banner()
+	banner_reservation_changed.emit(banner_reserved_height())
+
+
+func ranked_session_active() -> bool:
+	return _ranked_session_active
 
 
 func _ready() -> void:
@@ -205,16 +217,22 @@ func _ads_suppressed_for_onboarding() -> bool:
 
 
 func _banners_may_show() -> bool:
-	return can_request_ads() and not _ads_suppressed_for_onboarding()
+	return can_request_ads() and not _ads_suppressed_for_onboarding() and not _ranked_session_active
 
 
 func banner_reserved_height() -> int:
+	if _ranked_session_active:
+		return 0
 	return banner_ads.reserved_height() if banner_ads != null else 0
 
 
 func sync_banner_screen(scene_path: String, page: StringName = &"") -> void:
-	if banner_ads != null:
-		banner_ads.sync_screen(scene_path, page)
+	if banner_ads == null:
+		return
+	if _ranked_session_active:
+		banner_ads.hide_banner()
+		return
+	banner_ads.sync_screen(scene_path, page)
 
 
 func _active_profile_id() -> String:

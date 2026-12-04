@@ -2685,3 +2685,126 @@ msgstr "Public profile"
 
 msgid "OS10_PLAYER_CODE"
 msgstr "Player code: %s"
+
+msgid "OS20_RANKED_TITLE"
+msgstr "Ranked Play"
+
+msgid "OS20_PLAY_RANKED"
+msgstr "Play Ranked"
+
+msgid "OS20_PLAY_AGAIN"
+msgstr "Play Again"
+
+msgid "OS20_RP_VALUE"
+msgstr "%d RP"
+
+msgid "OS20_NEXT_LEAGUE"
+msgstr "%s league · %d RP left"
+
+msgid "OS20_MAX_LEAGUE"
+msgstr "Top league reached"
+
+msgid "OS20_STAT_GAMES"
+msgstr "%d Games"
+
+msgid "OS20_STAT_ACCURACY"
+msgstr "%d%% Accuracy"
+
+msgid "OS20_STAT_REACTION"
+msgstr "%d ms Reaction"
+
+msgid "OS20_RECENT"
+msgstr "Recent games"
+
+msgid "OS20_NO_HISTORY"
+msgstr "No ranked matches yet"
+
+msgid "OS20_HISTORY_SCORE"
+msgstr "%d/10 correct"
+
+msgid "OS20_MATCH_PREP"
+msgstr "Match prep"
+
+msgid "OS20_MATCH_RULES"
+msgstr "%d equal rounds. Same seed for everyone."
+
+msgid "OS20_START_MATCH"
+msgstr "Start"
+
+msgid "OS20_TICKET_REQUEST"
+msgstr "Requesting ticket…"
+
+msgid "OS20_GET_READY"
+msgstr "Get ready"
+
+msgid "OS20_GO"
+msgstr "Go!"
+
+msgid "OS20_CORRECT"
+msgstr "Correct"
+
+msgid "OS20_INCORRECT"
+msgstr "Miss"
+
+msgid "OS20_SUBMITTING"
+msgstr "Verifying…"
+
+msgid "OS20_ROUND_PROGRESS"
+msgstr "Round %d/%d"
+
+msgid "OS20_ROUND_META"
+msgstr "%d correct · %d miss · %d timeout"
+
+msgid "OS20_RESULT_TITLE"
+msgstr "Ranked Result"
+
+msgid "OS20_RESULT_ACCURACY"
+msgstr "%d/10 · %d%% accuracy"
+
+msgid "OS20_RESULT_BREAKDOWN"
+msgstr "%d correct · %d miss · %d timeout"
+
+msgid "OS20_PROMOTED"
+msgstr "League promotion!"
+
+msgid "OS20_DEMOTED"
+msgstr "League demotion"
+
+msgid "OS20_SUBMISSION_ACCEPTED"
+msgstr "Verified"
+
+msgid "OS20_SUBMISSION_REJECTED"
+msgstr "Rejected"
+
+msgid "OS20_SUBMISSION_PENDING"
+msgstr "Pending verification"
+
+msgid "OS20_SUBMISSION_REVIEW_REQUIRED"
+msgstr "Under review"
+
+msgid "OS20_LEAGUE_BRONZE"
+msgstr "Bronze"
+
+msgid "OS20_LEAGUE_SILVER"
+msgstr "Silver"
+
+msgid "OS20_LEAGUE_GOLD"
+msgstr "Gold"
+
+msgid "OS20_LEAGUE_PLATINUM"
+msgstr "Platinum"
+
+msgid "OS20_LEAGUE_DIAMOND"
+msgstr "Diamond"
+
+msgid "OS20_LEAGUE_MASTER"
+msgstr "Master"
+
+msgid "OS20_LEAGUE_LEGEND"
+msgstr "Legend"
+
+msgid "OS20_BOARD_RP"
+msgstr "Ranked RP"
+
+msgid "OS20_BOARD_SCORE"
+msgstr "Score"

@@ -18,6 +18,10 @@ Redis caches board pages for about 20 seconds using a per-partition version
 key (`os:lb:ver:<partition>`). Accepting a competitive score increments that
 version so stale pages miss. Cache failures never block ranking.
 
+`board=rp` reads server `RankedRating` points (all-time only). Score boards keep
+daily/weekly/monthly/seasonal windows. Accepting a ranked ladder run also
+increments `os:lb:ver:ranked-rp`.
+
 Online daily manifests are a separate v1 canonical ranked target sequence. The
 seed and selected date are fixed at issue time. Each accepted replay may
 improve the duration-specific ranking, while a unique player and UTC date row

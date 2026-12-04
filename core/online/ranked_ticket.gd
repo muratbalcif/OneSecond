@@ -1,7 +1,7 @@
 class_name RankedTicket
 extends RefCounted
 
-const SUPPORTED_MODES: Array[String] = ["classic", "survival", "extreme", "daily", "duel"]
+const SUPPORTED_MODES: Array[String] = ["classic", "survival", "extreme", "daily", "duel", "ranked"]
 const MAX_ROUNDS: int = 2048
 
 var id: String
@@ -48,4 +48,4 @@ func manifest(round_id: int) -> Dictionary:
 
 
 func uses_fixed_round_count() -> bool:
-	return mode in ["daily", "duel"]
+	return mode in ["daily", "duel", "ranked"]

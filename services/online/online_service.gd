@@ -204,6 +204,7 @@ const RANKED_QUEUE: String = "user://ranked-pending-v1.json"
 const MAX_QUEUED_RUNS: int = 8
 var _ranked_queue: Array = []
 var _ranked_receipts: Dictionary = {}
+var _ranked_receipt_payloads: Dictionary = {}
 var _uploading: bool
 
 
@@ -229,6 +230,11 @@ func ranked_status(run_id: String) -> String:
 	return str(_ranked_receipts.get(run_id, "PENDING"))
 
 
+func ranked_receipt(run_id: String) -> Dictionary:
+	var payload: Variant = _ranked_receipt_payloads.get(run_id, {})
+	return payload if payload is Dictionary else {}
+
+
 func retry_ranked() -> void:
 	if _uploading or player.is_empty():
 		return
@@ -251,7 +257,9 @@ func retry_ranked() -> void:
 			break
 		_ranked_receipts[id] = status
 		if _ranked_receipts.size() > 16:
-			_ranked_receipts.erase(_ranked_receipts.keys()[0])
+			var oldest: Variant = _ranked_receipts.keys()[0]
+			_ranked_receipts.erase(oldest)
+			_ranked_receipt_payloads.erase(oldest)
 		_ranked_queue.erase(entry)
 	_persist_ranked()
 	_uploading = false
@@ -279,7 +287,7 @@ func _upload_ranked(entry: Dictionary) -> String:
 			return "PENDING"
 		if not chunk.ok():
 			if chunk.code == "TICKET_USED":
-				return await _ranked_receipt(path)
+				return await _ranked_receipt(path, String(entry["id"]))
 			return _ranked_failure(chunk)
 		previous_digest = digest
 		start += 64
@@ -292,13 +300,19 @@ func _upload_ranked(entry: Dictionary) -> String:
 	if not reply.ok():
 		return _ranked_failure(reply)
 	if reply.data is Dictionary:
+		_ranked_receipt_payloads[String(entry["id"])] = reply.data
 		return _receipt_value(reply.data)
 	return "REJECTED"
 
 
-func _ranked_receipt(path: String) -> String:
+func _ranked_receipt(path: String, run_id: String = "") -> String:
 	var reply: OnlineHttp.Reply = await call_api(path + "/status")
-	return _receipt_value(reply.data) if reply.ok() and reply.data is Dictionary else _ranked_failure(reply)
+	if reply.ok() and reply.data is Dictionary:
+		var id: String = run_id if not run_id.is_empty() else str(reply.data.get("run_id", ""))
+		if not id.is_empty():
+			_ranked_receipt_payloads[id] = reply.data
+		return _receipt_value(reply.data)
+	return _ranked_failure(reply)
 
 
 static func _receipt_value(data: Dictionary) -> String:

@@ -1,0 +1,246 @@
+import { Injectable } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
+import { PrismaService } from '../common/prisma.service';
+import { Config } from '../config/config';
+import { ApiError } from '../common/http';
+import { Evidence } from '../competitive-runs/rules';
+import {
+  computeRatingDelta, FORMULA_VERSION, leagueFor, LEAGUES, MatchStats,
+  progressTowardNext, RANKED_DURATION_MS, rankedRuleset,
+} from './leagues';
+import { LeaderboardService } from '../leaderboards/leaderboards.service';
+
+export interface RatingReceipt {
+  previous_rating: number;
+  rating_delta: number;
+  current_rating: number;
+  previous_league: string;
+  current_league: string;
+  promoted: boolean;
+  demoted: boolean;
+  formula_version: number;
+  stats: MatchStats;
+}
+
+@Injectable()
+export class RankedRatingService {
+  constructor(
+    private readonly db: PrismaService,
+    private readonly config: Config,
+    private readonly leaderboards: LeaderboardService,
+  ) {}
+
+  async profile(playerId: string) {
+    this.config.require('FEATURE_RANKED_PLAY');
+    const rating = await this.ensureRating(playerId);
+    const progress = progressTowardNext(rating.ratingPoints);
+    const avgReaction = rating.totalReactionSamples > 0
+      ? Math.round(Number(rating.totalReactionMs) / rating.totalReactionSamples)
+      : null;
+    const accuracy = rating.totalCorrectAnswers + rating.totalIncorrectAnswers + rating.totalTimeouts > 0
+      ? rating.totalCorrectAnswers
+        / (rating.totalCorrectAnswers + rating.totalIncorrectAnswers + rating.totalTimeouts)
+      : 0;
+    return {
+      rating_points: rating.ratingPoints,
+      league: rating.league,
+      highest_rating_points: rating.highestRatingPoints,
+      highest_league: rating.highestLeague,
+      total_matches: rating.totalMatches,
+      best_score: rating.bestScore,
+      average_accuracy: Math.round(accuracy * 1000) / 1000,
+      average_reaction_ms: avgReaction,
+      next_league: progress.next?.id ?? null,
+      next_league_min_rp: progress.next?.min_rp ?? null,
+      progress_earned: progress.earned,
+      progress_required: progress.required,
+      leagues: LEAGUES.map((entry) => ({
+        id: entry.id, name_key: entry.name_key, min_rp: entry.min_rp, max_rp: entry.max_rp,
+      })),
+      formula_version: FORMULA_VERSION,
+      ruleset: rankedRuleset(),
+    };
+  }
+
+  async history(playerId: string, cursor?: string) {
+    this.config.require('FEATURE_RANKED_PLAY');
+    const take = 21;
+    const rows = await this.db.rankedRatingEvent.findMany({
+      where: { playerId, ...(cursor ? { createdAt: { lt: new Date(cursor) } } : {}) },
+      orderBy: { createdAt: 'desc' },
+      take,
+    });
+    const items = rows.slice(0, 20).map((row) => ({
+      id: row.id,
+      competitive_run_id: row.competitiveRunId,
+      previous_rating: row.previousRating,
+      rating_delta: row.ratingDelta,
+      new_rating: row.newRating,
+      previous_league: row.previousLeague,
+      new_league: row.newLeague,
+      score: row.score,
+      correct_answers: row.correctAnswers,
+      incorrect_answers: row.incorrectAnswers,
+      timeout_count: row.timeoutCount,
+      average_reaction_ms: row.averageReactionMs,
+      created_at: row.createdAt,
+    }));
+    const last = items[items.length - 1];
+    return {
+      items,
+      next_cursor: rows.length > 20 && last ? last.created_at.toISOString() : null,
+    };
+  }
+
+  leagues() {
+    this.config.require('FEATURE_RANKED_PLAY');
+    return { formula_version: FORMULA_VERSION, leagues: LEAGUES.map((entry) => ({
+      id: entry.id, name_key: entry.name_key, min_rp: entry.min_rp, max_rp: entry.max_rp,
+    })) };
+  }
+
+  ruleset() {
+    this.config.require('FEATURE_RANKED_PLAY');
+    return rankedRuleset();
+  }
+
+  summarize(rounds: Evidence[], durationMs: number): MatchStats {
+    let correct = 0;
+    let incorrect = 0;
+    let timeouts = 0;
+    let reactionSum = 0;
+    let reactionCount = 0;
+    for (const round of rounds) {
+      if (round.outcome === 'success') {
+        correct += 1;
+        if (round.inputs[0]) {
+          reactionSum += round.inputs[0].at_ms;
+          reactionCount += 1;
+        }
+      } else if (!round.inputs.length) {
+        timeouts += 1;
+      } else {
+        incorrect += 1;
+      }
+    }
+    const total = correct + incorrect + timeouts;
+    return {
+      correct,
+      incorrect,
+      timeouts,
+      average_reaction_ms: reactionCount > 0 ? Math.round(reactionSum / reactionCount) : null,
+      reaction_sum_ms: reactionSum,
+      reaction_samples: reactionCount,
+      accuracy: total > 0 ? correct / total : 0,
+      duration_ms: durationMs,
+    };
+  }
+
+  async applyAcceptedMatch(
+    db: Prisma.TransactionClient,
+    playerId: string,
+    runId: string,
+    score: number,
+    rounds: Evidence[],
+    durationMs: number = RANKED_DURATION_MS,
+  ): Promise<RatingReceipt> {
+    const existing = await db.rankedRatingEvent.findUnique({ where: { competitiveRunId: runId } });
+    if (existing) {
+      return {
+        previous_rating: existing.previousRating,
+        rating_delta: existing.ratingDelta,
+        current_rating: existing.newRating,
+        previous_league: existing.previousLeague,
+        current_league: existing.newLeague,
+        promoted: existing.newLeague !== existing.previousLeague
+          && leagueFor(existing.newRating).min_rp > leagueFor(existing.previousRating).min_rp,
+        demoted: existing.newLeague !== existing.previousLeague
+          && leagueFor(existing.newRating).min_rp < leagueFor(existing.previousRating).min_rp,
+        formula_version: existing.formulaVersion,
+        stats: this.summarize(rounds, durationMs),
+      };
+    }
+
+    const stats = this.summarize(rounds, durationMs);
+    await db.rankedRating.upsert({
+      where: { playerId },
+      create: { playerId },
+      update: {},
+    });
+    const current = await db.rankedRating.findUniqueOrThrow({ where: { playerId } });
+    const computed = computeRatingDelta(stats, current.ratingPoints);
+    const highest = Math.max(current.highestRatingPoints, computed.new_rating);
+    const highestLeague = leagueFor(highest).id;
+
+    await db.rankedRating.update({
+      where: { playerId },
+      data: {
+        ratingPoints: computed.new_rating,
+        league: computed.new_league,
+        highestRatingPoints: highest,
+        highestLeague,
+        totalMatches: { increment: 1 },
+        totalCorrectAnswers: { increment: stats.correct },
+        totalIncorrectAnswers: { increment: stats.incorrect },
+        totalTimeouts: { increment: stats.timeouts },
+        totalReactionMs: stats.reaction_samples > 0
+          ? { increment: BigInt(stats.reaction_sum_ms) }
+          : undefined,
+        totalReactionSamples: stats.reaction_samples > 0
+          ? { increment: stats.reaction_samples }
+          : undefined,
+        bestScore: Math.max(current.bestScore, score),
+      },
+    });
+
+    await db.rankedRatingEvent.create({
+      data: {
+        playerId,
+        competitiveRunId: runId,
+        previousRating: current.ratingPoints,
+        ratingDelta: computed.delta,
+        newRating: computed.new_rating,
+        previousLeague: computed.previous_league,
+        newLeague: computed.new_league,
+        formulaVersion: computed.formula_version,
+        score,
+        correctAnswers: stats.correct,
+        incorrectAnswers: stats.incorrect,
+        timeoutCount: stats.timeouts,
+        averageReactionMs: stats.average_reaction_ms,
+      },
+    });
+
+    return {
+      previous_rating: current.ratingPoints,
+      rating_delta: computed.delta,
+      current_rating: computed.new_rating,
+      previous_league: computed.previous_league,
+      current_league: computed.new_league,
+      promoted: computed.new_league !== computed.previous_league
+        && leagueFor(computed.new_rating).min_rp > leagueFor(current.ratingPoints).min_rp,
+      demoted: computed.new_league !== computed.previous_league
+        && leagueFor(computed.new_rating).min_rp < leagueFor(current.ratingPoints).min_rp,
+      formula_version: computed.formula_version,
+      stats,
+    };
+  }
+
+  async invalidateRpBoards(): Promise<void> {
+    await this.leaderboards.invalidatePartition('ranked-rp');
+  }
+
+  private async ensureRating(playerId: string) {
+    return this.db.rankedRating.upsert({
+      where: { playerId },
+      create: { playerId },
+      update: {},
+    });
+  }
+}
+
+export function requireRankedFeature(config: Config) {
+  if (!config.enabled('FEATURE_RANKED_PLAY')) {
+    throw new ApiError(403, 'FEATURE_DISABLED', 'Ranked Play is not available.');
+  }
+}

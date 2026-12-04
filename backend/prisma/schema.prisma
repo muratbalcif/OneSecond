@@ -24,6 +24,8 @@ model Player {
   competitiveScores CompetitiveScore[]
   dailyCompetitionCompletions DailyCompetitionCompletion[]
   seasonRewards SeasonReward[]
+  rankedRating      RankedRating?
+  rankedRatingEvents RankedRatingEvent[]
   sentRequests      FriendRequest[]          @relation("FriendSender")
   receivedRequests  FriendRequest[]          @relation("FriendRecipient")
   lowFriendships    Friendship[]             @relation("FriendLow")

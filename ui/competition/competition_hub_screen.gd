@@ -43,36 +43,69 @@ func _build() -> void:
 
 
 func _season_card() -> void:
+	# OS-20: show live ranked rating on the hub. Seasons stay gated until OS-24.
+	if OnlineService.enabled("FEATURE_RANKED_PLAY") and not OnlineService.player.is_empty():
+		_ranked_summary_card()
+		return
 	var card := ArcadeCard.new()
 	_body.add_child(card)
 	var column := VBoxContainer.new()
 	column.add_theme_constant_override("separation", 10)
 	card.add_child(column)
-	if OnlineService.enabled("FEATURE_SEASONS"):
-		ProgressionWidgets.text(column, "OS19_SEASON_TITLE", DesignTokens.CAPTION, DesignTokens.TEXT_SECONDARY)
-		var row := HBoxContainer.new()
-		row.add_theme_constant_override("separation", 12)
-		column.add_child(row)
-		var icon := TextureRect.new()
-		icon.texture = ArcadeIcons.texture(&"trophy")
-		icon.custom_minimum_size = Vector2(48, 48)
-		icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		icon.modulate = DesignTokens.REWARD
-		row.add_child(icon)
-		ProgressionWidgets.text(row, "OS19_SEASON_RANK_PLACEHOLDER", DesignTokens.HEADING)
-		ProgressionWidgets.text(column, "OS19_SEASON_DETAIL_PLACEHOLDER", DesignTokens.CAPTION, DesignTokens.TEXT_SECONDARY)
-		var bar := ProgressionWidgets.meter(column, 0, 1)
-		bar.modulate = DesignTokens.ACCENT
-		ProgressionWidgets.action(column, "OS19_OPEN_SEASON", _coming_soon.bind("OS19_SEASON_COMING"))
+	ProgressionWidgets.text(column, "OS20_RANKED_TITLE", DesignTokens.CAPTION, DesignTokens.TEXT_SECONDARY)
+	if OnlineService.enabled("FEATURE_RANKED_PLAY"):
+		ProgressionWidgets.text(column, "OS10_AUTH_REQUIRED", DesignTokens.BODY, DesignTokens.TEXT_SECONDARY)
 	else:
-		ProgressionWidgets.text(column, "OS19_SEASON_TITLE", DesignTokens.CAPTION, DesignTokens.TEXT_SECONDARY)
 		ProgressionWidgets.text(column, "OS19_COMING_SOON", DesignTokens.BODY, DesignTokens.TEXT_SECONDARY)
+
+
+func _ranked_summary_card() -> void:
+	var card := ArcadeCard.new()
+	_body.add_child(card)
+	var column := VBoxContainer.new()
+	column.add_theme_constant_override("separation", 10)
+	card.add_child(column)
+	var loading: Label = ProgressionWidgets.text(column, "OS19_LOADING", DesignTokens.CAPTION)
+	var generation: int = _generation
+	var reply: OnlineHttp.Reply = await OnlineService.call_api("/ranked/me")
+	if generation != _generation or not is_instance_valid(column):
+		return
+	loading.queue_free()
+	if not reply.ok() or not reply.data is Dictionary:
+		ProgressionWidgets.text(column, "OS20_RANKED_TITLE", DesignTokens.CAPTION, DesignTokens.TEXT_SECONDARY)
+		ProgressionWidgets.text(column, _hub_error(reply.code), DesignTokens.BODY)
+		return
+	var profile: Dictionary = reply.data
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 16)
+	column.add_child(row)
+	var badge := RankedLeagueBadge.new()
+	badge.league_id = str(profile.get("league", "bronze"))
+	badge.custom_minimum_size = Vector2(96, 96)
+	row.add_child(badge)
+	var info := VBoxContainer.new()
+	info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(info)
+	ProgressionWidgets.text(info, "OS20_LEAGUE_%s" % str(profile.get("league", "bronze")).to_upper(), DesignTokens.HEADING)
+	ProgressionWidgets.text(info, tr("OS20_RP_VALUE") % int(profile.get("rating_points", 0)), DesignTokens.BODY, DesignTokens.REWARD)
+	ProgressionWidgets.meter(column, int(profile.get("progress_earned", 0)), int(profile.get("progress_required", 1)))
+	var next_league: Variant = profile.get("next_league")
+	if next_league is String and not next_league.is_empty():
+		var remain: int = maxi(0, int(profile.get("next_league_min_rp", 0)) - int(profile.get("rating_points", 0)))
+		ProgressionWidgets.text(column, tr("OS20_NEXT_LEAGUE") % [
+			tr("OS20_LEAGUE_%s" % str(next_league).to_upper()), remain,
+		], DesignTokens.CAPTION, DesignTokens.TEXT_SECONDARY)
+	var open := Button.new()
+	open.flat = true
+	open.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	open.pressed.connect(_open_ranked)
+	card.add_child(open)
 
 
 func _ranked_button() -> void:
 	if OnlineService.enabled("FEATURE_RANKED_PLAY"):
 		ProgressionWidgets.action(_body, "OS19_PLAY_RANKED", _open_ranked, true)
+		ProgressionWidgets.action(_body, "OS19_LEADERBOARDS", _open_leaderboards)
 	else:
 		var pending: Button = ProgressionWidgets.action(_body, "OS19_PLAY_RANKED", _coming_soon.bind("OS19_RANKED_COMING"), true)
 		pending.modulate = Color(1, 1, 1, 0.55)
@@ -142,7 +175,15 @@ func _open_daily() -> void:
 
 
 func _open_ranked() -> void:
-	SceneRouter.online(&"ranked")
+	SceneRouter.ranked_dashboard()
+
+
+func _hub_error(code: String) -> String:
+	match code:
+		"OFFLINE", "NETWORK_ERROR": return "OS19_OFFLINE"
+		"AUTH_REQUIRED", "UNAUTHORIZED": return "OS10_AUTH_REQUIRED"
+		"FEATURE_DISABLED": return "OS19_RANKED_COMING"
+	return "OS19_REQUEST_FAILED"
 
 
 func _coming_soon(key: String) -> void:

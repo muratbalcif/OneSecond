@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto';
+import { RANKED_DURATION_MS, RANKED_ROUND_COUNT } from '../ranked/leagues';
 
 export interface RunConfig {
   mode_id: string;
@@ -33,6 +34,8 @@ export function supports(config: RunConfig): boolean {
     || config.capability_partition !== 'one_handed' || config.assistance_partition !== 'standard'
     || ![1000, 2000, 3000, 4000, 5000].includes(duration_ms) || category_id) return false;
   switch (mode_id) {
+    case 'ranked':
+      return duration_ms === RANKED_DURATION_MS && !challenge_id;
     case 'classic':
     case 'survival':
       return !challenge_id;
@@ -86,7 +89,8 @@ const boundedInteger = (value: unknown, min: number, max: number): value is numb
 
 export function replay(config: RunConfig, seed: string, rounds: Evidence[], submission: Submission) {
   if (!Array.isArray(rounds) || rounds.length === 0 || rounds.length > MAX_ROUNDS) return null;
-  const fixedLength = ['daily', 'duel'].includes(config.mode_id);
+  const fixedLength = ['daily', 'duel', 'ranked'].includes(config.mode_id);
+  const expectedRounds = config.mode_id === 'ranked' ? RANKED_ROUND_COUNT : 10;
   const failureLimit = config.mode_id === 'survival' ? 3 : 1;
   let score = 0;
   let failures = 0;
@@ -126,7 +130,7 @@ export function replay(config: RunConfig, seed: string, rounds: Evidence[], subm
   if (!boundedInteger(submission.session_duration_ms, active + totalPaused, 3_600_000)
     || score !== submission.final_score) return null;
   if (fixedLength) {
-    if (rounds.length !== 10 || submission.completion_reason !== 'completed') return null;
+    if (rounds.length !== expectedRounds || submission.completion_reason !== 'completed') return null;
   } else if (failures !== failureLimit || submission.completion_reason !== 'failed') return null;
   return { score, active };
 }

@@ -29,7 +29,18 @@ test('PostgreSQL persists accepted scores, ranks ties, isolates durations, and r
     return row.id;
   }
   const ranking = new LeaderboardService(db, flags, redis);
-  const service = new CompetitionService(db, flags, rate, ranking);
+  const ratings = {
+    async applyAcceptedMatch() {
+      return {
+        previous_rating: 0, rating_delta: 0, current_rating: 0,
+        previous_league: 'bronze', current_league: 'bronze',
+        promoted: false, demoted: false, formula_version: 1,
+        stats: { correct: 0, incorrect: 0, timeouts: 0, average_reaction_ms: null, accuracy: 0, duration_ms: 2000 },
+      };
+    },
+    async invalidateRpBoards() {},
+  };
+  const service = new CompetitionService(db, flags, rate, ranking, ratings);
   try {
     const first = await player('OS-CPTE22', 'TR');
     const second = await player('OS-CPTE23', 'US');
