@@ -3444,3 +3444,81 @@ msgstr "Climb the ladder and raise your league"
 
 msgid "ARENA_LOCAL_TASKS"
 msgstr "Local Tasks"
+
+msgid "MODE_RANKED"
+msgstr "Ranked"
+
+msgid "MODE_DAILY"
+msgstr "Daily"
+
+msgid "OS10_ONLINE"
+msgstr "Online"
+
+msgid "OS10_CONNECTING"
+msgstr "Connecting…"
+
+msgid "OS10_AUTHENTICATING"
+msgstr "Signing in…"
+
+msgid "OS10_DEGRADED"
+msgstr "Limited connection"
+
+msgid "OS10_SESSION_EXPIRED"
+msgstr "Session expired"
+
+msgid "LB_TOP_PLAYERS"
+msgstr "Top Players"
+
+msgid "LB_SEASON_RANKINGS"
+msgstr "Season rankings"
+
+msgid "LB_FILTERS_TITLE"
+msgstr "Filters"
+
+msgid "LB_FILTER_MODE"
+msgstr "Game mode"
+
+msgid "LB_FILTER_DURATION"
+msgstr "Round length"
+
+msgid "LB_RESET_FILTERS"
+msgstr "Reset"
+
+msgid "LB_APPLY_FILTERS"
+msgstr "Apply"
+
+msgid "LB_COLUMN_PLAYER"
+msgstr "RANK / PLAYER"
+
+msgid "LB_COLUMN_SCORE"
+msgstr "SCORE"
+
+msgid "LB_CONTEXT_GLOBAL"
+msgstr "Global rankings"
+
+msgid "LB_CONTEXT_COUNTRY"
+msgstr "Country rankings"
+
+msgid "LB_CONTEXT_FRIENDS"
+msgstr "Friends rankings"
+
+msgid "LB_CONTEXT_RANKED"
+msgstr "Ranked RP"
+
+msgid "LB_EMPTY_TITLE"
+msgstr "No rankings yet"
+
+msgid "LB_EMPTY_SCORE"
+msgstr "Play this mode to earn a verified score."
+
+msgid "LB_EMPTY_RP"
+msgstr "Play Ranked to earn rating points."
+
+msgid "LB_EMPTY_FRIENDS"
+msgstr "Add friends to compare scores."
+
+msgid "LB_EMPTY_DAILY"
+msgstr "Complete today’s challenge to appear here."
+
+msgid "LB_PLAY_MODE"
+msgstr "Play now"

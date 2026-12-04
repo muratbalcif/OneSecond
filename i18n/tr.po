@@ -3444,3 +3444,81 @@ msgstr "Rakiplerini geç, ligini yükselt"
 
 msgid "ARENA_LOCAL_TASKS"
 msgstr "Yerel Görevler"
+
+msgid "MODE_RANKED"
+msgstr "Dereceli"
+
+msgid "MODE_DAILY"
+msgstr "Günlük"
+
+msgid "OS10_ONLINE"
+msgstr "Çevrimiçi"
+
+msgid "OS10_CONNECTING"
+msgstr "Bağlanıyor…"
+
+msgid "OS10_AUTHENTICATING"
+msgstr "Giriş yapılıyor…"
+
+msgid "OS10_DEGRADED"
+msgstr "Sınırlı bağlantı"
+
+msgid "OS10_SESSION_EXPIRED"
+msgstr "Oturum sona erdi"
+
+msgid "LB_TOP_PLAYERS"
+msgstr "En İyi Oyuncular"
+
+msgid "LB_SEASON_RANKINGS"
+msgstr "Sezon sıralamaları"
+
+msgid "LB_FILTERS_TITLE"
+msgstr "Filtreler"
+
+msgid "LB_FILTER_MODE"
+msgstr "Oyun modu"
+
+msgid "LB_FILTER_DURATION"
+msgstr "Tur süresi"
+
+msgid "LB_RESET_FILTERS"
+msgstr "Sıfırla"
+
+msgid "LB_APPLY_FILTERS"
+msgstr "Uygula"
+
+msgid "LB_COLUMN_PLAYER"
+msgstr "SIRA / OYUNCU"
+
+msgid "LB_COLUMN_SCORE"
+msgstr "SKOR"
+
+msgid "LB_CONTEXT_GLOBAL"
+msgstr "Küresel sıralama"
+
+msgid "LB_CONTEXT_COUNTRY"
+msgstr "Ülke sıralaması"
+
+msgid "LB_CONTEXT_FRIENDS"
+msgstr "Arkadaş sıralaması"
+
+msgid "LB_CONTEXT_RANKED"
+msgstr "Dereceli RP"
+
+msgid "LB_EMPTY_TITLE"
+msgstr "Henüz sıralama yok"
+
+msgid "LB_EMPTY_SCORE"
+msgstr "Doğrulanmış skor için bu modu oyna."
+
+msgid "LB_EMPTY_RP"
+msgstr "Puan kazanmak için Dereceli oyna."
+
+msgid "LB_EMPTY_FRIENDS"
+msgstr "Skorları karşılaştırmak için arkadaş ekle."
+
+msgid "LB_EMPTY_DAILY"
+msgstr "Burada görünmek için günlük görevi tamamla."
+
+msgid "LB_PLAY_MODE"
+msgstr "Şimdi oyna"

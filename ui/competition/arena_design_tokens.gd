@@ -101,6 +101,35 @@ const RANKED_CARD_MIN_HEIGHT: int = 140
 const PROGRESS_BAR_HEIGHT: int = 14
 const BORDER_WIDTH: int = 2
 
+## Leaderboards
+const SELECTED_BACKGROUND: Color = Color("#30264C")
+const SELECTED_TEXT: Color = Color("#C2ADFF")
+const GOLD: Color = Color("#FCD34D")
+const SILVER: Color = Color("#C0C9D8")
+const BRONZE: Color = Color("#CD8B52")
+const CURRENT_PLAYER_BG: Color = Color("#211B40")
+
+const PLAYER_NAME: int = 32
+const PLAYER_SCORE: int = 34
+const RANK_NUMBER: int = 34
+const PODIUM_SCORE: int = 36
+const FILTER_TEXT: int = 28
+const CHIP_TEXT: int = 24
+const EMPTY_TITLE: int = 44
+const EMPTY_DESCRIPTION: int = 28
+
+const FILTER_SPACING: int = 12
+const SCOPE_SELECTOR_HEIGHT: int = 108
+const SCORE_SELECTOR_HEIGHT: int = 88
+const PERIOD_SELECTOR_HEIGHT: int = 80
+const ICON_BUTTON_SIZE: int = 88
+const PLAYER_ROW_MIN_HEIGHT: int = 112
+const PLAYER_AVATAR_SIZE: int = 72
+const PODIUM_FIRST_AVATAR: int = 144
+const PODIUM_OTHER_AVATAR: int = 112
+const FILTER_RADIUS: int = 20
+const CHIP_RADIUS: int = 16
+
 
 static func bold(host: Control, amount: float = 0.85) -> FontVariation:
 	var font := FontVariation.new()
