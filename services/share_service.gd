@@ -7,9 +7,10 @@ const APP_SCHEME := "reflexrush"
 
 
 func _ready() -> void:
-	# Cold-start / resumed deep links (Godot 4.x). No auto-accept/purchase.
-	if not get_tree().root.has_meta("_os25_deep_link_hook"):
-		get_tree().root.set_meta("_os25_deep_link_hook", true)
+	# Cold-start deep links only — never auto-accept friends/purchases.
+	# Skip under headless/CI so SceneRouter navigation cannot hang smoke quit.
+	if DisplayServer.get_name() == "headless" or OS.has_feature("editor"):
+		return
 	var args := OS.get_cmdline_user_args()
 	for arg in args:
 		if typeof(arg) == TYPE_STRING and (str(arg).begins_with(APP_SCHEME) or str(arg).begins_with(DEEP_LINK_HOST)):
@@ -125,45 +126,47 @@ func navigate_deep_link(url: String) -> bool:
 	var parsed: Dictionary = parse_deep_link(url)
 	if parsed.is_empty():
 		return false
+	var tree := Engine.get_main_loop() as SceneTree
+	if tree == null or tree.root == null:
+		return false
+	var router: Node = tree.root.get_node_or_null("SceneRouter")
+	var online: Node = tree.root.get_node_or_null("OnlineService")
+	if router == null:
+		return false
 	# Never auto-accept friends/purchases from links — only navigate.
 	match str(parsed.get("type", "")):
 		"friend":
-			SceneRouter.friends_dashboard()
+			router.call("friends_dashboard")
 			return true
 		"duel":
-			if OnlineService.enabled("FEATURE_DUELS"):
-				SceneRouter.duel_result(str(parsed.get("id", "")))
+			if online != null and online.call("enabled", "FEATURE_DUELS"):
+				router.call("duel_result", str(parsed.get("id", "")))
 				return true
 		"daily":
-			if OnlineService.enabled("FEATURE_ONLINE_DAILY_CHALLENGES"):
-				SceneRouter.daily_dashboard()
+			if online != null and online.call("enabled", "FEATURE_ONLINE_DAILY_CHALLENGES"):
+				router.call("daily_dashboard")
 				return true
 		"season":
-			if OnlineService.enabled("FEATURE_SEASONS"):
-				SceneRouter.season_dashboard()
+			if online != null and online.call("enabled", "FEATURE_SEASONS"):
+				router.call("season_dashboard")
 				return true
 		"profile":
-			SceneRouter.friends_dashboard()
+			router.call("friends_dashboard")
 			return true
 		"home":
-			SceneRouter.competition()
+			router.call("competition")
 			return true
 	return false
 
 
 func _safe_code(value: String) -> bool:
+	# Friend / public codes are OS-XXXXXX (Crockford alphabet, length 9).
 	var upper := value.to_upper()
-	if upper.begins_with("OS-") and upper.length() == 9:
-		for i in range(3, 9):
-			var ch := upper[i]
-			if not ((ch >= "A" and ch <= "Z") or (ch >= "0" and ch <= "9")):
-				return false
-		return true
-	if upper.length() < 6 or upper.length() > 12:
+	if not upper.begins_with("OS-") or upper.length() != 9:
 		return false
-	for i in range(upper.length()):
-		var ch2 := upper[i]
-		if not ((ch2 >= "A" and ch2 <= "Z") or (ch2 >= "0" and ch2 <= "9") or ch2 == "-"):
+	for i in range(3, 9):
+		var ch := upper[i]
+		if not ((ch >= "A" and ch <= "Z") or (ch >= "0" and ch <= "9")):
 			return false
 	return true
 

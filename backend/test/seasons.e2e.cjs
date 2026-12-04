@@ -39,8 +39,11 @@ test('seasons: create/activate/rating/finalize/rewards/idempotent reset', { skip
 
     const starts = new Date(Date.now() - 60_000);
     const ends = new Date(Date.now() + 86_400_000);
+    // Deterministic ordering: season2 must always have a higher season_number than season1
+    // so soft-reset lookup (seasonNumber lt current) finds the finalized predecessor.
+    const baseNumber = 900_000 + Math.floor(Math.random() * 50_000);
     const season = await seasons.create(admin.id, {
-      season_number: 9001 + Math.floor(Math.random() * 1000),
+      season_number: baseNumber,
       code: `season_t_${randomUUID().slice(0, 8)}`,
       title_key: 'OS24_SEASON_TITLE_01',
       description_key: 'OS24_SEASON_DESC_01',
@@ -56,7 +59,7 @@ test('seasons: create/activate/rating/finalize/rewards/idempotent reset', { skip
 
     // Single active season guard.
     const clash = await seasons.create(admin.id, {
-      season_number: 9100 + Math.floor(Math.random() * 1000),
+      season_number: baseNumber + 1,
       code: `season_x_${randomUUID().slice(0, 8)}`,
       title_key: 'OS24_SEASON_TITLE_01',
       description_key: 'OS24_SEASON_DESC_01',
@@ -152,8 +155,13 @@ test('seasons: create/activate/rating/finalize/rewards/idempotent reset', { skip
     assert.equal(softResetRp(spr.finalRating), 852);
 
     // Season 2 soft reset lazy init preserves lifetime highs.
+    // Cancel the clash season so reconcile cannot auto-activate it after season1 completes.
+    await db.competitiveSeason.update({
+      where: { id: clash.id },
+      data: { status: 'CANCELLED' },
+    });
     const season2 = await seasons.create(admin.id, {
-      season_number: 9200 + Math.floor(Math.random() * 1000),
+      season_number: baseNumber + 2,
       code: `season_y_${randomUUID().slice(0, 8)}`,
       title_key: 'OS24_SEASON_TITLE_02',
       description_key: 'OS24_SEASON_DESC_02',
@@ -215,6 +223,8 @@ test('seasons: create/activate/rating/finalize/rewards/idempotent reset', { skip
       await db.rankedRatingEvent.deleteMany({ where: { playerId: id } }).catch(() => undefined);
       await db.competitiveRun.deleteMany({ where: { playerId: id } }).catch(() => undefined);
       await db.socialNotification.deleteMany({ where: { playerId: id } }).catch(() => undefined);
+      await db.pushOutbox.deleteMany({ where: { playerId: id } }).catch(() => undefined);
+      await db.playerDevice.deleteMany({ where: { playerId: id } }).catch(() => undefined);
       await db.auditLog.deleteMany({ where: { playerId: id } }).catch(() => undefined);
       await db.player.delete({ where: { id } }).catch(() => undefined);
     }

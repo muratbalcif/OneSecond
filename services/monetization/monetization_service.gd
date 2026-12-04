@@ -346,11 +346,56 @@ func _refresh_wallet() -> void:
 func _refresh_verified_entitlements() -> void:
 	if OnlineService.player.is_empty() or not OnlineService.enabled("FEATURE_PURCHASE_VERIFICATION"):
 		return
+	var profile_id := str(OnlineService.player.get("id", ""))
 	var reply: OnlineHttp.Reply = await OnlineService.call_api("/monetization/entitlements")
 	if reply.ok() and reply.data is Dictionary and reply.data.get("entitlements") is Array:
-		entitlements.apply_server_snapshot(reply.data, str(OnlineService.player.get("id", "")))
+		# Reflex Rush snapshot is authoritative (includes revoke).
+		entitlements.apply_server_snapshot(reply.data, profile_id)
 		_on_entitlements_changed()
-	# Also merge MZG ledger entitlements when Reflex Rush snapshot is empty/partial.
+		return
+	# Fallback only when RR snapshot is unavailable — never override a successful empty revoke.
+	await _refresh_entitlements_from_mzg(profile_id)
+
+
+func _refresh_entitlements_from_mzg(profile_id: String) -> void:
+	if _mzg == null or profile_id.is_empty():
+		return
+	var token: String = await OnlineService.firebase_id_token()
+	if token.is_empty():
+		return
+	var mzg_reply: OnlineHttp.Reply = await _mzg.entitlements(token)
+	if not mzg_reply.ok() or not mzg_reply.data is Dictionary:
+		return
+	var mapped: Dictionary = _map_mzg_entitlement_snapshot(mzg_reply.data)
+	if mapped.get("entitlements") is Array:
+		entitlements.apply_server_snapshot(mapped, profile_id)
+		_on_entitlements_changed()
+
+
+func _map_mzg_entitlement_snapshot(payload: Dictionary) -> Dictionary:
+	var rows: Array = []
+	var raw: Variant = payload.get("entitlements")
+	if not raw is Array or _catalog == null:
+		return { "entitlements": rows }
+	for entry: Variant in raw:
+		if not entry is Dictionary:
+			continue
+		var product_id := str(entry.get("product_id", entry.get("productId", "")))
+		var transaction_id := str(entry.get("transaction_id", entry.get("transactionId", "")))
+		if product_id.is_empty() or transaction_id.is_empty():
+			continue
+		var product: PurchaseProduct = _catalog.get_product(product_id)
+		if product == null:
+			continue
+		for entitlement_id in product.entitlement_ids:
+			rows.append({
+				"entitlementId": entitlement_id,
+				"productId": product_id,
+				"transactionId": transaction_id,
+			})
+	return { "entitlements": rows }
+
+
 func _update_active_profile() -> void:
 	if purchases == null:
 		return

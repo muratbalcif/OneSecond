@@ -22,6 +22,7 @@ func _init() -> void:
 	_check(share.invite_url("OS-ABCDEF").contains("/friend/OS-ABCDEF"), "invite url embeds code")
 	_check(share._safe_code("OS-ABCDEF"), "friend code validator accepts OS-XXXXXX")
 	_check(not share._safe_code("OS-ABC"), "short friend code rejected")
+	share.free()
 	if _failed == 0:
 		print("os25_share_deeplink: PASS")
 		quit(0)

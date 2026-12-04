@@ -670,7 +670,19 @@ export class DuelsService {
       },
       take: 50,
     });
-    for (const row of rows) await this.expireOne(this.db, row, now);
+    const soon = new Date(now.getTime() + 2 * 3600_000);
+    for (const row of rows) {
+      if (row.state === 'INVITED' && row.expiresAt > now && row.expiresAt <= soon) {
+        const other = row.creatorId === playerId ? row.inviteeId : row.creatorId;
+        await this.notify(this.db, other, 'DUEL_EXPIRING', `duel_expiring:${row.id}`, {
+          duel_id: row.id,
+        }).catch(() => undefined);
+        await this.notify(this.db, playerId, 'DUEL_EXPIRING', `duel_expiring:${row.id}`, {
+          duel_id: row.id,
+        }).catch(() => undefined);
+      }
+      await this.expireOne(this.db, row, now);
+    }
   }
 
   private async expireOne(db: Prisma.TransactionClient | PrismaService, duel: Duel, now = new Date()): Promise<Duel> {

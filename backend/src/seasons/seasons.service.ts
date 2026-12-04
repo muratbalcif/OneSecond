@@ -71,7 +71,9 @@ export class SeasonsService {
   async list() {
     this.requireSeasons();
     await this.reconcile();
+    // Public list never exposes DRAFT/CANCELLED season metadata.
     const rows = await this.db.competitiveSeason.findMany({
+      where: { status: { in: [SCHEDULED, ACTIVE, FINALIZING, COMPLETED, ARCHIVED] } },
       orderBy: { seasonNumber: 'desc' },
       take: 50,
     });

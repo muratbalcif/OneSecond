@@ -49,7 +49,10 @@ export async function createApi(): Promise<NestExpressApplication> {
     .addBearerAuth().build();
   const document = SwaggerModule.createDocument(app, openApi);
   SwaggerModule.setup('docs', app, document, {
-    ui: !config.production, raw: ['json'], jsonDocumentUrl: '/api/v1/openapi.json',
+    ui: !config.production,
+    // Keep OpenAPI JSON off the public edge in production.
+    raw: config.production ? false : ['json'],
+    jsonDocumentUrl: '/api/v1/openapi.json',
   });
 
   // Map Express body-parser and middleware errors through the same HTTP envelope.
