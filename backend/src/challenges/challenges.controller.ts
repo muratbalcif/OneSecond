@@ -1,12 +1,13 @@
-import { BadRequestException, Controller, Get, NotFoundException, Param, Post, Query, UseGuards } from '@nestjs/common';
+import { BadRequestException, Controller, Get, Param, Post, Query, UseGuards } from '@nestjs/common';
 import { IsIn, IsOptional } from 'class-validator';
 import { AuthGuard, AuthenticatedPlayer, CurrentPlayer } from '../auth/auth.guard';
 import { ApiError } from '../common/http';
 import { Config } from '../config/config';
 import { PrismaService } from '../common/prisma.service';
-import { dailyId, dailySeed, roundManifest } from '../competitive-runs/rules';
+import { DAILY_SESSION_DURATION_MS } from '../competitive-runs/rules';
 import { LeaderboardQuery } from '../leaderboards/leaderboards.dto';
 import { LeaderboardService } from '../leaderboards/leaderboards.service';
+import { DailyChallengeService } from './daily.service';
 
 class DailyQuery {
   @IsOptional() @IsIn(['1000', '2000', '3000', '4000', '5000'])
@@ -16,12 +17,30 @@ class DailyQuery {
 @Controller('challenges')
 @UseGuards(AuthGuard)
 export class ChallengesController {
-  constructor(private readonly flags: Config, private readonly boards: LeaderboardService) {}
+  constructor(
+    private readonly flags: Config,
+    private readonly boards: LeaderboardService,
+    private readonly daily: DailyChallengeService,
+  ) {}
 
   @Get('daily')
-  daily(@Query() query: DailyQuery) {
+  today(@Query() query: DailyQuery) {
     this.flags.require('FEATURE_ONLINE_DAILY_CHALLENGES');
-    return this.manifest(new Date(), Number(query.duration_ms ?? '1000'));
+    const duration = Number(query.duration_ms ?? String(DAILY_SESSION_DURATION_MS));
+    if (duration !== DAILY_SESSION_DURATION_MS) {
+      throw new BadRequestException('UNSUPPORTED_DURATION');
+    }
+    return this.daily.ensureToday();
+  }
+
+  @Get('daily/me')
+  me(@CurrentPlayer() player: AuthenticatedPlayer) {
+    return this.daily.me(player.id);
+  }
+
+  @Get('daily/history')
+  history(@CurrentPlayer() player: AuthenticatedPlayer, @Query('cursor') cursor?: string) {
+    return this.daily.history(player.id, cursor);
   }
 
   @Get('weekly')
@@ -30,40 +49,40 @@ export class ChallengesController {
     return this.boards.weeklyObjectives(player.id);
   }
 
-  @Get(':id')
-  byId(@Param('id') id: string) {
-    this.flags.require('FEATURE_ONLINE_DAILY_CHALLENGES');
-    const pieces = id.split(':');
-    const utc = pieces[1] ?? '';
-    const duration = pieces[3] ?? '';
-    if (pieces.length !== 5 || !/^\d{4}-\d{2}-\d{2}$/.test(utc) || !/^[1-5]000$/.test(duration)) {
-      throw new NotFoundException('CHALLENGE_NOT_FOUND');
-    }
-    const date = new Date(utc + 'T00:00:00Z');
-    if (Number.isNaN(date.getTime()) || date > new Date() || dailyId(date, Number(duration)) !== id) {
-      throw new NotFoundException('CHALLENGE_NOT_FOUND');
-    }
-    return this.manifest(date, Number(duration));
+  @Get('daily/:id/leaderboard')
+  dailyLeaderboard(
+    @CurrentPlayer() player: AuthenticatedPlayer,
+    @Param('id') id: string,
+    @Query() query: LeaderboardQuery,
+  ) {
+    return this.leaderboard(player, id, query);
   }
 
   @Get(':id/leaderboard')
-  leaderboard(@CurrentPlayer() player: AuthenticatedPlayer, @Param('id') id: string, @Query() query: LeaderboardQuery) {
-    const manifest = this.byId(id);
-    if (Number(query.duration_ms) !== manifest.duration_ms || query.mode_id !== 'daily') {
-      throw new BadRequestException('PARTITION_MISMATCH');
-    }
-    return this.boards.board(player.id, { ...query, challenge_id: id });
+  leaderboard(
+    @CurrentPlayer() player: AuthenticatedPlayer,
+    @Param('id') id: string,
+    @Query() query: LeaderboardQuery,
+  ) {
+    const manifest = this.daily.byChallengeId(id);
+    return Promise.resolve(manifest).then((resolved) => {
+      if (Number(query.duration_ms ?? DAILY_SESSION_DURATION_MS) !== resolved.duration_ms
+        || (query.mode_id ?? 'daily') !== 'daily') {
+        throw new BadRequestException('PARTITION_MISMATCH');
+      }
+      return this.boards.board(player.id, {
+        ...query,
+        mode_id: 'daily',
+        duration_ms: String(resolved.duration_ms),
+        challenge_id: id,
+        ruleset_version: String(resolved.ruleset_version),
+      });
+    });
   }
 
-  private manifest(now: Date, duration: number) {
-    const id = dailyId(now, duration);
-    const seed = dailySeed(id);
-    const starts = new Date(now.toISOString().slice(0, 10) + 'T00:00:00Z');
-    return { challenge_id: id, utc_date: starts.toISOString().slice(0, 10), ruleset_version: 1, generator_version: 1,
-      duration_ms: duration, capability_partition: 'one_handed', seed,
-      starts_at: starts, ends_at: new Date(starts.getTime() + 86_400_000),
-      rounds: Array.from({ length: 10 }, (_, i) => roundManifest(seed, i + 1)),
-    };
+  @Get(':id')
+  byId(@Param('id') id: string) {
+    return this.daily.byChallengeId(id);
   }
 }
 
@@ -86,6 +105,7 @@ export class SeasonsController {
       where: { startsAt: { lte: now }, endsAt: { gt: now } }, orderBy: { startsAt: 'desc' },
     });
   }
+
   @Post(':id/finalize')
   finalize(@CurrentPlayer() player: AuthenticatedPlayer, @Param('id') id: string) {
     this.flags.require('FEATURE_SEASONS');

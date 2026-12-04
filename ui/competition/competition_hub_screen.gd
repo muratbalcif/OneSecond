@@ -171,7 +171,7 @@ func _open_duels() -> void:
 
 
 func _open_daily() -> void:
-	SceneRouter.online(&"online_daily")
+	SceneRouter.daily_dashboard()
 
 
 func _open_ranked() -> void:

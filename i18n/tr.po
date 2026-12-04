@@ -2814,3 +2814,84 @@ msgstr "Maçı Terk Et"
 
 msgid "OS20_MATCH_ABANDONED"
 msgstr "Maç terk edildi"
+
+msgid "OS21_DAILY_TITLE"
+msgstr "Günlük Mücadele"
+
+msgid "OS21_TODAY_CHALLENGE"
+msgstr "Bugünün Mücadelesi"
+
+msgid "OS21_ROUND_INFO"
+msgstr "%d rekabetçi tur"
+
+msgid "OS21_RESETS_AT"
+msgstr "Sıfırlanmaya %s"
+
+msgid "OS21_PARTICIPANTS"
+msgstr "%d doğrulanmış oyuncu"
+
+msgid "OS21_COMPLETION_REWARD"
+msgstr "Doğrulamada +%d SC"
+
+msgid "OS21_START_CHALLENGE"
+msgstr "Mücadeleye Başla"
+
+msgid "OS21_PRACTICE"
+msgstr "Pratik"
+
+msgid "OS21_VIEW_LEADERBOARD"
+msgstr "Günlük Sıralama"
+
+msgid "OS21_ATTEMPT_USED"
+msgstr "Resmi hak kullanıldı"
+
+msgid "OS21_TICKET_REQUEST"
+msgstr "Bilet isteniyor…"
+
+msgid "OS21_HISTORY"
+msgstr "Son günler"
+
+msgid "OS21_NO_HISTORY"
+msgstr "Henüz doğrulanmış gün yok"
+
+msgid "OS21_HISTORY_ROW"
+msgstr "%s · %d puan"
+
+msgid "OS21_STREAK_CURRENT"
+msgstr "%d günlük seri"
+
+msgid "OS21_STREAK_LONGEST"
+msgstr "En iyi seri %d"
+
+msgid "OS21_STREAK_NEXT"
+msgstr "Sonraki bonus: %d gün · +%d SC"
+
+msgid "OS21_VERIFIED_SCORE"
+msgstr "Doğrulanmış skor %d"
+
+msgid "OS21_RESULT_TITLE"
+msgstr "Günlük Sonuç"
+
+msgid "OS21_REWARD_TOTAL"
+msgstr "+%d SC kazanıldı"
+
+msgid "OS21_BACK_DAILY"
+msgstr "Günlüğe Dön"
+
+msgid "OS21_PRACTICE_RESULT"
+msgstr "Pratik tamamlandı"
+
+msgid "OS21_STATUS_NOT_STARTED"
+msgstr "Başlamadı"
+
+msgid "OS21_STATUS_IN_PROGRESS"
+msgstr "Devam ediyor"
+
+msgid "OS21_STATUS_VERIFIED"
+msgstr "Doğrulandı"
+
+msgid "OS21_STATUS_ABANDONED"
+msgstr "Terk edildi"
+
+msgid "OS21_STATUS_EXPIRED"
+msgstr "Süresi doldu"

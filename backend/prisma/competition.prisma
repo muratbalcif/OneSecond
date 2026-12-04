@@ -13,6 +13,7 @@ model CompetitiveRun {
   submissionKey String?
   score         CompetitiveScore?
   ratingEvent   RankedRatingEvent?
+  dailyAttempt  OnlineDailyAttempt?
 
   @@index([playerId, issuedAt])
 }
@@ -49,8 +50,47 @@ model DailyCompetitionCompletion {
   player Player @relation(fields: [playerId], references: [id], onDelete: Cascade)
   utcDate String @db.Char(10)
   completedAt DateTime @default(now())
+  challengeId String? @db.VarChar(96)
+  runId String? @db.Uuid
+  score Int?
+  correctAnswers Int?
+  incorrectAnswers Int?
+  timeoutCount Int?
+  averageReactionMs Int?
 
   @@id([playerId, utcDate])
+}
+
+model OnlineDailyChallenge {
+  utcDate         String   @id @db.Char(10)
+  challengeId     String   @unique @db.VarChar(96)
+  seed            String   @db.VarChar(32)
+  rulesetVersion  Int      @default(2)
+  durationMs      Int      @default(3000)
+  status          String   @default("ACTIVE") @db.VarChar(16)
+  createdAt       DateTime @default(now())
+}
+
+model OnlineDailyAttempt {
+  playerId  String   @db.Uuid
+  player    Player   @relation(fields: [playerId], references: [id], onDelete: Cascade)
+  utcDate   String   @db.Char(10)
+  runId     String?  @unique @db.Uuid
+  run       CompetitiveRun? @relation(fields: [runId], references: [id], onDelete: SetNull)
+  status    String   @default("RESERVED") @db.VarChar(24)
+  updatedAt DateTime @updatedAt
+
+  @@id([playerId, utcDate])
+  @@index([status])
+}
+
+model OnlineDailyStreak {
+  playerId      String   @id @db.Uuid
+  player        Player   @relation(fields: [playerId], references: [id], onDelete: Cascade)
+  currentStreak Int      @default(0)
+  longestStreak Int      @default(0)
+  lastUtcDate   String?  @db.Char(10)
+  updatedAt     DateTime @updatedAt
 }
 
 model SeasonReward {

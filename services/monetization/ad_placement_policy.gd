@@ -17,6 +17,8 @@ const HIDDEN_SCENES: PackedStringArray = [
 	"res://scenes/ranked.tscn",
 	"res://scenes/ranked_dashboard.tscn",
 	"res://scenes/ranked_result.tscn",
+	"res://scenes/daily_dashboard.tscn",
+	"res://scenes/daily_result.tscn",
 	"res://scenes/tutorial.tscn",
 	"res://scenes/cosmetic_shop.tscn",
 	"res://scenes/game_over.tscn",
@@ -39,4 +41,4 @@ func allows_banner(scene_path: String, page: StringName = &"") -> bool:
 
 
 func allows_interstitial_mode(game_mode: String) -> bool:
-	return game_mode not in ["zen", "ranked", "ranked_duel", "duel", "practice"]
+	return game_mode not in ["zen", "ranked", "ranked_duel", "duel", "daily", "practice"]

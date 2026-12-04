@@ -23,6 +23,8 @@ model Player {
   competitiveRuns   CompetitiveRun[]
   competitiveScores CompetitiveScore[]
   dailyCompetitionCompletions DailyCompetitionCompletion[]
+  onlineDailyAttempts OnlineDailyAttempt[]
+  onlineDailyStreak   OnlineDailyStreak?
   seasonRewards SeasonReward[]
   rankedRating      RankedRating?
   rankedRatingEvents RankedRatingEvent[]

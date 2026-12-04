@@ -18,39 +18,71 @@ export interface RunConfig {
 export const RULESET_VERSION = 1;
 export const MAX_ROUNDS = 2048;
 export const CHUNK_SIZE = 64;
+export const DAILY_CATALOG_VERSION = RANKED_CATALOG_VERSION;
+export const DAILY_SESSION_DURATION_MS = RANKED_SESSION_DURATION_MS;
 
 export function sha256(value: string): string {
   return createHash('sha256').update(value, 'utf8').digest('hex');
 }
 
-export function dailyId(now: Date, duration: number): string {
+/** Legacy tap-only daily id (historical boards). */
+export function dailyIdV1(now: Date, duration: number): string {
   return `ranked-daily:${now.toISOString().slice(0, 10)}:v1:${duration}:one_handed`;
+}
+
+/** OS-21 catalog v2 daily id — fixed session envelope, shared multi-game catalog. */
+export function dailyId(now: Date, duration: number = DAILY_SESSION_DURATION_MS): string {
+  return `ranked-daily:${now.toISOString().slice(0, 10)}:v2:${duration}:one_handed`;
 }
 
 export function dailySeed(id: string): string {
   return sha256(id).slice(0, 32);
 }
 
+export function utcDateString(now: Date = new Date()): string {
+  return now.toISOString().slice(0, 10);
+}
+
+export function previousUtcDate(utcDate: string): string {
+  const date = new Date(`${utcDate}T00:00:00Z`);
+  date.setUTCDate(date.getUTCDate() - 1);
+  return date.toISOString().slice(0, 10);
+}
+
+export function isDailyPractice(config: RunConfig): boolean {
+  return config.mode_id === 'daily' && config.category_id === 'practice';
+}
+
 export function supports(config: RunConfig): boolean {
   const { mode_id, duration_ms, category_id, challenge_id } = config;
   if (!/^1\.0(?:\.\d+)?$/.test(config.client_version)
     || config.capability_partition !== 'one_handed' || config.assistance_partition !== 'standard'
-    || ![1000, 2000, 3000, 4000, 5000].includes(duration_ms) || category_id) return false;
+    || ![1000, 2000, 3000, 4000, 5000].includes(duration_ms)) return false;
   switch (mode_id) {
     case 'ranked':
       return config.ruleset_version === RANKED_CATALOG_VERSION
-        && duration_ms === RANKED_SESSION_DURATION_MS && !challenge_id;
+        && duration_ms === RANKED_SESSION_DURATION_MS && !challenge_id && !category_id;
     case 'classic':
     case 'survival':
-      return config.ruleset_version === 1 && !challenge_id;
+      return config.ruleset_version === 1 && !challenge_id && !category_id;
     case 'extreme':
-      return config.ruleset_version === 1 && duration_ms === 1000 && !challenge_id;
-    case 'daily':
-      return config.ruleset_version === 1
-        && typeof challenge_id === 'string' && /^ranked-daily:\d{4}-\d\d-\d\d:v1:\d{4}:one_handed$/.test(challenge_id)
+      return config.ruleset_version === 1 && duration_ms === 1000 && !challenge_id && !category_id;
+    case 'daily': {
+      if (category_id && category_id !== 'practice') return false;
+      const v2 = typeof challenge_id === 'string'
+        && /^ranked-daily:\d{4}-\d\d-\d\d:v2:3000:one_handed$/.test(challenge_id)
+        && config.ruleset_version === DAILY_CATALOG_VERSION
+        && duration_ms === DAILY_SESSION_DURATION_MS
         && challenge_id.split(':')[3] === String(duration_ms);
+      const v1 = typeof challenge_id === 'string'
+        && /^ranked-daily:\d{4}-\d\d-\d\d:v1:\d{4}:one_handed$/.test(challenge_id)
+        && config.ruleset_version === 1
+        && challenge_id.split(':')[3] === String(duration_ms)
+        && !category_id;
+      return v2 || v1;
+    }
     case 'duel':
-      return config.ruleset_version === 1
+      return config.ruleset_version === 1 && !category_id
         && typeof challenge_id === 'string' && /^[a-f0-9-]{36}$/i.test(challenge_id);
     default:
       return false;
@@ -58,12 +90,15 @@ export function supports(config: RunConfig): boolean {
 }
 
 export function partition(config: RunConfig): string {
+  const policy = config.mode_id === 'ranked' || (config.mode_id === 'daily' && config.ruleset_version === DAILY_CATALOG_VERSION)
+    ? `c${RANKED_CATALOG_VERSION}`
+    : 'p1';
   return [config.mode_id, config.duration_ms, config.category_id ?? '', config.challenge_id ?? '',
-    config.ruleset_version, config.mode_id === 'ranked' ? `c${RANKED_CATALOG_VERSION}` : 'p1',
+    config.ruleset_version, policy,
     config.capability_partition, config.assistance_partition].join('|');
 }
 
-/** Legacy v1 tap-target manifest (classic / survival / extreme / daily / duel). */
+/** Legacy v1 tap-target manifest (classic / survival / extreme / duel / legacy daily). */
 export function roundManifest(seed: string, roundId: number) {
   const digest = sha256(`${seed}:${roundId}`);
   const x = 200 + Number.parseInt(digest.slice(0, 4), 16) % 601;
@@ -97,7 +132,10 @@ const boundedInteger = (value: unknown, min: number, max: number): value is numb
 
 export function replay(config: RunConfig, seed: string, rounds: Evidence[], submission: Submission) {
   if (!Array.isArray(rounds) || rounds.length === 0 || rounds.length > MAX_ROUNDS) return null;
-  if (config.mode_id === 'ranked') return replayRanked(seed, rounds, submission);
+  if (config.mode_id === 'ranked'
+    || (config.mode_id === 'daily' && config.ruleset_version === DAILY_CATALOG_VERSION)) {
+    return replayCatalog(seed, rounds, submission);
+  }
   const fixedLength = ['daily', 'duel'].includes(config.mode_id);
   const failureLimit = config.mode_id === 'survival' ? 3 : 1;
   let score = 0;
@@ -143,7 +181,7 @@ export function replay(config: RunConfig, seed: string, rounds: Evidence[], subm
   return { score, active, suspicious: false };
 }
 
-function replayRanked(seed: string, rounds: Evidence[], submission: Submission) {
+function replayCatalog(seed: string, rounds: Evidence[], submission: Submission) {
   if (rounds.length !== RANKED_ROUND_COUNT || submission.completion_reason !== 'completed'
     || submission.ruleset_version !== RANKED_CATALOG_VERSION) return null;
   let score = 0;
@@ -161,6 +199,31 @@ function replayRanked(seed: string, rounds: Evidence[], submission: Submission) 
   if (!boundedInteger(submission.session_duration_ms, active, 3_600_000)
     || score !== submission.final_score) return null;
   return { score, active, suspicious: suspiciousRounds >= 8 };
+}
+
+export function matchStatsFromRounds(rounds: Evidence[]) {
+  let correct = 0;
+  let incorrect = 0;
+  let timeouts = 0;
+  let reactionSum = 0;
+  let reactionSamples = 0;
+  for (const round of rounds) {
+    if (round.outcome === 'success') {
+      correct += 1;
+      if (round.inputs[0]) {
+        reactionSum += round.inputs[0].at_ms;
+        reactionSamples += 1;
+      }
+    } else if (round.inputs.length === 0) timeouts += 1;
+    else incorrect += 1;
+  }
+  return {
+    correct, incorrect, timeouts,
+    average_reaction_ms: reactionSamples > 0 ? Math.round(reactionSum / reactionSamples) : null,
+    reaction_sum_ms: reactionSum,
+    reaction_samples: reactionSamples,
+    accuracy: rounds.length > 0 ? correct / rounds.length : 0,
+  };
 }
 
 export { rankedChallenge, RANKED_CATALOG_VERSION, RANKED_SESSION_DURATION_MS };

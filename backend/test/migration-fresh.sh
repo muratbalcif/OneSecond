@@ -26,12 +26,10 @@ export DATABASE_URL="postgresql://onesecond@127.0.0.1:$db_port/migrate_fresh"
 echo "== fresh migrate deploy =="
 npx prisma migrate deploy --schema prisma
 
-echo "== upgrade path: stop before ranked_event_kind, then deploy remaining =="
+echo "== upgrade path: second database full deploy + no-op redeploy =="
 "$postgres_bin/createdb" -h 127.0.0.1 -p "$db_port" -U onesecond migrate_upgrade
 DATABASE_URL="postgresql://onesecond@127.0.0.1:$db_port/migrate_upgrade" \
   npx prisma migrate deploy --schema prisma
-
-# Mark that event_kind already applied on a cloned DB by rolling a second deploy (no-op).
 DATABASE_URL="postgresql://onesecond@127.0.0.1:$db_port/migrate_upgrade" \
   npx prisma migrate deploy --schema prisma
 

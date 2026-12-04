@@ -17,6 +17,8 @@ var challenges: Array[Dictionary] = []
 var abandon_penalty_rp: int = RankedCatalog.ABANDON_PENALTY_RP
 var network_grace_ms: int = 600_000
 var begun: bool = false
+var practice: bool = false
+var challenge_id: String = ""
 
 
 static func parse(data: Dictionary) -> RankedTicket:
@@ -26,7 +28,8 @@ static func parse(data: Dictionary) -> RankedTicket:
 	var ruleset: int = int(data.get("ruleset_version", 0))
 	var generator: int = int(data.get("generator_version", 0))
 	var mode_id: String = str(config.get("mode_id", ""))
-	if mode_id == "ranked":
+	var catalog_mode: bool = mode_id == "ranked" or (mode_id == "daily" and ruleset == RankedCatalog.VERSION)
+	if catalog_mode:
 		if ruleset != RankedCatalog.VERSION or generator != RankedCatalog.VERSION:
 			return null
 	elif ruleset != 1 or generator != 1:
@@ -39,22 +42,23 @@ static func parse(data: Dictionary) -> RankedTicket:
 	result.duration = int(config.get("duration_ms", 0))
 	result.ruleset_version = ruleset
 	result.generator_version = generator
+	result.practice = bool(data.get("practice", false)) or str(config.get("category_id", "")) == "practice"
+	result.challenge_id = str(config.get("challenge_id", ""))
 	if result.id.length() != 36 or not result.id.replace("-", "").is_valid_hex_number() \
 			or result.seed.length() != 32 or not result.seed.is_valid_hex_number() \
 			or result.proof.length() != 64 or not result.proof.is_valid_hex_number() \
 			or result.mode not in SUPPORTED_MODES or result.duration not in RoundDuration.VALUES \
 			or (result.mode == "extreme" and result.duration != 1000) \
-			or (result.mode == "ranked" and result.duration != RankedCatalog.SESSION_DURATION_MS) \
+			or (catalog_mode and result.duration != RankedCatalog.SESSION_DURATION_MS) \
 			or config.get("capability_partition") != "one_handed" or config.get("assistance_partition") != "standard":
 		return null
-	if result.mode == "ranked":
+	if catalog_mode:
 		var rounds: Variant = data.get("rounds")
 		if rounds is Array and rounds.size() == RankedCatalog.ROUND_COUNT:
 			for item: Variant in rounds:
 				if item is Dictionary:
 					result.challenges.append((item as Dictionary).duplicate(true))
 		if result.challenges.size() != RankedCatalog.ROUND_COUNT:
-			# Fall back to local deterministic generation matching server catalog.
 			for round_id: int in range(1, RankedCatalog.ROUND_COUNT + 1):
 				result.challenges.append(RankedCatalog.challenge(result.seed, round_id))
 		result.abandon_penalty_rp = int(data.get("abandon_penalty_rp", RankedCatalog.ABANDON_PENALTY_RP))
@@ -68,14 +72,18 @@ static func parse(data: Dictionary) -> RankedTicket:
 	return result
 
 
+func uses_catalog() -> bool:
+	return mode == "ranked" or (mode == "daily" and ruleset_version == RankedCatalog.VERSION)
+
+
 func challenge_for(round_id: int) -> Dictionary:
-	if mode == "ranked" and round_id >= 1 and round_id <= challenges.size():
+	if uses_catalog() and round_id >= 1 and round_id <= challenges.size():
 		return challenges[round_id - 1]
-	return RankedCatalog.challenge(seed, round_id) if mode == "ranked" else {}
+	return RankedCatalog.challenge(seed, round_id) if uses_catalog() else {}
 
 
 func manifest(round_id: int) -> Dictionary:
-	if mode == "ranked":
+	if uses_catalog():
 		var challenge: Dictionary = challenge_for(round_id)
 		return {
 			"x": int(challenge.get("x", 500)),
@@ -91,7 +99,7 @@ func manifest(round_id: int) -> Dictionary:
 
 
 func round_duration(round_id: int) -> int:
-	if mode != "ranked":
+	if not uses_catalog():
 		return duration
 	var challenge: Dictionary = challenge_for(round_id)
 	return int(challenge.get("duration_ms", duration))

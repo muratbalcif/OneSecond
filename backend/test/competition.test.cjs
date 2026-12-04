@@ -1,6 +1,7 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { dailyId, dailySeed, supports, partition, roundManifest, replay } = require('../dist/competitive-runs/rules');
+const { dailyId, dailySeed, supports, partition, roundManifest, replay, DAILY_SESSION_DURATION_MS } = require('../dist/competitive-runs/rules');
+const { rankedChallenge } = require('../dist/competitive-runs/catalog');
 
 const cfg = { mode_id: 'classic', ruleset_version: 1, duration_ms: 1000, client_version: '1.0',
   capability_partition: 'one_handed', assistance_partition: 'standard' };
@@ -54,12 +55,41 @@ test('survival requires three failures and fixed-length daily requires all ten r
   assert.equal(replay({ ...cfg, mode_id: 'survival' }, seed, [evidence(1, false)], summary(0, 1000)), null);
   assert.equal(replay({ ...cfg, mode_id: 'survival' }, seed, [1, 2, 3].map((i) => evidence(i, false)),
     summary(0, 3000)).score, 0);
-  const daily = { ...cfg, mode_id: 'daily', challenge_id: dailyId(new Date('2026-11-30T12:00:00Z'), 1000) };
+  const daily = {
+    ...cfg, mode_id: 'daily', duration_ms: DAILY_SESSION_DURATION_MS, ruleset_version: 2,
+    challenge_id: dailyId(new Date('2026-11-30T12:00:00Z'), DAILY_SESSION_DURATION_MS),
+  };
   assert.ok(supports(daily));
-  assert.ok(dailySeed(daily.challenge_id).match(/^[a-f0-9]{32}$/));
-  assert.equal(replay(daily, seed, [evidence(1)], summary(1, 120, 'completed')), null);
-  assert.equal(replay(daily, seed, Array.from({ length: 10 }, (_, i) => evidence(i + 1)),
-    summary(10, 1200, 'completed')).score, 10);
+  const dailySeedValue = dailySeed(daily.challenge_id);
+  assert.ok(dailySeedValue.match(/^[a-f0-9]{32}$/));
+  const dailyRounds = Array.from({ length: 10 }, (_, i) => {
+    const challenge = rankedChallenge(dailySeedValue, i + 1);
+    if (challenge.input_kind === 'none') {
+      return {
+        round_id: i + 1, microgame_id: challenge.microgame_id, challenge_digest: challenge.challenge_digest,
+        outcome: 'success', active_elapsed_ms: challenge.duration_ms, inputs: [], pause_intervals: [],
+      };
+    }
+    if (challenge.input_kind === 'tap') {
+      return {
+        round_id: i + 1, microgame_id: challenge.microgame_id, challenge_digest: challenge.challenge_digest,
+        outcome: 'success', active_elapsed_ms: 180,
+        inputs: [{ x: challenge.x, y: challenge.y, at_ms: 180 }], pause_intervals: [],
+      };
+    }
+    return {
+      round_id: i + 1, microgame_id: challenge.microgame_id, challenge_digest: challenge.challenge_digest,
+      outcome: 'success', active_elapsed_ms: 220,
+      inputs: [{ x: challenge.expected, y: 0, at_ms: 220 }], pause_intervals: [],
+    };
+  });
+  assert.equal(replay(daily, dailySeedValue, dailyRounds.slice(0, 1), {
+    ...summary(1, 120, 'completed'), ruleset_version: 2,
+  }), null);
+  assert.equal(replay(daily, dailySeedValue, dailyRounds, {
+    ...summary(10, dailyRounds.reduce((sum, row) => sum + row.active_elapsed_ms, 0), 'completed'),
+    ruleset_version: 2,
+  }).score, 10);
 });
 
 test('partitions isolate durations and fail closed for unsupported ranked settings', () => {

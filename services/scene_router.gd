@@ -8,9 +8,12 @@ const COMPETITION_PATH: String = "res://scenes/competition.tscn"
 const COMPETITION_LEADERBOARDS_PATH: String = "res://scenes/competition_leaderboards.tscn"
 const RANKED_DASHBOARD_PATH: String = "res://scenes/ranked_dashboard.tscn"
 const RANKED_RESULT_PATH: String = "res://scenes/ranked_result.tscn"
+const DAILY_DASHBOARD_PATH: String = "res://scenes/daily_dashboard.tscn"
+const DAILY_RESULT_PATH: String = "res://scenes/daily_result.tscn"
 const SHOP_PATH: String = "res://scenes/cosmetic_shop.tscn"
 
 var _ranked_result: Dictionary = {}
+var _daily_result: Dictionary = {}
 
 var _pending: bool = false
 
@@ -85,6 +88,15 @@ func ranked_result(data: Dictionary) -> void:
 	_request(RANKED_RESULT_PATH)
 
 
+func daily_dashboard() -> void:
+	_request(DAILY_DASHBOARD_PATH)
+
+
+func daily_result(data: Dictionary) -> void:
+	_daily_result = data.duplicate(true)
+	_request(DAILY_RESULT_PATH)
+
+
 func ranked(data: Dictionary) -> bool:
 	var ticket: RankedTicket = RankedTicket.parse(data)
 	if ticket == null or _pending:
@@ -145,9 +157,12 @@ func _change(path: String, score: int, reason: StringName, configuration: RunCon
 	elif path == RANKED_RESULT_PATH:
 		scene.set("receipt", _ranked_result)
 		_ranked_result = {}
+	elif path == DAILY_RESULT_PATH:
+		scene.set("receipt", _daily_result)
+		_daily_result = {}
 	elif path in [PROGRESSION_PATH, ONLINE_PATH]:
 		scene.set("page", reason)
-	elif path in [COMPETITION_PATH, COMPETITION_LEADERBOARDS_PATH, RANKED_DASHBOARD_PATH]:
+	elif path in [COMPETITION_PATH, COMPETITION_LEADERBOARDS_PATH, RANKED_DASHBOARD_PATH, DAILY_DASHBOARD_PATH]:
 		pass
 	elif path == SHOP_PATH:
 		scene.set("page", reason)

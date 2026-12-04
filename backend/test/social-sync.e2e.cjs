@@ -11,7 +11,18 @@ const config = { require() {}, ticketSigningKey: Buffer.from('local-e2e-key-at-l
 
 test('friend request races, ownership, duel attempt isolation, and sync idempotency', { skip: !url }, async () => {
   const db = new PrismaClient({ datasourceUrl: url });
-  const competition = new CompetitionService(db, config, { rate: async () => {} });
+  const competition = new CompetitionService(db, config, { rate: async () => {} }, {
+    async invalidatePartition() {},
+  }, {
+    async applyAcceptedMatch() { return {}; },
+    async applyAbandonPenalty() { return {}; },
+    async invalidateRpBoards() {},
+  }, {
+    async ensureToday() { return {}; },
+    async applyOfficialRewards() {
+      return { first_daily_completion: false, rewards: { completion_sc: 0, milestone_sc: 0, total_sc: 0, milestones_claimed: [] }, streak: null };
+    },
+  });
   const social = new SocialService(db, config, competition);
   const sync = new CloudSyncService(db, config);
   const created = [];

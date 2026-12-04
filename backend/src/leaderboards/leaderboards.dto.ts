@@ -19,7 +19,7 @@ export class LeaderboardQuery {
   category_id?: string;
   @IsOptional() @IsString() @Length(0, 80)
   challenge_id?: string;
-  @IsOptional() @IsIn(['1'])
+  @IsOptional() @IsIn(['1', '2'])
   ruleset_version?: string;
   @IsOptional() @IsIn(['1.0'])
   client_version?: string;

@@ -2814,3 +2814,84 @@ msgstr "Leave Match"
 
 msgid "OS20_MATCH_ABANDONED"
 msgstr "Match abandoned"
+
+msgid "OS21_DAILY_TITLE"
+msgstr "Daily Challenge"
+
+msgid "OS21_TODAY_CHALLENGE"
+msgstr "Today's Challenge"
+
+msgid "OS21_ROUND_INFO"
+msgstr "%d competitive rounds"
+
+msgid "OS21_RESETS_AT"
+msgstr "Resets in %s"
+
+msgid "OS21_PARTICIPANTS"
+msgstr "%d verified players"
+
+msgid "OS21_COMPLETION_REWARD"
+msgstr "+%d SC on verify"
+
+msgid "OS21_START_CHALLENGE"
+msgstr "Start Challenge"
+
+msgid "OS21_PRACTICE"
+msgstr "Practice"
+
+msgid "OS21_VIEW_LEADERBOARD"
+msgstr "Daily Leaderboard"
+
+msgid "OS21_ATTEMPT_USED"
+msgstr "Official attempt used"
+
+msgid "OS21_TICKET_REQUEST"
+msgstr "Requesting ticket…"
+
+msgid "OS21_HISTORY"
+msgstr "Recent days"
+
+msgid "OS21_NO_HISTORY"
+msgstr "No verified days yet"
+
+msgid "OS21_HISTORY_ROW"
+msgstr "%s · %d pts"
+
+msgid "OS21_STREAK_CURRENT"
+msgstr "%d day streak"
+
+msgid "OS21_STREAK_LONGEST"
+msgstr "Best streak %d"
+
+msgid "OS21_STREAK_NEXT"
+msgstr "Next bonus: %d days · +%d SC"
+
+msgid "OS21_VERIFIED_SCORE"
+msgstr "Verified score %d"
+
+msgid "OS21_RESULT_TITLE"
+msgstr "Daily Result"
+
+msgid "OS21_REWARD_TOTAL"
+msgstr "+%d SC earned"
+
+msgid "OS21_BACK_DAILY"
+msgstr "Back to Daily"
+
+msgid "OS21_PRACTICE_RESULT"
+msgstr "Practice complete"
+
+msgid "OS21_STATUS_NOT_STARTED"
+msgstr "Not started"
+
+msgid "OS21_STATUS_IN_PROGRESS"
+msgstr "In progress"
+
+msgid "OS21_STATUS_VERIFIED"
+msgstr "Verified"
+
+msgid "OS21_STATUS_ABANDONED"
+msgstr "Abandoned"
+
+msgid "OS21_STATUS_EXPIRED"
+msgstr "Expired"

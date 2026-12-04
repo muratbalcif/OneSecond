@@ -11,7 +11,7 @@ export class RunRequest implements RunConfig {
   mode_id!: string;
   @IsIn([1000, 2000, 3000, 4000, 5000])
   duration_ms!: number;
-  @IsOptional() @IsString() @Length(0, 32)
+  @IsOptional() @IsIn(['practice'])
   category_id?: string;
   @IsOptional() @IsString() @Length(0, 80)
   challenge_id?: string;

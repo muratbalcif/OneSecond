@@ -36,9 +36,10 @@ func _ready() -> void:
 	if ticket == null:
 		SceneRouter.menu()
 		return
-	_is_ladder = ticket.mode == "ranked"
+	_is_ladder = ticket.uses_catalog()
 	MonetizationService.set_ranked_session_active(true)
-	_title = label("OS20_RANKED_TITLE" if _is_ladder else "OS10_RANKED", DesignTokens.HEADING)
+	var title_key: String = "OS20_RANKED_TITLE" if ticket.mode == "ranked" else ("OS21_DAILY_TITLE" if ticket.mode == "daily" else "OS10_RANKED")
+	_title = label(title_key, DesignTokens.HEADING)
 	_meta = label("", DesignTokens.CAPTION, DesignTokens.TEXT_SECONDARY)
 	_current_duration = ticket.round_duration(1)
 	_timer = ProgressionWidgets.meter(content, _current_duration, _current_duration)
@@ -60,7 +61,7 @@ func _ready() -> void:
 	_round.resolved.connect(_resolve)
 	AppState.foreground_changed.connect(_foreground)
 	_started_usec = Time.get_ticks_usec()
-	if _is_ladder:
+	if ticket.mode in ["ranked", "daily"]:
 		_begin_match()
 	else:
 		_prepare()
@@ -108,7 +109,8 @@ func _prepare() -> void:
 	_pauses = []
 	_phase.start(COUNTDOWN)
 	_session.advance(GameState.Phase.COUNTDOWN)
-	_update_hud("OS20_GET_READY" if _is_ladder else "OS10_RANKED_READY")
+	var ready_key: String = "OS20_GET_READY" if _is_ladder else "OS10_RANKED_READY"
+	_update_hud(ready_key)
 
 
 func _process(_delta: float) -> void:
@@ -225,7 +227,10 @@ func _submission_status() -> void:
 	var receipt: Dictionary = OnlineService.ranked_receipt(ticket.id)
 	if receipt.is_empty():
 		receipt = {"status": status, "score": _score.score}
-	SceneRouter.ranked_result(receipt)
+	if ticket.mode == "daily":
+		SceneRouter.daily_result(receipt)
+	else:
+		SceneRouter.ranked_result(receipt)
 
 
 func _leave_match() -> void:

@@ -186,26 +186,15 @@ Untouched: Friends, Duels, Online Daily, Seasons.
 
 ## 16. Production Deployment Commands
 
-Do **not** auto-deploy. Suggested:
+Do **not** auto-deploy. Production uses Docker Compose (not host systemd/npm):
 
 ```bash
-cd /opt/reflexrush/infra/production   # or deploy path
-git pull
-cd ../../backend                      # adjust
-npm ci
-npx prisma migrate deploy --schema prisma
-npm run build
-# Enable after health check (systemd/env):
-# FEATURE_ONLINE_AUTH=true
-# FEATURE_RANKED_PLAY=true
-# FEATURE_GLOBAL_LEADERBOARDS=true
-# FEATURE_COUNTRY_LEADERBOARDS=true
-sudo systemctl restart reflexrush-api
-curl -fsS https://reflexrush-api.mzgstudio.com/api/v1/config | jq .features
+cd /opt/reflexrush/infra/production
+bash deploy.sh --apply
 curl -fsS https://reflexrush-api.mzgstudio.com/api/v1/health/ready
 ```
 
-Host API port remains **3601** behind the existing reverse proxy.
+Host API port remains **3601**. See `OS20_1_IMPLEMENTATION_REPORT.md` for catalog v2 / abandonment follow-up.
 
 ## 17. Known Limitations
 

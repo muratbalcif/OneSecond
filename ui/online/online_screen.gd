@@ -564,25 +564,8 @@ static func _error_key(code: String) -> String:
 
 
 func _online_daily() -> void:
-	if not _require_account():
-		return
-	ProgressionWidgets.text(_body, "OS10_ONLINE_DAILY", DesignTokens.HEADING)
-	_selector()
-	ProgressionWidgets.action(_body, "OS10_RANKED", _daily_start, true)
+	SceneRouter.daily_dashboard()
 
-
-func _daily_start() -> void:
-	var generation: int = _generation
-	var selected: int = _duration
-	var daily: OnlineHttp.Reply = await OnlineService.call_api("/challenges/daily" + OnlineService.query({"duration_ms": selected}))
-	if generation != _generation or selected != _duration:
-		return
-	if not daily.ok() or not daily.data is Dictionary or not daily.data.get("challenge_id") is String:
-		_status.text = _error_key(daily.code)
-		return
-	_start_ticket("/competitive-runs/start", {"mode_id": "daily", "challenge_id": daily.data["challenge_id"],
-		"duration_ms": selected, "ruleset_version": 1, "client_version": "1.0",
-		"capability_partition": "one_handed", "assistance_partition": "standard"})
 
 
 func _season_controls() -> void:

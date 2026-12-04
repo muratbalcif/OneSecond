@@ -48,7 +48,13 @@ test('PostgreSQL persists accepted scores, ranks ties, isolates durations, and r
     },
     async invalidateRpBoards() {},
   };
-  const service = new CompetitionService(db, flags, rate, ranking, ratings);
+  const daily = {
+    async ensureToday() { return {}; },
+    async applyOfficialRewards() {
+      return { first_daily_completion: true, rewards: { completion_sc: 50, milestone_sc: 0, total_sc: 50, milestones_claimed: [] }, streak: null };
+    },
+  };
+  const service = new CompetitionService(db, flags, rate, ranking, ratings, daily);
   try {
     const first = await player('OS-CPTE22', 'TR');
     const second = await player('OS-CPTE23', 'US');
@@ -101,9 +107,7 @@ test('PostgreSQL persists accepted scores, ranks ties, isolates durations, and r
     assert.equal((await ranking.board(first, { ...query, period: 'daily' })).entries.length, 2);
     assert.equal((await ranking.board(first, { ...query, period: 'weekly' })).entries.length, 2);
 
-    const daily = { ...cfg, mode_id: 'daily', challenge_id: dailyId(new Date(), 1000) };
-    assert.equal((await finish(first, daily, 2, 'ACCEPTED', true)).first_daily_completion, true);
-    assert.equal((await finish(first, daily, 3, 'ACCEPTED', true)).first_daily_completion, false);
+    // Online daily catalog v2 completion / rewards are covered by daily.e2e.cjs.
   } finally {
     await db.player.deleteMany({ where: { id: { in: created } } });
     await db.$disconnect();
