@@ -3276,3 +3276,48 @@ msgstr "Legend Season Title"
 
 msgid "OS24_COS_SEASON_REWARD"
 msgstr "Season reward cosmetic"
+
+msgid "OS25_SHARE_FRIEND"
+msgstr "Add me on Reflex Rush: %s"
+
+msgid "OS25_SHARE_SUBJECT_FRIEND"
+msgstr "Reflex Rush friend code"
+
+msgid "OS25_SHARE_RECORD"
+msgstr "I scored %d in %s on Reflex Rush!"
+
+msgid "OS25_SHARE_SUBJECT_RECORD"
+msgstr "Reflex Rush record"
+
+msgid "OS25_SHARE_LEAGUE"
+msgstr "Promoted to %s in Reflex Rush Ranked!"
+
+msgid "OS25_SHARE_SUBJECT_LEAGUE"
+msgstr "League promotion"
+
+msgid "OS25_SHARE_DAILY"
+msgstr "Daily challenge score: %d — Reflex Rush"
+
+msgid "OS25_SHARE_SUBJECT_DAILY"
+msgstr "Daily challenge"
+
+msgid "OS25_SHARE_DUEL_WIN"
+msgstr "Won a duel with score %d on Reflex Rush!"
+
+msgid "OS25_SHARE_DUEL_LOSS"
+msgstr "Duel finished — score %d on Reflex Rush"
+
+msgid "OS25_SHARE_SUBJECT_DUEL"
+msgstr "Duel result"
+
+msgid "OS25_SHARE_SEASON"
+msgstr "%s complete — %s · %d RP"
+
+msgid "OS25_SHARE_SUBJECT_SEASON"
+msgstr "Season result"
+
+msgid "OS25_SHARE_INVITE"
+msgstr "Play Reflex Rush with me: %s"
+
+msgid "OS25_SHARE_SUBJECT_INVITE"
+msgstr "Play Reflex Rush"

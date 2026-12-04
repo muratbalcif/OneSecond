@@ -4,7 +4,7 @@ import { AuthGuard, type AuthenticatedPlayer, CurrentPlayer } from '../auth/auth
 import { ApiError } from '../common/http';
 import { PrismaService } from '../common/prisma.service';
 import { Config } from '../config/config';
-import { MzgGrantDto, PurchaseGrantService } from './purchase-grant.service';
+import { MzgGrantDto, MzgRevokeDto, PurchaseGrantService } from './purchase-grant.service';
 
 export class PurchaseVerificationDto {
   @IsIn(['android', 'ios']) platform!: 'android' | 'ios';
@@ -104,6 +104,15 @@ class InternalPurchaseController {
     @Body() body: MzgGrantDto,
   ) {
     return this.grants.grant(signature, body);
+  }
+
+  @Post('revoke')
+  revoke(
+    @Headers('x-mzg-grant-signature') signature: string | undefined,
+    @Headers('idempotency-key') _idempotency: string | undefined,
+    @Body() body: MzgRevokeDto,
+  ) {
+    return this.grants.revoke(signature, body);
   }
 }
 

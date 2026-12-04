@@ -63,6 +63,9 @@ export class SeasonsService {
         this.log.warn(`Season reconcile failed for ${season.id}: ${String(error)}`);
       }
     }
+    await this.notifySeasonEndingSoon(now).catch((error) => {
+      this.log.warn(`Season ending notify failed: ${String(error)}`);
+    });
   }
 
   async list() {
@@ -343,6 +346,9 @@ export class SeasonsService {
     // Later seasons: soft reset is applied lazily via ensurePlayerRating.
     await this.audit(opts.adminId ?? null, 'SEASON_ACTIVATED', {
       season_id: id, system: Boolean(opts.system), first_season: season.seasonNumber === 1,
+    });
+    await this.notifySeasonStarted(id).catch((error) => {
+      this.log.warn(`Season started notify failed: ${String(error)}`);
     });
     return this.publicSeason(await this.mustSeason(id));
   }
@@ -705,6 +711,12 @@ export class SeasonsService {
           },
           skipDuplicates: true,
         });
+        const { enqueuePushOutbox } = await import('../notifications/outbox');
+        await enqueuePushOutbox(tx, playerId, 'SEASON_REWARD_GRANTED', `season_reward:${seasonId}`, {
+          season_id: seasonId,
+          sc: reward.scAmount,
+          final_league: reward.finalLeague,
+        });
       }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
     } catch (error) {
       await this.db.seasonReward.updateMany({
@@ -989,20 +1001,78 @@ export class SeasonsService {
     return Number(rows[0]?.count ?? 0) + 1;
   }
 
+  private async notifySeasonStarted(seasonId: string) {
+    const players = await this.db.rankedRating.findMany({
+      select: { playerId: true },
+      take: 5000,
+      orderBy: { playerId: 'asc' },
+    });
+    await this.fanoutPush(players.map((row) => row.playerId), 'SEASON_STARTED', `season_started:${seasonId}`, {
+      season_id: seasonId,
+    });
+  }
+
+  /** Once per season when within 24h of endsAt (deduped via push outbox unique key). */
+  private async notifySeasonEndingSoon(now: Date) {
+    const horizon = new Date(now.getTime() + 24 * 3600_000);
+    const seasons = await this.db.competitiveSeason.findMany({
+      where: { status: ACTIVE, endsAt: { gt: now, lte: horizon } },
+      take: 3,
+    });
+    for (const season of seasons) {
+      const players = await this.db.seasonPlayerRating.findMany({
+        where: { seasonId: season.id },
+        select: { playerId: true },
+        take: 5000,
+      });
+      await this.fanoutPush(
+        players.map((row) => row.playerId),
+        'SEASON_ENDING',
+        `season_ending:${season.id}`,
+        { season_id: season.id },
+      );
+    }
+  }
+
   private async notifySeasonCompleted(seasonId: string) {
     const players = await this.db.seasonPlayerRating.findMany({
       where: { seasonId, verifiedMatches: { gt: 0 } },
       select: { playerId: true },
       take: 5000,
     });
-    for (let i = 0; i < players.length; i += BATCH) {
-      const slice = players.slice(i, i + BATCH);
+    await this.fanoutPush(
+      players.map((row) => row.playerId),
+      'SEASON_COMPLETED',
+      `season_completed:${seasonId}`,
+      { season_id: seasonId },
+    );
+  }
+
+  private async fanoutPush(
+    playerIds: string[],
+    kind: string,
+    dedupeKey: string,
+    payload: Prisma.InputJsonValue,
+  ) {
+    for (let i = 0; i < playerIds.length; i += BATCH) {
+      const slice = playerIds.slice(i, i + BATCH);
       await this.db.socialNotification.createMany({
-        data: slice.map((row) => ({
-          playerId: row.playerId,
-          kind: 'SEASON_COMPLETED',
-          dedupeKey: `season_completed:${seasonId}`,
-          payload: { season_id: seasonId },
+        data: slice.map((playerId) => ({
+          playerId,
+          kind,
+          dedupeKey,
+          payload,
+        })),
+        skipDuplicates: true,
+      });
+      await this.db.pushOutbox.createMany({
+        data: slice.map((playerId) => ({
+          playerId,
+          kind,
+          dedupeKey,
+          payload,
+          status: 'PENDING',
+          availableAt: new Date(),
         })),
         skipDuplicates: true,
       });

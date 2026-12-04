@@ -16,6 +16,7 @@ model Player {
   profile           PlayerProfile?
   settings          PlayerSettings?
   devices           PlayerDevice[]
+  pushOutbox        PushOutbox[]
   progression       PlayerProgression?
   achievements      PlayerAchievement[]
   entitlements      PlayerEntitlement[]
@@ -102,13 +103,37 @@ model PlayerSettings {
 }
 
 model PlayerDevice {
-  playerId  String   @db.Uuid
-  deviceId  String   @db.VarChar(128)
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-  player    Player   @relation(fields: [playerId], references: [id], onDelete: Cascade)
+  playerId    String   @db.Uuid
+  deviceId    String   @db.VarChar(128)
+  platform    String   @default("unknown") @db.VarChar(16)
+  pushToken   String?  @unique @db.VarChar(512)
+  pushEnabled Boolean  @default(true)
+  appVersion  String?  @db.VarChar(32)
+  lastSeenAt  DateTime @default(now())
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  player      Player   @relation(fields: [playerId], references: [id], onDelete: Cascade)
 
   @@id([playerId, deviceId])
+  @@index([playerId, pushEnabled])
+}
+
+model PushOutbox {
+  id          String   @id @default(uuid()) @db.Uuid
+  playerId    String   @db.Uuid
+  player      Player   @relation(fields: [playerId], references: [id], onDelete: Cascade)
+  kind        String   @db.VarChar(32)
+  dedupeKey   String   @db.VarChar(96)
+  payload     Json     @default("{}")
+  status      String   @default("PENDING") @db.VarChar(16)
+  attempts    Int      @default(0)
+  availableAt DateTime @default(now())
+  lastError   String?  @db.VarChar(160)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@unique([playerId, kind, dedupeKey])
+  @@index([status, availableAt])
 }
 
 model PlayerProgression {

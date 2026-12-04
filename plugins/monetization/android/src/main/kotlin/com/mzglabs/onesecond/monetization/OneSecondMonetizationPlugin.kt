@@ -1,6 +1,7 @@
 package com.mzglabs.onesecond.monetization
 
 import android.app.Activity
+import android.content.Intent
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
@@ -77,6 +78,20 @@ class OneSecondMonetizationPlugin(godot: Godot) : GodotPlugin(godot) {
 
     @UsedByGodot
     fun supportsStore(): Boolean = billing.supportsStore()
+
+    /** Native ACTION_SEND chooser. Never receives tokens/secrets from GDScript. */
+    @UsedByGodot
+    fun shareText(text: String, subject: String) {
+        val host = activity ?: return
+        host.runOnUiThread {
+            val intent = Intent(Intent.ACTION_SEND).apply {
+                type = "text/plain"
+                putExtra(Intent.EXTRA_TEXT, text)
+                if (subject.isNotBlank()) putExtra(Intent.EXTRA_SUBJECT, subject)
+            }
+            host.startActivity(Intent.createChooser(intent, subject.ifBlank { "Share" }))
+        }
+    }
 
     @UsedByGodot
     fun startBillingConnection() = billing.startConnection()

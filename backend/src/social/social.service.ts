@@ -371,6 +371,8 @@ export class SocialService {
       data: { playerId, kind, dedupeKey, payload },
       skipDuplicates: true,
     });
+    const { enqueuePushOutbox } = await import('../notifications/outbox');
+    await enqueuePushOutbox(tx, playerId, kind, dedupeKey, payload);
   }
 
   respondFriend(playerId: string, id: string, state: 'ACCEPTED' | 'DECLINED' | 'CANCELLED') {

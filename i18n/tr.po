@@ -3276,3 +3276,48 @@ msgstr "Efsane Sezon Unvanı"
 
 msgid "OS24_COS_SEASON_REWARD"
 msgstr "Sezon ödülü kozmetiği"
+
+msgid "OS25_SHARE_FRIEND"
+msgstr "Reflex Rush'ta beni ekle: %s"
+
+msgid "OS25_SHARE_SUBJECT_FRIEND"
+msgstr "Reflex Rush arkadaş kodu"
+
+msgid "OS25_SHARE_RECORD"
+msgstr "Reflex Rush'ta %d skor yaptım (%s)!"
+
+msgid "OS25_SHARE_SUBJECT_RECORD"
+msgstr "Reflex Rush rekoru"
+
+msgid "OS25_SHARE_LEAGUE"
+msgstr "Reflex Rush Dereceli'de %s ligine yükseldim!"
+
+msgid "OS25_SHARE_SUBJECT_LEAGUE"
+msgstr "Lig yükseltme"
+
+msgid "OS25_SHARE_DAILY"
+msgstr "Günlük meydan okuma skoru: %d — Reflex Rush"
+
+msgid "OS25_SHARE_SUBJECT_DAILY"
+msgstr "Günlük meydan okuma"
+
+msgid "OS25_SHARE_DUEL_WIN"
+msgstr "Reflex Rush düellosunu %d skorla kazandım!"
+
+msgid "OS25_SHARE_DUEL_LOSS"
+msgstr "Düello bitti — skor %d · Reflex Rush"
+
+msgid "OS25_SHARE_SUBJECT_DUEL"
+msgstr "Düello sonucu"
+
+msgid "OS25_SHARE_SEASON"
+msgstr "%s tamamlandı — %s · %d RP"
+
+msgid "OS25_SHARE_SUBJECT_SEASON"
+msgstr "Sezon sonucu"
+
+msgid "OS25_SHARE_INVITE"
+msgstr "Reflex Rush oyna: %s"
+
+msgid "OS25_SHARE_SUBJECT_INVITE"
+msgstr "Reflex Rush oyna"

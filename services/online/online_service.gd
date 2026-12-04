@@ -103,14 +103,64 @@ func sign_in() -> bool:
 	player = reply.data
 	_update(State.ONLINE)
 	retry_ranked.call_deferred()
+	# Device row without push token — permission/token come later via register_push_token.
+	_register_push_after_sign_in.call_deferred()
 	return true
 
 
 func sign_out() -> void:
+	unregister_push_device()
 	_epoch += 1
 	_auth.sign_out()
 	player = {}
 	_update(State.OFFLINE)
+
+
+func _register_push_after_sign_in() -> void:
+	await register_push_device()
+
+
+## Registers or refreshes this device. push_token empty = lifecycle heartbeat only (no FCM).
+func register_push_device(push_token: String = "") -> bool:
+	if player.is_empty() or state != State.ONLINE:
+		return false
+	var platform := "unknown"
+	if OS.has_feature("android"):
+		platform = "android"
+	elif OS.has_feature("ios"):
+		platform = "ios"
+	var body := {
+		"device_id": OS.get_unique_id(),
+		"platform": platform,
+		"app_version": str(ProjectSettings.get_setting("application/config/version", "")),
+	}
+	if not push_token.is_empty():
+		body["push_token"] = push_token
+	var reply: OnlineHttp.Reply = await call_api("/notifications/devices", HTTPClient.METHOD_POST, body)
+	return reply.ok()
+
+
+func register_push_token(push_token: String) -> bool:
+	return await register_push_device(push_token)
+
+
+func unregister_push_device() -> void:
+	if player.is_empty() or not configured():
+		return
+	var device_id := OS.get_unique_id().uri_encode()
+	await call_api("/notifications/devices/%s" % device_id, HTTPClient.METHOD_DELETE)
+
+
+func push_preferences() -> Dictionary:
+	var reply: OnlineHttp.Reply = await call_api("/notifications/preferences")
+	if reply.ok() and reply.data is Dictionary:
+		return reply.data.get("preferences", {}) as Dictionary
+	return {}
+
+
+func update_push_preferences(prefs: Dictionary) -> bool:
+	var reply: OnlineHttp.Reply = await call_api("/notifications/preferences", HTTPClient.METHOD_PUT, prefs)
+	return reply.ok()
 
 
 func provider_available(provider: String) -> bool:

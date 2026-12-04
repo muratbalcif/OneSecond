@@ -19,12 +19,19 @@ const HIDDEN_SCENES: PackedStringArray = [
 	"res://scenes/ranked_result.tscn",
 	"res://scenes/daily_dashboard.tscn",
 	"res://scenes/daily_result.tscn",
+	"res://scenes/competition.tscn",
+	"res://scenes/competition_leaderboards.tscn",
+	"res://scenes/friends_dashboard.tscn",
+	"res://scenes/duels_dashboard.tscn",
+	"res://scenes/duel_result.tscn",
+	"res://scenes/season_dashboard.tscn",
 	"res://scenes/tutorial.tscn",
 	"res://scenes/cosmetic_shop.tscn",
 	"res://scenes/game_over.tscn",
 	"res://scenes/settings.tscn",
 	"res://scenes/mode_configuration.tscn",
 	"res://scenes/bootstrap.tscn",
+	"res://scenes/onboarding.tscn",
 ]
 
 

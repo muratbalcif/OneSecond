@@ -37,6 +37,7 @@ ProgressionService="*res://services/progression_service.gd"
 CosmeticService="*res://services/cosmetic_service.gd"
 OnlineService="*res://services/online/online_service.gd"
 MonetizationService="*res://services/monetization/monetization_service.gd"
+ShareService="*res://services/share_service.gd"
 
 [display]
 

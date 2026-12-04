@@ -21,6 +21,16 @@ export class MzgGrantDto {
   @IsString() @Length(8, 128) idempotencyKey!: string;
 }
 
+export class MzgRevokeDto {
+  @IsString() @Length(8, 64) transactionId!: string;
+  @IsString() @Length(1, 128) applicationId!: string;
+  @IsString() @Length(1, 128) playerId!: string;
+  @IsString() @Matches(/^[A-Za-z0-9_.-]{3,128}$/) productId!: string;
+  @IsIn(['android', 'ios']) platform!: 'android' | 'ios';
+  @IsString() @Length(8, 128) idempotencyKey!: string;
+  @IsString() @Length(1, 64) reason!: string;
+}
+
 /** Must match MZG Studio grant-dispatcher JSON key order for HMAC. */
 export function canonicalGrantPayload(input: MzgGrantDto): string {
   return JSON.stringify({
@@ -184,6 +194,71 @@ export class PurchaseGrantService {
       }
       throw error;
     }
+  }
+
+  /**
+   * Refund/revoke from MZG Studio. Non-consumable entitlements are revoked when no other
+   * active grant still provides them. Consumable SC is never clawed back from the wallet
+   * (spent SC must not drive the balance negative); a ledger REVOKE marker is recorded.
+   */
+  async revoke(signature: string | undefined, input: MzgRevokeDto) {
+    this.config.require('FEATURE_PURCHASE_VERIFICATION');
+    const canonical = JSON.stringify({
+      transactionId: input.transactionId,
+      applicationId: input.applicationId,
+      playerId: input.playerId,
+      productId: input.productId,
+      platform: input.platform,
+      idempotencyKey: input.idempotencyKey,
+      reason: input.reason,
+    });
+    this.verifySignature(canonical, signature);
+    if (input.applicationId !== 'app_onesecond' && input.applicationId !== 'onesecond') {
+      throw new ApiError(400, 'UNKNOWN_APPLICATION', 'Application is not registered for grants.');
+    }
+    const spec = PURCHASE_PRODUCTS[input.productId];
+    if (!spec) throw new ApiError(400, 'INVALID_PRODUCT', 'Product is not registered.');
+    const identity = await this.db.playerIdentity.findUnique({ where: { firebaseUid: input.playerId } });
+    if (!identity) throw new ApiError(404, 'PLAYER_NOT_FOUND', 'Player identity was not found.');
+    const playerId = identity.playerId;
+
+    return this.db.$transaction(async (tx) => {
+      const purchase = await tx.monetizationPurchase.findUnique({
+        where: { platform_transactionId: { platform: input.platform, transactionId: input.transactionId } },
+      });
+      if (!purchase) {
+        return { ok: true, duplicate: false, status: 'UNKNOWN_TRANSACTION' };
+      }
+      if (purchase.playerId !== playerId) {
+        throw new ApiError(409, 'GRANT_CONFLICT', 'Transaction is bound to another player.');
+      }
+      if (purchase.status === 'REVOKED') {
+        return { ok: true, duplicate: true, status: 'REVOKED' };
+      }
+
+      await tx.monetizationPurchase.update({
+        where: { id: purchase.id },
+        data: { status: 'REVOKED', revokedAt: new Date() },
+      });
+
+      for (const entitlementId of spec.entitlementIds) {
+        await tx.monetizationEntitlement.updateMany({
+          where: { playerId, entitlementId, transactionId: input.transactionId, revokedAt: null },
+          data: { revokedAt: new Date() },
+        });
+      }
+
+      // Consumable SC policy: never claw back wallet balance (may already be spent).
+      // Audit only — CurrencyTransaction.amount CHECK requires amount > 0.
+      await tx.auditLog.create({
+        data: {
+          playerId,
+          action: `IAP_REVOKED:${input.productId}:${input.reason}`.slice(0, 64),
+        },
+      });
+
+      return { ok: true, duplicate: false, status: 'REVOKED' };
+    });
   }
 
   private verifySignature(rawBody: string, signature: string | undefined) {

@@ -150,6 +150,8 @@ export class DuelsService {
       data: { playerId, kind, dedupeKey, payload },
       skipDuplicates: true,
     });
+    const { enqueuePushOutbox } = await import('../notifications/outbox');
+    await enqueuePushOutbox(tx, playerId, kind, dedupeKey, payload);
   }
 
   private async assertDailyInviteBudget(creatorId: string) {
