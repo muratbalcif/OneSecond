@@ -2808,3 +2808,9 @@ msgstr "Dereceli RP"
 
 msgid "OS20_BOARD_SCORE"
 msgstr "Skor"
+
+msgid "OS20_LEAVE_MATCH"
+msgstr "Maçı Terk Et"
+
+msgid "OS20_MATCH_ABANDONED"
+msgstr "Maç terk edildi"

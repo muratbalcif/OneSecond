@@ -173,8 +173,8 @@ func _start_ticket() -> void:
 	ProgressionWidgets.text(_body, "OS20_TICKET_REQUEST")
 	var reply: OnlineHttp.Reply = await OnlineService.call_api("/competitive-runs/start", HTTPClient.METHOD_POST, {
 		"mode_id": "ranked",
-		"duration_ms": 2000,
-		"ruleset_version": 1,
+		"duration_ms": RankedCatalog.SESSION_DURATION_MS,
+		"ruleset_version": RankedCatalog.VERSION,
 		"client_version": str(ProjectSettings.get_setting("application/config/version", "1.0")),
 		"capability_partition": "one_handed",
 		"assistance_partition": "standard",

@@ -1,0 +1,29 @@
+const { test } = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+
+const migrationsDir = path.join(__dirname, '..', 'prisma', 'migrations');
+
+test('canonical migration order matches production purchase_grant timestamp', () => {
+  const entries = fs.readdirSync(migrationsDir)
+    .filter((name) => fs.statSync(path.join(migrationsDir, name)).isDirectory())
+    .sort();
+  assert.deepEqual(entries, [
+    '20261130090000_online_foundation',
+    '20261130091000_competition_rewards',
+    '20261130110000_cosmetics_economy',
+    '20261130120000_monetization_foundation',
+    '20261130130000_purchase_grant_products',
+    '20261204100000_leaderboard_score_index',
+    '20261204120000_ranked_rating',
+    '20261204140000_ranked_event_kind',
+  ]);
+  assert.ok(!entries.includes('20260304080000_purchase_grant_products'));
+  const purchase = fs.readFileSync(
+    path.join(migrationsDir, '20261130130000_purchase_grant_products', 'migration.sql'),
+    'utf8',
+  );
+  assert.match(purchase, /StoreProduct/);
+  assert.match(purchase, /onesecond_remove_ads/);
+});

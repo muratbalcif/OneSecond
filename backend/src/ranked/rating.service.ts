@@ -4,6 +4,7 @@ import { PrismaService } from '../common/prisma.service';
 import { Config } from '../config/config';
 import { ApiError } from '../common/http';
 import { Evidence } from '../competitive-runs/rules';
+import { ABANDON_PENALTY_RP } from '../competitive-runs/catalog';
 import {
   computeRatingDelta, FORMULA_VERSION, leagueFor, LEAGUES, MatchStats,
   progressTowardNext, RANKED_DURATION_MS, rankedRuleset,
@@ -203,6 +204,7 @@ export class RankedRatingService {
         previousLeague: computed.previous_league,
         newLeague: computed.new_league,
         formulaVersion: computed.formula_version,
+        eventKind: 'match',
         score,
         correctAnswers: stats.correct,
         incorrectAnswers: stats.incorrect,
@@ -223,6 +225,72 @@ export class RankedRatingService {
         && leagueFor(computed.new_rating).min_rp < leagueFor(current.ratingPoints).min_rp,
       formula_version: computed.formula_version,
       stats,
+    };
+  }
+
+  async applyAbandonPenalty(
+    db: Prisma.TransactionClient,
+    playerId: string,
+    runId: string,
+  ): Promise<RatingReceipt> {
+    const existing = await db.rankedRatingEvent.findUnique({ where: { competitiveRunId: runId } });
+    if (existing) {
+      return {
+        previous_rating: existing.previousRating,
+        rating_delta: existing.ratingDelta,
+        current_rating: existing.newRating,
+        previous_league: existing.previousLeague,
+        current_league: existing.newLeague,
+        promoted: false,
+        demoted: existing.newLeague !== existing.previousLeague,
+        formula_version: existing.formulaVersion,
+        stats: {
+          correct: 0, incorrect: 0, timeouts: 0, average_reaction_ms: null,
+          reaction_sum_ms: 0, reaction_samples: 0, accuracy: 0, duration_ms: RANKED_DURATION_MS,
+        },
+      };
+    }
+    await db.rankedRating.upsert({ where: { playerId }, create: { playerId }, update: {} });
+    const current = await db.rankedRating.findUniqueOrThrow({ where: { playerId } });
+    const newRating = Math.max(0, current.ratingPoints - ABANDON_PENALTY_RP);
+    const delta = newRating - current.ratingPoints;
+    const previousLeague = current.league;
+    const nextLeague = leagueFor(newRating).id;
+    await db.rankedRating.update({
+      where: { playerId },
+      data: { ratingPoints: newRating, league: nextLeague },
+    });
+    await db.rankedRatingEvent.create({
+      data: {
+        playerId,
+        competitiveRunId: runId,
+        previousRating: current.ratingPoints,
+        ratingDelta: delta,
+        newRating,
+        previousLeague,
+        newLeague: nextLeague,
+        formulaVersion: FORMULA_VERSION,
+        eventKind: 'abandon',
+        score: 0,
+        correctAnswers: 0,
+        incorrectAnswers: 0,
+        timeoutCount: 0,
+        averageReactionMs: null,
+      },
+    });
+    return {
+      previous_rating: current.ratingPoints,
+      rating_delta: delta,
+      current_rating: newRating,
+      previous_league: previousLeague,
+      current_league: nextLeague,
+      promoted: false,
+      demoted: nextLeague !== previousLeague,
+      formula_version: FORMULA_VERSION,
+      stats: {
+        correct: 0, incorrect: 0, timeouts: 0, average_reaction_ms: null,
+        reaction_sum_ms: 0, reaction_samples: 0, accuracy: 0, duration_ms: RANKED_DURATION_MS,
+      },
     };
   }
 

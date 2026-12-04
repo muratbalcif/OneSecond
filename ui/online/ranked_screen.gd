@@ -1,5 +1,6 @@
 extends SafeScreen
 
+const CHALLENGE: PackedScene = preload("res://ui/online/ranked_challenge.tscn")
 const TARGET: PackedScene = preload("res://ui/online/ranked_target.tscn")
 const COUNTDOWN: int = 650
 const FEEDBACK: int = 350
@@ -25,6 +26,9 @@ var _arena: AspectRatioContainer
 var _host: Control
 var _pause_button: Button
 var _is_ladder: bool
+var _current_duration: int
+var _current_challenge: Dictionary = {}
+var _abandon_sent: bool
 
 
 func _ready() -> void:
@@ -36,9 +40,12 @@ func _ready() -> void:
 	MonetizationService.set_ranked_session_active(true)
 	_title = label("OS20_RANKED_TITLE" if _is_ladder else "OS10_RANKED", DesignTokens.HEADING)
 	_meta = label("", DesignTokens.CAPTION, DesignTokens.TEXT_SECONDARY)
-	_timer = ProgressionWidgets.meter(content, ticket.duration, ticket.duration)
+	_current_duration = ticket.round_duration(1)
+	_timer = ProgressionWidgets.meter(content, _current_duration, _current_duration)
 	if not _is_ladder:
 		_pause_button = button("ACTION_PAUSE", _toggle_pause)
+	elif _is_ladder:
+		button("OS20_LEAVE_MATCH", _leave_match)
 	_arena = AspectRatioContainer.new()
 	_arena.size_flags_vertical = SIZE_EXPAND_FILL
 	content.add_child(_arena)
@@ -46,34 +53,61 @@ func _ready() -> void:
 	_host.mouse_filter = MOUSE_FILTER_IGNORE
 	_arena.add_child(_host)
 	_definition = MiniGameDefinition.new()
-	_definition.id = &"tap_target"
+	_definition.id = &"ranked_challenge"
 	_definition.category = &"reflex"
-	_definition.scene = TARGET
+	_definition.scene = CHALLENGE if _is_ladder else TARGET
 	_session = GameSession.new(0, RunConfiguration.new(ticket.duration))
 	_round.resolved.connect(_resolve)
 	AppState.foreground_changed.connect(_foreground)
 	_started_usec = Time.get_ticks_usec()
-	_prepare()
+	if _is_ladder:
+		_begin_match()
+	else:
+		_prepare()
 
 
 func _exit_tree() -> void:
 	MonetizationService.set_ranked_session_active(false)
 	_round.dispose()
+	# Ambiguous disconnect: request network grace rather than intentional RP penalty.
+	if _is_ladder and ticket != null and ticket.begun and not _abandon_sent \
+			and _session != null and _session.phase != GameState.Phase.GAME_OVER:
+		OnlineService.abandon_ranked(ticket, "network")
+		_abandon_sent = true
+
+
+func _begin_match() -> void:
+	_title.text = tr("OS20_MATCH_PREP")
+	var ok: bool = await OnlineService.begin_ranked(ticket)
+	if not ok:
+		_title.text = tr("OS10_REQUEST_FAILED")
+		ProgressionWidgets.action(content, "OS19_COMPETITION", SceneRouter.competition, true)
+		return
+	ticket.begun = true
+	_prepare()
 
 
 func _prepare() -> void:
 	_round.dispose()
 	_session.advance(GameState.Phase.PREPARING)
-	var context := MiniGameContext.new(_definition, _session.round_id, 1, 0, ticket.duration)
+	_current_challenge = ticket.challenge_for(_session.round_id) if _is_ladder else {}
+	_current_duration = ticket.round_duration(_session.round_id)
+	_timer.max_value = _current_duration
+	_timer.value = _current_duration
+	var context := MiniGameContext.new(_definition, _session.round_id, 1, 0, _current_duration)
 	if not _round.prepare(context, _host):
 		_complete(false)
 		return
-	var target: RankedTarget = _round.mini_game as RankedTarget
-	target.manifest = ticket.manifest(_session.round_id)
+	if _is_ladder:
+		var challenge_view: RankedChallenge = _round.mini_game as RankedChallenge
+		challenge_view.challenge = _current_challenge.duplicate(true)
+		challenge_view.queue_redraw()
+	else:
+		var target: RankedTarget = _round.mini_game as RankedTarget
+		target.manifest = ticket.manifest(_session.round_id)
 	_pauses = []
 	_phase.start(COUNTDOWN)
 	_session.advance(GameState.Phase.COUNTDOWN)
-	_timer.value = ticket.duration
 	_update_hud("OS20_GET_READY" if _is_ladder else "OS10_RANKED_READY")
 
 
@@ -101,17 +135,28 @@ func _process(_delta: float) -> void:
 
 func _input(event: InputEvent) -> void:
 	if _session != null and _session.phase == GameState.Phase.PLAYING and AppState.foreground:
-		if TouchTarget.press(_host, event).is_finite():
+		if TouchTarget.press(_host, event).is_finite() or event is InputEventScreenTouch \
+				or event is InputEventMouseButton:
 			_round.submit_input(event)
 
 
 func _resolve(id: int, success: bool, _reason: StringName) -> void:
 	if _session.phase != GameState.Phase.PLAYING or id != _session.round_id:
 		return
-	var target := _round.mini_game as RankedTarget
-	var input: Array[Dictionary] = target.evidence
-	var duration_used: int = ticket.duration if input.is_empty() else int(input[0]["at_ms"])
-	_rounds.append({"round_id": id, "microgame_id": "tap_target", "challenge_digest": target.manifest["digest"],
+	var microgame_id: String = "tap_target"
+	var digest: String = ""
+	var input: Array[Dictionary] = []
+	if _is_ladder:
+		var view := _round.mini_game as RankedChallenge
+		microgame_id = str(_current_challenge.get("microgame_id", "tap_target"))
+		digest = str(_current_challenge.get("challenge_digest", ""))
+		input = view.evidence
+	else:
+		var target := _round.mini_game as RankedTarget
+		digest = str(target.manifest["digest"])
+		input = target.evidence
+	var duration_used: int = _current_duration if input.is_empty() else int(input[0]["at_ms"])
+	_rounds.append({"round_id": id, "microgame_id": microgame_id, "challenge_digest": digest,
 		"outcome": "success" if success else "failed", "active_elapsed_ms": duration_used,
 		"inputs": input.duplicate(true), "pause_intervals": _pauses.duplicate(true)})
 	if success:
@@ -171,9 +216,8 @@ func _submission_status() -> void:
 	var status: String = OnlineService.ranked_status(ticket.id)
 	if _receipt_label == null:
 		_receipt_label = label("", DesignTokens.BODY)
-	var key: String = "OS20_SUBMISSION_%s" % status
-	_receipt_label.text = key
-	if _result_opened or status not in ["ACCEPTED", "REJECTED", "REVIEW_REQUIRED"]:
+	_receipt_label.text = "OS20_SUBMISSION_%s" % status
+	if _result_opened or status not in ["ACCEPTED", "REJECTED", "REVIEW_REQUIRED", "ABANDONED"]:
 		return
 	_result_opened = true
 	if OnlineService.changed.is_connected(_submission_status):
@@ -184,10 +228,25 @@ func _submission_status() -> void:
 	SceneRouter.ranked_result(receipt)
 
 
+func _leave_match() -> void:
+	if _abandon_sent or ticket == null:
+		return
+	_abandon_sent = true
+	_round.dispose()
+	_session.advance(GameState.Phase.GAME_OVER)
+	await OnlineService.abandon_ranked(ticket, "player_exit" if ticket.begun else "player_exit")
+	_title.text = tr("OS20_MATCH_ABANDONED")
+	ProgressionWidgets.action(content, "OS19_COMPETITION", SceneRouter.competition, true)
+
+
 func _update_hud(title_key: String) -> void:
 	if not title_key.is_empty():
 		_title.text = tr(title_key) % _score.score if title_key.begins_with("OS10_") else tr(title_key)
-	_meta.text = tr("OS20_ROUND_PROGRESS") % [_session.round_id, 10 if ticket.uses_fixed_round_count() else maxi(1, _session.round_id)]
+	if _is_ladder and not _current_challenge.is_empty():
+		_meta.text = tr(str(_current_challenge.get("prompt_key", "OS20_RANKED_TITLE")))
+		_meta.text += " · " + tr("OS20_ROUND_PROGRESS") % [_session.round_id, 10]
+	else:
+		_meta.text = tr("OS20_ROUND_PROGRESS") % [_session.round_id, 10 if ticket.uses_fixed_round_count() else maxi(1, _session.round_id)]
 	_meta.text += " · " + tr("OS20_ROUND_META") % [_correct, _incorrect, _timeouts]
 
 
@@ -195,7 +254,6 @@ func _foreground(active: bool) -> void:
 	if not active and _session.phase in [GameState.Phase.PLAYING, GameState.Phase.COUNTDOWN,
 			GameState.Phase.ROUND_SUCCESS, GameState.Phase.ROUND_FAILED]:
 		if _is_ladder:
-			# Backgrounding must not grant free time; record pause evidence only.
 			_auto_suspend()
 		else:
 			_toggle_pause()

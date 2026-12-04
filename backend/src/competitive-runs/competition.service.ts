@@ -7,7 +7,10 @@ import { RedisService } from '../common/redis.service';
 import { ApiError } from '../common/http';
 import { LeaderboardService } from '../leaderboards/leaderboards.service';
 import { RankedRatingService } from '../ranked/rating.service';
-import { RANKED_DURATION_MS } from '../ranked/leagues';
+import {
+  ABANDON_PENALTY_RP, NETWORK_GRACE_MS, RANKED_CATALOG_VERSION, RANKED_SESSION_DURATION_MS,
+  rankedChallenge,
+} from './catalog';
 import { CHUNK_SIZE, dailyId, dailySeed, Evidence, MAX_ROUNDS, partition, replay, RunConfig, sha256, Submission, supports } from './rules';
 
 interface Chunk {
@@ -18,6 +21,8 @@ interface Chunk {
   rounds: Evidence[];
 }
 interface ChunkLog { rounds: Evidence[]; digests: string[]; }
+
+const OPEN_STATUSES = ['PENDING', 'STARTED'] as const;
 
 @Injectable()
 export class CompetitionService {
@@ -30,7 +35,13 @@ export class CompetitionService {
       : cfg.mode_id === 'daily' ? 'FEATURE_ONLINE_DAILY_CHALLENGES' : 'FEATURE_RANKED_PLAY');
     await this.redis.rate('competitive-start', playerId, 12);
     const normalized: RunConfig = cfg.mode_id === 'ranked'
-      ? { ...cfg, duration_ms: RANKED_DURATION_MS, challenge_id: undefined, category_id: undefined }
+      ? {
+        ...cfg,
+        duration_ms: RANKED_SESSION_DURATION_MS,
+        ruleset_version: RANKED_CATALOG_VERSION,
+        challenge_id: undefined,
+        category_id: undefined,
+      }
       : cfg;
     if (!supports(normalized)) throw new ApiError(400, 'UNSUPPORTED_RULESET', 'The competitive run request could not be processed.');
     const now = new Date();
@@ -39,17 +50,137 @@ export class CompetitionService {
     }
     const expiry = new Date(now.getTime()
       + (['daily', 'duel', 'ranked'].includes(normalized.mode_id) ? 30 : 60) * 60_000);
+    const runSeed = normalized.mode_id === 'daily'
+      ? dailySeed(normalized.challenge_id!)
+      : seed ?? randomBytes(16).toString('hex');
     const run = await db.competitiveRun.create({ data: {
       playerId, config: { ...normalized }, partition: partition(normalized), issuedAt: now, expiresAt: expiry,
-      seed: normalized.mode_id === 'daily' ? dailySeed(normalized.challenge_id!) : seed ?? randomBytes(16).toString('hex'),
+      seed: runSeed, status: 'PENDING',
     } });
-    return { run_id: run.id, seed: run.seed, ticket: this.sign(run.id, playerId, run.seed, run.partition, expiry),
-      issued_at: run.issuedAt, expires_at: expiry, ruleset_version: 1, generator_version: 1, config: normalized };
+    const ticket = this.sign(run.id, playerId, run.seed, run.partition, expiry);
+    const payload: Record<string, unknown> = {
+      run_id: run.id, seed: run.seed, ticket,
+      issued_at: run.issuedAt, expires_at: expiry,
+      ruleset_version: normalized.ruleset_version,
+      generator_version: normalized.mode_id === 'ranked' ? RANKED_CATALOG_VERSION : 1,
+      config: normalized,
+      status: 'PENDING',
+    };
+    if (normalized.mode_id === 'ranked') {
+      payload.rounds = Array.from({ length: 10 }, (_, index) => rankedChallenge(run.seed, index + 1));
+      payload.network_grace_ms = NETWORK_GRACE_MS;
+      payload.abandon_penalty_rp = ABANDON_PENALTY_RP;
+    }
+    return payload;
+  }
+
+  async begin(playerId: string, runId: string, ticket: string) {
+    await this.redis.rate('competitive-begin', playerId, 20);
+    const run = await this.find(playerId, runId);
+    this.requireMode(run.config);
+    this.verify(run, ticket);
+    if (run.expiresAt.getTime() <= Date.now()) {
+      await this.markExpired(run);
+      throw new ApiError(409, 'TICKET_EXPIRED', 'The competitive run request could not be processed.');
+    }
+    if (run.status === 'STARTED') return { run_id: run.id, status: 'STARTED' };
+    if (run.status !== 'PENDING') throw new ApiError(409, 'TICKET_USED', 'The competitive run request could not be processed.');
+    await this.db.competitiveRun.updateMany({
+      where: { id: run.id, status: 'PENDING' },
+      data: { status: 'STARTED', receipt: { run_id: run.id, status: 'STARTED' } },
+    });
+    return { run_id: run.id, status: 'STARTED' };
+  }
+
+  async abandon(playerId: string, runId: string, input: {
+    ticket: string; reason: 'player_exit' | 'network' | 'server_error'; idempotency_key: string;
+  }) {
+    await this.redis.rate('competitive-abandon', playerId, 20);
+    if (!/^[a-zA-Z0-9_-]{8,96}$/.test(input.idempotency_key ?? '')) {
+      throw new ApiError(400, 'INVALID_SUBMISSION', 'The competitive run request could not be processed.');
+    }
+    const run = await this.find(playerId, runId);
+    this.requireMode(run.config);
+    this.verify(run, input.ticket);
+    const cfg = run.config as unknown as RunConfig;
+    if (cfg.mode_id !== 'ranked') {
+      throw new ApiError(400, 'UNSUPPORTED_RULESET', 'The competitive run request could not be processed.');
+    }
+    if (run.submissionKey === input.idempotency_key && run.receipt) return run.receipt;
+    if (!OPEN_STATUSES.includes(run.status as typeof OPEN_STATUSES[number])) {
+      if (run.submissionKey === input.idempotency_key) return run.receipt;
+      throw new ApiError(409, 'TICKET_USED', 'The competitive run request could not be processed.');
+    }
+
+    // Never started: cancel without RP loss.
+    if (run.status === 'PENDING') {
+      const receipt = { run_id: run.id, status: 'ABANDONED', penalty_applied: false, reason: input.reason };
+      await this.db.competitiveRun.updateMany({
+        where: { id: run.id, status: 'PENDING' },
+        data: { status: 'ABANDONED', receipt, submissionKey: input.idempotency_key },
+      });
+      return receipt;
+    }
+
+    // Server fault: no penalty.
+    if (input.reason === 'server_error') {
+      const receipt = { run_id: run.id, status: 'ABANDONED', penalty_applied: false, reason: input.reason };
+      await this.db.competitiveRun.updateMany({
+        where: { id: run.id, status: 'STARTED' },
+        data: { status: 'ABANDONED', receipt, submissionKey: input.idempotency_key },
+      });
+      return receipt;
+    }
+
+    // Network: grace window — mark abandoned pending penalty after grace via explicit finalize.
+    if (input.reason === 'network') {
+      const graceUntil = new Date(Date.now() + NETWORK_GRACE_MS);
+      const receipt = {
+        run_id: run.id, status: 'ABANDONED', penalty_applied: false, reason: input.reason,
+        grace_until: graceUntil.toISOString(), resumable: true,
+      };
+      await this.db.competitiveRun.updateMany({
+        where: { id: run.id, status: 'STARTED' },
+        data: { status: 'ABANDONED', receipt, submissionKey: input.idempotency_key },
+      });
+      return receipt;
+    }
+
+    // Intentional exit after start: controlled RP penalty.
+    return this.db.$transaction(async (db) => {
+      const updated = await db.competitiveRun.updateMany({
+        where: { id: run.id, status: 'STARTED' },
+        data: { status: 'ABANDONED', submissionKey: input.idempotency_key },
+      });
+      if (!updated.count) {
+        const latest = await db.competitiveRun.findUnique({ where: { id: run.id } });
+        if (latest?.submissionKey === input.idempotency_key) return latest.receipt;
+        throw new ApiError(409, 'TICKET_USED', 'The competitive run request could not be processed.');
+      }
+      const rating = await this.ratings.applyAbandonPenalty(db, playerId, run.id);
+      const receipt = {
+        run_id: run.id, status: 'ABANDONED', penalty_applied: true,
+        reason: input.reason, abandon_penalty_rp: ABANDON_PENALTY_RP, rating,
+      };
+      await db.competitiveRun.update({
+        where: { id: run.id },
+        data: { receipt: receipt as unknown as Prisma.InputJsonValue },
+      });
+      return receipt;
+    }, { isolationLevel: 'Serializable' }).then(async (receipt) => {
+      await this.ratings.invalidateRpBoards();
+      return receipt;
+    });
   }
 
   async status(playerId: string, runId: string) {
     const run = await this.find(playerId, runId);
     this.requireMode(run.config);
+    if (OPEN_STATUSES.includes(run.status as typeof OPEN_STATUSES[number])
+      && run.expiresAt.getTime() <= Date.now()) {
+      await this.markExpired(run);
+      return { run_id: run.id, status: 'EXPIRED', expires_at: run.expiresAt };
+    }
     return run.receipt ?? { run_id: run.id, status: run.status, expires_at: run.expiresAt };
   }
 
@@ -58,22 +189,42 @@ export class CompetitionService {
     const run = await this.find(playerId, runId);
     this.requireMode(run.config);
     this.verify(run, input.ticket);
-    if (run.status !== 'PENDING') throw new ApiError(409, 'TICKET_USED', 'The competitive run request could not be processed.');
-    if (run.expiresAt.getTime() <= Date.now()) throw new ApiError(409, 'TICKET_EXPIRED', 'The competitive run request could not be processed.');
+    if (!OPEN_STATUSES.includes(run.status as typeof OPEN_STATUSES[number])
+      && !this.resumableAbandoned(run)) {
+      throw new ApiError(409, 'TICKET_USED', 'The competitive run request could not be processed.');
+    }
+    if (run.expiresAt.getTime() <= Date.now()) {
+      await this.markExpired(run);
+      throw new ApiError(409, 'TICKET_EXPIRED', 'The competitive run request could not be processed.');
+    }
     if (!Array.isArray(input.rounds) || input.rounds.length < 1 || input.rounds.length > CHUNK_SIZE
-      || !Number.isSafeInteger(input.index) || input.index < 0) throw new ApiError(400, 'INVALID_EVIDENCE', 'The competitive run request could not be processed.');
+      || !Number.isSafeInteger(input.index) || input.index < 0) {
+      throw new ApiError(400, 'INVALID_EVIDENCE', 'The competitive run request could not be processed.');
+    }
     const log = run.evidence as unknown as ChunkLog | null ?? { rounds: [], digests: [] };
     const digest = sha256(JSON.stringify([input.previous_digest, input.index, input.rounds]));
     if (digest !== input.digest) throw new ApiError(400, 'INVALID_DIGEST', 'The competitive run request could not be processed.');
     if (log.digests[input.index] === digest) return { digest, index: input.index };
     if (input.index !== log.digests.length || input.previous_digest !== (log.digests.at(-1) ?? '')
-      || log.rounds.length + input.rounds.length > MAX_ROUNDS) throw new ApiError(409, 'CHUNK_ORDER', 'The competitive run request could not be processed.');
+      || log.rounds.length + input.rounds.length > MAX_ROUNDS) {
+      throw new ApiError(409, 'CHUNK_ORDER', 'The competitive run request could not be processed.');
+    }
+    const allowedStatuses = this.resumableAbandoned(run)
+      ? [...OPEN_STATUSES, 'ABANDONED']
+      : [...OPEN_STATUSES];
     return this.db.$transaction(async (db) => {
       await this.verifyDuel(db, run);
-      const updated = await db.competitiveRun.updateMany({ where: {
-        id: runId, status: 'PENDING',
-      evidence: run.evidence === null ? { equals: Prisma.DbNull } : { equals: run.evidence },
-    }, data: { evidence: { rounds: [...log.rounds, ...input.rounds], digests: [...log.digests, digest] } as unknown as Prisma.InputJsonValue } });
+      const updated = await db.competitiveRun.updateMany({
+        where: {
+          id: runId, status: { in: allowedStatuses },
+          evidence: run.evidence === null ? { equals: Prisma.DbNull } : { equals: run.evidence },
+        },
+        data: {
+          // Keep ABANDONED during network grace so resume submit still recognizes the grace window.
+          status: run.status === 'ABANDONED' ? 'ABANDONED' : 'STARTED',
+          evidence: { rounds: [...log.rounds, ...input.rounds], digests: [...log.digests, digest] } as unknown as Prisma.InputJsonValue,
+        },
+      });
       if (!updated.count) throw new ApiError(409, 'CHUNK_ORDER', 'The competitive run request could not be processed.');
       return { digest, index: input.index };
     }, { isolationLevel: 'Serializable' });
@@ -84,29 +235,48 @@ export class CompetitionService {
     const run = await this.find(playerId, runId);
     this.requireMode(run.config);
     this.verify(run, input.ticket);
+    const cfg = run.config as unknown as RunConfig;
+    const expectedRuleset = cfg.mode_id === 'ranked' ? RANKED_CATALOG_VERSION : 1;
     if (!/^[a-zA-Z0-9_-]{8,96}$/.test(input.idempotency_key ?? '') || !Array.isArray(input.rounds)
-      || input.rounds.length > CHUNK_SIZE || input.ruleset_version !== 1) throw new ApiError(400, 'INVALID_SUBMISSION', 'The competitive run request could not be processed.');
-    if (run.status !== 'PENDING') {
+      || input.rounds.length > CHUNK_SIZE || input.ruleset_version !== expectedRuleset) {
+      throw new ApiError(400, 'INVALID_SUBMISSION', 'The competitive run request could not be processed.');
+    }
+    if (!OPEN_STATUSES.includes(run.status as typeof OPEN_STATUSES[number])
+      && run.status !== 'ABANDONED') {
       if (run.submissionKey === input.idempotency_key) return run.receipt;
       throw new ApiError(409, 'TICKET_USED', 'The competitive run request could not be processed.');
     }
-    if (run.expiresAt.getTime() <= Date.now()) throw new ApiError(409, 'TICKET_EXPIRED', 'The competitive run request could not be processed.');
-    const cfg = run.config as unknown as RunConfig;
+    // Allow resume submit during network-abandon grace when ticket still valid.
+    if (run.status === 'ABANDONED') {
+      const receipt = run.receipt as { resumable?: boolean; grace_until?: string } | null;
+      if (!receipt?.resumable || !receipt.grace_until || Date.parse(receipt.grace_until) < Date.now()) {
+        throw new ApiError(409, 'TICKET_USED', 'The competitive run request could not be processed.');
+      }
+    }
+    if (run.expiresAt.getTime() <= Date.now()) {
+      await this.markExpired(run);
+      throw new ApiError(409, 'TICKET_EXPIRED', 'The competitive run request could not be processed.');
+    }
     const rounds = [...((run.evidence as unknown as ChunkLog | null)?.rounds ?? []), ...input.rounds];
     const verified = replay(cfg, run.seed, rounds, input);
     const sinceIssue = Date.now() - run.issuedAt.getTime();
     const eligible = verified !== null && input.session_duration_ms <= sinceIssue + 500;
-    const automated = eligible && rounds.length >= 10 && rounds.every((round) =>
-      round.inputs[0] && round.inputs[0].at_ms < 40);
+    const automated = eligible && (verified!.suspicious
+      || (rounds.length >= 10 && rounds.every((round) => round.inputs[0] && round.inputs[0].at_ms < 40)));
     const status = !eligible ? 'REJECTED' : automated ? 'REVIEW_REQUIRED' : 'ACCEPTED';
     const receipt: Record<string, unknown> = {
       run_id: run.id, status, score: eligible ? verified!.score : null, first_daily_completion: false,
     };
     return this.db.$transaction(async (db) => {
       await this.verifyDuel(db, run);
-      const updated = await db.competitiveRun.updateMany({ where: { id: run.id, status: 'PENDING',
-        evidence: run.evidence === null ? { equals: Prisma.DbNull } : { equals: run.evidence },
-      }, data: { status, receipt: receipt as Prisma.InputJsonValue, submissionKey: input.idempotency_key } });
+      const updated = await db.competitiveRun.updateMany({
+        where: {
+          id: run.id,
+          status: { in: [...OPEN_STATUSES, 'ABANDONED'] },
+          evidence: run.evidence === null ? { equals: Prisma.DbNull } : { equals: run.evidence },
+        },
+        data: { status, receipt: receipt as Prisma.InputJsonValue, submissionKey: input.idempotency_key },
+      });
       if (!updated.count) {
         const latest = await db.competitiveRun.findUnique({ where: { id: run.id } });
         if (latest?.submissionKey === input.idempotency_key) return latest.receipt;
@@ -144,6 +314,20 @@ export class CompetitionService {
     });
   }
 
+  private resumableAbandoned(run: { status: string; receipt: unknown }): boolean {
+    if (run.status !== 'ABANDONED') return false;
+    const receipt = run.receipt as { resumable?: boolean; grace_until?: string } | null;
+    return Boolean(receipt?.resumable && receipt.grace_until && Date.parse(receipt.grace_until) >= Date.now());
+  }
+
+  private async markExpired(run: { id: string; status: string }) {
+    if (!OPEN_STATUSES.includes(run.status as typeof OPEN_STATUSES[number])) return;
+    await this.db.competitiveRun.updateMany({
+      where: { id: run.id, status: { in: [...OPEN_STATUSES] } },
+      data: { status: 'EXPIRED', receipt: { run_id: run.id, status: 'EXPIRED', penalty_applied: false } },
+    });
+  }
+
   private async verifyDuel(db: Prisma.TransactionClient, run: { id: string; playerId: string; config: unknown }) {
     const cfg = run.config as RunConfig;
     if (cfg.mode_id !== 'duel') return;
@@ -166,7 +350,9 @@ export class CompetitionService {
   }
 
   private async find(playerId: string, runId: string) {
-    if (!/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(runId)) throw new ApiError(404, 'RUN_NOT_FOUND', 'The competitive run request could not be processed.');
+    if (!/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(runId)) {
+      throw new ApiError(404, 'RUN_NOT_FOUND', 'The competitive run request could not be processed.');
+    }
     const run = await this.db.competitiveRun.findFirst({ where: { id: runId, playerId } });
     if (!run) throw new ApiError(404, 'RUN_NOT_FOUND', 'The competitive run request could not be processed.');
     return run;
@@ -178,7 +364,9 @@ export class CompetitionService {
   }
 
   private verify(run: { id: string; playerId: string; seed: string; partition: string; expiresAt: Date }, ticket: string) {
-    if (typeof ticket !== 'string' || !/^[a-f0-9]{64}$/.test(ticket)) throw new ApiError(403, 'INVALID_TICKET', 'The competitive run request could not be processed.');
+    if (typeof ticket !== 'string' || !/^[a-f0-9]{64}$/.test(ticket)) {
+      throw new ApiError(403, 'INVALID_TICKET', 'The competitive run request could not be processed.');
+    }
     const expected = this.sign(run.id, run.playerId, run.seed, run.partition, run.expiresAt);
     if (!timingSafeEqual(Buffer.from(ticket, 'hex'), Buffer.from(expected, 'hex'))) {
       throw new ApiError(403, 'INVALID_TICKET', 'The competitive run request could not be processed.');

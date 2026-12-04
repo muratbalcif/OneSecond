@@ -38,6 +38,14 @@ test('PostgreSQL persists accepted scores, ranks ties, isolates durations, and r
         stats: { correct: 0, incorrect: 0, timeouts: 0, average_reaction_ms: null, accuracy: 0, duration_ms: 2000 },
       };
     },
+    async applyAbandonPenalty() {
+      return {
+        previous_rating: 0, rating_delta: -15, current_rating: 0,
+        previous_league: 'bronze', current_league: 'bronze',
+        promoted: false, demoted: false, formula_version: 1,
+        stats: { correct: 0, incorrect: 0, timeouts: 0, average_reaction_ms: null, accuracy: 0, duration_ms: 3000 },
+      };
+    },
     async invalidateRpBoards() {},
   };
   const service = new CompetitionService(db, flags, rate, ranking, ratings);

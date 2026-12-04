@@ -3,6 +3,7 @@ import { ValidateNested, ArrayMaxSize, IsArray, IsIn, IsInt, IsOptional, IsStrin
 import { Type } from 'class-transformer';
 import { AuthGuard, AuthenticatedPlayer, CurrentPlayer } from '../auth/auth.guard';
 import { CompetitionService } from './competition.service';
+import { RANKED_GAME_IDS } from './catalog';
 import { Evidence, RunConfig, Submission } from './rules';
 
 export class RunRequest implements RunConfig {
@@ -14,7 +15,7 @@ export class RunRequest implements RunConfig {
   category_id?: string;
   @IsOptional() @IsString() @Length(0, 80)
   challenge_id?: string;
-  @IsIn([1])
+  @IsIn([1, 2])
   ruleset_version!: number;
   @IsString() @Length(3, 20)
   client_version!: string;
@@ -41,7 +42,7 @@ class PauseInterval {
 class RoundEvidence implements Evidence {
   @IsInt() @Min(1) @Max(2048)
   round_id!: number;
-  @IsIn(['tap_target'])
+  @IsIn([...RANKED_GAME_IDS, 'tap_target'])
   microgame_id!: string;
   @Matches(/^[a-f0-9]{64}$/)
   challenge_digest!: string;
@@ -71,7 +72,7 @@ class ChunkRequest {
 class SubmissionRequest implements Submission {
   @Matches(/^[a-f0-9]{64}$/)
   ticket!: string;
-  @IsIn([1])
+  @IsIn([1, 2])
   ruleset_version!: number;
   @IsInt() @Min(0) @Max(2048)
   final_score!: number;
@@ -85,6 +86,20 @@ class SubmissionRequest implements Submission {
   idempotency_key!: string;
 }
 
+class BeginRequest {
+  @Matches(/^[a-f0-9]{64}$/)
+  ticket!: string;
+}
+
+class AbandonRequest {
+  @Matches(/^[a-f0-9]{64}$/)
+  ticket!: string;
+  @IsIn(['player_exit', 'network', 'server_error'])
+  reason!: 'player_exit' | 'network' | 'server_error';
+  @Matches(/^[a-zA-Z0-9_-]{8,96}$/)
+  idempotency_key!: string;
+}
+
 @Controller('competitive-runs')
 @UseGuards(AuthGuard)
 export class CompetitionController {
@@ -94,6 +109,16 @@ export class CompetitionController {
   start(@CurrentPlayer() player: AuthenticatedPlayer, @Body() config: RunRequest) {
     if (config.mode_id === 'duel') throw new BadRequestException('UNSUPPORTED_RULESET');
     return this.runs.issue(player.id, config);
+  }
+
+  @Post(':id/begin')
+  begin(@CurrentPlayer() player: AuthenticatedPlayer, @Param('id') runId: string, @Body() input: BeginRequest) {
+    return this.runs.begin(player.id, runId, input.ticket);
+  }
+
+  @Post(':id/abandon')
+  abandon(@CurrentPlayer() player: AuthenticatedPlayer, @Param('id') runId: string, @Body() input: AbandonRequest) {
+    return this.runs.abandon(player.id, runId, input);
   }
 
   @Post(':id/evidence')

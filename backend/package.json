@@ -12,7 +12,7 @@
     "migrate:deploy": "prisma migrate deploy --schema prisma",
     "seed": "node dist/seed.js",
     "lint": "tsc --noEmit -p tsconfig.json",
-    "test:e2e": "npm run build && node --test test/*.e2e.cjs"
+    "test:e2e": "npm run build && node --test --test-concurrency=1 test/*.e2e.cjs"
   },
   "dependencies": {
     "@nestjs/common": "11.2.12",

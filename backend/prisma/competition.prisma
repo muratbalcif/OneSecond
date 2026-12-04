@@ -97,6 +97,7 @@ model RankedRatingEvent {
   previousLeague   String   @db.VarChar(16)
   newLeague        String   @db.VarChar(16)
   formulaVersion   Int
+  eventKind        String   @default("match") @db.VarChar(24)
   score            Int
   correctAnswers   Int
   incorrectAnswers Int

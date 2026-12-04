@@ -1,7 +1,9 @@
+import { RANKED_ROUND_COUNT, RANKED_SESSION_DURATION_MS, rankedRulesetPublic } from '../competitive-runs/catalog';
+
 export const FORMULA_VERSION = 1;
-/** Fixed ranked match length for ruleset v1. User duration settings never override this. */
-export const RANKED_DURATION_MS = 2000;
-export const RANKED_ROUND_COUNT = 10;
+/** @deprecated use RANKED_SESSION_DURATION_MS — envelope for multi-game catalog */
+export const RANKED_DURATION_MS = RANKED_SESSION_DURATION_MS;
+export { RANKED_ROUND_COUNT, RANKED_SESSION_DURATION_MS };
 
 export interface LeagueDefinition {
   id: string;
@@ -103,12 +105,10 @@ export function computeRatingDelta(stats: MatchStats, currentRp: number): {
 
 export function rankedRuleset() {
   return {
-    ruleset_version: 1,
+    ...rankedRulesetPublic(),
     formula_version: FORMULA_VERSION,
     mode_id: 'ranked',
-    round_count: RANKED_ROUND_COUNT,
-    duration_ms: RANKED_DURATION_MS,
-    microgame_catalog: ['tap_target'],
+    duration_ms: RANKED_SESSION_DURATION_MS,
     capability_partition: 'one_handed',
     assistance_partition: 'standard',
     leagues: LEAGUES.map((league) => ({

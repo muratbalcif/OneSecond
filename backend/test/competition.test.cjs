@@ -26,7 +26,7 @@ test('canonical SHA-256 target matches its frozen cross-language fixture', () =>
 
 test('classic requires first failure and derives the score from validated events', () => {
   const rounds = [evidence(1), evidence(2, false)];
-  assert.deepEqual(replay(cfg, seed, rounds, summary()), { score: 1, active: 1120 });
+  assert.deepEqual(replay(cfg, seed, rounds, summary()), { score: 1, active: 1120, suspicious: false });
   assert.equal(replay(cfg, seed, rounds, summary(2)), null);
   assert.equal(replay(cfg, seed, [rounds[1], rounds[0]], summary()), null);
   assert.equal(replay(cfg, seed, [rounds[0], rounds[0]], summary()), null);
@@ -47,7 +47,7 @@ test('pause intervals remain bounded and excluded from active deadlines', () => 
   const paused = { ...evidence(1), pause_intervals: [{ start_ms: 100, end_ms: 400 }] };
   const rounds = [paused, evidence(2, false)];
   assert.equal(replay(cfg, seed, rounds, summary()), null);
-  assert.deepEqual(replay(cfg, seed, rounds, summary(1, 1420)), { score: 1, active: 1120 });
+  assert.deepEqual(replay(cfg, seed, rounds, summary(1, 1420)), { score: 1, active: 1120, suspicious: false });
 });
 
 test('survival requires three failures and fixed-length daily requires all ten rounds', () => {

@@ -208,12 +208,41 @@ var _ranked_receipt_payloads: Dictionary = {}
 var _uploading: bool
 
 
+func begin_ranked(ticket: RankedTicket) -> bool:
+	if player.is_empty() or ticket == null:
+		return false
+	var reply: OnlineHttp.Reply = await call_api(
+		"/competitive-runs/%s/begin" % ticket.id.uri_encode(),
+		HTTPClient.METHOD_POST,
+		{"ticket": ticket.proof},
+	)
+	return reply.ok() and reply.data is Dictionary and str(reply.data.get("status", "")) == "STARTED"
+
+
+func abandon_ranked(ticket: RankedTicket, reason: String) -> Dictionary:
+	if player.is_empty() or ticket == null:
+		return {}
+	var key: String = "abandon-%s-%s" % [ticket.id, reason]
+	var reply: OnlineHttp.Reply = await call_api(
+		"/competitive-runs/%s/abandon" % ticket.id.uri_encode(),
+		HTTPClient.METHOD_POST,
+		{"ticket": ticket.proof, "reason": reason, "idempotency_key": key},
+	)
+	if reply.ok() and reply.data is Dictionary:
+		_ranked_receipts[ticket.id] = str(reply.data.get("status", "ABANDONED"))
+		_ranked_receipt_payloads[ticket.id] = reply.data
+		changed.emit()
+		return reply.data
+	return {}
+
+
 func queue_ranked(ticket: RankedTicket, rounds: Array[Dictionary], score: int, session_ms: int) -> bool:
 	if player.is_empty() or _ranked_queue.size() >= MAX_QUEUED_RUNS:
 		return false
+	var ruleset: int = ticket.ruleset_version if ticket.mode == "ranked" else 1
 	var entry: Dictionary = {
 		"owner": player["id"], "id": ticket.id, "expiry": ticket.expires_at,
-		"payload": {"ticket": ticket.proof, "ruleset_version": 1, "final_score": score,
+		"payload": {"ticket": ticket.proof, "ruleset_version": ruleset, "final_score": score,
 			"rounds": rounds.duplicate(true), "session_duration_ms": session_ms,
 			"completion_reason": "completed" if ticket.uses_fixed_round_count() else "failed",
 			"idempotency_key": Crypto.new().generate_random_bytes(16).hex_encode()},
@@ -317,7 +346,7 @@ func _ranked_receipt(path: String, run_id: String = "") -> String:
 
 static func _receipt_value(data: Dictionary) -> String:
 	var value: String = str(data.get("status", ""))
-	return value if value in ["ACCEPTED", "REJECTED", "PENDING", "REVIEW_REQUIRED"] else "REJECTED"
+	return value if value in ["ACCEPTED", "REJECTED", "PENDING", "REVIEW_REQUIRED", "ABANDONED", "EXPIRED"] else "REJECTED"
 
 
 static func _ranked_failure(reply: OnlineHttp.Reply) -> String:

@@ -197,7 +197,7 @@ export class SocialService {
         capability_partition: 'one_handed', assistance_partition: 'standard',
         ruleset_version: duel.rulesetVersion, client_version: '1.0',
       }, duel.seed, tx);
-      await tx.duelParticipant.create({ data: { duelId: id, playerId, runId: run.run_id } });
+      await tx.duelParticipant.create({ data: { duelId: id, playerId, runId: String(run.run_id) } });
       await tx.duel.update({ where: { id }, data: { state: 'IN_PROGRESS' } });
       return run;
     });
