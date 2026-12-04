@@ -13,7 +13,7 @@ func configure(iap_product_id: String) -> void:
 		child.queue_free()
 	var icon := TextureRect.new()
 	icon.texture = ShopProductIcons.texture_for_offer(product_id)
-	icon.custom_minimum_size = Vector2(0, 140)
+	icon.custom_minimum_size = Vector2(0, 260)
 	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	add_child(icon)

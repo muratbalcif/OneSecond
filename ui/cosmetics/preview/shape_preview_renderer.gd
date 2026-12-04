@@ -8,7 +8,7 @@ var _states: Array[StringName] = [&"normal", &"selected", &"correct", &"incorrec
 
 func configure(definition: ShapeSkinDefinition) -> void:
 	skin = definition
-	custom_minimum_size = Vector2(0, 280)
+	custom_minimum_size = Vector2(0, 420)
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	queue_redraw()
 

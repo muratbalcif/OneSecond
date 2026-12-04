@@ -12,9 +12,9 @@ func configure(cosmetic_id: String) -> void:
 		remove_child(child)
 		child.queue_free()
 	var avatar_id: String = ShopServices.cosmetics().loadout.avatar_id
-	add_child(_section(tr("SHOP_PREVIEW_PROFILE"), avatar_id, 120))
-	add_child(_section(tr("SHOP_PREVIEW_LEADERBOARD"), avatar_id, 72))
-	add_child(_section(tr("SHOP_PREVIEW_FRIENDS"), avatar_id, 64))
+	add_child(_section(tr("SHOP_PREVIEW_PROFILE"), avatar_id, 200))
+	add_child(_section(tr("SHOP_PREVIEW_LEADERBOARD"), avatar_id, 112))
+	add_child(_section(tr("SHOP_PREVIEW_FRIENDS"), avatar_id, 96))
 
 
 func cleanup() -> void:

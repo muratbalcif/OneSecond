@@ -79,6 +79,50 @@ func _run() -> void:
 	await process_frame
 	dialog.close()
 	await process_frame
+	# Full coverage: every offer mounts a dedicated renderer (no bare-icon fallback).
+	for item: CosmeticDefinition in catalog.all_items():
+		dialog.open_cosmetic(item, false, false, true)
+		var renderer: Node = dialog.get("_active_renderer")
+		if renderer == null or renderer is TextureRect:
+			failures.append("no preview renderer: %s" % item.cosmetic_id)
+		if item.category == CosmeticDefinition.Category.SOUND and SoundPreviewRenderer.available_events(item.cosmetic_id).is_empty():
+			failures.append("sound pack has no playable events: %s" % item.cosmetic_id)
+		await process_frame
+		if renderer is EffectPreviewRenderer:
+			var effect_renderer := renderer as EffectPreviewRenderer
+			effect_renderer.replay()
+			if effect_renderer.feedback.effect_count() == 0:
+				failures.append("effect replay did not play through FeedbackPlayer: %s" % item.cosmetic_id)
+	for bundle: ShopBundle in catalog.bundles:
+		dialog.open_bundle(bundle, 100)
+		var bundle_renderer: BundlePreviewRenderer = dialog.get("_active_renderer") as BundlePreviewRenderer
+		if bundle_renderer == null:
+			failures.append("no bundle renderer: %s" % bundle.bundle_id)
+			continue
+		bundle_renderer.item_pressed.emit(bundle.item_ids[0])
+		var secondary: ArcadeButton = dialog.get("_secondary")
+		if dialog.get("_offer_id") != bundle.item_ids[0] or not secondary.visible:
+			failures.append("bundle item navigation failed: %s" % bundle.bundle_id)
+		secondary.pressed.emit()
+		if dialog.get("_offer_id") != bundle.bundle_id:
+			failures.append("back to bundle failed: %s" % bundle.bundle_id)
+		await process_frame
+	for product: PurchaseProduct in products.products:
+		dialog.open_iap(product.product_id)
+		var action: ArcadeButton = dialog.get("_action")
+		var renderer: Node = dialog.get("_active_renderer")
+		if renderer == null:
+			failures.append("no iap renderer: %s" % product.product_id)
+		# No store in headless tests: the price must show unavailable, never a made-up amount.
+		if product.product_id.begins_with("onesecond_coins_") and (not action.disabled or action.text != dialog.tr("MONETIZATION_PRICE_UNAVAILABLE")):
+			failures.append("coin pack shows price without store: %s" % product.product_id)
+		await process_frame
+	dialog.close()
+	await process_frame
+	if dialog.get("_active_renderer") != null or (dialog.get("_preview_host") as Control).get_child_count() != 0:
+		failures.append("preview state not cleared on close")
+	_check_dynamic_keys(catalog, products, failures)
+	_check_card_tap(failures)
 	if cosmetics != null and int(cosmetics.wallet_balance()) != wallet_before:
 		failures.append("preview changed wallet")
 	if cosmetics != null and cosmetics.loadout.to_dictionary() != loadout_before:
@@ -97,6 +141,13 @@ func _run() -> void:
 	var screen: Control = scene.instantiate() as Control
 	root.add_child(screen)
 	await process_frame
+	var shop_preview: ProductPreviewDialog = screen.get("_preview_dialog")
+	shop_preview.open_cosmetic(catalog.get_item("theme_sunset"), false, false, true)
+	(shop_preview.get("_action") as ArcadeButton).pressed.emit()
+	await process_frame
+	if shop_preview.visible or not (screen.get("_dialog") as Control).visible:
+		failures.append("buy from preview must show the confirmation sheet above the shop")
+	(screen.get("_dialog") as Control).hide()
 	if not screen.has_method("_preview_item"):
 		failures.append("shop missing _preview_item")
 	if screen.get("_preview_dialog") == null:
@@ -104,7 +155,58 @@ func _run() -> void:
 	var grid: Variant = screen.get("_content_list")
 	if not (grid is GridContainer) or (grid as GridContainer).columns != 2:
 		failures.append("shop grid not 2 columns")
+	dialog.queue_free()
+	screen.queue_free()
+	ShopProductIcons.clear_cache()
+	await process_frame
+	await process_frame
 	print("OS-29 shop preview: %d offers, %d unique icons, %d failures" % [offer_ids.size(), hashes.size(), failures.size()])
 	for failure: String in failures:
 		printerr("FAIL: %s" % failure)
 	quit(1 if not failures.is_empty() else 0)
+
+
+func _check_dynamic_keys(catalog: CosmeticCatalog, products: MonetizationProductCatalog, failures: Array[String]) -> void:
+	var keys: Dictionary = {}
+	for item: CosmeticDefinition in catalog.all_items():
+		keys["COS_RARITY_" + item.rarity_key().to_upper()] = true
+		keys["COS_METHOD_" + item.policy_key().to_upper()] = true
+		keys[item.title_key] = true
+		keys[item.description_key] = true
+	for event_id: String in SoundPreviewRenderer.PREVIEW_EVENTS:
+		keys["SHOP_SOUND_" + event_id.to_upper()] = true
+	for product: PurchaseProduct in products.products:
+		keys[product.display_name_key] = true
+		for entitlement: String in product.entitlement_ids:
+			keys["SHOP_ENT_" + entitlement.to_upper()] = true
+	for language: String in ["en", "tr"]:
+		var text: String = FileAccess.get_file_as_string("res://i18n/%s.po" % language)
+		for key: String in keys:
+			if not text.contains('msgid "%s"' % key):
+				failures.append("missing %s key: %s" % [language, key])
+
+
+func _check_card_tap(failures: Array[String]) -> void:
+	var card := ShopProductCard.new()
+	card.size = Vector2(300, 400)
+	root.add_child(card)
+	var opened: Array[int] = [0]
+	card.preview_requested.connect(func() -> void: opened[0] += 1)
+	card.call("_on_gui_input", _click(Vector2(50, 50), true))
+	card.call("_on_gui_input", _click(Vector2(50, 200), false))
+	if opened[0] != 0:
+		failures.append("scroll drag opened card preview")
+	card.call("_on_gui_input", _click(Vector2(50, 50), true))
+	card.call("_on_gui_input", _click(Vector2(55, 52), false))
+	if opened[0] != 1:
+		failures.append("card tap did not open preview")
+	card.queue_free()
+
+
+func _click(at: Vector2, pressed: bool) -> InputEventMouseButton:
+	var event := InputEventMouseButton.new()
+	event.button_index = MOUSE_BUTTON_LEFT
+	event.pressed = pressed
+	event.position = at
+	event.global_position = at
+	return event

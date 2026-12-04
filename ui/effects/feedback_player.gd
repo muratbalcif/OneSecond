@@ -76,7 +76,11 @@ func display(event: StringName, point: Vector2 = Vector2.INF, reduced: bool = fa
 		if not pack.supported_events.has(String(event)):
 			return
 		duration = pack.duration_seconds
-		var low_motion: bool = SettingsService.reduced_motion or SaveService.store.effect_intensity == SaveStore.EffectIntensity.MINIMAL
+		# Autoloads by path so the shop preview compiles under `godot --script` tests.
+		var settings: Node = get_node_or_null("/root/SettingsService")
+		var save: Node = get_node_or_null("/root/SaveService")
+		var low_motion: bool = (settings != null and bool(settings.get("reduced_motion"))) \
+			or (save != null and (save.get("store") as SaveStore).effect_intensity == SaveStore.EffectIntensity.MINIMAL)
 		count = mini(count, pack.particle_count(low_motion, OS.has_feature("low_processor")))
 		tone = _tone_for_pack(pack, event, tone)
 

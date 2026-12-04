@@ -1,3 +1,3 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="0 0 96 96" data-asset-id="avatar_moon">
-<circle cx='48' cy='48' r='45' fill='#202231'/><path d='M58 24 A24 24 0 1 0 58 76 A18 18 0 1 1 58 24Z' fill='#FF8BA0'/>
+<circle cx='48' cy='48' r='45' fill='#202231'/><circle cx='46' cy='50' r='26' fill='#F5D97A'/><circle cx='58' cy='42' r='22' fill='#202231'/><circle cx='34' cy='58' r='3' fill='#C9A94F'/><circle cx='42' cy='68' r='2' fill='#C9A94F'/>
 </svg>

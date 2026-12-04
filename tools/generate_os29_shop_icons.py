@@ -205,14 +205,14 @@ def avatar_icon(name: str, color: str, index: int) -> str:
         "dragon": f"<path d='M24 58 Q36 24 56 34 Q72 22 72 48 Q64 72 48 66 Q30 78 24 58Z' fill='{color}'/><path d='M66 36 L78 28 L72 44Z' fill='{color}'/>",
         "phoenix": f"<path d='M48 20 Q68 34 60 58 Q74 66 52 78 Q48 64 44 78 Q22 66 36 58 Q28 34 48 20Z' fill='{color}'/>",
         "pixel": f"<rect x='28' y='28' width='40' height='40' fill='{color}'/><rect x='36' y='36' width='10' height='10' fill='{ink}'/><rect x='50' y='36' width='10' height='10' fill='{ink}'/>",
-        "crystal": f"<polygon points='48,16 70,42 58,78 38,78 26,42' fill='{color}'/><polygon points='48,16 58,78 48,66 38,78' fill='#FFFFFF' opacity='.22'/>",
-        "neon": f"<circle cx='48' cy='50' r='22' fill='none' stroke='{color}' stroke-width='6' opacity='.85'/><circle cx='48' cy='50' r='12' fill='{color}'/>",
-        "sun": f"<circle cx='48' cy='50' r='16' fill='{color}'/>"
+        "crystal": f"<polygon points='30,30 48,20 66,30 70,54 48,76 26,54' fill='{color}'/><polygon points='30,30 48,20 48,76 26,54' fill='#FFFFFF' opacity='.22'/><path d='M30 30 L48 40 L66 30 M48 40 V76' stroke='#FFFFFF' stroke-width='1.5' opacity='.4' fill='none'/>",
+        "neon": f"<rect x='24' y='24' width='48' height='50' rx='18' fill='#141521' stroke='{color}' stroke-width='4'/><rect x='30' y='42' width='36' height='10' rx='5' fill='#FF4FD8'/><path d='M40 62 H56' stroke='{color}' stroke-width='3' stroke-linecap='round'/>",
+        "sun": f"<circle cx='48' cy='50' r='16' fill='#FFC94D'/>"
         + "".join(
-            f"<line x1='48' y1='50' x2='{48 + 28 * __import__('math').cos(a)}' y2='{50 + 28 * __import__('math').sin(a)}' stroke='{color}' stroke-width='3' stroke-linecap='round'/>"
+            f"<line x1='48' y1='50' x2='{48 + 28 * __import__('math').cos(a)}' y2='{50 + 28 * __import__('math').sin(a)}' stroke='#FFC94D' stroke-width='3' stroke-linecap='round'/>"
             for a in [i * 0.785 for i in range(8)]
         ),
-        "moon": f"<path d='M58 24 A24 24 0 1 0 58 76 A18 18 0 1 1 58 24Z' fill='{color}'/>",
+        "moon": f"<circle cx='46' cy='50' r='26' fill='#F5D97A'/><circle cx='58' cy='42' r='22' fill='#202231'/><circle cx='34' cy='58' r='3' fill='#C9A94F'/><circle cx='42' cy='68' r='2' fill='#C9A94F'/>",
         "star": f"<polygon points='48,14 56,38 82,38 61,52 69,76 48,62 27,76 35,52 14,38 40,38' fill='{color}'/>",
         "lightning": f"<path d='M54 14 L38 50 H50 L42 82 L62 46 H50 Z' fill='{color}'/>",
         "crown": f"<rect x='28' y='58' width='40' height='10' rx='3' fill='{color}'/><path d='M28 58 L34 34 L48 48 L62 32 L68 58Z' fill='{color}'/>",

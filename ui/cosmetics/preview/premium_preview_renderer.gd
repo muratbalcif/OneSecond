@@ -13,7 +13,7 @@ func configure(iap_product_id: String) -> void:
 		child.queue_free()
 	var icon := TextureRect.new()
 	icon.texture = ShopProductIcons.texture_for_offer(product_id)
-	icon.custom_minimum_size = Vector2(0, 120)
+	icon.custom_minimum_size = Vector2(0, 220)
 	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	add_child(icon)
@@ -21,23 +21,15 @@ func configure(iap_product_id: String) -> void:
 	var definition: PurchaseProduct = catalog.get_product(product_id) if catalog != null else null
 	if definition == null:
 		return
-	var desc := Label.new()
-	desc.text = tr(definition.description_key)
-	desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	desc.add_theme_font_size_override("font_size", DesignTokens.BODY)
-	desc.add_theme_color_override("font_color", ShopDesign.TEXT_SECONDARY)
-	add_child(desc)
 	match product_id:
 		"onesecond_remove_ads":
 			_bullet(tr("SHOP_REMOVE_BANNER"))
 			_bullet(tr("SHOP_REMOVE_INTERSTITIAL"))
 			_bullet(tr("SHOP_REWARDED_REMAINS"))
-		"onesecond_supporter_pack":
+		_:
+			# Only list what the catalog actually grants; never promise extra perks.
 			for entitlement: String in definition.entitlement_ids:
-				_bullet(entitlement)
-		"onesecond_premium_themes", "onesecond_premium_cosmetics":
-			for entitlement: String in definition.entitlement_ids:
-				_bullet(entitlement)
+				_bullet(tr("SHOP_ENT_" + entitlement.to_upper()))
 
 
 func cleanup() -> void:

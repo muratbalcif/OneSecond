@@ -3770,7 +3770,7 @@ msgid "SHOP_BUNDLE_OWNED_COUNT"
 msgstr "Sahip olunan %d / %d"
 
 msgid "SHOP_SC_AMOUNT"
-msgstr "%d Skill Coin"
+msgstr "%d SC"
 
 msgid "SHOP_PREVIEW_PLAYER"
 msgstr "Sen"
@@ -3804,3 +3804,21 @@ msgstr "Epik"
 
 msgid "COS_RARITY_LEGENDARY"
 msgstr "Efsanevi"
+
+msgid "SHOP_BACK_TO_BUNDLE"
+msgstr "Pakete Dön"
+
+msgid "SHOP_ENT_ENTITLEMENT_REMOVE_ADS"
+msgstr "Banner ve geçiş reklamı yok"
+
+msgid "SHOP_ENT_ENTITLEMENT_PREMIUM_THEMES"
+msgstr "Premium tema koleksiyonu açılır"
+
+msgid "SHOP_ENT_ENTITLEMENT_PREMIUM_COSMETICS"
+msgstr "Premium kozmetik koleksiyonu açılır"
+
+msgid "SHOP_ENT_FRAME_SUPPORTER"
+msgstr "Destekçi profil çerçevesi"
+
+msgid "SHOP_ENT_TITLE_SUPPORTER"
+msgstr "Destekçi unvanı"

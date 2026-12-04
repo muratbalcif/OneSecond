@@ -26,7 +26,7 @@ func configure(cosmetic_id: String) -> void:
 	wave.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	wave.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	add_child(wave)
-	for event_id: String in PREVIEW_EVENTS:
+	for event_id: String in available_events(cosmetic_id):
 		var row := HBoxContainer.new()
 		row.add_theme_constant_override("separation", 12)
 		add_child(row)
@@ -48,6 +48,15 @@ func configure(cosmetic_id: String) -> void:
 		if audio != null:
 			audio.stop_pack_preview())
 	add_child(stop)
+
+
+static func available_events(cosmetic_id: String) -> Array[String]:
+	var events: Array[String] = []
+	var cosmetics: Node = ShopServices.cosmetics()
+	for event_id: String in PREVIEW_EVENTS:
+		if cosmetics != null and cosmetics.sound_event_stream(cosmetic_id, event_id) != null:
+			events.append(event_id)
+	return events
 
 
 func cleanup() -> void:

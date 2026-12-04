@@ -8,7 +8,7 @@ var _success: bool = true
 
 func configure(definition: ThemeDefinition) -> void:
 	theme_def = definition
-	custom_minimum_size = Vector2(0, 320)
+	custom_minimum_size = Vector2(0, 540)
 	set_process(true)
 	queue_redraw()
 

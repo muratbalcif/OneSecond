@@ -10,6 +10,9 @@ var _rarity: Label
 var _status: Label
 var _action: Button
 var _built: bool = false
+var _press_position: Vector2 = Vector2.INF
+
+const TAP_SLOP := 24.0
 
 
 func _init() -> void:
@@ -20,7 +23,8 @@ func _build() -> void:
 	if _built:
 		return
 	_built = true
-	mouse_filter = Control.MOUSE_FILTER_STOP
+	# PASS: drags on the card body must still reach the shop ScrollContainer.
+	mouse_filter = Control.MOUSE_FILTER_PASS
 	add_theme_stylebox_override("panel", ShopDesign.panel(ShopDesign.SURFACE, ShopDesign.BORDER, 28, 14))
 	size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var detail := VBoxContainer.new()
@@ -106,16 +110,20 @@ func configure_iap(product_id: String, title_key: String, price_text: String, ow
 		_action.text = tr("COS_OWNED")
 		_action.disabled = true
 	else:
+		var unavailable: bool = price_text == tr("MONETIZATION_PRICE_UNAVAILABLE")
 		_status.text = price_text
-		_action.text = tr("SHOP_BUY")
-		_action.disabled = price_text == tr("MONETIZATION_PRICE_UNAVAILABLE")
+		_action.text = price_text if unavailable else tr("SHOP_BUY")
+		_action.disabled = unavailable
 
 
 func _on_gui_input(event: InputEvent) -> void:
-	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
-		# Card body opens preview; dedicated buttons fire their own signals.
-		if get_global_rect().has_point(event.global_position) and not _action.get_global_rect().has_point(event.global_position):
-			preview_requested.emit()
+	if not (event is InputEventMouseButton) or event.button_index != MOUSE_BUTTON_LEFT:
+		return
+	# Open on release, and only for a tap: a touch-scroll drag must never open the preview.
+	if event.pressed:
+		_press_position = event.global_position
+	elif _press_position.distance_to(event.global_position) <= TAP_SLOP and get_global_rect().has_point(event.global_position):
+		preview_requested.emit()
 
 
 func _grouped(amount: int) -> String:

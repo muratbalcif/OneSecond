@@ -17,10 +17,15 @@ func run(runner: Node, check: Callable, directory: String) -> void:
 	if offer != null and CosmeticService.wallet_balance() < offer.price_sc:
 		CosmeticService.earn("test-shop-funds", offer.price_sc, "test_grant")
 	var before: int = CosmeticService.wallet_balance()
-	var result: Dictionary = CosmeticService.purchase(offer.cosmetic_id) if offer != null else {}
+	var result: Dictionary = {}
+	if offer != null:
+		result = await CosmeticService.purchase(offer.cosmetic_id)
 	check.call(offer != null and before >= offer.price_sc and result.get("status") == EconomyService.RESULT_SUCCESS
 		and CosmeticService.owned(offer.cosmetic_id) and CosmeticService.wallet_balance() == before - offer.price_sc,
 		"shop purchases a coin cosmetic and spends its price %s" % result.get("status"))
+	# The first purchase may leave less than 180 SC; this check is about the affordable layout.
+	if CosmeticService.wallet_balance() < 180:
+		CosmeticService.earn("test-shop-funds-layout", 180 - CosmeticService.wallet_balance(), "test_grant")
 	screen.call("_ask_purchase", "theme_sunset", 180)
 	var dialog: PurchaseSheet = screen.get("_dialog")
 	await runner.get_tree().process_frame

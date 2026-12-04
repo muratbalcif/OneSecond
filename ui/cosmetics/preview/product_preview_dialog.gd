@@ -10,7 +10,7 @@ var _dim: ColorRect
 var _sheet: PanelContainer
 var _scroll: ScrollContainer
 var _body: VBoxContainer
-var _preview_host: Control
+var _preview_host: VBoxContainer
 var _title: Label
 var _desc: Label
 var _meta: Label
@@ -55,8 +55,9 @@ func _ready() -> void:
 	_body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_body.add_theme_constant_override("separation", 14)
 	_scroll.add_child(_body)
-	_preview_host = Control.new()
-	_preview_host.custom_minimum_size = Vector2(0, 280)
+	# Container host: tall renderers grow the sheet instead of overlapping the title.
+	_preview_host = VBoxContainer.new()
+	_preview_host.custom_minimum_size = Vector2(0, 420)
 	_preview_host.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_body.add_child(_preview_host)
 	_title = Label.new()
@@ -100,8 +101,8 @@ func open_cosmetic(item: CosmeticDefinition, owned: bool, equipped: bool, purcha
 	_desc.text = tr(item.description_key)
 	_meta.text = "%s · %s" % [tr("COS_RARITY_" + item.rarity_key().to_upper()), tr("COS_OWNED") if owned else tr("SHOP_NOT_OWNED")]
 	_meta.add_theme_color_override("font_color", ShopDesign.rarity_color(item.rarity))
-	_mount_cosmetic_renderer(item)
 	_secondary.visible = false
+	_mount_cosmetic_renderer(item)
 	_wire_cosmetic_actions(item, owned, equipped, purchasable)
 	_show()
 
@@ -119,7 +120,7 @@ func open_bundle(bundle: ShopBundle, price: int) -> void:
 	renderer.item_pressed.connect(func(cosmetic_id: String) -> void:
 		var item: CosmeticDefinition = ShopServices.cosmetics().catalog.get_item(cosmetic_id)
 		if item != null:
-			open_cosmetic(item, ShopServices.cosmetics().owned(cosmetic_id), false, false))
+			_open_bundle_item(item, bundle, price))
 	_attach_renderer(renderer)
 	_secondary.visible = false
 	_clear_action()
@@ -128,6 +129,26 @@ func open_bundle(bundle: ShopBundle, price: int) -> void:
 	if price > 0:
 		_action.pressed.connect(func() -> void: buy_sc.emit(bundle.bundle_id, price))
 	_show()
+
+
+func _open_bundle_item(item: CosmeticDefinition, bundle: ShopBundle, price: int) -> void:
+	var cosmetics: Node = ShopServices.cosmetics()
+	var owned: bool = cosmetics.owned(item.cosmetic_id)
+	var loadout: Dictionary = cosmetics.loadout.to_dictionary()
+	open_cosmetic(item, owned, owned and _loadout_has(loadout, item.cosmetic_id), false)
+	_secondary.visible = true
+	_secondary.text = tr("SHOP_BACK_TO_BUNDLE")
+	_clear_secondary()
+	_secondary.pressed.connect(open_bundle.bind(bundle, price))
+
+
+func _loadout_has(loadout: Dictionary, cosmetic_id: String) -> bool:
+	for value: Variant in loadout.values():
+		if value is String and value == cosmetic_id:
+			return true
+		if (value is Array or value is PackedStringArray) and cosmetic_id in value:
+			return true
+	return false
 
 
 func open_iap(product_id: String) -> void:
@@ -261,8 +282,8 @@ func _attach_renderer(node: Node) -> void:
 	_active_renderer = node
 	_preview_host.add_child(node)
 	if node is Control:
-		(node as Control).set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 		(node as Control).size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		(node as Control).size_flags_vertical = Control.SIZE_EXPAND_FILL
 
 
 func _cleanup_renderer() -> void:

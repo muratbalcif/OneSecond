@@ -134,12 +134,17 @@ func _build() -> void:
 	_dialog.closed.connect(func() -> void: _return_after_sc = false)
 	add_child(_dialog)
 	_preview_dialog = ProductPreviewDialog.new()
-	_preview_dialog.buy_sc.connect(_ask_purchase)
+	# The confirmation sheet lives on the shop's canvas layer, under the preview: close the preview first.
+	_preview_dialog.buy_sc.connect(func(offer: String, price: int) -> void:
+		_preview_dialog.close()
+		_ask_purchase(offer, price))
 	_preview_dialog.buy_iap.connect(func(product_id: String) -> void:
 		MonetizationService.begin_store_purchase(product_id))
 	_preview_dialog.equip_requested.connect(func(cosmetic_id: String) -> void:
-		CosmeticService.equip(cosmetic_id)
-		_refresh())
+		_equip(cosmetic_id)
+		var equipped_item: CosmeticDefinition = CosmeticService.catalog.get_item(cosmetic_id)
+		if equipped_item != null:
+			_preview_dialog.open_cosmetic(equipped_item, true, _is_equipped(cosmetic_id), false))
 	add_child(_preview_dialog)
 	_fit_page_width.call_deferred()
 	get_viewport().size_changed.connect(_fit_page_width)
@@ -600,8 +605,13 @@ func _bundle_banner(bundle: ShopBundle) -> PanelContainer:
 	preview_btn.custom_minimum_size = Vector2(240, 88)
 	preview_btn.pressed.connect(func() -> void:
 		_preview_dialog.open_bundle(bundle, price))
-	body.add_child(preview_btn)
-	body.add_child(buy)
+	# Bottom row keeps the banner's middle free, so vertical drags there still scroll the page.
+	var actions := HBoxContainer.new()
+	actions.add_theme_constant_override("separation", 16)
+	actions.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	actions.add_child(buy)
+	actions.add_child(preview_btn)
+	body.add_child(actions)
 	return card
 
 
@@ -639,8 +649,18 @@ func _add_item(item: CosmeticDefinition) -> void:
 	card.preview_requested.connect(func() -> void:
 		_open_product_preview(item, owned, equipped, purchasable))
 	card.action_requested.connect(func() -> void:
-		_open_product_preview(item, owned, equipped, purchasable))
+		if owned and not equipped:
+			_equip(item.cosmetic_id)
+		elif purchasable and not owned:
+			_ask_purchase(item.cosmetic_id, item.price_sc)
+		else:
+			_open_product_preview(item, owned, equipped, purchasable))
 	_content_list.add_child(card)
+
+
+func _equip(cosmetic_id: String) -> void:
+	CosmeticService.equip(cosmetic_id)
+	_refresh()
 
 
 func _open_product_preview(item: CosmeticDefinition, owned: bool, equipped: bool, purchasable: bool) -> void:

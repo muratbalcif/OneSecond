@@ -3770,7 +3770,7 @@ msgid "SHOP_BUNDLE_OWNED_COUNT"
 msgstr "Owned %d / %d"
 
 msgid "SHOP_SC_AMOUNT"
-msgstr "%d Skill Coins"
+msgstr "%d SC"
 
 msgid "SHOP_PREVIEW_PLAYER"
 msgstr "You"
@@ -3804,3 +3804,21 @@ msgstr "Epic"
 
 msgid "COS_RARITY_LEGENDARY"
 msgstr "Legendary"
+
+msgid "SHOP_BACK_TO_BUNDLE"
+msgstr "Back to Bundle"
+
+msgid "SHOP_ENT_ENTITLEMENT_REMOVE_ADS"
+msgstr "No banner or interstitial ads"
+
+msgid "SHOP_ENT_ENTITLEMENT_PREMIUM_THEMES"
+msgstr "Premium theme collection unlocked"
+
+msgid "SHOP_ENT_ENTITLEMENT_PREMIUM_COSMETICS"
+msgstr "Premium cosmetics collection unlocked"
+
+msgid "SHOP_ENT_FRAME_SUPPORTER"
+msgstr "Supporter profile frame"
+
+msgid "SHOP_ENT_TITLE_SUPPORTER"
+msgstr "Supporter title"

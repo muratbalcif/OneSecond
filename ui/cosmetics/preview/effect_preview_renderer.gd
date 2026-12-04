@@ -1,22 +1,27 @@
 class_name EffectPreviewRenderer
 extends Control
 
+## Plays the pack through the real gameplay FeedbackPlayer (via its preview_pack hook),
+## so the shop shows exactly what a round shows without touching the equipped loadout.
+
+const PREVIEW_EVENTS: Array[StringName] = [&"round_success", &"target_hit", &"combo_milestone", &"new_record", &"level_up"]
+
 var pack: EffectPackDefinition
+var feedback: FeedbackPlayer
 var _hint: Label
-var _elapsed: float = 0.0
-var _active: bool = false
-var _origin: Vector2 = Vector2.ZERO
-var _velocities: PackedVector2Array = PackedVector2Array()
-var _count: int = 0
-var _tone: Color = ShopDesign.CYAN
 
 
 func configure(definition: EffectPackDefinition) -> void:
 	pack = definition
-	custom_minimum_size = Vector2(0, 300)
+	custom_minimum_size = Vector2(0, 480)
+	clip_contents = true
 	for child: Node in get_children():
 		remove_child(child)
 		child.queue_free()
+	feedback = FeedbackPlayer.new()
+	feedback.preview_pack = pack
+	feedback.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	add_child(feedback)
 	_hint = Label.new()
 	_hint.text = tr("SHOP_TAP_TO_PREVIEW")
 	_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -27,28 +32,29 @@ func configure(definition: EffectPackDefinition) -> void:
 	_hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_hint)
 	mouse_filter = Control.MOUSE_FILTER_STOP
-	_tone = _tone_for_pack(pack)
 	call_deferred("replay")
 
 
-func replay() -> void:
+func preview_event() -> StringName:
 	if pack == null:
+		return &""
+	for event: StringName in PREVIEW_EVENTS:
+		if pack.supported_events.has(String(event)):
+			return event
+	return &""
+
+
+func replay() -> void:
+	var event: StringName = preview_event()
+	if event.is_empty() or not is_instance_valid(feedback):
 		return
-	_origin = size * 0.5 if size.x > 1.0 else Vector2(160, 140)
-	_count = clampi(pack.maximum_particles, 4, 18)
-	_velocities.resize(_count)
-	for index: int in range(_count):
-		var angle: float = TAU * float(index) / float(_count)
-		_velocities[index] = Vector2.from_angle(angle) * float(70 + (index * 17) % 90)
-	_elapsed = 0.0
-	_active = true
-	set_process(true)
-	queue_redraw()
+	feedback.cancel()
+	feedback.display(event, size * 0.5 if size.x > 1.0 else Vector2.INF, false, 3)
 
 
 func cleanup() -> void:
-	_active = false
-	set_process(false)
+	if is_instance_valid(feedback):
+		feedback.cancel()
 
 
 func _gui_input(event: InputEvent) -> void:
@@ -57,44 +63,6 @@ func _gui_input(event: InputEvent) -> void:
 		accept_event()
 
 
-func _process(delta: float) -> void:
-	if not _active or pack == null:
-		set_process(false)
-		return
-	_elapsed += delta
-	if _elapsed >= maxf(0.05, pack.duration_seconds):
-		_active = false
-		set_process(false)
-	queue_redraw()
-
-
 func _draw() -> void:
 	draw_rect(Rect2(Vector2.ZERO, size), ShopDesign.BACKGROUND, true)
 	draw_rect(Rect2(Vector2(8, 8), size - Vector2(16, 16)), ShopDesign.SURFACE, false, 2.0)
-	if not _active or pack == null or _count <= 0:
-		return
-	var duration: float = maxf(0.05, pack.duration_seconds)
-	var fraction: float = clampf(_elapsed / duration, 0.0, 1.0)
-	var travel: float = 1.0 - pow(1.0 - fraction, 2.0)
-	var ink := Color(_tone, 1.0 - fraction * 0.85)
-	draw_circle(_origin, lerpf(18.0, 72.0, travel), Color(ink, ink.a * 0.35), false, 4.0, true)
-	for index: int in range(_count):
-		var point: Vector2 = _origin + _velocities[index] * travel
-		if Rect2(Vector2.ZERO, size).has_point(point):
-			draw_circle(point, 3.0 + float(index % 4), ink, true)
-
-
-func _tone_for_pack(definition: EffectPackDefinition) -> Color:
-	if definition == null:
-		return ShopDesign.CYAN
-	match definition.renderer_style:
-		1: return DesignTokens.REWARD
-		2: return ShopDesign.CYAN
-		3: return Color("#FF8BA0")
-		4: return ShopDesign.PURPLE
-		5: return DesignTokens.PRIMARY
-		6: return Color("#FFAA70")
-		7: return Color("#9AE5FF")
-		8: return ShopDesign.GOLD
-		9: return Color("#A3E6C7")
-		_: return ShopDesign.PRIMARY
