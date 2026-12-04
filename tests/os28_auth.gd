@@ -11,6 +11,7 @@ func _initialize() -> void:
 func _run() -> void:
 	_check(ResourceLoader.exists("res://scenes/auth.tscn"), "auth scene exists")
 	_check(ResourceLoader.exists("res://ui/auth/auth_screen.gd"), "auth screen script exists")
+	_check(ResourceLoader.exists("res://ui/auth/auth_widgets.gd"), "auth widgets script exists")
 	_check(ResourceLoader.exists("res://services/online/secure_storage_adapter.gd"), "secure storage adapter exists")
 
 	var router: String = FileAccess.get_file_as_string("res://services/scene_router.gd")

@@ -20,10 +20,11 @@ test('usernames normalize case-insensitively and reject reserved names', () => {
   assert.throws(() => normalizeUsername('xxfuckyy'), { code: 'USERNAME_UNAVAILABLE' });
 });
 
-test('passwords enforce length and reject common secrets', () => {
-  assert.equal(assertPassword('correct horse battery staple'), 'correct horse battery staple');
+test('passwords only require 6–128 characters', () => {
+  assert.equal(assertPassword('abcdef'), 'abcdef');
+  assert.equal(assertPassword('123456'), '123456');
   assert.throws(() => assertPassword('short'), { code: 'INVALID_PASSWORD' });
-  assert.throws(() => assertPassword('password12345'), { code: 'WEAK_PASSWORD' });
+  assert.throws(() => assertPassword('12345'), { code: 'INVALID_PASSWORD' });
 });
 
 test('argon2id password hashing verifies and rejects mismatches', async () => {

@@ -1,14 +1,12 @@
 extends SafeScreen
 
-## Username authentication flow (OS-28). Pages: sign_in, register, upgrade, forgot,
-## recovery_code, reset, settings, change_password, switch_confirm, sync.
+## Username authentication flow (OS-28). Visual language matches Reflex Rush auth mockup.
 
 @export var page: StringName = &"sign_in"
 
 var _body: VBoxContainer
 var _status: Label
 var _generation: int
-var _password_visible: bool = false
 var _pending_recovery: String = ""
 var _switch_username: String = ""
 var _switch_password: String = ""
@@ -16,9 +14,8 @@ var _switch_password: String = ""
 
 func _ready() -> void:
 	super()
+	# Mockup uses a Main Menu back control above the brand block.
 	button("ACTION_MENU", SceneRouter.menu)
-	_status = label("", DesignTokens.CAPTION, DesignTokens.ACCENT)
-	OnlineService.changed.connect(_on_online_changed)
 	var scroll := ScrollContainer.new()
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
@@ -26,9 +23,14 @@ func _ready() -> void:
 	content.add_child(scroll)
 	_body = VBoxContainer.new()
 	_body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_body.add_theme_constant_override("separation", 16)
+	_body.add_theme_constant_override("separation", 20)
 	scroll.add_child(_body)
+	OnlineService.changed.connect(_on_online_changed)
 	_open(page)
+
+
+func _active_destination() -> int:
+	return 3
 
 
 func _on_online_changed() -> void:
@@ -42,6 +44,8 @@ func _open(section: StringName) -> void:
 	for child: Node in _body.get_children():
 		_body.remove_child(child)
 		child.queue_free()
+	AuthWidgets.brand(_body)
+	_status = AuthWidgets.status_label(_body)
 	_status.text = OnlineService.status_key()
 	match section:
 		&"register": _register()
@@ -57,163 +61,190 @@ func _open(section: StringName) -> void:
 
 
 func _sign_in() -> void:
-	ProgressionWidgets.text(_body, "OS28_SIGN_IN_TITLE", DesignTokens.HEADING)
-	ProgressionWidgets.text(_body, "OS28_SIGN_IN_HINT", DesignTokens.CAPTION, DesignTokens.TEXT_SECONDARY)
-	var username := _field("OS28_USERNAME", 20)
-	var password := _secret("OS28_PASSWORD", 128)
-	ProgressionWidgets.action(_body, "OS28_TOGGLE_PASSWORD", _toggle_password.bind(password))
-	ProgressionWidgets.action(_body, "OS28_SIGN_IN", func() -> void:
-		await _do_login(username.text, password.text), true)
+	AuthWidgets.title_block(_body, "OS28_SIGN_IN_TITLE", "OS28_SIGN_IN_HINT")
+	var user := AuthWidgets.labeled_field(_body, "OS28_USERNAME", "OS28_USERNAME", 20, &"profile")
+	var password_field := AuthWidgets.labeled_field(_body, "OS28_PASSWORD", "OS28_PASSWORD", 128, &"settings", true)
+	AuthWidgets.attach_toggle(password_field["trailing"], password_field["field"])
 	if OnlineService.enabled("FEATURE_ACCOUNT_RECOVERY"):
-		ProgressionWidgets.action(_body, "OS28_FORGOT_PASSWORD", _open.bind(&"forgot"))
+		var forgot := Button.new()
+		forgot.flat = true
+		forgot.text = "OS28_FORGOT_PASSWORD"
+		forgot.alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		forgot.add_theme_font_size_override("font_size", maxi(DesignTokens.FONT_MIN, AuthWidgets.HINT_SIZE))
+		forgot.add_theme_color_override("font_color", AuthWidgets.CYAN)
+		forgot.pressed.connect(_open.bind(&"forgot"))
+		_body.add_child(forgot)
+	AuthWidgets.primary_button(_body, "OS28_SIGN_IN", &"play", func() -> void:
+		await _do_login(user["field"].text, password_field["field"].text))
+	AuthWidgets.or_divider(_body)
 	if OnlineService.enabled("FEATURE_USERNAME_AUTH"):
-		ProgressionWidgets.action(_body, "OS28_CREATE_ACCOUNT", _open.bind(&"register"))
-	ProgressionWidgets.action(_body, "OS28_CONTINUE_GUEST", _continue_guest)
+		AuthWidgets.outline_button(_body, "OS28_CREATE_ACCOUNT", &"profile", _open.bind(&"register"))
+	AuthWidgets.outline_button(_body, "OS28_CONTINUE_GUEST", &"challenges", _continue_guest)
 
 
 func _register() -> void:
-	ProgressionWidgets.text(_body, "OS28_CREATE_ACCOUNT", DesignTokens.HEADING)
-	ProgressionWidgets.text(_body, "OS28_REGISTER_HINT", DesignTokens.CAPTION, DesignTokens.TEXT_SECONDARY)
-	var username := _field("OS28_USERNAME", 20)
-	var password := _secret("OS28_PASSWORD", 128)
-	var confirm := _secret("OS28_CONFIRM_PASSWORD", 128)
-	ProgressionWidgets.action(_body, "OS28_TOGGLE_PASSWORD", _toggle_password.bind(password))
-	ProgressionWidgets.action(_body, "OS28_CREATE_ACCOUNT", func() -> void:
-		await _do_register(username.text, password.text, confirm.text), true)
-	ProgressionWidgets.action(_body, "OS28_SIGN_IN", _open.bind(&"sign_in"))
-	ProgressionWidgets.action(_body, "OS28_CONTINUE_GUEST", _continue_guest)
+	AuthWidgets.title_block(_body, "OS28_CREATE_ACCOUNT", "OS28_REGISTER_HINT")
+	var user := AuthWidgets.labeled_field(_body, "OS28_USERNAME", "OS28_USERNAME", 20, &"profile")
+	var password_field := AuthWidgets.labeled_field(_body, "OS28_PASSWORD", "OS28_PASSWORD", 128, &"settings", true)
+	AuthWidgets.attach_toggle(password_field["trailing"], password_field["field"])
+	var confirm := AuthWidgets.labeled_field(_body, "OS28_CONFIRM_PASSWORD", "OS28_CONFIRM_PASSWORD", 128, &"settings", true)
+	AuthWidgets.attach_toggle(confirm["trailing"], confirm["field"])
+	var meter: Dictionary = AuthWidgets.strength_meter(_body)
+	password_field["field"].text_changed.connect(func(value: String) -> void:
+		AuthWidgets.update_strength(meter, value)
+		_sync_username_mark(user))
+	user["field"].text_changed.connect(func(_value: String) -> void:
+		_sync_username_mark(user))
+	AuthWidgets.tip_card(_body, "OS28_RECOVERY_TIP")
+	AuthWidgets.primary_button(_body, "OS28_CREATE_ACCOUNT", &"profile", func() -> void:
+		await _do_register(user["field"].text, password_field["field"].text, confirm["field"].text))
+	AuthWidgets.or_divider(_body)
+	AuthWidgets.outline_button(_body, "OS28_SIGN_IN", &"play", _open.bind(&"sign_in"))
+	AuthWidgets.outline_button(_body, "OS28_CONTINUE_GUEST", &"challenges", _continue_guest)
 
 
 func _upgrade() -> void:
-	ProgressionWidgets.text(_body, "OS28_UPGRADE_TITLE", DesignTokens.HEADING)
-	ProgressionWidgets.text(_body, "OS28_UPGRADE_HINT", DesignTokens.CAPTION, DesignTokens.TEXT_SECONDARY)
-	var username := _field("OS28_USERNAME", 20)
-	var password := _secret("OS28_PASSWORD", 128)
-	var confirm := _secret("OS28_CONFIRM_PASSWORD", 128)
-	ProgressionWidgets.action(_body, "OS28_UPGRADE", func() -> void:
-		await _do_upgrade(username.text, password.text, confirm.text), true)
-	ProgressionWidgets.action(_body, "ACTION_BACK", _open.bind(&"settings"))
+	AuthWidgets.title_block(_body, "OS28_UPGRADE_TITLE", "OS28_UPGRADE_HINT")
+	var user := AuthWidgets.labeled_field(_body, "OS28_USERNAME", "OS28_USERNAME", 20, &"profile")
+	var password_field := AuthWidgets.labeled_field(_body, "OS28_PASSWORD", "OS28_PASSWORD", 128, &"settings", true)
+	AuthWidgets.attach_toggle(password_field["trailing"], password_field["field"])
+	var confirm := AuthWidgets.labeled_field(_body, "OS28_CONFIRM_PASSWORD", "OS28_CONFIRM_PASSWORD", 128, &"settings", true)
+	AuthWidgets.attach_toggle(confirm["trailing"], confirm["field"])
+	var meter: Dictionary = AuthWidgets.strength_meter(_body)
+	password_field["field"].text_changed.connect(func(value: String) -> void:
+		AuthWidgets.update_strength(meter, value))
+	AuthWidgets.tip_card(_body, "OS28_RECOVERY_TIP")
+	AuthWidgets.primary_button(_body, "OS28_UPGRADE", &"profile", func() -> void:
+		await _do_upgrade(user["field"].text, password_field["field"].text, confirm["field"].text))
+	AuthWidgets.outline_button(_body, "ACTION_BACK", &"back", _open.bind(&"settings"))
 
 
 func _forgot() -> void:
-	ProgressionWidgets.text(_body, "OS28_FORGOT_TITLE", DesignTokens.HEADING)
-	ProgressionWidgets.text(_body, "OS28_FORGOT_HINT", DesignTokens.CAPTION, DesignTokens.TEXT_SECONDARY)
-	ProgressionWidgets.action(_body, "OS28_RESET_PASSWORD", _open.bind(&"reset"), true)
-	ProgressionWidgets.action(_body, "OS28_SIGN_IN", _open.bind(&"sign_in"))
+	AuthWidgets.title_block(_body, "OS28_FORGOT_TITLE", "OS28_FORGOT_HINT")
+	AuthWidgets.tip_card(_body, "OS28_FORGOT_HINT")
+	AuthWidgets.primary_button(_body, "OS28_RESET_PASSWORD", &"restart", _open.bind(&"reset"))
+	AuthWidgets.or_divider(_body)
+	AuthWidgets.outline_button(_body, "OS28_SIGN_IN", &"play", _open.bind(&"sign_in"))
+	AuthWidgets.outline_button(_body, "OS28_CREATE_ACCOUNT", &"profile", _open.bind(&"register"))
 
 
 func _reset() -> void:
-	ProgressionWidgets.text(_body, "OS28_RESET_TITLE", DesignTokens.HEADING)
-	ProgressionWidgets.text(_body, "OS28_RESET_HINT", DesignTokens.CAPTION, DesignTokens.TEXT_SECONDARY)
-	var username := _field("OS28_USERNAME", 20)
-	var recovery := _field("OS28_RECOVERY_CODE", 32)
-	var password := _secret("OS28_NEW_PASSWORD", 128)
-	ProgressionWidgets.action(_body, "OS28_RESET_PASSWORD", func() -> void:
-		await _do_reset(username.text, recovery.text, password.text), true)
-	ProgressionWidgets.action(_body, "OS28_SIGN_IN", _open.bind(&"sign_in"))
+	AuthWidgets.title_block(_body, "OS28_RESET_TITLE", "OS28_RESET_HINT")
+	var user := AuthWidgets.labeled_field(_body, "OS28_USERNAME", "OS28_USERNAME", 20, &"profile")
+	var recovery := AuthWidgets.labeled_field(_body, "OS28_RECOVERY_CODE", "OS28_RECOVERY_CODE", 32, &"warning")
+	var password_field := AuthWidgets.labeled_field(_body, "OS28_NEW_PASSWORD", "OS28_NEW_PASSWORD", 128, &"settings", true)
+	AuthWidgets.attach_toggle(password_field["trailing"], password_field["field"])
+	var meter: Dictionary = AuthWidgets.strength_meter(_body)
+	password_field["field"].text_changed.connect(func(value: String) -> void:
+		AuthWidgets.update_strength(meter, value))
+	AuthWidgets.tip_card(_body, "OS28_RECOVERY_WARN")
+	AuthWidgets.primary_button(_body, "OS28_RESET_PASSWORD", &"restart", func() -> void:
+		await _do_reset(user["field"].text, recovery["field"].text, password_field["field"].text))
+	AuthWidgets.or_divider(_body)
+	AuthWidgets.outline_button(_body, "OS28_SIGN_IN", &"play", _open.bind(&"sign_in"))
 
 
 func _recovery_code() -> void:
-	ProgressionWidgets.text(_body, "OS28_RECOVERY_TITLE", DesignTokens.HEADING)
-	ProgressionWidgets.text(_body, "OS28_RECOVERY_WARN", DesignTokens.CAPTION, DesignTokens.WARNING)
-	var code := TextEdit.new()
-	code.editable = false
-	code.custom_minimum_size.y = 96
+	AuthWidgets.title_block(_body, "OS28_RECOVERY_TITLE", "OS28_RECOVERY_WARN")
+	var card := PanelContainer.new()
+	card.add_theme_stylebox_override("panel", AuthWidgets.panel(AuthWidgets.SURFACE, AuthWidgets.MINT, 24, 22))
+	_body.add_child(card)
+	var code := Label.new()
 	code.text = _pending_recovery
-	_body.add_child(code)
-	ProgressionWidgets.action(_body, "OS28_COPY_RECOVERY", func() -> void:
+	code.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	code.autowrap_mode = TextServer.AUTOWRAP_OFF
+	code.add_theme_font_size_override("font_size", maxi(DesignTokens.FONT_MIN, AuthWidgets.TITLE_SIZE))
+	code.add_theme_color_override("font_color", AuthWidgets.MINT)
+	card.add_child(code)
+	AuthWidgets.primary_button(_body, "OS28_COPY_RECOVERY", &"check", func() -> void:
 		DisplayServer.clipboard_set(_pending_recovery)
 		_status.text = "OS28_RECOVERY_COPIED")
-	ProgressionWidgets.action(_body, "OS28_RECOVERY_SAVED", func() -> void:
+	AuthWidgets.outline_button(_body, "OS28_RECOVERY_SAVED", &"play", func() -> void:
 		_pending_recovery = ""
-		_open(&"sync"), true)
+		_open(&"sync"))
 
 
 func _settings() -> void:
-	ProgressionWidgets.text(_body, "OS28_ACCOUNT_SETTINGS", DesignTokens.HEADING)
+	AuthWidgets.title_block(_body, "OS28_ACCOUNT_SETTINGS", "OS28_SIGN_IN_HINT")
 	if OnlineService.player.is_empty():
-		ProgressionWidgets.action(_body, "OS28_SIGN_IN", _open.bind(&"sign_in"), true)
+		AuthWidgets.primary_button(_body, "OS28_SIGN_IN", &"play", _open.bind(&"sign_in"))
 		return
 	var username: String = str(OnlineService.player.get("username", ""))
 	if username.is_empty():
-		ProgressionWidgets.text(_body, "OS28_GUEST")
+		ProgressionWidgets.text(_body, "OS28_GUEST", DesignTokens.BODY, AuthWidgets.TEXT_DIM)
 		if OnlineService.enabled("FEATURE_GUEST_ACCOUNT_UPGRADE"):
-			ProgressionWidgets.action(_body, "OS28_UPGRADE", _open.bind(&"upgrade"), true)
+			AuthWidgets.primary_button(_body, "OS28_UPGRADE", &"profile", _open.bind(&"upgrade"))
 	else:
-		ProgressionWidgets.text(_body, tr("OS28_USERNAME_VALUE") % username)
-		ProgressionWidgets.action(_body, "OS28_CHANGE_PASSWORD", _open.bind(&"change_password"))
+		ProgressionWidgets.text(_body, tr("OS28_USERNAME_VALUE") % username, DesignTokens.BODY, AuthWidgets.MINT)
+		AuthWidgets.outline_button(_body, "OS28_CHANGE_PASSWORD", &"settings", _open.bind(&"change_password"))
 		if OnlineService.enabled("FEATURE_ACCOUNT_RECOVERY"):
-			var password := _secret("OS28_PASSWORD", 128)
-			ProgressionWidgets.action(_body, "OS28_REGENERATE_RECOVERY", func() -> void:
-				await _do_regenerate(password.text))
-		var logout_password := _secret("OS28_PASSWORD", 128)
-		ProgressionWidgets.action(_body, "OS28_LOGOUT_ALL", func() -> void:
-			await _do_logout_all(logout_password.text))
-	ProgressionWidgets.action(_body, "OS10_SIGN_OUT", func() -> void:
+			var password := AuthWidgets.labeled_field(_body, "OS28_PASSWORD", "OS28_PASSWORD", 128, &"settings", true)
+			AuthWidgets.attach_toggle(password["trailing"], password["field"])
+			AuthWidgets.outline_button(_body, "OS28_REGENERATE_RECOVERY", &"restart", func() -> void:
+				await _do_regenerate(password["field"].text))
+		var logout := AuthWidgets.labeled_field(_body, "OS28_PASSWORD", "OS28_PASSWORD", 128, &"settings", true)
+		AuthWidgets.attach_toggle(logout["trailing"], logout["field"])
+		AuthWidgets.outline_button(_body, "OS28_LOGOUT_ALL", &"close", func() -> void:
+			await _do_logout_all(logout["field"].text))
+	AuthWidgets.outline_button(_body, "OS10_SIGN_OUT", &"close", func() -> void:
 		OnlineService.sign_out()
 		_open(&"sign_in"))
-	ProgressionWidgets.action(_body, "OS10_CLOUD_SYNC", _open.bind(&"sync"))
+	AuthWidgets.outline_button(_body, "OS10_CLOUD_SYNC", &"restart", _open.bind(&"sync"))
 
 
 func _change_password() -> void:
-	ProgressionWidgets.text(_body, "OS28_CHANGE_PASSWORD", DesignTokens.HEADING)
-	var current := _secret("OS28_CURRENT_PASSWORD", 128)
-	var next := _secret("OS28_NEW_PASSWORD", 128)
-	var confirm := _secret("OS28_CONFIRM_PASSWORD", 128)
-	ProgressionWidgets.action(_body, "OS28_CHANGE_PASSWORD", func() -> void:
-		await _do_change_password(current.text, next.text, confirm.text), true)
-	ProgressionWidgets.action(_body, "ACTION_BACK", _open.bind(&"settings"))
+	AuthWidgets.title_block(_body, "OS28_CHANGE_PASSWORD", "OS28_RESET_HINT")
+	var current := AuthWidgets.labeled_field(_body, "OS28_CURRENT_PASSWORD", "OS28_CURRENT_PASSWORD", 128, &"settings", true)
+	AuthWidgets.attach_toggle(current["trailing"], current["field"])
+	var next := AuthWidgets.labeled_field(_body, "OS28_NEW_PASSWORD", "OS28_NEW_PASSWORD", 128, &"settings", true)
+	AuthWidgets.attach_toggle(next["trailing"], next["field"])
+	var confirm := AuthWidgets.labeled_field(_body, "OS28_CONFIRM_PASSWORD", "OS28_CONFIRM_PASSWORD", 128, &"settings", true)
+	AuthWidgets.attach_toggle(confirm["trailing"], confirm["field"])
+	var meter: Dictionary = AuthWidgets.strength_meter(_body)
+	next["field"].text_changed.connect(func(value: String) -> void:
+		AuthWidgets.update_strength(meter, value))
+	AuthWidgets.primary_button(_body, "OS28_CHANGE_PASSWORD", &"check", func() -> void:
+		await _do_change_password(current["field"].text, next["field"].text, confirm["field"].text))
+	AuthWidgets.outline_button(_body, "ACTION_BACK", &"back", _open.bind(&"settings"))
 
 
 func _switch_confirm() -> void:
-	ProgressionWidgets.text(_body, "OS28_SWITCH_TITLE", DesignTokens.HEADING)
-	ProgressionWidgets.text(_body, "OS28_SWITCH_HINT", DesignTokens.CAPTION, DesignTokens.WARNING)
-	ProgressionWidgets.action(_body, "OS28_SWITCH_CONFIRM", func() -> void:
-		await _finish_switch_login(), true)
-	ProgressionWidgets.action(_body, "OS28_SWITCH_CANCEL", func() -> void:
+	AuthWidgets.title_block(_body, "OS28_SWITCH_TITLE", "OS28_SWITCH_HINT")
+	AuthWidgets.tip_card(_body, "OS28_SWITCH_HINT")
+	AuthWidgets.primary_button(_body, "OS28_SWITCH_CONFIRM", &"play", func() -> void:
+		await _finish_switch_login())
+	AuthWidgets.outline_button(_body, "OS28_SWITCH_CANCEL", &"back", func() -> void:
 		_switch_username = ""
 		_switch_password = ""
 		_open(&"sign_in"))
 
 
 func _sync_progress() -> void:
-	ProgressionWidgets.text(_body, "OS28_SYNC_TITLE", DesignTokens.HEADING)
+	AuthWidgets.title_block(_body, "OS28_SYNC_TITLE", "OS28_SYNC_PENDING")
 	var key: String = "OS28_SYNC_PENDING" if OnlineService.sync_status == "pending" \
 		else ("OS28_SYNC_DONE" if OnlineService.sync_status == "completed" or OnlineService.sync_status.is_empty() \
 		else "OS28_SYNC_FAILED")
-	ProgressionWidgets.text(_body, key, DesignTokens.BODY, DesignTokens.TEXT_SECONDARY)
+	ProgressionWidgets.text(_body, key, DesignTokens.BODY, AuthWidgets.TEXT_DIM)
 	if OnlineService.enabled("FEATURE_CLOUD_SYNC") and OnlineService.sync_status != "pending":
-		ProgressionWidgets.action(_body, "OS10_CLOUD_SYNC", func() -> void:
+		AuthWidgets.outline_button(_body, "OS10_CLOUD_SYNC", &"restart", func() -> void:
 			await OnlineService.run_cloud_sync()
 			if is_instance_valid(self):
 				_open(&"sync"))
-	ProgressionWidgets.action(_body, "OS28_CONTINUE", SceneRouter.menu, true)
+	AuthWidgets.primary_button(_body, "OS28_CONTINUE", &"home", SceneRouter.menu)
 
 
-func _field(placeholder_key: String, max_length: int) -> LineEdit:
-	var field := LineEdit.new()
-	field.placeholder_text = placeholder_key
-	field.max_length = max_length
-	field.custom_minimum_size.y = DesignTokens.TOUCH
-	field.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_body.add_child(field)
-	return field
-
-
-func _secret(placeholder_key: String, max_length: int) -> LineEdit:
-	var field := _field(placeholder_key, max_length)
-	field.secret = not _password_visible
-	return field
-
-
-func _toggle_password(field: LineEdit) -> void:
-	_password_visible = not _password_visible
-	if is_instance_valid(field):
-		field.secret = not _password_visible
+func _sync_username_mark(user: Dictionary) -> void:
+	var field: LineEdit = user["field"]
+	var trailing: Control = user["trailing"]
+	if _client_username_ok(field.text):
+		AuthWidgets.attach_valid_mark(trailing)
+	else:
+		for child: Node in trailing.get_children():
+			child.queue_free()
 
 
 func _validate_passwords(password: String, confirm: String) -> String:
-	if password.length() < 12:
+	if password.length() < 6:
 		return "OS28_ERR_PASSWORD_SHORT"
 	if password != confirm:
 		return "OS28_ERR_PASSWORD_MISMATCH"
@@ -238,7 +269,7 @@ func _continue_guest() -> void:
 
 
 func _do_login(username: String, password: String) -> void:
-	if not _client_username_ok(username) or password.length() < 12:
+	if not _client_username_ok(username) or password.length() < 6:
 		_status.text = "OS28_ERR_INVALID_CREDENTIALS"
 		return
 	if OnlineService.is_guest_session() and OnlineService.enabled("FEATURE_USERNAME_AUTH"):
@@ -311,7 +342,7 @@ func _do_upgrade(username: String, password: String, confirm: String) -> void:
 
 
 func _do_reset(username: String, recovery: String, password: String) -> void:
-	if password.length() < 12 or not _client_username_ok(username) or recovery.strip_edges().is_empty():
+	if password.length() < 6 or not _client_username_ok(username) or recovery.strip_edges().is_empty():
 		_status.text = "OS28_ERR_INVALID_CREDENTIALS"
 		return
 	var generation: int = _generation

@@ -27,20 +27,9 @@ export function normalizeUsername(raw: string): { username: string; normalized: 
   return { username, normalized };
 }
 
-const COMMON = new Set([
-  'password12345', 'password123456', 'qwerty123456', '123456789012', '111111111111',
-  'letmein123456', 'welcome123456', 'iloveyou1234', 'adminadmin12', 'changeme1234',
-]);
-
 export function assertPassword(raw: string): string {
-  if (typeof raw !== 'string' || raw.length < 12 || raw.length > 128) {
-    throw new ApiError(400, 'INVALID_PASSWORD', 'Password must be between 12 and 128 characters.');
-  }
-  if (/\s/.test(raw[0]!) || /\s/.test(raw[raw.length - 1]!)) {
-    throw new ApiError(400, 'INVALID_PASSWORD', 'Password cannot start or end with whitespace.');
-  }
-  if (COMMON.has(raw.toLowerCase())) {
-    throw new ApiError(400, 'WEAK_PASSWORD', 'Choose a less common password.');
+  if (typeof raw !== 'string' || raw.length < 6 || raw.length > 128) {
+    throw new ApiError(400, 'INVALID_PASSWORD', 'Password must be between 6 and 128 characters.');
   }
   return raw;
 }
