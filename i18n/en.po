@@ -3705,3 +3705,9 @@ msgstr "Good password"
 
 msgid "OS28_PASSWORD_STRONG"
 msgstr "Strong password"
+
+msgid "OS28_ERR_AUTH_FAILED"
+msgstr "Sign-in could not be completed. Try again."
+
+msgid "OS28_ERR_INVALID_REQUEST"
+msgstr "Server rejected the form. Use a password of at least 12 characters until the API update is live."

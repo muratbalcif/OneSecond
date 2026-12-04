@@ -3705,3 +3705,9 @@ msgstr "İyi şifre"
 
 msgid "OS28_PASSWORD_STRONG"
 msgstr "Güçlü şifre"
+
+msgid "OS28_ERR_AUTH_FAILED"
+msgstr "Giriş tamamlanamadı. Tekrar dene."
+
+msgid "OS28_ERR_INVALID_REQUEST"
+msgstr "Sunucu formu reddetti. API güncellemesi gelene kadar şifreyi en az 12 karakter yap."
