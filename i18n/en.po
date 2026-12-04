@@ -2311,6 +2311,9 @@ msgstr "Longest streak"
 msgid "HOME_LEVEL"
 msgstr "Lv. %d"
 
+msgid "HOME_XP"
+msgstr "%d / %d XP"
+
 msgid "HOME_WALLET"
 msgstr "%s SC"
 
@@ -2319,6 +2322,9 @@ msgstr "Game Modes"
 
 msgid "HOME_DAILY"
 msgstr "Daily Challenge"
+
+msgid "HOME_DAILY_DESC"
+msgstr "Play today's challenge"
 
 msgid "MODE_PRACTICE_TAG"
 msgstr "Practice"
@@ -2507,7 +2513,7 @@ msgid "OS19_FRIENDS"
 msgstr "Friends"
 
 msgid "OS19_FRIENDS_DESC"
-msgstr "Find your friends"
+msgstr "Compete together"
 
 msgid "OS19_DUELS"
 msgstr "Duels"
@@ -2519,10 +2525,19 @@ msgid "OS19_DAILY"
 msgstr "Daily Challenge"
 
 msgid "OS19_DAILY_DESC"
-msgstr "Today's ranking"
+msgstr "A new goal every day"
 
 msgid "OS19_PLAY_RANKED"
 msgstr "Play Ranked"
+
+msgid "OS19_PLAY_RANKED_DESC"
+msgstr "Improve your rank and earn RP"
+
+msgid "OS19_SEASONS_DESC"
+msgstr "Compete in seasonal ladders and earn exclusive rewards."
+
+msgid "OS19_SIGN_IN_BANNER"
+msgstr "Sign in to unlock online play, leaderboards and seasons."
 
 msgid "OS19_SEASON_TITLE"
 msgstr "SEASON 01"
@@ -3321,3 +3336,354 @@ msgstr "Play Reflex Rush with me: %s"
 
 msgid "OS25_SHARE_SUBJECT_INVITE"
 msgstr "Play Reflex Rush"
+
+msgid "OS27_NEW_RECORD"
+msgstr "New Record!"
+
+msgid "OS27_GAME_OVER"
+msgstr "Game Over"
+
+msgid "OS27_PLAY_AGAIN"
+msgstr "Play Again"
+
+msgid "OS27_WATCH_CONTINUE"
+msgstr "Watch Ad & Continue"
+
+msgid "OS27_CONTINUE_BODY"
+msgstr "Continue from your current score · %d"
+
+msgid "OS27_WATCH_DOUBLE"
+msgstr "Watch Ad & Double Score"
+
+msgid "OS27_DOUBLE_BODY"
+msgstr "Get %d × 2 = %d points"
+
+msgid "OS27_ORIGINAL_SCORE"
+msgstr "Original Score"
+
+msgid "OS27_BONUS_SCORE"
+msgstr "Bonus Score"
+
+msgid "OS27_FINAL_SCORE"
+msgstr "Final Score"
+
+msgid "OS27_SCORE_BREAKDOWN"
+msgstr "Original %d · Bonus %d · Final %d"
+
+msgid "OS27_CONTINUE_USED"
+msgstr "Continue Used"
+
+msgid "OS27_BONUS_CLAIMED"
+msgstr "Bonus Claimed"
+
+msgid "OS27_AD_LOADING"
+msgstr "Ad Loading"
+
+msgid "OS27_AD_UNAVAILABLE"
+msgstr "Ad Unavailable"
+
+msgid "OS27_CHANGE_MODE"
+msgstr "Change Mode"
+
+msgid "OS27_MAIN_MENU"
+msgstr "Main Menu"
+
+msgid "OS27_HIGHEST_LEVEL"
+msgstr "Highest Level"
+
+msgid "OS27_LONGEST_STREAK"
+msgstr "Longest Streak"
+
+msgid "OS27_AVG_REACTION"
+msgstr "Avg. Reaction"
+
+msgid "OS27_REACTION_MS"
+msgstr "%d ms"
+
+msgid "OS27_XP_EARNED"
+msgstr "Earned this run"
+
+msgid "OS27_MISSIONS_DONE"
+msgstr "Missions completed"
+
+msgid "OS27_ACHIEVEMENTS_DONE"
+msgstr "Achievements unlocked"
+
+msgid "OS27_BEST_LINE"
+msgstr "Best · %s · %d"
+
+msgid "ARENA_TITLE"
+msgstr "Arena"
+
+msgid "ARENA_STATUS_ONLINE"
+msgstr "Online"
+
+msgid "ARENA_STATUS_OFFLINE"
+msgstr "Offline"
+
+msgid "ARENA_SEASON_NUMBER"
+msgstr "SEASON %02d"
+
+msgid "ARENA_SEASON_LOADING"
+msgstr "Loading season…"
+
+msgid "ARENA_EXPLORE_SEASON"
+msgstr "Explore Season"
+
+msgid "ARENA_CURRENT_LEAGUE"
+msgstr "Current league: %s"
+
+msgid "ARENA_LEAGUE_POINTS"
+msgstr "League points: %s RP"
+
+msgid "ARENA_NEXT_LEAGUE"
+msgstr "Next league: %s"
+
+msgid "ARENA_RANKED_DESC"
+msgstr "Climb the ladder and raise your league"
+
+msgid "ARENA_LOCAL_TASKS"
+msgstr "Local Tasks"
+
+msgid "MODE_RANKED"
+msgstr "Ranked"
+
+msgid "MODE_DAILY"
+msgstr "Daily"
+
+msgid "OS10_ONLINE"
+msgstr "Online"
+
+msgid "OS10_CONNECTING"
+msgstr "Connecting…"
+
+msgid "OS10_AUTHENTICATING"
+msgstr "Signing in…"
+
+msgid "OS10_DEGRADED"
+msgstr "Limited connection"
+
+msgid "OS10_SESSION_EXPIRED"
+msgstr "Session expired"
+
+msgid "LB_TOP_PLAYERS"
+msgstr "Top Players"
+
+msgid "LB_SEASON_RANKINGS"
+msgstr "Season rankings"
+
+msgid "LB_FILTERS_TITLE"
+msgstr "Filters"
+
+msgid "LB_FILTER_MODE"
+msgstr "Game mode"
+
+msgid "LB_FILTER_DURATION"
+msgstr "Round length"
+
+msgid "LB_RESET_FILTERS"
+msgstr "Reset"
+
+msgid "LB_APPLY_FILTERS"
+msgstr "Apply"
+
+msgid "LB_COLUMN_PLAYER"
+msgstr "RANK / PLAYER"
+
+msgid "LB_COLUMN_SCORE"
+msgstr "SCORE"
+
+msgid "LB_CONTEXT_GLOBAL"
+msgstr "Global rankings"
+
+msgid "LB_CONTEXT_COUNTRY"
+msgstr "Country rankings"
+
+msgid "LB_CONTEXT_FRIENDS"
+msgstr "Friends rankings"
+
+msgid "LB_CONTEXT_RANKED"
+msgstr "Ranked RP"
+
+msgid "LB_EMPTY_TITLE"
+msgstr "No rankings yet"
+
+msgid "LB_EMPTY_SCORE"
+msgstr "Play this mode to earn a verified score."
+
+msgid "LB_EMPTY_RP"
+msgstr "Play Ranked to earn rating points."
+
+msgid "LB_EMPTY_FRIENDS"
+msgstr "Add friends to compare scores."
+
+msgid "LB_EMPTY_DAILY"
+msgstr "Complete today’s challenge to appear here."
+
+msgid "LB_PLAY_MODE"
+msgstr "Play now"
+
+msgid "LB_AI_BADGE"
+msgstr "AI"
+
+msgid "OS28_SIGN_IN_TITLE"
+msgstr "Sign in"
+
+msgid "OS28_SIGN_IN_HINT"
+msgstr "Use your Reflex Rush username and password."
+
+msgid "OS28_SIGN_IN"
+msgstr "Sign in"
+
+msgid "OS28_CREATE_ACCOUNT"
+msgstr "Create account"
+
+msgid "OS28_CONTINUE_GUEST"
+msgstr "Continue as guest"
+
+msgid "OS28_USERNAME"
+msgstr "Username"
+
+msgid "OS28_PASSWORD"
+msgstr "Password"
+
+msgid "OS28_CONFIRM_PASSWORD"
+msgstr "Confirm password"
+
+msgid "OS28_TOGGLE_PASSWORD"
+msgstr "Show / hide password"
+
+msgid "OS28_FORGOT_PASSWORD"
+msgstr "Forgot password"
+
+msgid "OS28_REGISTER_HINT"
+msgstr "Choose a unique username. Keep your recovery code safe."
+
+msgid "OS28_UPGRADE_TITLE"
+msgstr "Save your progress"
+
+msgid "OS28_UPGRADE_HINT"
+msgstr "Create a username to keep progress across devices."
+
+msgid "OS28_UPGRADE"
+msgstr "Create account"
+
+msgid "OS28_FORGOT_TITLE"
+msgstr "Account recovery"
+
+msgid "OS28_FORGOT_HINT"
+msgstr "Reset requires your username and recovery code. Email alone is not enough."
+
+msgid "OS28_RESET_TITLE"
+msgstr "Reset password"
+
+msgid "OS28_RESET_HINT"
+msgstr "Enter username, recovery code, and a new password."
+
+msgid "OS28_RESET_PASSWORD"
+msgstr "Reset password"
+
+msgid "OS28_RECOVERY_TITLE"
+msgstr "Recovery code"
+
+msgid "OS28_RECOVERY_WARN"
+msgstr "Store this code offline. It is shown only once and is required to recover your account."
+
+msgid "OS28_COPY_RECOVERY"
+msgstr "Copy recovery code"
+
+msgid "OS28_RECOVERY_COPIED"
+msgstr "Recovery code copied"
+
+msgid "OS28_RECOVERY_SAVED"
+msgstr "I saved my recovery code"
+
+msgid "OS28_RECOVERY_CODE"
+msgstr "Recovery code"
+
+msgid "OS28_ACCOUNT_SETTINGS"
+msgstr "Account settings"
+
+msgid "OS28_USERNAME_VALUE"
+msgstr "Username · %s"
+
+msgid "OS28_GUEST"
+msgstr "Guest account"
+
+msgid "OS28_CHANGE_PASSWORD"
+msgstr "Change password"
+
+msgid "OS28_CURRENT_PASSWORD"
+msgstr "Current password"
+
+msgid "OS28_NEW_PASSWORD"
+msgstr "New password"
+
+msgid "OS28_REGENERATE_RECOVERY"
+msgstr "Regenerate recovery code"
+
+msgid "OS28_LOGOUT_ALL"
+msgstr "Sign out all devices"
+
+msgid "OS28_SWITCH_TITLE"
+msgstr "Switch accounts?"
+
+msgid "OS28_SWITCH_HINT"
+msgstr "Signing in replaces this guest session. Guest progress is not merged into the other account."
+
+msgid "OS28_SWITCH_CONFIRM"
+msgstr "Switch account"
+
+msgid "OS28_SWITCH_CANCEL"
+msgstr "Stay as guest"
+
+msgid "OS28_SYNC_TITLE"
+msgstr "Cloud sync"
+
+msgid "OS28_SYNC_PENDING"
+msgstr "Cloud sync pending"
+
+msgid "OS28_SYNC_DONE"
+msgstr "Cloud sync completed"
+
+msgid "OS28_SYNC_FAILED"
+msgstr "Cloud sync could not finish"
+
+msgid "OS28_CONTINUE"
+msgstr "Continue"
+
+msgid "OS28_AUTHENTICATING"
+msgstr "Signing in…"
+
+msgid "OS28_AUTHENTICATED"
+msgstr "Signed in"
+
+msgid "OS28_SIGNED_OUT"
+msgstr "Signed out"
+
+msgid "OS28_NETWORK_UNAVAILABLE"
+msgstr "Network unavailable"
+
+msgid "OS28_SERVER_UNAVAILABLE"
+msgstr "Server unavailable"
+
+msgid "OS28_PASSWORD_CHANGED"
+msgstr "Password updated"
+
+msgid "OS28_ERR_INVALID_CREDENTIALS"
+msgstr "Username or password is incorrect"
+
+msgid "OS28_ERR_USERNAME_TAKEN"
+msgstr "This username is unavailable"
+
+msgid "OS28_ERR_INVALID_USERNAME"
+msgstr "Username must be 3–20 letters, numbers, or underscores"
+
+msgid "OS28_ERR_PASSWORD_SHORT"
+msgstr "Password must be at least 12 characters"
+
+msgid "OS28_ERR_PASSWORD_MISMATCH"
+msgstr "Passwords do not match"
+
+msgid "OS28_ERR_ALREADY_LINKED"
+msgstr "This account already has a username"

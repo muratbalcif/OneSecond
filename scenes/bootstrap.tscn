@@ -1,10 +1,9 @@
-[gd_scene load_steps=3 format=3]
+[gd_scene format=3 uid="uid://cjw8ajcgmnyty"]
 
-[ext_resource type="Script" path="res://ui/bootstrap.gd" id="1"]
-[ext_resource type="Theme" path="res://data/theme.tres" id="2"]
+[ext_resource type="Script" uid="uid://4ndejo1eljs8" path="res://ui/bootstrap.gd" id="1"]
+[ext_resource type="Theme" uid="uid://by8a8qw8c0k4" path="res://data/theme.tres" id="2"]
 
-
-[node name="Bootstrap" type="Control"]
+[node name="Bootstrap" type="Control" unique_id=1280760253]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -14,4 +13,3 @@ grow_vertical = 2
 mouse_filter = 2
 theme = ExtResource("2")
 script = ExtResource("1")
-

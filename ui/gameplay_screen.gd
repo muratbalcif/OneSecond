@@ -169,7 +169,13 @@ func _ready() -> void:
 	else:
 		controller.performance.restore_profiles(SaveService.store.performance_for(run_configuration.snapshot()),
 			run_configuration.mode_id == &"zen")
-	controller.begin(rules, _host, randi(), run_configuration.allow_multitouch, run_configuration)
+	var resume: ResultSession = ResultSessionService.take_resume()
+	if resume != null:
+		_previous_best = resume.previous_best
+		_result_token = resume.result_token
+		_progression_at_start = resume.progression_baseline.duplicate(true)
+		ResultSessionService.active = resume
+	controller.begin(rules, _host, randi(), run_configuration.allow_multitouch, run_configuration, resume)
 
 
 func _process(_delta: float) -> void:
@@ -474,6 +480,19 @@ func _persist_performance() -> void:
 
 func _finish(score: int, reason: StringName) -> void:
 	var summary: RunPerformance = controller.performance.summary()
+	# Flush round-level progression only; RUN_COMPLETED waits for finalization.
+	ProgressionService.flush()
+	var session: ResultSession = ResultSessionService.capture_from_gameplay(
+		controller, _previous_best, _result_token, _progression_at_start)
+	session.failure_reason = reason
+	session.raw_score = score
+	session.rewarded_score = score if session.reward_multiplier <= 1 else session.rewarded_score
+	if ResultSessionService.offer_continue_eligible(session) \
+			or ResultSessionService.offer_double_eligible(session):
+		_collect_progression(summary)
+		SceneRouter.game_over(score, reason, _restart_configuration(), summary, _previous_best, _result_token)
+		return
+	controller.emit_run_completed_if_needed()
 	ProgressionService.flush()
 	_collect_progression(summary)
 	if summary.progression_first_daily and run_configuration != null and run_configuration.daily_challenge != null:
@@ -487,6 +506,9 @@ func _finish(score: int, reason: StringName) -> void:
 		_persist_performance()
 	else:
 		summary.challenge_id = controller.configuration.daily_challenge.id
+	session.finalized = true
+	session.run_completed_emitted = true
+	ResultSessionService.mark_finalized(session)
 	SceneRouter.game_over(score, reason, _restart_configuration(), summary, _previous_best, _result_token)
 
 

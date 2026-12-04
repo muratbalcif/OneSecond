@@ -11,6 +11,7 @@ var state: State = State.OFFLINE
 var features: Dictionary = {}
 var player: Dictionary = {}
 var last_code: String
+var sync_status: String = ""
 var _base: String
 var _http: OnlineHttp
 var _auth: OnlineAuth
@@ -67,6 +68,10 @@ func enabled(feature: String) -> bool:
 	return configured() and features.get(feature, false) == true
 
 
+func has_feature(feature: String) -> bool:
+	return configured() and features.has(feature)
+
+
 func discover() -> bool:
 	if not configured() or state in [State.CONNECTING, State.AUTHENTICATING]:
 		return false
@@ -84,6 +89,7 @@ func discover() -> bool:
 
 
 func sign_in() -> bool:
+	## Guest / anonymous Firebase bootstrap (existing OS-10 flow).
 	if not enabled(AUTH_FEATURE) or state in [State.CONNECTING, State.AUTHENTICATING]:
 		return false
 	var epoch: int = _epoch
@@ -94,6 +100,196 @@ func sign_in() -> bool:
 	if not authenticated:
 		_update(State.SESSION_EXPIRED, _auth.error_code)
 		return false
+	return await _finish_authenticated_session(epoch)
+
+
+func register_username(username: String, password: String) -> Dictionary:
+	if not enabled("FEATURE_USERNAME_AUTH"):
+		return {"ok": false, "code": "FEATURE_DISABLED"}
+	if state in [State.CONNECTING, State.AUTHENTICATING]:
+		return {"ok": false, "code": "BUSY"}
+	var epoch: int = _epoch
+	_update(State.AUTHENTICATING)
+	var headers := PackedStringArray(["Content-Type: application/json"])
+	# Optional guest bearer so register can upgrade the current anonymous player.
+	var token: String = await _auth.token()
+	if not token.is_empty():
+		headers.append("Authorization: Bearer %s" % token)
+	var reply: OnlineHttp.Reply = await _http.send(
+		_base + PREFIX + "/auth/register", HTTPClient.METHOD_POST, headers,
+		JSON.stringify({"username": username, "password": password}))
+	if epoch != _epoch:
+		return {"ok": false, "code": "CANCELLED"}
+	if not reply.ok() or not reply.data is Dictionary:
+		_update(State.DEGRADED if state != State.ONLINE else state, reply.code)
+		return {"ok": false, "code": reply.code}
+	var finished: bool = await _complete_custom_token_login(str(reply.data.get("custom_token", "")), epoch)
+	if not finished:
+		return {"ok": false, "code": last_code if not last_code.is_empty() else "AUTH_FAILED"}
+	return {
+		"ok": true,
+		"recovery_code": str(reply.data.get("recovery_code", "")),
+		"player": player,
+	}
+
+
+func login_username(username: String, password: String) -> Dictionary:
+	if not enabled("FEATURE_USERNAME_AUTH"):
+		return {"ok": false, "code": "FEATURE_DISABLED"}
+	if state in [State.CONNECTING, State.AUTHENTICATING]:
+		return {"ok": false, "code": "BUSY"}
+	var epoch: int = _epoch
+	_update(State.AUTHENTICATING)
+	var reply: OnlineHttp.Reply = await _request("/auth/login", HTTPClient.METHOD_POST, {
+		"username": username, "password": password,
+	}, "")
+	if epoch != _epoch:
+		return {"ok": false, "code": "CANCELLED"}
+	if not reply.ok() or not reply.data is Dictionary:
+		_update(State.SESSION_EXPIRED if reply.code == "INVALID_CREDENTIALS" else State.DEGRADED, reply.code)
+		return {"ok": false, "code": reply.code}
+	var finished: bool = await _complete_custom_token_login(str(reply.data.get("custom_token", "")), epoch)
+	if not finished:
+		return {"ok": false, "code": last_code if not last_code.is_empty() else "AUTH_FAILED"}
+	return {"ok": true, "player": player}
+
+
+func guest_upgrade(username: String, password: String) -> Dictionary:
+	if not enabled("FEATURE_GUEST_ACCOUNT_UPGRADE"):
+		return {"ok": false, "code": "FEATURE_DISABLED"}
+	if player.is_empty() or state != State.ONLINE:
+		return {"ok": false, "code": "AUTH_REQUIRED"}
+	var epoch: int = _epoch
+	var reply: OnlineHttp.Reply = await call_api("/auth/guest-upgrade", HTTPClient.METHOD_POST, {
+		"username": username, "password": password,
+	})
+	if epoch != _epoch:
+		return {"ok": false, "code": "CANCELLED"}
+	if not reply.ok() or not reply.data is Dictionary:
+		return {"ok": false, "code": reply.code}
+	var finished: bool = await _complete_custom_token_login(str(reply.data.get("custom_token", "")), epoch)
+	if not finished:
+		return {"ok": false, "code": last_code if not last_code.is_empty() else "AUTH_FAILED"}
+	return {
+		"ok": true,
+		"recovery_code": str(reply.data.get("recovery_code", "")),
+		"player": player,
+	}
+
+
+func refresh_account_snapshot() -> Dictionary:
+	var reply: OnlineHttp.Reply = await call_api("/auth/me")
+	if reply.ok() and reply.data is Dictionary:
+		player = reply.data
+		changed.emit()
+		return reply.data
+	return {}
+
+
+func change_password(current_password: String, new_password: String) -> Dictionary:
+	var reply: OnlineHttp.Reply = await call_api("/auth/change-password", HTTPClient.METHOD_POST, {
+		"current_password": current_password, "new_password": new_password,
+	})
+	if not reply.ok() or not reply.data is Dictionary:
+		return {"ok": false, "code": reply.code}
+	var token: String = str(reply.data.get("custom_token", ""))
+	if not token.is_empty():
+		var epoch: int = _epoch
+		if not await _complete_custom_token_login(token, epoch):
+			return {"ok": false, "code": last_code if not last_code.is_empty() else "AUTH_FAILED"}
+	return {"ok": true, "player": player}
+
+
+func reset_password_with_recovery(username: String, recovery_code: String, new_password: String) -> Dictionary:
+	if not enabled("FEATURE_ACCOUNT_RECOVERY"):
+		return {"ok": false, "code": "FEATURE_DISABLED"}
+	var epoch: int = _epoch
+	_update(State.AUTHENTICATING)
+	var reply: OnlineHttp.Reply = await _request("/auth/recovery/reset-password", HTTPClient.METHOD_POST, {
+		"username": username, "recovery_code": recovery_code, "new_password": new_password,
+	}, "")
+	if epoch != _epoch:
+		return {"ok": false, "code": "CANCELLED"}
+	if not reply.ok() or not reply.data is Dictionary:
+		_update(State.DEGRADED, reply.code)
+		return {"ok": false, "code": reply.code}
+	var finished: bool = await _complete_custom_token_login(str(reply.data.get("custom_token", "")), epoch)
+	if not finished:
+		return {"ok": false, "code": last_code if not last_code.is_empty() else "AUTH_FAILED"}
+	return {
+		"ok": true,
+		"recovery_code": str(reply.data.get("recovery_code", "")),
+		"player": player,
+	}
+
+
+func regenerate_recovery_code(password: String) -> Dictionary:
+	if not enabled("FEATURE_ACCOUNT_RECOVERY"):
+		return {"ok": false, "code": "FEATURE_DISABLED"}
+	var reply: OnlineHttp.Reply = await call_api("/auth/recovery/regenerate", HTTPClient.METHOD_POST, {
+		"password": password,
+	})
+	if not reply.ok() or not reply.data is Dictionary:
+		return {"ok": false, "code": reply.code}
+	return {"ok": true, "recovery_code": str(reply.data.get("recovery_code", ""))}
+
+
+func logout_all_devices(password: String) -> Dictionary:
+	var reply: OnlineHttp.Reply = await call_api("/auth/logout-all", HTTPClient.METHOD_POST, {
+		"password": password,
+	})
+	if not reply.ok():
+		return {"ok": false, "code": reply.code}
+	sign_out()
+	return {"ok": true}
+
+
+func has_username_account() -> bool:
+	return bool(player.get("has_password", false)) or str(player.get("username", "")).length() > 0
+
+
+func is_guest_session() -> bool:
+	return not player.is_empty() and str(player.get("accountState", "anonymous")) == "anonymous" \
+		and not has_username_account()
+
+
+func account_switch_required(incoming_player_id: String) -> bool:
+	if player.is_empty() or incoming_player_id.is_empty():
+		return false
+	return str(player.get("id", "")) != incoming_player_id
+
+
+func clear_local_account_cache() -> void:
+	## Prevent previous player's private cache from leaking after account switch.
+	if _cloud != null:
+		_cloud.owners.clear()
+		_cloud.busy = false
+	_ranked_queue.clear()
+	_ranked_receipts.clear()
+	_ranked_receipt_payloads.clear()
+	_persist_ranked()
+	sync_status = ""
+
+
+func _complete_custom_token_login(custom_token: String, epoch: int) -> bool:
+	if custom_token.is_empty():
+		_update(State.SESSION_EXPIRED, "INVALID_TOKEN")
+		return false
+	var previous_id: String = str(player.get("id", ""))
+	var authenticated: bool = await _auth.sign_in_with_custom_token(custom_token)
+	if epoch != _epoch:
+		return false
+	if not authenticated:
+		_update(State.SESSION_EXPIRED, _auth.error_code)
+		return false
+	# Drop previous local private state before binding the new Firebase session.
+	if not previous_id.is_empty():
+		clear_local_account_cache()
+		player = {}
+	return await _finish_authenticated_session(epoch)
+
+
+func _finish_authenticated_session(epoch: int) -> bool:
 	var reply: OnlineHttp.Reply = await _request("/auth/bootstrap", HTTPClient.METHOD_POST, {}, _auth.id_token)
 	if epoch != _epoch:
 		return false
@@ -101,17 +297,38 @@ func sign_in() -> bool:
 		_update(State.DEGRADED, reply.code)
 		return false
 	player = reply.data
+	var me: Dictionary = await refresh_account_snapshot()
+	if not me.is_empty():
+		player = me
 	_update(State.ONLINE)
 	retry_ranked.call_deferred()
-	# Device row without push token — permission/token come later via register_push_token.
 	_register_push_after_sign_in.call_deferred()
+	_hydrate_server_authoritative.call_deferred()
+	if enabled("FEATURE_CLOUD_SYNC"):
+		run_cloud_sync.call_deferred()
 	return true
+
+
+func _hydrate_server_authoritative() -> void:
+	if player.is_empty():
+		return
+	if MonetizationService.has_method("refresh_online_economy"):
+		await MonetizationService.refresh_online_economy()
+
+
+func run_cloud_sync() -> void:
+	sync_status = "pending"
+	changed.emit()
+	var code: String = await sync_cloud()
+	sync_status = "completed" if code.is_empty() else code
+	changed.emit()
 
 
 func sign_out() -> void:
 	unregister_push_device()
 	_epoch += 1
 	_auth.sign_out()
+	clear_local_account_cache()
 	player = {}
 	_update(State.OFFLINE)
 
@@ -280,11 +497,20 @@ static func _setting(environment: String, project: String) -> String:
 func status_key() -> String:
 	match state:
 		State.CONNECTING: return "OS10_CONNECTING"
-		State.AUTHENTICATING: return "OS10_AUTHENTICATING"
-		State.ONLINE: return "OS10_ONLINE"
-		State.DEGRADED: return "OS10_DEGRADED"
+		State.AUTHENTICATING: return "OS28_AUTHENTICATING"
+		State.ONLINE:
+			if sync_status == "pending":
+				return "OS28_SYNC_PENDING"
+			if is_guest_session():
+				return "OS28_GUEST"
+			if not player.is_empty():
+				return "OS28_AUTHENTICATED"
+			return "OS10_ONLINE"
+		State.DEGRADED: return "OS28_SERVER_UNAVAILABLE"
 		State.SESSION_EXPIRED: return "OS10_SESSION_EXPIRED"
-	return "OS10_OFFLINE"
+	if not configured():
+		return "OS28_NETWORK_UNAVAILABLE"
+	return "OS28_SIGNED_OUT"
 
 
 const RANKED_QUEUE: String = "user://ranked-pending-v1.json"

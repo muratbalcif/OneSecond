@@ -51,6 +51,9 @@ export class Config {
   readonly trustProxy = process.env.TRUST_PROXY?.trim() ?? '';
   readonly allowedOrigins = (process.env.ALLOWED_ORIGINS ?? '').split(',').map((v) => v.trim()).filter(Boolean);
   readonly flags = this.readFlags();
+  readonly botPlayerCount = envInt('BOT_PLAYER_COUNT', 100, 0, 500);
+  readonly botLeaderboardTargetSize = envInt('BOT_LEADERBOARD_TARGET_SIZE', 100, 1, 500);
+  readonly botScoreUpdateIntervalMinutes = envInt('BOT_SCORE_UPDATE_INTERVAL_MINUTES', 30, 1, 1440);
   readonly ticketSigningKey: Buffer;
 
   constructor() {

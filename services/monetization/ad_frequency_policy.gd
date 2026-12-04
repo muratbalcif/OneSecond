@@ -50,7 +50,10 @@ func can_show_interstitial(context: AdRequestContext, utc_day: String, monotonic
 		return false
 	if _within_cooldown(_last_interstitial_msec, monotonic_msec, int(_config.get("interstitial_min_interval_seconds"))):
 		return false
-	if _within_cooldown(_last_rewarded_msec, monotonic_msec, int(_config.get("rewarded_cooldown_seconds"))):
+	# OS-27: never follow a rewarded ad with an interstitial sooner than 120s
+	# (or the configured interstitial interval when longer).
+	var after_rewarded: int = maxi(120, int(_config.get("interstitial_min_interval_seconds")))
+	if _within_cooldown(_last_rewarded_msec, monotonic_msec, after_rewarded):
 		return false
 	return true
 

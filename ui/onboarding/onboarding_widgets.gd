@@ -5,8 +5,8 @@ extends RefCounted
 
 
 static func title_block(parent: Container, title_key: String, body_key: String) -> void:
-	label(parent, title_key, DesignTokens.TITLE, DesignTokens.TEXT_PRIMARY)
-	label(parent, body_key, DesignTokens.BODY, DesignTokens.TEXT_SECONDARY)
+	label(parent, title_key, DesignTokens.TITLE + 8, DesignTokens.TEXT_PRIMARY)
+	label(parent, body_key, DesignTokens.HEADING - 2, DesignTokens.TEXT_SECONDARY)
 
 
 static func label(parent: Container, key: String, size: int, color: Color) -> Label:
@@ -68,12 +68,12 @@ static func speed_card(option: Dictionary, selected_ms: int, on_select: Callable
 	row.add_child(copy)
 	var title := Label.new()
 	title.text = String(option["title"])
-	title.add_theme_font_size_override("font_size", DesignTokens.HEADING - 4)
+	title.add_theme_font_size_override("font_size", DesignTokens.HEADING)
 	title.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	copy.add_child(title)
 	var body := Label.new()
 	body.text = String(option["body"])
-	body.add_theme_font_size_override("font_size", DesignTokens.CAPTION + 4)
+	body.add_theme_font_size_override("font_size", DesignTokens.BODY + 4)
 	body.add_theme_color_override("font_color", DesignTokens.TEXT_SECONDARY)
 	body.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	copy.add_child(body)
@@ -101,11 +101,11 @@ static func reward_card(parent: Container) -> void:
 	row.add_child(copy)
 	var amount := Label.new()
 	amount.text = "ONBOARD_REWARD_AMOUNT"
-	amount.add_theme_font_size_override("font_size", DesignTokens.HEADING)
+	amount.add_theme_font_size_override("font_size", DesignTokens.TITLE - 6)
 	amount.add_theme_color_override("font_color", DesignTokens.REWARD)
 	copy.add_child(amount)
 	var caption := Label.new()
 	caption.text = "ONBOARD_REWARD_CAPTION"
-	caption.add_theme_font_size_override("font_size", DesignTokens.CAPTION)
+	caption.add_theme_font_size_override("font_size", DesignTokens.BODY + 2)
 	caption.add_theme_color_override("font_color", DesignTokens.TEXT_SECONDARY)
 	copy.add_child(caption)

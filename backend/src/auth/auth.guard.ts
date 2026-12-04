@@ -38,16 +38,29 @@ export class AuthGuard implements CanActivate {
     await this.rate.rate('uid', token.uid, this.config.uidRequestsPerMinute);
     const identity = await this.prisma.playerIdentity.findUnique({
       where: { firebaseUid: token.uid },
-      select: { playerId: true, player: { select: { deletingAt: true } } },
+      select: {
+        playerId: true,
+        player: {
+          select: {
+            deletingAt: true,
+            credential: { select: { tokenVersion: true } },
+          },
+        },
+      },
     });
     if (!identity || identity.player.deletingAt) {
       throw new ApiError(403, 'PLAYER_UNAVAILABLE', 'The online player is unavailable.');
     }
+    const credential = identity.player.credential;
+    if (credential && typeof token.tv === 'number' && token.tv !== credential.tokenVersion) {
+      throw new ApiError(401, 'SESSION_REVOKED', 'Sign in again to continue.');
+    }
+    const linked = Boolean(credential) || token.firebase.sign_in_provider !== 'anonymous';
     request.authenticatedPlayer = {
       id: identity.playerId,
       firebaseUid: token.uid,
       admin: token.admin === true,
-      accountState: token.firebase.sign_in_provider === 'anonymous' ? 'anonymous' : 'linked',
+      accountState: linked ? 'linked' : 'anonymous',
     };
     return true;
   }

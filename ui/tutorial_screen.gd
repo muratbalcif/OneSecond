@@ -39,7 +39,7 @@ func _ready() -> void:
 	var header := HBoxContainer.new()
 	content.add_child(header)
 	_step_label = Label.new()
-	_step_label.add_theme_font_size_override("font_size", DesignTokens.CAPTION)
+	_step_label.add_theme_font_size_override("font_size", DesignTokens.BODY + 6)
 	_step_label.add_theme_color_override("font_color", DesignTokens.TEXT_SECONDARY)
 	header.add_child(_step_label)
 	var grow := Control.new()
@@ -49,8 +49,9 @@ func _ready() -> void:
 	_skip = Button.new()
 	_skip.flat = true
 	_skip.text = "SKIP"
-	_skip.add_theme_font_size_override("font_size", DesignTokens.BODY)
-	_skip.add_theme_color_override("font_color", DesignTokens.TEXT_SECONDARY)
+	_skip.custom_minimum_size = Vector2(DesignTokens.TOUCH, DesignTokens.TOUCH * 0.7)
+	_skip.add_theme_font_size_override("font_size", DesignTokens.HEADING - 4)
+	_skip.add_theme_color_override("font_color", DesignTokens.TEXT_PRIMARY)
 	_skip.pressed.connect(_skip_flow)
 	header.add_child(_skip)
 	_body = VBoxContainer.new()
@@ -71,12 +72,17 @@ func _ready() -> void:
 	_show_step()
 
 
-func _unhandled_input(event: InputEvent) -> void:
+func _input(event: InputEvent) -> void:
+	# Must use _input (not _unhandled_input): the mini-game Control absorbs GUI
+	# touches, so unhandled never fires and odd-shape taps appear dead.
 	if _step == Step.TUTORIAL and _runner != null:
-		_runner.handle_input(event)
-		if event is InputEventMouseButton or event is InputEventScreenTouch:
-			get_viewport().set_input_as_handled()
-	elif is_back_input(event):
+		if event is InputEventScreenTouch or event is InputEventMouseButton:
+			if _runner.handles_viewport_point(event.position) or not event.pressed:
+				_runner.handle_input(event)
+				if event.pressed:
+					get_viewport().set_input_as_handled()
+				return
+	if is_back_input(event):
 		handle_back()
 		get_viewport().set_input_as_handled()
 
@@ -96,7 +102,7 @@ func _show_step() -> void:
 		var style := StyleBoxFlat.new()
 		style.bg_color = DesignTokens.TEXT_PRIMARY if index == _step else Color(DesignTokens.TEXT_SECONDARY, 0.35)
 		style.set_corner_radius_all(8)
-		(_dots.get_child(index) as Panel).custom_minimum_size = Vector2(14, 14)
+		(_dots.get_child(index) as Panel).custom_minimum_size = Vector2(20, 20)
 		(_dots.get_child(index) as Panel).add_theme_stylebox_override("panel", style)
 	for child: Node in _body.get_children():
 		_body.remove_child(child)
@@ -117,15 +123,15 @@ func _show_step() -> void:
 
 func _build_welcome() -> void:
 	OnboardingWidgets.expand(_body)
-	OnboardingWidgets.art(_body, load("res://assets/branding/app_icon.svg") as Texture2D, Vector2(280, 280))
+	OnboardingWidgets.art(_body, load("res://assets/branding/app_icon.svg") as Texture2D, Vector2(300, 300))
 	var title := Label.new()
 	title.text = "REFLEX RUSH"
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	title.add_theme_font_size_override("font_size", DesignTokens.TITLE)
+	title.add_theme_font_size_override("font_size", DesignTokens.TITLE + 14)
 	title.add_theme_color_override("font_color", DesignTokens.PRIMARY)
 	_body.add_child(title)
-	OnboardingWidgets.label(_body, "ONBOARD_WELCOME_SLOGAN", DesignTokens.HEADING, DesignTokens.TEXT_PRIMARY)
-	OnboardingWidgets.label(_body, "ONBOARD_WELCOME_BODY", DesignTokens.BODY, DesignTokens.TEXT_SECONDARY)
+	OnboardingWidgets.label(_body, "ONBOARD_WELCOME_SLOGAN", DesignTokens.TITLE - 4, DesignTokens.TEXT_PRIMARY)
+	OnboardingWidgets.label(_body, "ONBOARD_WELCOME_BODY", DesignTokens.HEADING - 4, DesignTokens.TEXT_SECONDARY)
 	OnboardingWidgets.expand(_body)
 	_primary.text = "ONBOARD_START"
 

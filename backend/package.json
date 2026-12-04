@@ -11,6 +11,7 @@
     "test": "npm run build && node --test test/*.test.cjs",
     "migrate:deploy": "prisma migrate deploy --schema prisma",
     "seed": "node dist/seed.js",
+    "bots": "node dist/bots/ops-bots.js",
     "lint": "tsc --noEmit -p tsconfig.json",
     "test:e2e": "npm run build && node --test --test-concurrency=1 test/*.e2e.cjs"
   },
@@ -20,6 +21,7 @@
     "@nestjs/platform-express": "11.2.12",
     "@nestjs/swagger": "11.4.8",
     "@prisma/client": "6.19.0",
+    "argon2": "^0.41.1",
     "class-transformer": "0.5.1",
     "class-validator": "0.14.2",
     "express": "5.1.0",

@@ -13,6 +13,7 @@ model Player {
   createdAt         DateTime                 @default(now())
   deletingAt        DateTime?
   identity          PlayerIdentity?
+  credential        PlayerCredential?
   profile           PlayerProfile?
   settings          PlayerSettings?
   devices           PlayerDevice[]
@@ -63,6 +64,25 @@ model PlayerIdentity {
   firebaseUid String  @id @db.VarChar(128)
   playerId    String  @unique @db.Uuid
   player      Player  @relation(fields: [playerId], references: [id], onDelete: Cascade)
+}
+
+model PlayerCredential {
+  id                      String    @id @default(uuid()) @db.Uuid
+  playerId                String    @unique @db.Uuid
+  player                  Player    @relation(fields: [playerId], references: [id], onDelete: Cascade)
+  username                String    @db.VarChar(20)
+  normalizedUsername      String    @unique @db.VarChar(20)
+  passwordHash            String
+  recoveryCodeHash        String
+  recoveryEmail           String?   @db.VarChar(254)
+  recoveryEmailVerifiedAt DateTime?
+  passwordChangedAt       DateTime  @default(now())
+  tokenVersion            Int       @default(0)
+  lastLoginAt             DateTime?
+  createdAt               DateTime  @default(now())
+  updatedAt               DateTime  @updatedAt
+
+  @@index([lastLoginAt])
 }
 
 model PlayerProfile {

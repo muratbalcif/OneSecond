@@ -221,6 +221,9 @@ func _start_ticket() -> void:
 
 
 func _sign_in() -> void:
+	if OnlineService.enabled("FEATURE_USERNAME_AUTH"):
+		SceneRouter.auth(&"sign_in")
+		return
 	var generation: int = _generation
 	if await OnlineService.sign_in() and generation == _generation:
 		_load()

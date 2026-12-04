@@ -23,6 +23,7 @@ var _sc_packs: VBoxContainer
 var _premium: VBoxContainer
 var _store_status: Label
 var _return_after_sc: bool = false
+var _page_scroll: ScrollContainer
 
 const CATEGORY_NAMES: Array[String] = ["COS_CATEGORY_FEATURED", "COS_CATEGORY_THEMES", "COS_CATEGORY_SHAPES",
 	"COS_CATEGORY_EFFECTS", "COS_CATEGORY_SOUNDS", "COS_CATEGORY_AVATARS", "COS_CATEGORY_FRAMES",
@@ -43,6 +44,8 @@ func _ready() -> void:
 	MonetizationService.ad_provider.ad_event.connect(_on_ad_event)
 	MonetizationService.reward_finished.connect(_on_reward_finished)
 	_refresh()
+	if page == &"sc":
+		_open_sc_packs.call_deferred()
 
 
 func _build() -> void:
@@ -80,10 +83,11 @@ func _build() -> void:
 	_preview_label.add_theme_color_override("font_color", DesignTokens.PRIMARY)
 	_preview_label.visible = false
 	content.add_child(_preview_label)
-	var scroll := ScrollContainer.new()
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	content.add_child(scroll)
+	_page_scroll = ScrollContainer.new()
+	_page_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_page_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	content.add_child(_page_scroll)
+	var scroll := _page_scroll
 	var page_body := VBoxContainer.new()
 	page_body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	page_body.add_theme_constant_override("separation", 24)
@@ -266,8 +270,14 @@ func _open_sc_packs() -> void:
 	_return_after_sc = true
 	_selected_category = 0
 	_refresh()
+	# SC IAP packs live below the cosmetics grid — scroll them into view.
+	await get_tree().process_frame
+	if is_instance_valid(_page_scroll) and is_instance_valid(_store):
+		_page_scroll.ensure_control_visible(_store)
 	if is_instance_valid(_sc_packs):
 		_sc_packs.grab_focus()
+		if is_instance_valid(_page_scroll):
+			_page_scroll.ensure_control_visible(_sc_packs)
 
 
 func _on_purchase_flow(state: String, _product_id: String) -> void:

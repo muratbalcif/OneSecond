@@ -1,0 +1,62 @@
+extends SceneTree
+
+var _checks: int = 0
+var _failures: int = 0
+
+
+func _initialize() -> void:
+	call_deferred("_run")
+
+
+func _run() -> void:
+	_check(ResourceLoader.exists("res://scenes/auth.tscn"), "auth scene exists")
+	_check(ResourceLoader.exists("res://ui/auth/auth_screen.gd"), "auth screen script exists")
+	_check(ResourceLoader.exists("res://services/online/secure_storage_adapter.gd"), "secure storage adapter exists")
+
+	var router: String = FileAccess.get_file_as_string("res://services/scene_router.gd")
+	_check(router.contains('AUTH_PATH: String = "res://scenes/auth.tscn"'), "router exposes auth path")
+	_check(router.contains("func auth("), "router exposes auth()")
+
+	var auth_api: String = FileAccess.get_file_as_string("res://services/online/online_auth.gd")
+	_check(auth_api.contains("func sign_in_with_custom_token"), "OnlineAuth supports custom tokens")
+
+	var online_api: String = FileAccess.get_file_as_string("res://services/online/online_service.gd")
+	for method: String in [
+		"register_username", "login_username", "guest_upgrade",
+		"reset_password_with_recovery", "run_cloud_sync", "clear_local_account_cache",
+	]:
+		_check(online_api.contains("func %s" % method), "OnlineService %s" % method)
+
+	var economy: String = FileAccess.get_file_as_string("res://services/monetization/monetization_service.gd")
+	_check(economy.contains("func refresh_online_economy"), "economy refresh after login")
+
+	var locale: String = TranslationServer.get_locale()
+	for language: String in ["en", "tr"]:
+		TranslationServer.set_locale(language)
+		for key: String in [
+			"OS28_SIGN_IN", "OS28_CREATE_ACCOUNT", "OS28_CONTINUE_GUEST", "OS28_RECOVERY_WARN",
+			"OS28_SWITCH_HINT", "OS28_ACCOUNT_SETTINGS", "OS28_ERR_INVALID_CREDENTIALS",
+		]:
+			_check(tr(key) != key, "%s translates %s" % [language, key])
+	TranslationServer.set_locale(locale)
+
+	var source: String = FileAccess.get_file_as_string("res://ui/auth/auth_screen.gd")
+	_check(source.contains("_sign_in"), "auth screen has sign-in page")
+	_check(source.contains("_register"), "auth screen has register page")
+	_check(source.contains("_upgrade"), "auth screen has guest upgrade page")
+	_check(source.contains("_recovery_code"), "auth screen has recovery page")
+	_check(source.contains("_switch_confirm"), "auth screen has account switch page")
+	_check(source.contains("_sync_progress"), "auth screen has sync progress page")
+	_check(not source.contains("password123"), "auth screen does not hardcode passwords")
+
+	print("OS-28 auth: %d checks, %d failures" % [_checks, _failures])
+	quit(1 if _failures > 0 else 0)
+
+
+func _check(condition: bool, label: String) -> void:
+	_checks += 1
+	if not condition:
+		_failures += 1
+		push_error("FAIL: %s" % label)
+	else:
+		print("PASS: %s" % label)

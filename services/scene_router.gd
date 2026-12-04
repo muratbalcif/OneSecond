@@ -15,6 +15,7 @@ const DUELS_DASHBOARD_PATH: String = "res://scenes/duels_dashboard.tscn"
 const DUEL_RESULT_PATH: String = "res://scenes/duel_result.tscn"
 const SEASON_DASHBOARD_PATH: String = "res://scenes/season_dashboard.tscn"
 const SHOP_PATH: String = "res://scenes/cosmetic_shop.tscn"
+const AUTH_PATH: String = "res://scenes/auth.tscn"
 
 var _ranked_result: Dictionary = {}
 var _daily_result: Dictionary = {}
@@ -79,6 +80,10 @@ func online(page: StringName = &"account") -> void:
 	_request(ONLINE_PATH, 0, page)
 
 
+func auth(page: StringName = &"sign_in") -> void:
+	_request(AUTH_PATH, 0, page)
+
+
 func friends_dashboard() -> void:
 	_request(FRIENDS_DASHBOARD_PATH)
 
@@ -138,8 +143,12 @@ func settings() -> void:
 	_request("res://scenes/settings.tscn")
 
 
-func shop() -> void:
-	_request(SHOP_PATH)
+func shop(focus: StringName = &"shop") -> void:
+	_request(SHOP_PATH, 0, focus)
+
+
+func shop_sc() -> void:
+	shop(&"sc")
 
 
 func customization() -> void:
@@ -185,7 +194,7 @@ func _change(path: String, score: int, reason: StringName, configuration: RunCon
 	elif path == DAILY_RESULT_PATH:
 		scene.set("receipt", _daily_result)
 		_daily_result = {}
-	elif path in [PROGRESSION_PATH, ONLINE_PATH]:
+	elif path in [PROGRESSION_PATH, ONLINE_PATH, AUTH_PATH]:
 		scene.set("page", reason)
 	elif path == DUEL_RESULT_PATH:
 		scene.set("duel_id", _duel_id)

@@ -24,7 +24,10 @@ const REWARD_CONFIG_PATH: String = "res://data/monetization/reward_config.tres"
 const PLACEMENT_GAME_OVER: String = "interstitial_natural_game_over"
 const PLACEMENT_SHOP_BONUS: String = "rewarded_shop_bonus"
 const PLACEMENT_DAILY_BONUS: String = "rewarded_daily_bonus"
+const PLACEMENT_GAME_OVER_CONTINUE: String = "game_over_continue"
+const PLACEMENT_GAME_OVER_DOUBLE_SCORE: String = "game_over_double_score"
 const MZG_SETTING: String = "online/mzg_purchase_api_base_url"
+var _result_finalized_for_interstitial: bool = false
 
 var ad_provider: AdProvider
 var purchase_provider: PurchaseProvider
@@ -74,6 +77,8 @@ func _ready() -> void:
 		admob.rewards_by_placement = {
 			PLACEMENT_SHOP_BONUS: [RewardedAdService.SHOP_BONUS, int(reward_config.get("shop_bonus_sc"))],
 			PLACEMENT_DAILY_BONUS: [RewardedAdService.DAILY_BONUS, int(reward_config.get("daily_bonus_sc"))],
+			PLACEMENT_GAME_OVER_CONTINUE: [RewardedAdService.GAME_OVER_CONTINUE, 1],
+			PLACEMENT_GAME_OVER_DOUBLE_SCORE: [RewardedAdService.GAME_OVER_DOUBLE_SCORE, 1],
 		}
 		admob.initialization_completed.connect(_on_ads_initialized)
 		ad_provider = admob
@@ -101,7 +106,7 @@ func _ready() -> void:
 	var raw_transactions: Variant = saved.get("reward_transactions", {})
 	var reward_store := RewardTransactionStore.new(raw_transactions if raw_transactions is Dictionary else {}, CosmeticService.persist_reward_transactions)
 	rewarded_ads = RewardedAdService.new(ad_provider, frequency, reward_store,
-		CosmeticService.grant_monetization_reward, reward_config,
+		_grant_rewarded_transaction, reward_config,
 		CosmeticService.persist_ad_frequency, fullscreen, _reward_request_allowed)
 	rewarded_ads.recover_pending()
 	var raw_entitlements: Variant = saved.get("purchase_entitlements", {})
@@ -335,6 +340,12 @@ func _apply_granted(transaction: PurchaseTransaction) -> void:
 	_remove_pending(transaction.purchase_token)
 
 
+func refresh_online_economy() -> void:
+	## Pull server-authoritative wallet + entitlements after cross-device login.
+	await _refresh_verified_entitlements()
+	await _refresh_wallet()
+
+
 func _refresh_wallet() -> void:
 	if OnlineService.player.is_empty() or not OnlineService.enabled("FEATURE_SOFT_CURRENCY"):
 		return
@@ -436,8 +447,39 @@ func record_run(game_mode: String, eligible: bool) -> void:
 		interstitial_ads.ensure_loaded(PLACEMENT_GAME_OVER)
 
 
+func feature_rewarded_continue() -> bool:
+	return _feature_rewarded_gate(bool(_ad_config.feature_rewarded_continue) if _ad_config != null else false,
+		"FEATURE_REWARDED_CONTINUE")
+
+
+func feature_rewarded_double_score() -> bool:
+	return _feature_rewarded_gate(bool(_ad_config.feature_rewarded_double_score) if _ad_config != null else false,
+		"FEATURE_REWARDED_DOUBLE_SCORE")
+
+
+func _feature_rewarded_gate(local_enabled: bool, feature: String) -> bool:
+	if not local_enabled or _ad_config == null or not _ad_config.rewarded_enabled:
+		return false
+	# Only enforce remote flags when the server explicitly published them.
+	if OnlineService.configured() and OnlineService.has_feature("FEATURE_REWARDED_ADS") \
+			and not OnlineService.enabled("FEATURE_REWARDED_ADS"):
+		return false
+	if OnlineService.configured() and OnlineService.has_feature(feature) \
+			and not OnlineService.enabled(feature):
+		return false
+	return true
+
+
+func note_result_finalized(_game_mode: String) -> void:
+	_result_finalized_for_interstitial = true
+	if interstitial_ads != null and forced_ads_allowed():
+		interstitial_ads.ensure_loaded(PLACEMENT_GAME_OVER)
+
+
 func show_game_over_interstitial(game_mode: String, natural: bool) -> bool:
 	if interstitial_ads == null or not forced_ads_allowed():
+		return false
+	if not _result_finalized_for_interstitial:
 		return false
 	if placement_policy != null and not placement_policy.allows_interstitial_mode(game_mode):
 		return false
@@ -455,6 +497,57 @@ func show_game_over_interstitial(game_mode: String, natural: bool) -> bool:
 	context.round_active = false
 	var request_id: String = interstitial_ads.try_show(context, _utc_day(), Time.get_ticks_msec())
 	return not request_id.is_empty()
+
+
+func game_over_rewarded_ready(placement_id: String) -> bool:
+	return can_request_ads() and _ad_config.rewarded_enabled and ad_provider != null \
+		and ad_provider.is_rewarded_ready(placement_id)
+
+
+func preload_game_over_rewarded() -> void:
+	if ad_provider == null or not can_request_ads() or not _ad_config.rewarded_enabled:
+		return
+	if feature_rewarded_continue():
+		ad_provider.load_rewarded(PLACEMENT_GAME_OVER_CONTINUE)
+	if feature_rewarded_double_score():
+		ad_provider.load_rewarded(PLACEMENT_GAME_OVER_DOUBLE_SCORE)
+
+
+func show_game_over_continue_ad(session_id: String, game_mode: String) -> bool:
+	return _show_game_over_rewarded(PLACEMENT_GAME_OVER_CONTINUE, RewardedAdService.GAME_OVER_CONTINUE,
+		session_id, game_mode)
+
+
+func show_game_over_double_score_ad(session_id: String, game_mode: String, _raw_score: int) -> bool:
+	return _show_game_over_rewarded(PLACEMENT_GAME_OVER_DOUBLE_SCORE, RewardedAdService.GAME_OVER_DOUBLE_SCORE,
+		session_id, game_mode)
+
+
+func _show_game_over_rewarded(placement_id: String, reward_type: String, session_id: String, game_mode: String) -> bool:
+	if rewarded_ads == null or session_id.is_empty():
+		return false
+	if reward_type == RewardedAdService.GAME_OVER_CONTINUE and not feature_rewarded_continue():
+		return false
+	if reward_type == RewardedAdService.GAME_OVER_DOUBLE_SCORE and not feature_rewarded_double_score():
+		return false
+	if not game_over_rewarded_ready(placement_id):
+		preload_game_over_rewarded()
+		return false
+	var context := AdRequestContext.create(placement_id, "local-profile", session_id, game_mode)
+	context.foreground = AppState.foreground
+	context.consent_permits_ads = consent.ads_may_be_requested()
+	context.ad_ready = true
+	context.fullscreen_active = fullscreen.is_active()
+	context.round_active = false
+	return not rewarded_ads.request_reward(context, reward_type, 1, _utc_day(), Time.get_ticks_msec()).is_empty()
+
+
+func _grant_rewarded_transaction(transaction: Dictionary) -> bool:
+	var reward_type: String = str(transaction.get("reward_type", ""))
+	if reward_type in [RewardedAdService.GAME_OVER_CONTINUE, RewardedAdService.GAME_OVER_DOUBLE_SCORE]:
+		# Score / continue grants are applied by ResultSessionService after reward_finished.
+		return true
+	return CosmeticService.grant_monetization_reward(transaction)
 
 
 func rewarded_ready() -> bool:

@@ -69,3 +69,5 @@ run_godot --script res://tests/os23_duels.gd
 run_godot --script res://tests/os24_seasons.gd
 run_godot --script res://tests/os25_share_deeplink.gd
 run_godot --script res://tests/os25_ads_placement.gd
+run_godot --script res://tests/os27_result_session.gd
+run_godot --script res://tests/os28_auth.gd

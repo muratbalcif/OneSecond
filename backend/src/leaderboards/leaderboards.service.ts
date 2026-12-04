@@ -1,5 +1,6 @@
 import { BadRequestException, Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
+import { BotsService } from '../bots/bots.service';
 import { PrismaService } from '../common/prisma.service';
 import { RedisService } from '../common/redis.service';
 import { Config } from '../config/config';
@@ -21,6 +22,7 @@ export interface LeaderboardEntry {
   score: number;
   rank: number;
   position: number;
+  is_bot?: boolean;
 }
 
 type View = 'page' | 'self' | 'near';
@@ -42,6 +44,7 @@ export class LeaderboardService {
     private readonly db: PrismaService,
     private readonly config: Config,
     private readonly redis: RedisService,
+    private readonly bots: BotsService,
   ) {}
 
   async board(playerId: string, query: LeaderboardQuery, view: View = 'page') {
@@ -66,8 +69,9 @@ export class LeaderboardService {
     const player = await this.db.player.findUnique({ where: { id: playerId }, include: { profile: true } });
     const mine = player?.publicCode ?? '';
     const country = query.country ?? player?.profile?.country ?? '';
+    const botVersion = await this.bots.version();
     const cacheKey = await this.cacheKey(part, scope, country, query.period ?? 'all_time',
-      query.season_id ?? '', view, query.cursor ?? '', playerId);
+      query.season_id ?? '', view, query.cursor ?? '', playerId, botVersion);
     const cached = await this.readCache(cacheKey);
     if (cached) return cached;
 
@@ -77,6 +81,59 @@ export class LeaderboardService {
           (f."lowId" = ${playerId}::uuid AND f."highId" = s."playerId") OR
           (f."highId" = ${playerId}::uuid AND f."lowId" = s."playerId")
       ))` : Prisma.empty;
+
+    const bestCte = Prisma.sql`
+      SELECT u."publicCode" public_code, COALESCE(p."displayName", '') display_name,
+        COALESCE(p."avatarId", 'avatar_default') avatar_id,
+        COALESCE(p."country", '') country,
+        COALESCE((prog."snapshot"->'profile'->>'total_xp')::int, 0) total_xp,
+        MAX(s."score") score
+      FROM "CompetitiveScore" s
+      JOIN "Player" u ON u."id" = s."playerId"
+      LEFT JOIN "PlayerProfile" p ON p."playerId" = s."playerId"
+      LEFT JOIN "PlayerProgression" prog ON prog."playerId" = s."playerId"
+      WHERE u."deletingAt" IS NULL AND s."partition" = ${part}
+        AND s."acceptedAt" >= ${from.start} AND s."acceptedAt" < ${from.end}
+        AND (COALESCE(p."publicProfile", false) OR s."playerId" = ${playerId}::uuid)
+        AND NOT EXISTS (SELECT 1 FROM "PlayerBlock" b WHERE
+          (b."blockerId" = ${playerId}::uuid AND b."blockedId" = s."playerId") OR
+          (b."blockedId" = ${playerId}::uuid AND b."blockerId" = s."playerId"))
+        ${scopeFilter}
+      GROUP BY u."publicCode", p."displayName", p."avatarId", p."country", prog."snapshot"
+    `;
+
+    const includeBots = view === 'page' && scope !== 'friends'
+      && this.config.enabled('FEATURE_BOT_LEADERBOARDS');
+    if (includeBots) {
+      const realRows = await this.db.$queryRaw<RawEntry[]>(Prisma.sql`
+        WITH best AS (${bestCte})
+        SELECT *, 0::integer rank, 0::integer position FROM best
+        ORDER BY score DESC, public_code LIMIT 500
+      `);
+      const realCount = realRows.length;
+      const visibleBots = this.bots.visibleBotCount(realCount);
+      const botRows = await this.bots.boardRows({
+        partition: part,
+        period: query.period ?? 'all_time',
+        country: scope === 'country' ? country : undefined,
+        limit: visibleBots,
+      });
+      const merged = this.mergeEntries(
+        realRows.map((row) => ({
+          public_code: row.public_code,
+          display_name: row.display_name,
+          avatar_id: row.avatar_id,
+          country: row.country,
+          level: levelFor(Number(row.total_xp) || 0),
+          score: row.score,
+          is_bot: false,
+        })),
+        botRows,
+        query.cursor,
+      );
+      await this.writeCache(cacheKey, merged);
+      return merged;
+    }
 
     let window = Prisma.sql`TRUE`;
     if (view === 'self') window = Prisma.sql`public_code = ${mine}`;
@@ -89,25 +146,7 @@ export class LeaderboardService {
     }
 
     const rows = await this.db.$queryRaw<RawEntry[]>(Prisma.sql`
-      WITH best AS (
-        SELECT u."publicCode" public_code, COALESCE(p."displayName", '') display_name,
-          COALESCE(p."avatarId", 'avatar_default') avatar_id,
-          COALESCE(p."country", '') country,
-          COALESCE((prog."snapshot"->'profile'->>'total_xp')::int, 0) total_xp,
-          MAX(s."score") score
-        FROM "CompetitiveScore" s
-        JOIN "Player" u ON u."id" = s."playerId"
-        LEFT JOIN "PlayerProfile" p ON p."playerId" = s."playerId"
-        LEFT JOIN "PlayerProgression" prog ON prog."playerId" = s."playerId"
-        WHERE u."deletingAt" IS NULL AND s."partition" = ${part}
-          AND s."acceptedAt" >= ${from.start} AND s."acceptedAt" < ${from.end}
-          AND (COALESCE(p."publicProfile", false) OR s."playerId" = ${playerId}::uuid)
-          AND NOT EXISTS (SELECT 1 FROM "PlayerBlock" b WHERE
-            (b."blockerId" = ${playerId}::uuid AND b."blockedId" = s."playerId") OR
-            (b."blockedId" = ${playerId}::uuid AND b."blockerId" = s."playerId"))
-          ${scopeFilter}
-        GROUP BY u."publicCode", p."displayName", p."avatarId", p."country", prog."snapshot"
-      ), ranked AS (
+      WITH best AS (${bestCte}), ranked AS (
         SELECT *, (RANK() OVER (ORDER BY score DESC))::integer rank,
           (ROW_NUMBER() OVER (ORDER BY score DESC, public_code))::integer position FROM best
       )
@@ -124,6 +163,7 @@ export class LeaderboardService {
       score: row.score,
       rank: row.rank,
       position: row.position,
+      is_bot: false,
     }));
     const last = entries[Math.min(100, rows.length) - 1];
     const payload = {
@@ -255,16 +295,61 @@ export class LeaderboardService {
     const player = await this.db.player.findUnique({ where: { id: playerId }, include: { profile: true } });
     const mine = player?.publicCode ?? '';
     const country = query.country ?? player?.profile?.country ?? '';
-    const cacheKey = await this.cacheKey('ranked-rp', scope, country, 'all_time', '', view, query.cursor ?? '', playerId);
+    const botVersion = await this.bots.version();
+    const cacheKey = await this.cacheKey('ranked-rp', scope, country, 'all_time', '', view, query.cursor ?? '', playerId, botVersion);
     const cached = await this.readCache(cacheKey);
     if (cached) return cached;
 
-    const scopeFilter = scope === 'country' ? Prisma.sql`AND p."country" = ${country}`
+    const friendsFilter = scope === 'country' ? Prisma.sql`AND p."country" = ${country}`
       : scope === 'friends' ? Prisma.sql`AND (r."playerId" = ${playerId}::uuid OR EXISTS (
         SELECT 1 FROM "Friendship" f WHERE
           (f."lowId" = ${playerId}::uuid AND f."highId" = r."playerId") OR
           (f."highId" = ${playerId}::uuid AND f."lowId" = r."playerId")
       ))` : Prisma.empty;
+
+    const includeBots = view === 'page' && scope !== 'friends'
+      && this.config.enabled('FEATURE_BOT_LEADERBOARDS');
+    if (includeBots) {
+      const realRows = await this.db.$queryRaw<RawEntry[]>(Prisma.sql`
+        SELECT u."publicCode" public_code, COALESCE(p."displayName", '') display_name,
+          COALESCE(p."avatarId", 'avatar_default') avatar_id,
+          COALESCE(p."country", '') country,
+          COALESCE((prog."snapshot"->'profile'->>'total_xp')::int, 0) total_xp,
+          r."ratingPoints" score,
+          0::integer rank, 0::integer position
+        FROM "RankedRating" r
+        JOIN "Player" u ON u."id" = r."playerId"
+        LEFT JOIN "PlayerProfile" p ON p."playerId" = r."playerId"
+        LEFT JOIN "PlayerProgression" prog ON prog."playerId" = r."playerId"
+        WHERE u."deletingAt" IS NULL AND r."totalMatches" > 0
+          AND (COALESCE(p."publicProfile", false) OR r."playerId" = ${playerId}::uuid)
+          AND NOT EXISTS (SELECT 1 FROM "PlayerBlock" b WHERE
+            (b."blockerId" = ${playerId}::uuid AND b."blockedId" = r."playerId") OR
+            (b."blockedId" = ${playerId}::uuid AND b."blockerId" = r."playerId"))
+          ${friendsFilter}
+        ORDER BY score DESC, public_code LIMIT 500
+      `);
+      const visibleBots = this.bots.visibleBotCount(realRows.length);
+      const botRows = await this.bots.rpBoardRows({
+        country: scope === 'country' ? country : undefined,
+        limit: visibleBots,
+      });
+      const merged = this.mergeEntries(
+        realRows.map((row) => ({
+          public_code: row.public_code,
+          display_name: row.display_name,
+          avatar_id: row.avatar_id,
+          country: row.country,
+          level: levelFor(Number(row.total_xp) || 0),
+          score: row.score,
+          is_bot: false,
+        })),
+        botRows,
+        query.cursor,
+      );
+      await this.writeCache(cacheKey, merged);
+      return merged;
+    }
 
     let window = Prisma.sql`TRUE`;
     if (view === 'self') window = Prisma.sql`public_code = ${mine}`;
@@ -292,7 +377,7 @@ export class LeaderboardService {
           AND NOT EXISTS (SELECT 1 FROM "PlayerBlock" b WHERE
             (b."blockerId" = ${playerId}::uuid AND b."blockedId" = r."playerId") OR
             (b."blockedId" = ${playerId}::uuid AND b."blockerId" = r."playerId"))
-          ${scopeFilter}
+          ${friendsFilter}
       ), ranked AS (
         SELECT *, (RANK() OVER (ORDER BY score DESC))::integer rank,
           (ROW_NUMBER() OVER (ORDER BY score DESC, public_code))::integer position FROM best
@@ -310,6 +395,7 @@ export class LeaderboardService {
       score: row.score,
       rank: row.rank,
       position: row.position,
+      is_bot: false,
     }));
     const last = entries[Math.min(100, rows.length) - 1];
     const payload = {
@@ -394,9 +480,51 @@ export class LeaderboardService {
     return { start: new Date(0), end };
   }
 
+  private mergeEntries(
+    reals: Array<Omit<LeaderboardEntry, 'rank' | 'position'> & { is_bot?: boolean }>,
+    bots: Array<Omit<LeaderboardEntry, 'rank' | 'position'> & { is_bot: true }>,
+    cursor?: string,
+  ): { entries: LeaderboardEntry[]; next_cursor: string | null } {
+    const combined = [...reals, ...bots].sort((a, b) => {
+      if (b.score !== a.score) return b.score - a.score;
+      return a.public_code.localeCompare(b.public_code);
+    });
+    let start = 0;
+    if (cursor) {
+      const parsed = this.parseCursor(cursor);
+      start = combined.findIndex((row) => row.score < parsed.score
+        || (row.score === parsed.score && row.public_code > parsed.code));
+      if (start < 0) start = combined.length;
+    }
+    const slice = combined.slice(start, start + 101);
+    let previousScore: number | null = null;
+    let previousRank = 0;
+    const entries: LeaderboardEntry[] = slice.slice(0, 100).map((row, index) => {
+      const absolute = start + index;
+      if (previousScore === null || row.score !== previousScore) {
+        previousRank = absolute + 1;
+        previousScore = row.score;
+      }
+      return {
+        ...row,
+        is_bot: Boolean(row.is_bot),
+        rank: previousRank,
+        position: absolute + 1,
+      };
+    });
+    const last = entries[entries.length - 1];
+    return {
+      entries,
+      next_cursor: slice.length > 100 && last
+        ? Buffer.from(JSON.stringify([last.score, last.public_code])).toString('base64url')
+        : null,
+    };
+  }
+
   private async cacheKey(
     part: string, scope: string, country: string, period: string,
     seasonId: string, view: string, cursor: string, playerId: string,
+    botVersion = '0',
   ): Promise<string> {
     let version = '0';
     let friendsVersion = '0';
@@ -407,7 +535,7 @@ export class LeaderboardService {
       }
     } catch { /* fall through to unversioned key */ }
     return [
-      'os:lb', version, friendsVersion, part, scope, country || '-', period, seasonId || '-',
+      'os:lb', version, friendsVersion, botVersion, part, scope, country || '-', period, seasonId || '-',
       view, cursor || '-', playerId,
     ].join(':');
   }
