@@ -117,41 +117,14 @@ func _preference(key: String, property: String) -> CheckButton:
 
 
 func _leaderboards() -> void:
-	var scopes: Array[String] = ["global"]
-	if OnlineService.enabled("FEATURE_COUNTRY_LEADERBOARDS"):
-		scopes.append("country")
-	if OnlineService.enabled("FEATURE_FRIENDS"):
-		scopes.append("friends")
-	_picker("OS10_SCOPE", scopes, "OS10_SCOPE_", _scope, _select_scope)
-	_picker("GAME_MODES", MODES, "MODE_", _mode, _select_mode)
-	if _mode == "category_master":
-		_picker("SELECT_CATEGORY", CATEGORIES, "CATEGORY_", _category, _select_category)
-	var periods: Array[String] = PERIODS.duplicate()
-	if not OnlineService.enabled("FEATURE_SEASONS"):
-		periods.erase("seasonal")
-	_picker("OS10_PERIOD", periods, "OS10_PERIOD_", _period, _select_period)
-	if _mode != "extreme":
-		_selector()
-	if _period == "seasonal":
-		_season_controls()
-	var actions := HBoxContainer.new()
-	_body.add_child(actions)
-	ProgressionWidgets.action(actions, "OS10_REFRESH", _open.bind(&"leaderboards"))
+	# OS-19 polished leaderboard lives on its own scene; keep this page as a bridge.
+	ProgressionWidgets.text(_body, "OS19_LEADERBOARDS", DesignTokens.HEADING)
+	ProgressionWidgets.action(_body, "OS19_OPEN_LEADERBOARDS", SceneRouter.competition_leaderboards, true)
+	ProgressionWidgets.action(_body, "OS19_COMPETITION", SceneRouter.competition)
 	if OnlineService.enabled("FEATURE_RANKED_PLAY"):
-		ProgressionWidgets.action(actions, "OS10_RANKED", _open.bind(&"ranked"))
+		ProgressionWidgets.action(_body, "OS10_RANKED", _open.bind(&"ranked"))
 	if OnlineService.enabled("FEATURE_ONLINE_DAILY_CHALLENGES"):
-		ProgressionWidgets.action(actions, "OS10_ONLINE_DAILY", _open.bind(&"online_daily"))
-	if not _require_account():
-		return
-	var list := VBoxContainer.new()
-	_body.add_child(list)
-	var query: Dictionary = _partition()
-	var cache_key: String = str(OnlineService.player.get("id", "")) + JSON.stringify(query)
-	_cursor = ""
-	if _boards.has(cache_key):
-		_show_board(list, _boards[cache_key], false)
-		ProgressionWidgets.text(list, tr("OS10_CACHED_AT") % _board_time[cache_key], DesignTokens.CAPTION)
-	_load_board(list, query, cache_key, _generation)
+		ProgressionWidgets.action(_body, "OS10_ONLINE_DAILY", _open.bind(&"online_daily"))
 
 
 func _load_board(list: VBoxContainer, query: Dictionary, cache_key: String,

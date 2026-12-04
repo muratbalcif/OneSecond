@@ -5,6 +5,7 @@ import { Config } from '../config/config';
 import { PrismaService } from '../common/prisma.service';
 import { RedisService } from '../common/redis.service';
 import { ApiError } from '../common/http';
+import { LeaderboardService } from '../leaderboards/leaderboards.service';
 import { CHUNK_SIZE, dailyId, dailySeed, Evidence, MAX_ROUNDS, partition, replay, RunConfig, sha256, Submission, supports } from './rules';
 
 interface Chunk {
@@ -19,7 +20,7 @@ interface ChunkLog { rounds: Evidence[]; digests: string[]; }
 @Injectable()
 export class CompetitionService {
   constructor(private readonly db: PrismaService, private readonly config: Config,
-    private readonly redis: RedisService) {}
+    private readonly redis: RedisService, private readonly leaderboards: LeaderboardService) {}
 
   async issue(playerId: string, cfg: RunConfig, seed?: string, db: Prisma.TransactionClient = this.db) {
     this.config.require(cfg.mode_id === 'duel' ? 'FEATURE_DUELS'
@@ -120,7 +121,12 @@ export class CompetitionService {
         }
       }
       return receipt;
-    }, { isolationLevel: 'Serializable' });
+    }, { isolationLevel: 'Serializable' }).then(async (receipt) => {
+      if (receipt && (receipt as { status?: string }).status === 'ACCEPTED' && cfg.mode_id !== 'duel') {
+        await this.leaderboards.invalidatePartition(run.partition);
+      }
+      return receipt;
+    });
   }
 
   private async verifyDuel(db: Prisma.TransactionClient, run: { id: string; playerId: string; config: unknown }) {

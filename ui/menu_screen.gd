@@ -144,11 +144,11 @@ func _build_online_menu() -> void:
 	var status: Label = label(OnlineService.status_key(), DesignTokens.CAPTION)
 	_online_menu_update(row, status)
 	OnlineService.changed.connect(_online_menu_update.bind(row, status))
-	var boards: Button = _action(row, "OS10_LEADERBOARDS", &"statistics", SceneRouter.online.bind(&"leaderboards"))
+	var competition: Button = _action(row, "OS19_COMPETITION", &"trophy", SceneRouter.competition)
 	var friends: Button = _action(row, "OS10_FRIENDS", &"home", SceneRouter.online.bind(&"friends"))
 	_action(row, "OS10_ACCOUNT", &"settings", SceneRouter.online.bind(&"account"))
-	_online_buttons_update(boards, friends)
-	OnlineService.changed.connect(_online_buttons_update.bind(boards, friends))
+	_online_buttons_update(competition, friends)
+	OnlineService.changed.connect(_online_buttons_update.bind(competition, friends))
 
 
 func _online_menu_update(row: HBoxContainer, status: Label) -> void:
@@ -156,8 +156,8 @@ func _online_menu_update(row: HBoxContainer, status: Label) -> void:
 	row.visible = OnlineService.enabled("FEATURE_ONLINE_AUTH")
 
 
-func _online_buttons_update(boards: Button, friends: Button) -> void:
-	boards.visible = OnlineService.enabled("FEATURE_GLOBAL_LEADERBOARDS")
+func _online_buttons_update(competition: Button, friends: Button) -> void:
+	competition.visible = OnlineService.enabled("FEATURE_ONLINE_AUTH")
 	friends.visible = OnlineService.enabled("FEATURE_FRIENDS")
 
 

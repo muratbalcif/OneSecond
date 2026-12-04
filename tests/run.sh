@@ -57,3 +57,4 @@ run_godot --script res://tests/os12_admob_provider.gd
 run_godot --script res://tests/os14_os15_ads.gd
 run_godot --script res://tests/os16_onboarding.gd
 run_godot --script res://tests/os17_purchases.gd
+run_godot --script res://tests/os19_competition.gd

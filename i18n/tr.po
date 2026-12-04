@@ -2287,6 +2287,9 @@ msgstr "Ana Sayfa"
 msgid "NAV_CHALLENGES"
 msgstr "Görevler"
 
+msgid "NAV_COMPETITION"
+msgstr "Rekabet"
+
 msgid "NAV_SHOP"
 msgstr "Mağaza"
 
@@ -2490,3 +2493,195 @@ msgstr "Başlangıç ödülü"
 
 msgid "ONBOARD_PLAY_FIRST"
 msgstr "İlk oyununu oyna"
+
+msgid "OS19_COMPETITION"
+msgstr "Rekabet"
+
+msgid "OS19_LEADERBOARDS"
+msgstr "Liderlik"
+
+msgid "OS19_LEADERBOARDS_DESC"
+msgstr "Dünya ve Türkiye"
+
+msgid "OS19_FRIENDS"
+msgstr "Arkadaşlar"
+
+msgid "OS19_FRIENDS_DESC"
+msgstr "Arkadaşlarını bul"
+
+msgid "OS19_DUELS"
+msgstr "Düello"
+
+msgid "OS19_DUELS_DESC"
+msgstr "Rakibine meydan oku"
+
+msgid "OS19_DAILY"
+msgstr "Günlük Mücadele"
+
+msgid "OS19_DAILY_DESC"
+msgstr "Günün sıralaması"
+
+msgid "OS19_PLAY_RANKED"
+msgstr "Dereceli Oyna"
+
+msgid "OS19_SEASON_TITLE"
+msgstr "SEZON 01"
+
+msgid "OS19_SEASON_RANK_PLACEHOLDER"
+msgstr "Derecesiz"
+
+msgid "OS19_SEASON_DETAIL_PLACEHOLDER"
+msgstr "Doğrulanmış dereceli sonuçlar burada görünecek"
+
+msgid "OS19_OPEN_SEASON"
+msgstr "Sezon detayı"
+
+msgid "OS19_SEASON_COMING"
+msgstr "Sezonlar yakında"
+
+msgid "OS19_RANKED_COMING"
+msgstr "Dereceli oyun yakında"
+
+msgid "OS19_FRIENDS_COMING"
+msgstr "Arkadaşlar yakında"
+
+msgid "OS19_DUELS_COMING"
+msgstr "Düellolar yakında"
+
+msgid "OS19_DAILY_COMING"
+msgstr "Çevrimiçi günlük mücadeleler yakında"
+
+msgid "OS19_COMING_SOON"
+msgstr "Yakında"
+
+msgid "OS19_LOCAL_CHALLENGES"
+msgstr "Yerel görevler ve mücadeleler"
+
+msgid "OS19_ONLINE_UNAVAILABLE"
+msgstr "Çevrimiçi rekabet şu anda kullanılamıyor"
+
+msgid "OS19_OPEN_LEADERBOARDS"
+msgstr "Liderlik tablosunu aç"
+
+msgid "OS19_LEADERBOARDS_DISABLED"
+msgstr "Liderlik tabloları şu anda kapalı"
+
+msgid "OS19_LOADING"
+msgstr "Sıralama yükleniyor…"
+
+msgid "OS19_REFRESH"
+msgstr "Yenile"
+
+msgid "OS19_RETRY"
+msgstr "Tekrar dene"
+
+msgid "OS19_MORE"
+msgstr "Daha fazla"
+
+msgid "OS19_EMPTY_LEADERBOARD"
+msgstr "Henüz doğrulanmış skor yok. Burada görünmek için Dereceli oyna."
+
+msgid "OS19_OFFLINE"
+msgstr "Çevrimdışısın"
+
+msgid "OS19_REQUEST_FAILED"
+msgstr "Liderlik tablosu yüklenemedi"
+
+msgid "OS19_YOUR_RANK"
+msgstr "Senin sıran"
+
+msgid "OS19_ROW_META"
+msgstr "%s · Sv. %d"
+
+msgid "OS19_GOLD"
+msgstr "Altın"
+
+msgid "OS19_SILVER"
+msgstr "Gümüş"
+
+msgid "OS19_BRONZE"
+msgstr "Bronz"
+
+msgid "OS19_SCOPE_GLOBAL"
+msgstr "Küresel"
+
+msgid "OS19_SCOPE_COUNTRY"
+msgstr "Ülke"
+
+msgid "OS19_PERIOD_ALL_TIME"
+msgstr "Tüm zamanlar"
+
+msgid "OS19_PERIOD_WEEKLY"
+msgstr "Haftalık"
+
+msgid "OS19_PERIOD_DAILY"
+msgstr "Günlük"
+
+msgid "OS10_LEADERBOARDS"
+msgstr "Liderlik"
+
+msgid "OS10_FRIENDS"
+msgstr "Arkadaşlar"
+
+msgid "OS10_DUELS"
+msgstr "Düellolar"
+
+msgid "OS10_ACCOUNT"
+msgstr "Hesap"
+
+msgid "OS10_SIGN_IN"
+msgstr "Giriş yap"
+
+msgid "OS10_SIGN_OUT"
+msgstr "Çıkış yap"
+
+msgid "OS10_REFRESH"
+msgstr "Yenile"
+
+msgid "OS10_LOADING"
+msgstr "Yükleniyor…"
+
+msgid "OS10_EMPTY"
+msgstr "Henüz bir şey yok"
+
+msgid "OS10_MORE"
+msgstr "Daha fazla"
+
+msgid "OS10_AUTH_REQUIRED"
+msgstr "Devam etmek için giriş yap"
+
+msgid "OS10_OFFLINE"
+msgstr "Çevrimdışısın"
+
+msgid "OS10_DISABLED"
+msgstr "Bu özellik kapalı"
+
+msgid "OS10_REQUEST_FAILED"
+msgstr "İstek başarısız"
+
+msgid "OS10_ACCOUNT_CONFLICT"
+msgstr "Hesap çakışması"
+
+msgid "OS10_ANONYMOUS"
+msgstr "Oyuncu"
+
+msgid "OS10_RANKED"
+msgstr "Dereceli"
+
+msgid "OS10_ONLINE_DAILY"
+msgstr "Çevrimiçi günlük"
+
+msgid "OS10_MY_RANK"
+msgstr "Sıralaman: #%s · %s"
+
+msgid "OS10_COUNTRY_CODE"
+msgstr "Ülke (ISO)"
+
+msgid "OS10_PUBLIC_NAME"
+msgstr "Herkese açık ad"
+
+msgid "OS10_PUBLIC_PROFILE"
+msgstr "Herkese açık profil"
+
+msgid "OS10_PLAYER_CODE"
+msgstr "Oyuncu kodu: %s"
