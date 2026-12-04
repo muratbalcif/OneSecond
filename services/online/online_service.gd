@@ -67,6 +67,10 @@ func enabled(feature: String) -> bool:
 	return configured() and features.get(feature, false) == true
 
 
+func has_feature(feature: String) -> bool:
+	return configured() and features.has(feature)
+
+
 func discover() -> bool:
 	if not configured() or state in [State.CONNECTING, State.AUTHENTICATING]:
 		return false

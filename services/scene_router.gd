@@ -138,8 +138,12 @@ func settings() -> void:
 	_request("res://scenes/settings.tscn")
 
 
-func shop() -> void:
-	_request(SHOP_PATH)
+func shop(focus: StringName = &"shop") -> void:
+	_request(SHOP_PATH, 0, focus)
+
+
+func shop_sc() -> void:
+	shop(&"sc")
 
 
 func customization() -> void:

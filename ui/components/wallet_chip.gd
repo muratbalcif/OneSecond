@@ -29,7 +29,7 @@ func _ready() -> void:
 	amount.add_theme_font_override("font", bold)
 	row.add_child(amount)
 	_icon(row, "plus", 36)
-	pressed.connect(SceneRouter.shop)
+	pressed.connect(SceneRouter.shop_sc)
 	CosmeticService.changed.connect(refresh)
 	refresh()
 

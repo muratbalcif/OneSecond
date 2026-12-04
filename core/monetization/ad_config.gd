@@ -12,6 +12,9 @@ enum AdEnvironment { DEVELOPMENT, STAGING, PRODUCTION }
 @export var test_ads_enabled: bool = true
 @export var mediation_enabled: bool = false
 @export var production_ads_enabled: bool = false
+## Local OS-27 gates; production online flags stay off until ops flip FEATURE_REWARDED_*.
+@export var feature_rewarded_continue: bool = true
+@export var feature_rewarded_double_score: bool = true
 @export_range(0, 1000, 1) var interstitial_min_completed_runs: int = 3
 ## Show on every Nth eligible completed run (3 → runs 3, 6, 9…).
 @export_range(0, 100, 1) var interstitial_every_n_completed_runs: int = 3

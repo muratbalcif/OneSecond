@@ -19,6 +19,8 @@ var _mode_chips: HBoxContainer
 var _stat_grid: GridContainer
 var _reward_row: HBoxContainer
 var _version_label: Label
+var _result_session: ResultSession
+var _reward_busy: bool = false
 
 
 func _ready() -> void:
@@ -40,7 +42,7 @@ func _build_menu() -> void:
 	brand.texture = load("res://assets/home/logo.svg") as Texture2D
 	brand.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	brand.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	brand.custom_minimum_size.y = 420.0
+	brand.custom_minimum_size.y = 360.0
 	brand.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	content.add_child(brand)
 	label("MENU_TAGLINE", DesignTokens.HEADING, DesignTokens.TEXT_SECONDARY)
@@ -50,14 +52,17 @@ func _build_menu() -> void:
 	var key: String = "ACTION_PLAY_PRACTICE" if configuration.personalized and _mode == &"classic" else "ACTION_PLAY"
 	var play := _action(content, key, &"play", _play_mode, true)
 	play.tooltip_text = tr("QUICK_PLAY")
-	_style_play(play, &"play", 250, 92)
+	_style_play(play, &"play", 220, 84)
 	var tiles := HBoxContainer.new()
-	tiles.add_theme_constant_override("separation", 24)
+	tiles.add_theme_constant_override("separation", 20)
 	content.add_child(tiles)
-	_home_tile(tiles, "HOME_GAME_MODES", "tile_modes", Color("#3FE59A"), SceneRouter.modes)
-	_home_tile(tiles, "HOME_DAILY", "tile_daily", Color("#A98BFF"), SceneRouter.progression.bind(&"daily"))
-	_home_tile(tiles, "PROG_MISSIONS", "tile_missions", Color("#FF6B86"), SceneRouter.progression.bind(&"missions"))
-	_build_online_menu()
+	HubWidgets.row_tile(tiles, "HOME_GAME_MODES", load("res://assets/home/tile_modes.svg") as Texture2D,
+		Color("#3FE59A"), SceneRouter.modes)
+	HubWidgets.row_tile(tiles, "PROG_MISSIONS", load("res://assets/home/tile_missions.svg") as Texture2D,
+		Color("#FF6B86"), SceneRouter.progression.bind(&"missions"))
+	HubWidgets.banner(content, "HOME_DAILY", "HOME_DAILY_DESC",
+		load("res://assets/missions/calendar.svg") as Texture2D, Color("#A98BFF"),
+		SceneRouter.progression.bind(&"daily"), load("res://assets/missions/trophy.svg") as Texture2D)
 	spacer()
 
 
@@ -101,64 +106,8 @@ func _style_play(play: Button, glyph_name: StringName, height: int, font_size: i
 		play.add_theme_stylebox_override(state, fill)
 
 
-func _home_tile(parent: Container, key: String, art: String, tone: Color, run: Callable) -> void:
-	var tile := ArcadeButton.new()
-	tile.text = key
-	tile.icon = load("res://assets/home/%s.svg" % art) as Texture2D
-	tile.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	tile.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP
-	tile.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	tile.custom_minimum_size.y = 300
-	tile.size_flags_stretch_ratio = 1.0
-	tile.add_theme_constant_override("icon_max_width", 112)
-	tile.add_theme_constant_override("h_separation", 18)
-	tile.add_theme_font_override("font", _bold_font(tile))
-	for state: StringName in [&"normal", &"hover", &"pressed", &"hover_pressed", &"focus"]:
-		var panel := StyleBoxFlat.new()
-		panel.bg_color = tone.darkened(0.78 if state == &"normal" else 0.68)
-		panel.border_color = Color(tone, 0.85 if state == &"normal" else 1.0)
-		panel.set_border_width_all(3)
-		panel.set_corner_radius_all(32)
-		panel.set_content_margin_all(20)
-		panel.content_margin_top = 34
-		panel.shadow_color = Color(tone, 0.18)
-		panel.shadow_size = 16
-		tile.add_theme_stylebox_override(state, panel)
-	tile.pressed.connect(run)
-	parent.add_child(tile)
-	tile.add_theme_font_size_override("font_size", 34)
-
-
 func _bold_font(host: Control) -> FontVariation:
-	var bold := FontVariation.new()
-	bold.base_font = host.get_theme_default_font()
-	bold.variation_embolden = 0.9
-	return bold
-
-
-func _build_online_menu() -> void:
-	if not OnlineService.configured():
-		return
-	var row := HBoxContainer.new()
-	content.add_child(row)
-	var status: Label = label(OnlineService.status_key(), DesignTokens.CAPTION)
-	_online_menu_update(row, status)
-	OnlineService.changed.connect(_online_menu_update.bind(row, status))
-	var competition: Button = _action(row, "OS19_COMPETITION", &"trophy", SceneRouter.competition)
-	var friends: Button = _action(row, "OS10_FRIENDS", &"home", SceneRouter.friends_dashboard)
-	_action(row, "OS10_ACCOUNT", &"settings", SceneRouter.online.bind(&"account"))
-	_online_buttons_update(competition, friends)
-	OnlineService.changed.connect(_online_buttons_update.bind(competition, friends))
-
-
-func _online_menu_update(row: HBoxContainer, status: Label) -> void:
-	status.text = OnlineService.status_key()
-	row.visible = OnlineService.enabled("FEATURE_ONLINE_AUTH")
-
-
-func _online_buttons_update(competition: Button, friends: Button) -> void:
-	competition.visible = OnlineService.enabled("FEATURE_ONLINE_AUTH")
-	friends.visible = OnlineService.enabled("FEATURE_FRIENDS")
+	return HubWidgets.bold_font(host)
 
 
 func _build_progress_header() -> void:
@@ -207,8 +156,13 @@ func _build_progress_header() -> void:
 		name_label.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 		column.add_child(name_label)
 	var meter: ProgressBar = ProgressionWidgets.meter(column, int(level["earned"]), int(level["required"]))
-	meter.custom_minimum_size = Vector2(240, 16)
+	meter.custom_minimum_size = Vector2(280, 18)
 	meter.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	var xp := Label.new()
+	xp.text = tr("HOME_XP") % [int(level["earned"]), int(level["required"])]
+	xp.add_theme_font_size_override("font_size", DesignTokens.CAPTION + 4)
+	xp.add_theme_color_override("font_color", DesignTokens.TEXT_SECONDARY)
+	column.add_child(xp)
 	row.add_child(WalletChip.new())
 
 
@@ -268,81 +222,72 @@ func _build_game_over() -> void:
 	if run_configuration != null and run_configuration.daily_challenge != null and run_performance != null:
 		_build_daily_result()
 		return
+	content.add_theme_constant_override("separation", 16)
+	_result_session = ResultSessionService.active
+	if _result_session == null:
+		_result_session = ResultSession.new()
+		_result_session.raw_score = run_score
+		_result_session.rewarded_score = run_score
+		_result_session.failure_reason = failure_reason
+		_result_session.configuration = run_configuration
+		_result_session.previous_best = previous_best
+		_result_session.result_token = result_token
+		if run_configuration != null:
+			_result_session.mode_id = run_configuration.mode_id
+			_result_session.duration_ms = run_configuration.duration_ms
 	var record: bool = is_new_record()
-	var tone: Color = DesignTokens.REWARD if record else DesignTokens.TEXT_PRIMARY
-	var hero := PanelContainer.new()
-	var hero_style := StyleBoxFlat.new()
-	hero_style.bg_color = Color("#1A1F3A")
-	hero_style.border_color = DesignTokens.REWARD if record else Color("#2C3452")
-	hero_style.set_border_width_all(3)
-	hero_style.set_corner_radius_all(44)
-	hero_style.set_content_margin_all(32)
-	hero_style.shadow_color = Color(DesignTokens.REWARD, 0.25) if record else Color(0, 0, 0, 0.3)
-	hero_style.shadow_size = 28
-	hero.add_theme_stylebox_override("panel", hero_style)
-	content.add_child(hero)
-	var stack := VBoxContainer.new()
-	stack.alignment = BoxContainer.ALIGNMENT_CENTER
-	stack.add_theme_constant_override("separation", 8)
-	hero.add_child(stack)
-	var heading := HBoxContainer.new()
-	heading.alignment = BoxContainer.ALIGNMENT_CENTER
-	heading.add_theme_constant_override("separation", 16)
-	stack.add_child(heading)
-	if record:
-		heading.add_child(ProgressionWidgets.art("res://assets/missions/trophy.svg", 72))
-	var title := Label.new()
-	title.text = "NEW_RECORD" if record else "GAME_OVER_TITLE"
-	title.add_theme_font_override("font", _bold_font(title))
-	title.add_theme_font_size_override("font_size", DesignTokens.TITLE)
-	title.add_theme_color_override("font_color", tone)
-	heading.add_child(title)
-	_score_label = Label.new()
-	_score_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_score_label.add_theme_font_override("font", _bold_font(_score_label))
-	_score_label.add_theme_font_size_override("font_size", 190)
-	_score_label.add_theme_color_override("font_color", tone)
-	ArcadeTypography.use_tabular(_score_label)
-	stack.add_child(_score_label)
-	if not failure_reason.is_empty():
-		var reason: Label = ProgressionWidgets.pill(stack, tr(failure_reason), DesignTokens.ERROR)
-		reason.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	_mode_chips = HBoxContainer.new()
-	_mode_chips.alignment = BoxContainer.ALIGNMENT_CENTER
-	_mode_chips.add_theme_constant_override("separation", 12)
-	stack.add_child(_mode_chips)
-	_record_card = RecordCard.new()
-	content.add_child(_record_card)
+	var display_score: int = _result_session.display_score() if _result_session != null else run_score
+	var mode_key: String = tr("MODE_" + String(_result_session.mode_id).to_upper())
+	var duration_key: String = tr(RoundDuration.label_key(_result_session.duration_ms))
+	var best_text: String = ""
+	if _result_session.previous_best >= 0:
+		best_text = tr("OS27_BEST_LINE") % [duration_key, maxi(_result_session.previous_best, _result_session.raw_score)]
+	_score_label = GameResultLayout.hero(content, record, display_score, failure_reason, mode_key, duration_key, best_text)
 	var scroll := ScrollContainer.new()
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	content.add_child(scroll)
 	var details := VBoxContainer.new()
 	details.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	details.add_theme_constant_override("separation", 16)
+	details.add_theme_constant_override("separation", 14)
 	scroll.add_child(details)
+	_mode_chips = HBoxContainer.new()
 	_stat_grid = GridContainer.new()
-	_stat_grid.columns = 2
-	_stat_grid.add_theme_constant_override("h_separation", 16)
-	_stat_grid.add_theme_constant_override("v_separation", 16)
-	details.add_child(_stat_grid)
 	_reward_row = HBoxContainer.new()
-	_reward_row.add_theme_constant_override("separation", 16)
-	details.add_child(_reward_row)
+	var stats: Array[Dictionary] = []
+	if run_performance != null:
+		stats.append({"icon": &"statistics", "value": run_performance.highest_difficulty, "label": "OS27_HIGHEST_LEVEL", "tone": DesignTokens.REWARD})
+		stats.append({"icon": &"challenges", "value": run_performance.longest_streak, "label": "OS27_LONGEST_STREAK", "tone": DesignTokens.REWARD})
+		var reaction: String = "—" if run_performance.average_reaction_ms < 0 else tr("OS27_REACTION_MS") % run_performance.average_reaction_ms
+		stats.append({"icon": &"timer", "value": reaction, "label": "OS27_AVG_REACTION", "tone": DesignTokens.PRIMARY})
+		GameResultLayout.stats_row(details, stats)
+		var rewards: Array[Dictionary] = []
+		if run_performance.progression_xp > 0:
+			rewards.append({"icon": &"play", "value": "+%d XP" % run_performance.progression_xp, "label": "OS27_XP_EARNED", "tone": DesignTokens.PRIMARY, "ratio": 1.4})
+		if run_performance.progression_missions > 0:
+			rewards.append({"icon": &"check", "value": str(run_performance.progression_missions), "label": "OS27_MISSIONS_DONE", "tone": DesignTokens.PRIMARY})
+		if not run_performance.progression_achievements.is_empty():
+			rewards.append({"icon": &"trophy", "value": str(run_performance.progression_achievements.size()), "label": "OS27_ACHIEVEMENTS_DONE", "tone": DesignTokens.REWARD})
+		GameResultLayout.rewards_row(details, rewards)
+		if _result_session.double_score_used:
+			ProgressionWidgets.text(details, tr("OS27_SCORE_BREAKDOWN") % [
+				_result_session.raw_score, _result_session.bonus_score(), _result_session.display_score(),
+			], DesignTokens.BODY, DesignTokens.REWARD)
+	_build_rewarded_actions(details)
 	var again := ArcadeButton.new()
-	again.text = "ACTION_RESTART"
+	again.text = "OS27_PLAY_AGAIN"
 	again.primary = true
 	again.pressed.connect(_restart)
 	content.add_child(again)
-	_style_play(again, &"restart", 170, 60)
+	_style_play(again, &"restart", 160, 56)
 	var navigation := HBoxContainer.new()
 	navigation.add_theme_constant_override("separation", 16)
 	content.add_child(navigation)
-	_action(navigation, "CHANGE_MODE", &"settings", SceneRouter.modes)
-	_action(navigation, "ACTION_MENU", &"home", SceneRouter.menu)
+	_action(navigation, "OS27_CHANGE_MODE", &"settings", _leave_to_modes)
+	_action(navigation, "OS27_MAIN_MENU", &"home", _leave_to_menu)
+	MonetizationService.preload_game_over_rewarded()
 	var first_presentation: bool = FeedbackService.results(result_token, record, failure_reason)
-	if first_presentation and run_configuration != null:
-		# Let the score land before an eligible interstitial covers it.
+	if first_presentation and run_configuration != null and (_result_session == null or _result_session.finalized):
 		get_tree().create_timer(1.2).timeout.connect(func() -> void:
 			if is_inside_tree():
 				MonetizationService.show_game_over_interstitial(String(run_configuration.mode_id), not failure_reason.is_empty()))
@@ -353,6 +298,51 @@ func _build_game_over() -> void:
 		celebration.z_index = 4
 		celebration.display(&"new_record", Vector2.INF, SettingsService.reduced_motion, 0,
 			SaveService.store.effect_intensity)
+
+
+func _build_rewarded_actions(parent: Container) -> void:
+	if _result_session == null or _result_session.finalized:
+		return
+	var continue_ok: bool = ResultSessionService.offer_continue_eligible(_result_session)
+	var double_ok: bool = ResultSessionService.offer_double_eligible(_result_session)
+	if not continue_ok and not double_ok:
+		return
+	if continue_ok:
+		var continue_ready: bool = MonetizationService.game_over_rewarded_ready(MonetizationService.PLACEMENT_GAME_OVER_CONTINUE)
+		GameResultLayout.rewarded_action(parent, "OS27_WATCH_CONTINUE",
+			tr("OS27_CONTINUE_BODY") % _result_session.raw_score, Color("#8B5CF6"),
+			_on_continue_ad, continue_ready, false)
+	if double_ok:
+		var double_ready: bool = MonetizationService.game_over_rewarded_ready(MonetizationService.PLACEMENT_GAME_OVER_DOUBLE_SCORE)
+		GameResultLayout.rewarded_action(parent, "OS27_WATCH_DOUBLE",
+			tr("OS27_DOUBLE_BODY") % [_result_session.raw_score, _result_session.raw_score * 2], Color("#FBBF24"),
+			_on_double_ad, double_ready, false)
+
+
+func _on_continue_ad() -> void:
+	if _reward_busy or _result_session == null:
+		return
+	_reward_busy = true
+	if not ResultSessionService.begin_rewarded_action(&"continue", _result_session):
+		_reward_busy = false
+
+
+func _on_double_ad() -> void:
+	if _reward_busy or _result_session == null:
+		return
+	_reward_busy = true
+	if not ResultSessionService.begin_rewarded_action(&"double_score", _result_session):
+		_reward_busy = false
+
+
+func _leave_to_modes() -> void:
+	ResultSessionService.finalize_if_needed(_result_session)
+	SceneRouter.modes()
+
+
+func _leave_to_menu() -> void:
+	ResultSessionService.finalize_if_needed(_result_session)
+	SceneRouter.menu()
 
 
 func _build_settings() -> void:
@@ -511,10 +501,11 @@ func _notification(what: int) -> void:
 
 
 func is_new_record() -> bool:
+	var score: int = _result_session.raw_score if _result_session != null else run_score
 	if run_configuration != null and run_configuration.daily_challenge != null:
-		return previous_best >= 0 and run_score > previous_best and failure_reason == &"DAILY_CHALLENGE_COMPLETE"
+		return previous_best >= 0 and score > previous_best and failure_reason == &"DAILY_CHALLENGE_COMPLETE"
 	return run_configuration != null and run_configuration.snapshot().record_eligible \
-		and previous_best >= 0 and run_score > previous_best
+		and previous_best >= 0 and score > previous_best
 
 
 func _refresh_scores() -> void:
@@ -525,8 +516,9 @@ func _refresh_scores() -> void:
 		if run_configuration != null and run_configuration.daily_challenge != null and run_performance != null:
 			_refresh_daily_result()
 			return
-		_score_label.text = str(run_score)
-	if page == Page.SETTINGS:
+		var shown: int = _result_session.display_score() if _result_session != null else run_score
+		_score_label.text = str(shown)
+	if page == Page.SETTINGS or page == Page.GAME_OVER:
 		return
 	var configuration: RunConfiguration = run_configuration
 	if configuration == null:
@@ -607,6 +599,7 @@ func _on_duration_selected(duration_ms: int) -> void:
 
 
 func _restart() -> void:
+	ResultSessionService.finalize_if_needed(_result_session)
 	SceneRouter.play(run_configuration)
 
 

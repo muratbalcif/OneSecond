@@ -7,7 +7,7 @@ Verify against **current** official Play Console / App Store Connect docs at rel
 ### Build
 
 - [ ] Signed AAB produced from Godot export
-- [ ] Package ID `com.mzglabs.onesecond` (unchanged)
+- [ ] Package ID `com.mzglabs.reflexrush` (store app id; product IDs stay `onesecond_*`)
 - [ ] Version code / name bumped intentionally
 - [ ] Target SDK meets current Play requirement (confirm in console)
 - [ ] Native libs include arm64-v8a
@@ -41,7 +41,7 @@ Verify against **current** official Play Console / App Store Connect docs at rel
 
 ### Build
 
-- [ ] Bundle ID `com.mzglabs.onesecond`
+- [ ] Bundle ID `com.mzglabs.reflexrush`
 - [ ] Signing + provisioning profiles
 - [ ] Release archive / TestFlight build
 - [ ] Privacy Manifest + Required Reason APIs reviewed
@@ -61,7 +61,7 @@ Until the IAP block is cleared: **App Store release = NO-GO**.
 - [ ] App Privacy nutrition labels match SDKs
 - [ ] Account deletion requirement satisfied
 - [ ] Login services / Sign in with Apple rules reviewed if applicable
-- [ ] Universal Links AASA published with real `TEAMID.com.mzglabs.onesecond`
+- [ ] Universal Links AASA published with real `TEAMID.com.mzglabs.reflexrush`
 
 ## Shared content
 

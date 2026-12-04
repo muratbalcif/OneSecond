@@ -27,12 +27,12 @@ describe('OS-25 push + revoke contracts', () => {
     assert.doesNotMatch(source, /balance:\s*\{\s*decrement/);
   });
 
-  it('export package id remains com.mzglabs.onesecond', () => {
+  it('export package id remains com.mzglabs.reflexrush', () => {
     const presets = fs.readFileSync(
       path.join(__dirname, '../../export_presets.cfg'),
       'utf8',
     );
-    assert.match(presets, /package\/unique_name="com\.mzglabs\.onesecond"/);
-    assert.doesNotMatch(presets, /package\/unique_name="com\.mzglabs\.reflexrush"/);
+    assert.match(presets, /package\/unique_name="com\.mzglabs\.reflexrush"/);
+    assert.match(presets, /application\/bundle_identifier="com\.mzglabs\.reflexrush"/);
   });
 });

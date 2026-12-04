@@ -31,6 +31,7 @@ var _practice_definition: MiniGameDefinition
 var _practice_seed: int
 var _retry_practice: bool = false
 var _continue_after_failure: bool = false
+var _run_completion_emitted: bool = false
 var configuration: RunConfigurationSnapshot:
 	get: return session.configuration
 	set(_value): pass
@@ -45,7 +46,7 @@ var _phase_timer: RoundTimer = RoundTimer.new()
 
 
 func begin(config: GameRules, host: Control, run_seed: int, allow_multitouch: bool = false,
-		run_configuration: RunConfiguration = null) -> void:
+		run_configuration: RunConfiguration = null, resume: ResultSession = null) -> void:
 	_run_id = Crypto.new().generate_random_bytes(16).hex_encode()
 	rules = config
 	_host = host
@@ -69,6 +70,8 @@ func begin(config: GameRules, host: Control, run_seed: int, allow_multitouch: bo
 	lives = configuration.initial_lives
 	if configuration.daily_challenge != null:
 		_daily_rounds = configuration.daily_challenge.generate(rules.registry)
+	if resume != null:
+		apply_resume(resume)
 	_prepare_round()
 
 
@@ -341,6 +344,66 @@ func _new_progression_event(kind: ProgressionEvent.Kind, event_id: String) -> Pr
 	return event
 
 
+func run_id() -> String:
+	return _run_id
+
+
+func settled_round_count() -> int:
+	return _settled_rounds
+
+
+func active_play_ms() -> int:
+	return _active_round_ms
+
+
+func apply_resume(session: ResultSession) -> void:
+	if session == null or session.session_id.is_empty():
+		return
+	_run_id = session.session_id
+	scoring.score = session.raw_score
+	current_difficulty = maxi(1, session.difficulty)
+	lives = session.lives
+	_settled_rounds = session.settled_rounds
+	_active_round_ms = session.active_round_ms
+	_run_completion_emitted = session.run_completed_emitted
+	performance.restore_profiles(session.performance_export)
+	_restore_summary(session.summary_snapshot)
+	var summary: RunPerformance = performance.summary()
+	summary.mode_id = configuration.mode_id
+	summary.selected_category = configuration.selected_category
+	summary.duration_ms = configuration.duration_ms
+	summary.session_active_ms = session.session_active_ms
+	# Keep the broken streak from the failed round; do not fabricate continuity.
+
+
+func emit_run_completed_if_needed() -> void:
+	if _run_completion_emitted or reason == &"ROUND_UNAVAILABLE" or _settled_rounds <= 0:
+		return
+	_run_completion_emitted = true
+	var kind: ProgressionEvent.Kind = ProgressionEvent.Kind.RUN_COMPLETED
+	if configuration.daily_challenge != null:
+		kind = ProgressionEvent.Kind.DAILY_CHALLENGE_COMPLETED
+	var event: ProgressionEvent = _new_progression_event(kind, "run:%s:completion" % _run_id)
+	event.active_playtime_ms = _active_round_ms
+	progression_event.emit(event)
+
+
+func _restore_summary(data: Dictionary) -> void:
+	if data.is_empty():
+		return
+	var summary: RunPerformance = performance.summary()
+	summary.highest_difficulty = int(data.get("highest_difficulty", summary.highest_difficulty))
+	summary.longest_streak = int(data.get("longest_streak", summary.longest_streak))
+	summary.average_reaction_ms = int(data.get("average_reaction_ms", summary.average_reaction_ms))
+	summary.timeout_count = int(data.get("timeout_count", summary.timeout_count))
+	summary.incorrect_input_count = int(data.get("incorrect_input_count", summary.incorrect_input_count))
+	summary.round_count = int(data.get("round_count", summary.round_count))
+	summary.successful_rounds = int(data.get("successful_rounds", summary.successful_rounds))
+	summary.failed_rounds = int(data.get("failed_rounds", summary.failed_rounds))
+	summary.lives_consumed = int(data.get("lives_consumed", summary.lives_consumed))
+	summary.successful_streak = 0
+
+
 func _game_over() -> void:
 	if not session.advance(GameState.Phase.GAME_OVER):
 		return
@@ -351,14 +414,22 @@ func _game_over() -> void:
 	summary.end_reason = reason
 	_session_started = false
 	session_clock.stop()
-	if reason != &"ROUND_UNAVAILABLE" and _settled_rounds > 0:
-		var kind: ProgressionEvent.Kind = ProgressionEvent.Kind.RUN_COMPLETED
-		if configuration.daily_challenge != null:
-			kind = ProgressionEvent.Kind.DAILY_CHALLENGE_COMPLETED
-		var event: ProgressionEvent = _new_progression_event(kind, "run:%s:completion" % _run_id)
-		event.active_playtime_ms = _active_round_ms
-		progression_event.emit(event)
 	finished.emit(scoring.score, reason)
+
+
+func summary_snapshot() -> Dictionary:
+	var summary: RunPerformance = performance.summary()
+	return {
+		"highest_difficulty": summary.highest_difficulty,
+		"longest_streak": summary.longest_streak,
+		"average_reaction_ms": summary.average_reaction_ms,
+		"timeout_count": summary.timeout_count,
+		"incorrect_input_count": summary.incorrect_input_count,
+		"round_count": summary.round_count,
+		"successful_rounds": summary.successful_rounds,
+		"failed_rounds": summary.failed_rounds,
+		"lives_consumed": summary.lives_consumed,
+	}
 
 
 func _on_phase_changed(_phase: GameState.Phase) -> void:

@@ -3,7 +3,7 @@
     "apps": [],
     "details": [
       {
-        "appID": "TEAMID.com.mzglabs.onesecond",
+        "appID": "TEAMID.com.mzglabs.reflexrush",
         "paths": [
           "/app/reflex-rush",
           "/app/reflex-rush/*"

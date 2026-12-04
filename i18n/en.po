@@ -2311,6 +2311,9 @@ msgstr "Longest streak"
 msgid "HOME_LEVEL"
 msgstr "Lv. %d"
 
+msgid "HOME_XP"
+msgstr "%d / %d XP"
+
 msgid "HOME_WALLET"
 msgstr "%s SC"
 
@@ -2319,6 +2322,9 @@ msgstr "Game Modes"
 
 msgid "HOME_DAILY"
 msgstr "Daily Challenge"
+
+msgid "HOME_DAILY_DESC"
+msgstr "Play today's challenge"
 
 msgid "MODE_PRACTICE_TAG"
 msgstr "Practice"
@@ -2501,19 +2507,19 @@ msgid "OS19_LEADERBOARDS"
 msgstr "Leaderboards"
 
 msgid "OS19_LEADERBOARDS_DESC"
-msgstr "World and country"
+msgstr "World & Country"
 
 msgid "OS19_FRIENDS"
 msgstr "Friends"
 
 msgid "OS19_FRIENDS_DESC"
-msgstr "Find your friends"
+msgstr "Add & compete"
 
 msgid "OS19_DUELS"
 msgstr "Duels"
 
 msgid "OS19_DUELS_DESC"
-msgstr "Challenge a rival"
+msgstr "Challenge a friend"
 
 msgid "OS19_DAILY"
 msgstr "Daily Challenge"
@@ -2523,6 +2529,15 @@ msgstr "Today's ranking"
 
 msgid "OS19_PLAY_RANKED"
 msgstr "Play Ranked"
+
+msgid "OS19_PLAY_RANKED_DESC"
+msgstr "Improve your rank and earn RP"
+
+msgid "OS19_SEASONS_DESC"
+msgstr "Compete in seasonal ladders and earn exclusive rewards."
+
+msgid "OS19_SIGN_IN_BANNER"
+msgstr "Sign in to unlock online play, leaderboards and seasons."
 
 msgid "OS19_SEASON_TITLE"
 msgstr "SEASON 01"
@@ -3321,3 +3336,78 @@ msgstr "Play Reflex Rush with me: %s"
 
 msgid "OS25_SHARE_SUBJECT_INVITE"
 msgstr "Play Reflex Rush"
+
+msgid "OS27_NEW_RECORD"
+msgstr "New Record!"
+
+msgid "OS27_GAME_OVER"
+msgstr "Game Over"
+
+msgid "OS27_PLAY_AGAIN"
+msgstr "Play Again"
+
+msgid "OS27_WATCH_CONTINUE"
+msgstr "Watch Ad & Continue"
+
+msgid "OS27_CONTINUE_BODY"
+msgstr "Continue from your current score · %d"
+
+msgid "OS27_WATCH_DOUBLE"
+msgstr "Watch Ad & Double Score"
+
+msgid "OS27_DOUBLE_BODY"
+msgstr "Get %d × 2 = %d points"
+
+msgid "OS27_ORIGINAL_SCORE"
+msgstr "Original Score"
+
+msgid "OS27_BONUS_SCORE"
+msgstr "Bonus Score"
+
+msgid "OS27_FINAL_SCORE"
+msgstr "Final Score"
+
+msgid "OS27_SCORE_BREAKDOWN"
+msgstr "Original %d · Bonus %d · Final %d"
+
+msgid "OS27_CONTINUE_USED"
+msgstr "Continue Used"
+
+msgid "OS27_BONUS_CLAIMED"
+msgstr "Bonus Claimed"
+
+msgid "OS27_AD_LOADING"
+msgstr "Ad Loading"
+
+msgid "OS27_AD_UNAVAILABLE"
+msgstr "Ad Unavailable"
+
+msgid "OS27_CHANGE_MODE"
+msgstr "Change Mode"
+
+msgid "OS27_MAIN_MENU"
+msgstr "Main Menu"
+
+msgid "OS27_HIGHEST_LEVEL"
+msgstr "Highest Level"
+
+msgid "OS27_LONGEST_STREAK"
+msgstr "Longest Streak"
+
+msgid "OS27_AVG_REACTION"
+msgstr "Avg. Reaction"
+
+msgid "OS27_REACTION_MS"
+msgstr "%d ms"
+
+msgid "OS27_XP_EARNED"
+msgstr "Earned this run"
+
+msgid "OS27_MISSIONS_DONE"
+msgstr "Missions completed"
+
+msgid "OS27_ACHIEVEMENTS_DONE"
+msgstr "Achievements unlocked"
+
+msgid "OS27_BEST_LINE"
+msgstr "Best · %s · %d"

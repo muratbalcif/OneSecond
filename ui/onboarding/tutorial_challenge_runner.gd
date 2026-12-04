@@ -31,7 +31,8 @@ func _ready() -> void:
 	add_child(_meter)
 	_host = PanelContainer.new()
 	_host.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_host.custom_minimum_size = Vector2(0, 520)
+	_host.custom_minimum_size = Vector2(0, 640)
+	_host.mouse_filter = Control.MOUSE_FILTER_STOP
 	var panel := StyleBoxFlat.new()
 	panel.bg_color = DesignTokens.SURFACE
 	panel.set_corner_radius_all(DesignTokens.CORNERS[3])
@@ -41,7 +42,7 @@ func _ready() -> void:
 	_hint = Label.new()
 	_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_hint.add_theme_font_size_override("font_size", DesignTokens.BODY)
+	_hint.add_theme_font_size_override("font_size", DesignTokens.HEADING - 4)
 	_hint.add_theme_color_override("font_color", DesignTokens.PRIMARY)
 	_hint.text = "ONBOARD_TAP_BEFORE_TIME"
 	add_child(_hint)
@@ -67,6 +68,8 @@ func play(definition_id: StringName, seed_value: int) -> void:
 	context.bind_elapsed_clock(_read_elapsed)
 	_game.configure(context)
 	_game.reduced_motion = SettingsService.reduced_motion
+	# Ignore GUI filter so tutorial_screen._input receives the touch (gameplay pattern).
+	_game.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_host.add_child(_game)
 	_game.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	if not _game.prepare() or not _game.is_challenge_valid():
@@ -78,7 +81,23 @@ func play(definition_id: StringName, seed_value: int) -> void:
 	_game.failed.connect(_on_failed, CONNECT_ONE_SHOT)
 	# Active for input, but the visual deadline waits for the first touch.
 	_game.start()
+	call_deferred("_relayout_game")
 	set_process(true)
+
+
+func handles_viewport_point(viewport_point: Vector2) -> bool:
+	if not is_instance_valid(_host) or _host.size.x <= 0.0 or _host.size.y <= 0.0:
+		return false
+	# Same transform path as gameplay_screen — raw event.position vs global_position
+	# breaks under stretch/canvas transforms on device.
+	return Rect2(Vector2.ZERO, _host.size).grow(8.0).has_point(
+		TouchTarget.local_point(_host, viewport_point)
+	)
+
+
+func _relayout_game() -> void:
+	if _game != null and _game.has_method("_layout"):
+		_game.call("_layout")
 
 
 func _process(_delta: float) -> void:

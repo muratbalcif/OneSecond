@@ -15,7 +15,7 @@ compatibility/default_parent_skeleton_in_mesh_instance_3d=true
 [application]
 
 config/name="Reflex Rush"
-config/version="1.0.2"
+config/version="1.0.6"
 run/main_scene="res://scenes/bootstrap.tscn"
 run/max_fps=60
 config/features=PackedStringArray("4.7", "GL Compatibility")
@@ -37,6 +37,7 @@ ProgressionService="*res://services/progression_service.gd"
 CosmeticService="*res://services/cosmetic_service.gd"
 OnlineService="*res://services/online/online_service.gd"
 MonetizationService="*res://services/monetization/monetization_service.gd"
+ResultSessionService="*res://services/result_session_service.gd"
 ShareService="*res://services/share_service.gd"
 
 [display]
@@ -63,3 +64,9 @@ environment/defaults/default_clear_color=Color(0.0784314, 0.0823529, 0.129412, 1
 [editor_plugins]
 
 enabled=PackedStringArray("res://addons/mobile_firebase/plugin.cfg", "res://addons/onesecond_ads/plugin.cfg")
+
+[online]
+
+api_base_url="https://reflexrush-api.mzgstudio.com"
+firebase_api_key="AIzaSyABnhswcE3Mw8mu6BgrhsDVdPK6-k2saas"
+mzg_purchase_api_base_url="https://api.mzgstudio.com"

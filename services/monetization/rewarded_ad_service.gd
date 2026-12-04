@@ -5,6 +5,8 @@ const DAILY_BONUS: String = "daily_bonus"
 const DOUBLE_COINS: String = "double_coins"
 const SHOP_BONUS: String = "shop_bonus"
 const COSMETIC_TRIAL: String = "cosmetic_trial"
+const GAME_OVER_CONTINUE: String = "game_over_continue"
+const GAME_OVER_DOUBLE_SCORE: String = "game_over_double_score"
 
 var _provider: AdProvider
 var _frequency: AdFrequencyPolicy
@@ -183,6 +185,24 @@ func _valid_reward_request(reward_type: String, amount: int, source_run_id: Stri
 			return daily_count < int(_config.get("shop_bonus_daily_limit"))
 		DOUBLE_COINS:
 			return false # Requires persisted eligible-run reward evidence before this reward can be offered.
+		GAME_OVER_CONTINUE:
+			if amount != 1 or source_run_id.is_empty():
+				return false
+			for transaction: Dictionary in all:
+				if transaction.get("reward_type") == GAME_OVER_CONTINUE \
+						and transaction.get("source_run_id") == source_run_id \
+						and transaction.get("state") not in ["FAILED", "EXPIRED"]:
+					return false
+			return true
+		GAME_OVER_DOUBLE_SCORE:
+			if amount != 1 or source_run_id.is_empty():
+				return false
+			for transaction: Dictionary in all:
+				if transaction.get("reward_type") == GAME_OVER_DOUBLE_SCORE \
+						and transaction.get("source_run_id") == source_run_id \
+						and transaction.get("state") not in ["FAILED", "EXPIRED"]:
+					return false
+			return true
 		COSMETIC_TRIAL:
 			return false # Timed entitlements are reserved until expiry-aware ownership is implemented.
 	return false

@@ -2311,6 +2311,9 @@ msgstr "En uzun seri"
 msgid "HOME_LEVEL"
 msgstr "Sv. %d"
 
+msgid "HOME_XP"
+msgstr "%d / %d XP"
+
 msgid "HOME_WALLET"
 msgstr "%s SC"
 
@@ -2319,6 +2322,9 @@ msgstr "Oyun Modları"
 
 msgid "HOME_DAILY"
 msgstr "Günlük Mücadele"
+
+msgid "HOME_DAILY_DESC"
+msgstr "Bugünün mücadelesini oyna"
 
 msgid "MODE_PRACTICE_TAG"
 msgstr "Pratik"
@@ -2501,19 +2507,19 @@ msgid "OS19_LEADERBOARDS"
 msgstr "Liderlik"
 
 msgid "OS19_LEADERBOARDS_DESC"
-msgstr "Dünya ve Türkiye"
+msgstr "Dünya ve ülke"
 
 msgid "OS19_FRIENDS"
 msgstr "Arkadaşlar"
 
 msgid "OS19_FRIENDS_DESC"
-msgstr "Arkadaşlarını bul"
+msgstr "Ekle ve yarış"
 
 msgid "OS19_DUELS"
 msgstr "Düello"
 
 msgid "OS19_DUELS_DESC"
-msgstr "Rakibine meydan oku"
+msgstr "Arkadaşına meydan oku"
 
 msgid "OS19_DAILY"
 msgstr "Günlük Mücadele"
@@ -2523,6 +2529,15 @@ msgstr "Günün sıralaması"
 
 msgid "OS19_PLAY_RANKED"
 msgstr "Dereceli Oyna"
+
+msgid "OS19_PLAY_RANKED_DESC"
+msgstr "Sıralamanı yükselt, RP kazan"
+
+msgid "OS19_SEASONS_DESC"
+msgstr "Sezon sıralamalarında yarış ve özel ödüller kazan."
+
+msgid "OS19_SIGN_IN_BANNER"
+msgstr "Çevrimiçi oyun, liderlik ve sezonlar için giriş yap."
 
 msgid "OS19_SEASON_TITLE"
 msgstr "SEZON 01"
@@ -3321,3 +3336,78 @@ msgstr "Reflex Rush oyna: %s"
 
 msgid "OS25_SHARE_SUBJECT_INVITE"
 msgstr "Reflex Rush oyna"
+
+msgid "OS27_NEW_RECORD"
+msgstr "Yeni Rekor!"
+
+msgid "OS27_GAME_OVER"
+msgstr "Oyun Bitti"
+
+msgid "OS27_PLAY_AGAIN"
+msgstr "Tekrar Oyna"
+
+msgid "OS27_WATCH_CONTINUE"
+msgstr "Reklam İzle ve Devam Et"
+
+msgid "OS27_CONTINUE_BODY"
+msgstr "Mevcut puanından devam et · %d"
+
+msgid "OS27_WATCH_DOUBLE"
+msgstr "Reklam İzle, Puanını 2'ye Katla"
+
+msgid "OS27_DOUBLE_BODY"
+msgstr "%d × 2 = %d puan kazan"
+
+msgid "OS27_ORIGINAL_SCORE"
+msgstr "Gerçek Puan"
+
+msgid "OS27_BONUS_SCORE"
+msgstr "Bonus Puan"
+
+msgid "OS27_FINAL_SCORE"
+msgstr "Toplam Puan"
+
+msgid "OS27_SCORE_BREAKDOWN"
+msgstr "Gerçek %d · Bonus %d · Toplam %d"
+
+msgid "OS27_CONTINUE_USED"
+msgstr "Devam Hakkı Kullanıldı"
+
+msgid "OS27_BONUS_CLAIMED"
+msgstr "Bonus Alındı"
+
+msgid "OS27_AD_LOADING"
+msgstr "Reklam Yükleniyor"
+
+msgid "OS27_AD_UNAVAILABLE"
+msgstr "Reklam Kullanılamıyor"
+
+msgid "OS27_CHANGE_MODE"
+msgstr "Mod Değiştir"
+
+msgid "OS27_MAIN_MENU"
+msgstr "Ana Menü"
+
+msgid "OS27_HIGHEST_LEVEL"
+msgstr "En Yüksek Seviye"
+
+msgid "OS27_LONGEST_STREAK"
+msgstr "En Uzun Seri"
+
+msgid "OS27_AVG_REACTION"
+msgstr "Ort. Tepki Süresi"
+
+msgid "OS27_REACTION_MS"
+msgstr "%d ms"
+
+msgid "OS27_XP_EARNED"
+msgstr "Bu koşuda kazanılan"
+
+msgid "OS27_MISSIONS_DONE"
+msgstr "Tamamlanan görevler"
+
+msgid "OS27_ACHIEVEMENTS_DONE"
+msgstr "Açılan başarılar"
+
+msgid "OS27_BEST_LINE"
+msgstr "En iyi · %s · %d"
