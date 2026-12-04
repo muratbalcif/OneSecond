@@ -103,4 +103,10 @@ func set_reduced_motion(enabled: bool) -> void:
 func complete_onboarding() -> void:
 	if not SaveService.store.onboarding_complete:
 		SaveService.store.onboarding_complete = true
+		SaveService.store.onboarding_step = 0
 		_save()
+
+
+## One-time 100 SC welcome bonus. Idempotent via wallet transaction id.
+func grant_onboarding_reward() -> bool:
+	return CosmeticService.earn("onboarding_welcome_bonus", 100, "onboarding_reward")

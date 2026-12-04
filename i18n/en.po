@@ -2,7 +2,7 @@ msgid ""
 msgstr "Language: en\nContent-Type: text/plain; charset=UTF-8\n"
 
 msgid "APP_TITLE"
-msgstr "ONE SECOND"
+msgstr "REFLEX RUSH"
 
 msgid "MENU_TAGLINE"
 msgstr "Fast Reflex Games"
@@ -1399,6 +1399,9 @@ msgstr "Purchase complete. Equip your new cosmetic when ready."
 msgid "COS_PURCHASE_INSUFFICIENT_FUNDS"
 msgstr "Not enough SC."
 
+msgid "COS_PURCHASE_NEED_MORE"
+msgstr "Need %d more SC. Earn some from Free SC or play, then try again."
+
 msgid "COS_PURCHASE_ALREADY_OWNED"
 msgstr "You already own this cosmetic."
 
@@ -1985,7 +1988,7 @@ msgid "COS_TITLE_UNSTOPPABLE_DESC"
 msgstr "A profile title displayed beside your player name."
 
 msgid "COS_TITLE_ONE_SECOND_TITLE"
-msgstr "One Second"
+msgstr "Reflex Rush"
 
 msgid "COS_TITLE_ONE_SECOND_DESC"
 msgstr "A profile title displayed beside your player name."
@@ -2197,6 +2200,33 @@ msgstr "Store purchases"
 msgid "MONETIZATION_STORE_UNAVAILABLE"
 msgstr "Store purchases are currently unavailable. No prices are shown until the platform store is ready."
 
+msgid "MONETIZATION_SECTION_COSMETICS"
+msgstr "Cosmetics"
+
+msgid "MONETIZATION_SECTION_SC"
+msgstr "SC Packs"
+
+msgid "MONETIZATION_SECTION_PREMIUM"
+msgstr "Premium"
+
+msgid "MONETIZATION_LOADING_PRODUCTS"
+msgstr "Loading store prices…"
+
+msgid "MONETIZATION_PRICE_UNAVAILABLE"
+msgstr "Unavailable"
+
+msgid "MONETIZATION_BEST_VALUE"
+msgstr "Best Value"
+
+msgid "MONETIZATION_GET_MORE_SC"
+msgstr "Get More SC"
+
+msgid "MONETIZATION_INSUFFICIENT_DETAIL"
+msgstr "Balance %d SC. Need %d SC (%d more). Get More SC, then confirm again."
+
+msgid "MONETIZATION_PROCESSING"
+msgstr "Processing purchase…"
+
 msgid "MONETIZATION_REMOVE_ADS"
 msgstr "Remove forced ads"
 
@@ -2394,3 +2424,69 @@ msgstr "You earned %d SC!"
 
 msgid "AD_REWARD_SKIPPED"
 msgstr "The ad was closed early, so no reward was given."
+
+msgid "ONBOARD_START"
+msgstr "Let's go"
+
+msgid "ONBOARD_WELCOME_SLOGAN"
+msgstr "How fast are you?"
+
+msgid "ONBOARD_WELCOME_BODY"
+msgstr "30 mini games. A new challenge every second."
+
+msgid "ONBOARD_CHALLENGE_TITLE"
+msgstr "First challenge!"
+
+msgid "ONBOARD_CHALLENGE_SHAPE"
+msgstr "Tap the different shape."
+
+msgid "ONBOARD_CHALLENGE_COLOR"
+msgstr "Tap the matching color."
+
+msgid "ONBOARD_CHALLENGE_REACTION"
+msgstr "Tap the target."
+
+msgid "ONBOARD_TAP_BEFORE_TIME"
+msgstr "Choose before time runs out!"
+
+msgid "ONBOARD_SPEED_TITLE"
+msgstr "Pick your speed"
+
+msgid "ONBOARD_SPEED_BODY"
+msgstr "How much time do you want each round?"
+
+msgid "ONBOARD_SPEED_RELAXED"
+msgstr "Relaxed"
+
+msgid "ONBOARD_SPEED_RELAXED_BODY"
+msgstr "5 seconds"
+
+msgid "ONBOARD_SPEED_BALANCED"
+msgstr "Balanced"
+
+msgid "ONBOARD_SPEED_BALANCED_BODY"
+msgstr "3 seconds"
+
+msgid "ONBOARD_SPEED_EXTREME"
+msgstr "Extreme"
+
+msgid "ONBOARD_SPEED_EXTREME_BODY"
+msgstr "1 second"
+
+msgid "CONTINUE"
+msgstr "Continue"
+
+msgid "ONBOARD_READY_TITLE"
+msgstr "You're ready!"
+
+msgid "ONBOARD_READY_BODY"
+msgstr "Your first reward is waiting."
+
+msgid "ONBOARD_REWARD_AMOUNT"
+msgstr "+100 SC"
+
+msgid "ONBOARD_REWARD_CAPTION"
+msgstr "Starter reward"
+
+msgid "ONBOARD_PLAY_FIRST"
+msgstr "Play your first game"

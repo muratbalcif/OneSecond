@@ -6,6 +6,7 @@ plugins {
 // Keep these in sync with addons/onesecond_ads/ads_export.gd, which adds them to the exported app.
 ext.adsVersion = '24.7.0'
 ext.umpVersion = '3.2.0'
+ext.billingVersion = '9.1.0'
 
 android {
     namespace 'com.mzglabs.onesecond.monetization'
@@ -26,6 +27,7 @@ dependencies {
     compileOnly 'org.godotengine:godot:4.7.2.stable'
     compileOnly "com.google.android.gms:play-services-ads:$adsVersion"
     compileOnly "com.google.android.ump:user-messaging-platform:$umpVersion"
+    compileOnly "com.android.billingclient:billing:$billingVersion"
 }
 
 tasks.register('installPlugin', Copy) {

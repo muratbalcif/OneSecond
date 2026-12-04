@@ -34,6 +34,10 @@ var high_contrast: bool = false
 var reduced_motion: bool = false
 var one_handed: bool = true
 var onboarding_complete: bool = false
+## 0 welcome … 3 completion; used to resume an interrupted first-run flow.
+var onboarding_step: int = 0
+## Suppress banner/interstitial for the first Classic run after onboarding CTA.
+var suppress_ads_for_first_run: bool = false
 var statistics: LocalStatistics = LocalStatistics.new()
 var language: String = "en"
 var sound: bool = true
@@ -100,6 +104,8 @@ func load_data() -> Error:
 	reduced_motion = false
 	one_handed = true
 	onboarding_complete = false
+	onboarding_step = 0
+	suppress_ads_for_first_run = false
 	statistics = LocalStatistics.new()
 	if not FileAccess.file_exists(_path):
 		return OK
@@ -209,6 +215,8 @@ func _load_preferences(raw_preferences: Variant) -> void:
 	reduced_motion = _read_flag("reduced_motion", false)
 	one_handed = _read_flag("one_handed", true)
 	onboarding_complete = _read_flag("onboarding_complete", onboarding_complete)
+	onboarding_step = clampi(int(_preference_fields.get("onboarding_step", 0)), 0, 3)
+	suppress_ads_for_first_run = _read_flag("suppress_ads_for_first_run", false)
 	music_enabled = _read_flag("music_enabled", false)
 	time_warnings = _read_flag("time_warnings", true)
 	effect_intensity = normalize_intensity(_preference_fields.get("effect_intensity"))
@@ -385,6 +393,8 @@ func persist() -> Error:
 		"ui_volume": ui_volume,
 		"one_handed": one_handed,
 		"onboarding_complete": onboarding_complete,
+		"onboarding_step": onboarding_step,
+		"suppress_ads_for_first_run": suppress_ads_for_first_run,
 	}, true)
 	_profile_fields.merge({
 		"version": VERSION,

@@ -12,15 +12,20 @@ enum AdEnvironment { DEVELOPMENT, STAGING, PRODUCTION }
 @export var test_ads_enabled: bool = true
 @export var mediation_enabled: bool = false
 @export var production_ads_enabled: bool = false
-@export_range(0, 1000, 1) var interstitial_min_completed_runs: int = 5
-@export_range(0, 86400, 1) var interstitial_min_interval_seconds: int = 180
+@export_range(0, 1000, 1) var interstitial_min_completed_runs: int = 3
+## Show on every Nth eligible completed run (3 → runs 3, 6, 9…).
+@export_range(0, 100, 1) var interstitial_every_n_completed_runs: int = 3
+@export_range(0, 86400, 1) var interstitial_min_interval_seconds: int = 120
 @export_range(0, 20, 1) var interstitial_max_per_session: int = 4
 @export_range(0, 100, 1) var interstitial_max_per_day: int = 12
-@export_range(0, 20, 1) var first_session_grace_runs: int = 3
+## Skip interstitials for the first N completed eligible runs.
+@export_range(0, 20, 1) var first_session_grace_runs: int = 2
 @export_range(0, 100, 1) var rewarded_max_per_day: int = 8
 @export_range(0, 86400, 1) var rewarded_cooldown_seconds: int = 60
 @export_range(1, 120, 1) var load_timeout_seconds: int = 15
 @export_range(0, 10, 1) var retry_max_attempts: int = 3
+## Godot pixels reserved for an adaptive banner so layout does not jump on load.
+@export_range(0, 400, 1) var banner_reserved_height: int = 100
 ## Who the app targets, as declared in Play Console: "adult", "mixed", "child" or "unknown" (unknown blocks ads).
 @export_enum("unknown", "adult", "mixed", "child") var audience_classification: String = "unknown"
 @export var android_admob_app_id: String = ""

@@ -1,5 +1,13 @@
-# Ad Frequency Policy
+# Ad frequency policy
 
-Defaults are data-driven in `data/monetization/ad_config.tres`: an interstitial waits for at least five completed eligible runs, has a three-run first-session grace period, a 180-second minimum interval, a maximum of four per session and twelve per UTC day. Rewarded ads are limited to eight per UTC day and sixty seconds between shows. Rewarded limits are separate from forced interstitial caps.
+Defaults are data-driven in `data/monetization/ad_config.tres` (OS-14):
 
-Clock rollback does not reset a saved UTC day counter. Moving to a later UTC day clears daily counts, not the process session cap. Session and monotonic cooldown state reset on process start. This is a local frequency policy, not a security boundary; server-side reward grants must use SSV.
+- Interstitial grace: skip the first **2** eligible completed runs
+- Cadence: show on every **3rd** eligible completed run (3, 6, 9…)
+- Minimum completed runs before any show: **3**
+- Cooldown between interstitials: **120** seconds
+- Session cap: **4** / day cap: **12**
+- Zen / practice / duel modes never count toward or receive interstitials
+- Rewarded ads: **8** per UTC day, **60** seconds between shows (unchanged)
+
+Remove-ads (`onesecond_remove_ads`, `onesecond_supporter_pack` → `entitlement_remove_ads`) disables banner and interstitial only; rewarded stays opt-in.

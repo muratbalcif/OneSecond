@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build ONE SECOND's original assets. Python 3 and FFmpeg (Vorbis) are required."""
+"""Build Reflex Rush's original assets. Python 3 and FFmpeg (Vorbis) are required."""
 from array import array
 from math import exp, pi, sin
 from pathlib import Path

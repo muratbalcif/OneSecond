@@ -25,7 +25,7 @@ export async function createApi(): Promise<NestExpressApplication> {
   });
   const config = app.get(Config);
   const redis = app.get(RedisService);
-  app.setGlobalPrefix('api/v1');
+  app.setGlobalPrefix('api/v1', { exclude: ['internal/(.*)'] });
   app.disable('x-powered-by');
   if (config.trustProxy) app.set('trust proxy', config.trustProxy);
   app.use(requestId);
@@ -45,7 +45,7 @@ export async function createApi(): Promise<NestExpressApplication> {
   app.useGlobalFilters(new ApiExceptionFilter());
   app.useGlobalPipes(validationPipe());
 
-  const openApi = new DocumentBuilder().setTitle('ONE SECOND API').setVersion('1.0.0')
+  const openApi = new DocumentBuilder().setTitle('Reflex Rush API').setVersion('1.0.0')
     .addBearerAuth().build();
   const document = SwaggerModule.createDocument(app, openApi);
   SwaggerModule.setup('docs', app, document, {

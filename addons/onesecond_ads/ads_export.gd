@@ -6,6 +6,8 @@ const LIBRARY: String = "onesecond_ads/bin/onesecond-monetization-release.aar"
 const DEPENDENCIES: PackedStringArray = [
 	"com.google.android.gms:play-services-ads:24.7.0",
 	"com.google.android.ump:user-messaging-platform:3.2.0",
+	# Play Console rejects AIDL-only billing; ship Billing Library 8+ (project target 9.1.0).
+	"com.android.billingclient:billing:9.1.0",
 ]
 const AD_CONFIG_PATH: String = "res://data/monetization/ad_config.tres"
 

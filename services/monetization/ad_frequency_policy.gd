@@ -20,9 +20,13 @@ func _init(config: Resource, payload: Dictionary = {}) -> void:
 
 func record_completed_run(utc_day: String, game_mode: String, eligible: bool) -> void:
 	_roll_day(utc_day)
-	if not eligible or game_mode in ["zen", "ranked_duel", "duel"]:
+	if not eligible or game_mode in ["zen", "ranked_duel", "duel", "practice"]:
 		return
 	_completed_runs += 1
+
+
+func completed_runs() -> int:
+	return _completed_runs
 
 
 func can_show_interstitial(context: AdRequestContext, utc_day: String, monotonic_msec: int) -> bool:
@@ -31,10 +35,14 @@ func can_show_interstitial(context: AdRequestContext, utc_day: String, monotonic
 	if not context.foreground or context.round_active or context.purchase_active or context.owns_remove_ads \
 			or not context.consent_permits_ads or not context.ad_ready or context.fullscreen_active \
 			or not context.result_presented or not context.natural_game_over or context.abandoned \
-			or context.technical_error or context.game_mode in ["zen", "ranked_duel", "duel"]:
+			or context.technical_error or context.game_mode in ["zen", "ranked_duel", "duel", "practice"]:
 		return false
-	var minimum_runs: int = maxi(int(_config.get("interstitial_min_completed_runs")), int(_config.get("first_session_grace_runs")))
+	var grace: int = int(_config.get("first_session_grace_runs"))
+	var minimum_runs: int = maxi(int(_config.get("interstitial_min_completed_runs")), grace + 1 if grace > 0 else 0)
 	if _completed_runs < minimum_runs:
+		return false
+	var every_n: int = int(_config.get("interstitial_every_n_completed_runs"))
+	if every_n > 0 and _completed_runs % every_n != 0:
 		return false
 	if _session_interstitials >= int(_config.get("interstitial_max_per_session")):
 		return false

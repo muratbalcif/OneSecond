@@ -1,7 +1,11 @@
 # Google Play Billing
 
-The intended Android product catalog uses stable IDs in `data/monetization/product_catalog.tres`; localized pricing must come from Play Billing product details. No mock price is shown. Purchases remain disabled until a Godot Android plugin and Google Play Developer API verifier are built and configured.
+Android uses **Play Billing Library 9.1.0** via `OneSecondMonetization` (`PlayBillingBridge`).
 
-Verify purchase tokens on a trusted server, bind each token to an authenticated player, make transaction application idempotent, grant only after server confirmation, and acknowledge/consume only after verification. Never trust client price or product metadata.
+- Localized prices come only from `ProductDetails` (no mock/hardcoded TRY/USD).
+- `supportsStore()` is true only when the native AAR bridge is present.
+- Purchase tokens are forwarded to **MZG Studio** (`POST /api/v1/purchases/verify`) with the Firebase ID token.
+- Acknowledge/consume are performed by MZG after the Reflex Rush grant succeeds — not by the client.
+- See `OS17_IMPLEMENTATION_REPORT.md` and mzgstudio `PURCHASE_API_CONTRACT.md`.
 
-References: [Play Billing integration](https://developer.android.com/google/play/billing/integrate), [release notes](https://developer.android.com/google/play/billing/release-notes?hl=en).
+References: [Play Billing integration](https://developer.android.com/google/play/billing/integrate), [release notes](https://developer.android.com/google/play/billing/release-notes).

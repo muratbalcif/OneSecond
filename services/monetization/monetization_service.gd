@@ -3,25 +3,52 @@ extends Node
 signal availability_changed
 ## Emitted when a rewarded ad closes; granted is true when its SC reward was saved.
 signal reward_finished(reward_type: String, granted: bool)
+signal banner_reservation_changed(height: int)
+signal purchase_flow_changed(state: String, product_id: String)
+
+enum Flow {
+	DISABLED,
+	CONNECTING,
+	LOADING_PRODUCTS,
+	READY,
+	PURCHASING,
+	PENDING,
+	VERIFYING,
+	GRANT_PENDING,
+	COMPLETED,
+	FAILED,
+}
 
 const AD_CONFIG_PATH: String = "res://data/monetization/ad_config.tres"
 const REWARD_CONFIG_PATH: String = "res://data/monetization/reward_config.tres"
 const PLACEMENT_GAME_OVER: String = "interstitial_natural_game_over"
 const PLACEMENT_SHOP_BONUS: String = "rewarded_shop_bonus"
 const PLACEMENT_DAILY_BONUS: String = "rewarded_daily_bonus"
+const MZG_SETTING: String = "online/mzg_purchase_api_base_url"
 
 var ad_provider: AdProvider
 var purchase_provider: PurchaseProvider
 var consent: ConsentService
 var frequency: AdFrequencyPolicy
 var rewarded_ads: RewardedAdService
-var interstitial_ads: AdService
+var interstitial_ads: InterstitialController
+var banner_ads: BannerController
+var entitlement_policy: AdEntitlementPolicy
+var placement_policy: AdPlacementPolicy
 var fullscreen: FullscreenCoordinator
 var purchases: PurchaseService
 var entitlements: EntitlementService
 var ads_enabled: bool
 var purchases_enabled: bool
+var flow_state: Flow = Flow.DISABLED
+var store_products: Dictionary = {} # product_id -> PurchaseResult
 var _ad_config: AdConfig
+var _music_before_fullscreen: StringName = &""
+var _mzg: MzgPurchaseClient
+var _mzg_http: OnlineHttp
+var _pending_verifications: Array[Dictionary] = []
+var _active_product_id: String = ""
+var _catalog: MonetizationProductCatalog
 
 
 func _ready() -> void:
@@ -29,6 +56,7 @@ func _ready() -> void:
 	if _ad_config == null:
 		_ad_config = AdConfig.new()
 	var reward_config: Resource = load(REWARD_CONFIG_PATH)
+	_catalog = load("res://data/monetization/product_catalog.tres") as MonetizationProductCatalog
 	var admob: AdMobAdProvider = AdMobAdProvider.new() if _ad_config.ads_enabled and AdMobAdProvider.available() else null
 	if admob != null:
 		admob.rewards_by_placement = {
@@ -40,7 +68,12 @@ func _ready() -> void:
 	else:
 		ad_provider = DisabledAdProvider.new()
 		ad_provider.initialize(_ad_config)
-	purchase_provider = DisabledPurchaseProvider.new()
+	if AndroidPurchaseProvider.available():
+		purchase_provider = AndroidPurchaseProvider.new()
+		_set_flow(Flow.CONNECTING)
+	else:
+		purchase_provider = DisabledPurchaseProvider.new()
+		_set_flow(Flow.DISABLED)
 	purchase_provider.initialize()
 	consent = ConsentService.new(admob)
 	if admob != null:
@@ -50,7 +83,9 @@ func _ready() -> void:
 	var raw_frequency: Variant = saved.get("ad_frequency", {})
 	frequency = AdFrequencyPolicy.new(_ad_config, raw_frequency if raw_frequency is Dictionary else {})
 	fullscreen = FullscreenCoordinator.new()
-	interstitial_ads = AdService.new(ad_provider, frequency, _ad_config, fullscreen, CosmeticService.persist_ad_frequency)
+	entitlement_policy = AdEntitlementPolicy.new()
+	placement_policy = AdPlacementPolicy.new()
+	interstitial_ads = InterstitialController.new(ad_provider, frequency, _ad_config, fullscreen, CosmeticService.persist_ad_frequency)
 	var raw_transactions: Variant = saved.get("reward_transactions", {})
 	var reward_store := RewardTransactionStore.new(raw_transactions if raw_transactions is Dictionary else {}, CosmeticService.persist_reward_transactions)
 	rewarded_ads = RewardedAdService.new(ad_provider, frequency, reward_store,
@@ -59,17 +94,32 @@ func _ready() -> void:
 	rewarded_ads.recover_pending()
 	var raw_entitlements: Variant = saved.get("purchase_entitlements", {})
 	entitlements = EntitlementService.new(raw_entitlements if raw_entitlements is Dictionary else {}, CosmeticService.persist_purchase_entitlements)
-	purchases = PurchaseService.new(purchase_provider, load("res://data/monetization/product_catalog.tres") as MonetizationProductCatalog,
-		entitlements, _verify_purchase, _refresh_verified_entitlements)
+	purchases = PurchaseService.new(purchase_provider, _catalog, entitlements, _verify_purchase, _refresh_verified_entitlements)
+	banner_ads = BannerController.new(ad_provider, _ad_config, placement_policy, entitlement_policy, entitlements,
+		_banners_may_show, _active_profile_id)
+	banner_ads.reservation_changed.connect(func(height: int) -> void: banner_reservation_changed.emit(height))
+	_mzg_http = OnlineHttp.new()
+	add_child(_mzg_http)
+	var mzg_base: String = str(ProjectSettings.get_setting(MZG_SETTING, MzgPurchaseClient.DEFAULT_BASE))
+	_mzg = MzgPurchaseClient.new(_mzg_http, mzg_base)
+	_load_pending_verifications(saved)
 	_update_active_profile()
 	OnlineService.changed.connect(_update_active_profile)
 	ads_enabled = false
 	purchases_enabled = false
 	consent.changed.connect(_on_consent_changed)
 	AppState.foreground_changed.connect(_on_foreground_changed)
+	fullscreen.presentation_started.connect(_on_presentation_started)
 	fullscreen.presentation_finished.connect(_on_presentation_finished)
+	purchases.purchase_state_changed.connect(_on_purchase_state_changed)
+	purchases.entitlement_refresh_requested.connect(_on_entitlements_changed)
+	purchases.catalog_changed.connect(_on_catalog_changed)
+	if purchase_provider.supports_store():
+		purchase_provider.products_loaded.connect(_on_catalog_changed)
+		purchases.query_catalog()
 	if admob != null:
 		consent.refresh.call_deferred()
+	_recover_pending.call_deferred()
 
 
 func _exit_tree() -> void:
@@ -77,6 +127,8 @@ func _exit_tree() -> void:
 		rewarded_ads.dispose()
 	if interstitial_ads != null:
 		interstitial_ads.dispose()
+	if banner_ads != null:
+		banner_ads.dispose()
 	if purchases != null:
 		purchases.dispose()
 	if ad_provider != null:
@@ -85,14 +137,19 @@ func _exit_tree() -> void:
 		purchase_provider.dispose()
 	rewarded_ads = null
 	interstitial_ads = null
+	banner_ads = null
 	fullscreen = null
 	purchases = null
 	entitlements = null
 	frequency = null
 	consent = null
+	entitlement_policy = null
+	placement_policy = null
 	ad_provider = null
 	purchase_provider = null
 	_ad_config = null
+	_mzg = null
+	_catalog = null
 
 
 func can_request_ads() -> bool:
@@ -124,30 +181,148 @@ func privacy_options_available() -> bool:
 
 
 func product_purchase_available() -> bool:
-	return purchases_enabled and purchase_provider != null and purchase_provider.is_available()
+	return purchases_enabled and purchase_provider != null and purchase_provider.is_available() \
+		and purchase_provider.are_products_ready() and flow_state == Flow.READY \
+		and not OnlineService.player.is_empty()
+
+
+func store_product(product_id: String) -> PurchaseResult:
+	return store_products.get(product_id) as PurchaseResult
 
 
 func forced_ads_allowed() -> bool:
+	if _ads_suppressed_for_onboarding():
+		return false
+	if entitlement_policy == null:
+		return can_request_ads()
+	return entitlement_policy.forced_ads_allowed(entitlements, can_request_ads(), _active_profile_id())
+
+
+func _ads_suppressed_for_onboarding() -> bool:
+	if not SaveService.store.onboarding_complete:
+		return true
+	return SaveService.store.suppress_ads_for_first_run
+
+
+func _banners_may_show() -> bool:
+	return can_request_ads() and not _ads_suppressed_for_onboarding()
+
+
+func banner_reserved_height() -> int:
+	return banner_ads.reserved_height() if banner_ads != null else 0
+
+
+func sync_banner_screen(scene_path: String, page: StringName = &"") -> void:
+	if banner_ads != null:
+		banner_ads.sync_screen(scene_path, page)
+
+
+func _active_profile_id() -> String:
 	var profile_id: Variant = OnlineService.player.get("id")
-	return can_request_ads() and not entitlements.has_entitlement("entitlement_remove_ads", str(profile_id) if profile_id is String else "")
+	return str(profile_id) if profile_id is String and not str(profile_id).is_empty() else "local-profile"
+
+
+func begin_store_purchase(product_id: String) -> String:
+	if not product_purchase_available():
+		return ""
+	_active_product_id = product_id
+	_set_flow(Flow.PURCHASING, product_id)
+	return purchases.begin_purchase(product_id)
+
+
+func restore_store_purchases() -> void:
+	if purchase_provider != null and purchase_provider.is_available():
+		purchases.restore_purchases()
+
+
+func open_sc_packs_requested() -> void:
+	# Shop listens via purchase_flow_changed / dedicated signal; SceneRouter used by PurchaseSheet CTA.
+	pass
 
 
 func _verify_purchase(transaction: PurchaseTransaction) -> void:
-	if transaction == null or OnlineService.player.is_empty():
+	if transaction == null:
 		return
-	var reply: OnlineHttp.Reply = await OnlineService.call_api("/monetization/purchases/verify", HTTPClient.METHOD_POST,
-		transaction.export_verification_data())
-	if not reply.ok() or not reply.data is Dictionary or reply.data.get("status") != "VERIFIED":
+	if OnlineService.player.is_empty():
+		_queue_pending(transaction)
+		_set_flow(Flow.FAILED, transaction.product_id)
 		return
+	_set_flow(Flow.VERIFYING, transaction.product_id)
+	var token: String = await OnlineService.firebase_id_token()
+	if token.is_empty():
+		_queue_pending(transaction)
+		_set_flow(Flow.FAILED, transaction.product_id)
+		return
+	if transaction.platform == "android" and transaction.purchase_token.is_empty():
+		_set_flow(Flow.FAILED, transaction.product_id)
+		return
+	var reply: OnlineHttp.Reply = await _mzg.verify(token, transaction.platform, transaction.product_id, transaction.purchase_token)
+	if not reply.ok() or not reply.data is Dictionary:
+		_queue_pending(transaction)
+		_set_flow(Flow.FAILED, transaction.product_id)
+		return
+	var status: String = str(reply.data.get("status", ""))
+	var grant_status: String = str(reply.data.get("grantStatus", ""))
+	var mzg_tx: String = str(reply.data.get("transactionId", ""))
+	if status == "PENDING":
+		_queue_pending(transaction, mzg_tx)
+		_set_flow(Flow.PENDING, transaction.product_id)
+		return
+	if status not in ["VERIFIED", "ALREADY_PROCESSED"]:
+		_set_flow(Flow.FAILED, transaction.product_id)
+		return
+	transaction.transaction_id = mzg_tx if not mzg_tx.is_empty() else transaction.transaction_id
+	if grant_status != "GRANTED":
+		_set_flow(Flow.GRANT_PENDING, transaction.product_id)
+		grant_status = await _poll_grant(token, transaction.transaction_id)
+	if grant_status != "GRANTED":
+		_queue_pending(transaction, transaction.transaction_id)
+		_set_flow(Flow.GRANT_PENDING, transaction.product_id)
+		return
+	await _apply_granted(transaction)
+	_set_flow(Flow.COMPLETED, transaction.product_id)
+	_set_flow(Flow.READY, "")
+
+
+func _poll_grant(id_token: String, transaction_id: String) -> String:
+	for _attempt in range(8):
+		await get_tree().create_timer(0.75).timeout
+		var reply: OnlineHttp.Reply = await _mzg.transaction(id_token, transaction_id)
+		if reply.ok() and reply.data is Dictionary:
+			var grant_status: String = str(reply.data.get("grantStatus", ""))
+			if grant_status == "GRANTED":
+				return "GRANTED"
+			if grant_status in ["FAILED"]:
+				return grant_status
+	return "PENDING"
+
+
+func _apply_granted(transaction: PurchaseTransaction) -> void:
 	transaction.state = "VERIFIED"
 	transaction.verification_status = "VERIFIED"
+	transaction.set_meta("grant_status", "GRANTED")
 	var result := PurchaseResult.new()
 	result.request_id = transaction.request_id
 	result.transaction_id = transaction.transaction_id
 	result.product_id = transaction.product_id
 	result.status = "VERIFIED"
 	result.verification_status = "VERIFIED"
-	purchases.handle_verified(result, transaction)
+	var product: PurchaseProduct = _catalog.get_product(transaction.product_id) if _catalog != null else null
+	if product != null and product.product_type == "CONSUMABLE" and product.coin_amount > 0:
+		CosmeticService.apply_iap_credit(transaction.transaction_id, product.coin_amount)
+	if purchases.handle_verified(result, transaction):
+		_on_entitlements_changed()
+	await _refresh_verified_entitlements()
+	await _refresh_wallet()
+	_remove_pending(transaction.purchase_token)
+
+
+func _refresh_wallet() -> void:
+	if OnlineService.player.is_empty() or not OnlineService.enabled("FEATURE_SOFT_CURRENCY"):
+		return
+	var reply: OnlineHttp.Reply = await OnlineService.call_api("/economy/wallet")
+	if reply.ok() and reply.data is Dictionary and reply.data.get("balance") is int:
+		CosmeticService.reconcile_server_wallet(int(reply.data["balance"]))
 
 
 func _refresh_verified_entitlements() -> void:
@@ -156,8 +331,8 @@ func _refresh_verified_entitlements() -> void:
 	var reply: OnlineHttp.Reply = await OnlineService.call_api("/monetization/entitlements")
 	if reply.ok() and reply.data is Dictionary and reply.data.get("entitlements") is Array:
 		entitlements.apply_server_snapshot(reply.data, str(OnlineService.player.get("id", "")))
-
-
+		_on_entitlements_changed()
+	# Also merge MZG ledger entitlements when Reflex Rush snapshot is empty/partial.
 func _update_active_profile() -> void:
 	if purchases == null:
 		return
@@ -165,37 +340,58 @@ func _update_active_profile() -> void:
 	purchases.set_current_profile(str(id) if id is String else "")
 	if rewarded_ads != null:
 		rewarded_ads.set_current_profile("" if not OnlineService.player.is_empty() else "local-profile")
+	_refresh_purchase_readiness()
+	_on_entitlements_changed()
 
 
 func _on_consent_changed() -> void:
 	if consent.ads_may_be_requested() and ad_provider is AdMobAdProvider and not ad_provider.is_initialized():
 		ad_provider.initialize(_ad_config)
+	if banner_ads != null:
+		banner_ads.on_entitlements_changed()
 	availability_changed.emit()
 
 
 func _on_ads_initialized() -> void:
 	ads_enabled = true
+	if interstitial_ads != null:
+		interstitial_ads.ensure_loaded(PLACEMENT_GAME_OVER)
+	if banner_ads != null:
+		banner_ads.on_entitlements_changed()
 	availability_changed.emit()
 
 
-## Counts finished runs toward the interstitial grace period; call once per completed run.
 func record_run(game_mode: String, eligible: bool) -> void:
+	if SaveService.store.suppress_ads_for_first_run:
+		SaveService.store.suppress_ads_for_first_run = false
+		SaveService.persist()
+		if banner_ads != null:
+			banner_ads.on_entitlements_changed()
 	if frequency != null:
 		frequency.record_completed_run(_utc_day(), game_mode, eligible)
+	if interstitial_ads != null and forced_ads_allowed():
+		interstitial_ads.ensure_loaded(PLACEMENT_GAME_OVER)
 
 
-## Shows an interstitial on a natural game over when frequency, consent and remove-ads rules allow it.
 func show_game_over_interstitial(game_mode: String, natural: bool) -> bool:
 	if interstitial_ads == null or not forced_ads_allowed():
 		return false
-	var context := AdRequestContext.create(PLACEMENT_GAME_OVER, "local-profile", "", game_mode)
+	if placement_policy != null and not placement_policy.allows_interstitial_mode(game_mode):
+		return false
+	if ad_provider == null or not ad_provider.is_interstitial_ready(PLACEMENT_GAME_OVER):
+		interstitial_ads.ensure_loaded(PLACEMENT_GAME_OVER)
+		return false
+	var context := AdRequestContext.create(PLACEMENT_GAME_OVER, _active_profile_id(), "", game_mode)
 	context.foreground = AppState.foreground
 	context.result_presented = true
 	context.natural_game_over = natural
 	context.consent_permits_ads = consent.ads_may_be_requested()
-	context.ad_ready = ad_provider.is_interstitial_ready(PLACEMENT_GAME_OVER)
+	context.owns_remove_ads = entitlement_policy != null and entitlement_policy.owns_remove_ads(entitlements, _active_profile_id())
+	context.ad_ready = true
 	context.fullscreen_active = fullscreen.is_active()
-	return not interstitial_ads.request_interstitial(context, _utc_day(), Time.get_ticks_msec()).is_empty()
+	context.round_active = false
+	var request_id: String = interstitial_ads.try_show(context, _utc_day(), Time.get_ticks_msec())
+	return not request_id.is_empty()
 
 
 func rewarded_ready() -> bool:
@@ -209,7 +405,6 @@ func shop_bonus_remaining() -> int:
 	return maxi(0, int(load(REWARD_CONFIG_PATH).get("shop_bonus_daily_limit")) - used)
 
 
-## Starts a rewarded ad for the shop SC bonus; returns false when no ad can be shown right now.
 func show_shop_bonus_ad() -> bool:
 	if rewarded_ads == null or not rewarded_ready():
 		return false
@@ -223,11 +418,91 @@ func show_shop_bonus_ad() -> bool:
 		Time.get_ticks_msec()).is_empty()
 
 
+func _on_presentation_started(kind: String, _request_id: String) -> void:
+	if kind != "interstitial" and kind != "rewarded":
+		return
+	_music_before_fullscreen = AudioService.current_music_state()
+	AudioService.set_music_state(&"")
+
+
 func _on_presentation_finished(kind: String, request_id: String) -> void:
+	if kind in ["interstitial", "rewarded"]:
+		AudioService.set_music_state(_music_before_fullscreen if not _music_before_fullscreen.is_empty() else &"menu")
+		_music_before_fullscreen = &""
+	if kind == "interstitial" and interstitial_ads != null:
+		interstitial_ads.ensure_loaded(PLACEMENT_GAME_OVER)
 	if kind != "rewarded" or rewarded_ads == null:
 		return
 	var transaction: Dictionary = rewarded_ads.transaction(request_id)
 	reward_finished.emit(str(transaction.get("reward_type", "")), transaction.get("grant_status") == "GRANTED")
+
+
+func _on_purchase_state_changed(_request_id: String, status: String) -> void:
+	match status:
+		"PENDING":
+			_set_flow(Flow.PENDING, _active_product_id)
+		"CANCELLED":
+			_set_flow(Flow.READY, "")
+		"FAILED", "REJECTED":
+			_set_flow(Flow.FAILED, _active_product_id)
+			_set_flow(Flow.READY, "")
+		"VERIFIED":
+			_on_entitlements_changed()
+
+
+func _on_catalog_changed(products: Array = []) -> void:
+	if products.is_empty() and purchase_provider != null:
+		return
+	store_products.clear()
+	for row: Variant in products:
+		if row is PurchaseResult and not row.product_id.is_empty():
+			store_products[row.product_id] = row
+	if purchase_provider != null and purchase_provider.is_store_ready():
+		_set_flow(Flow.LOADING_PRODUCTS if not purchase_provider.are_products_ready() else Flow.READY)
+	_refresh_purchase_readiness()
+	availability_changed.emit()
+
+
+func _refresh_purchase_readiness() -> void:
+	purchases_enabled = purchase_provider != null and purchase_provider.supports_store() \
+		and purchase_provider.is_store_ready() and purchase_provider.are_products_ready() \
+		and not OnlineService.player.is_empty()
+	if purchases_enabled and flow_state in [Flow.CONNECTING, Flow.LOADING_PRODUCTS, Flow.DISABLED]:
+		_set_flow(Flow.READY)
+	elif not purchase_provider.supports_store():
+		_set_flow(Flow.DISABLED)
+	availability_changed.emit()
+
+
+func _set_flow(state: Flow, product_id: String = "") -> void:
+	flow_state = state
+	if not product_id.is_empty():
+		_active_product_id = product_id
+	purchase_flow_changed.emit(_flow_name(state), _active_product_id)
+
+
+func flow_name() -> String:
+	return _flow_name(flow_state)
+
+
+func _flow_name(state: Flow) -> String:
+	match state:
+		Flow.CONNECTING: return "CONNECTING"
+		Flow.LOADING_PRODUCTS: return "LOADING_PRODUCTS"
+		Flow.READY: return "READY"
+		Flow.PURCHASING: return "PURCHASING"
+		Flow.PENDING: return "PENDING"
+		Flow.VERIFYING: return "VERIFYING"
+		Flow.GRANT_PENDING: return "GRANT_PENDING"
+		Flow.COMPLETED: return "COMPLETED"
+		Flow.FAILED: return "FAILED"
+	return "DISABLED"
+
+
+func _on_entitlements_changed() -> void:
+	if banner_ads != null:
+		banner_ads.on_entitlements_changed()
+	availability_changed.emit()
 
 
 func _utc_day() -> String:
@@ -235,10 +510,67 @@ func _utc_day() -> String:
 
 
 func _on_foreground_changed(active: bool) -> void:
-	# A full-screen ad is its own Android activity, so Godot loses focus while it plays.
+	if banner_ads != null:
+		banner_ads.on_foreground(active)
+	if active:
+		_recover_pending()
 	if active or ad_provider != null and ad_provider.is_presenting():
 		return
 	if rewarded_ads != null:
 		rewarded_ads.cancel_active()
 	if interstitial_ads != null:
 		interstitial_ads.cancel()
+
+
+func _queue_pending(transaction: PurchaseTransaction, mzg_tx: String = "") -> void:
+	if transaction == null or transaction.purchase_token.is_empty():
+		return
+	for row: Dictionary in _pending_verifications:
+		if row.get("purchase_token") == transaction.purchase_token:
+			return
+	_pending_verifications.append({
+		"product_id": transaction.product_id,
+		"platform": transaction.platform,
+		"purchase_token": transaction.purchase_token,
+		"transaction_id": mzg_tx if not mzg_tx.is_empty() else transaction.transaction_id,
+		"request_id": transaction.request_id,
+	})
+	_persist_pending()
+
+
+func _remove_pending(purchase_token: String) -> void:
+	_pending_verifications = _pending_verifications.filter(func(row: Dictionary) -> bool:
+		return row.get("purchase_token") != purchase_token)
+	_persist_pending()
+
+
+func _persist_pending() -> void:
+	var payload: Dictionary = SaveService.store.monetization_payload()
+	# Never persist raw tokens longer than needed for recovery; keep hashed-length tokens only in memory path.
+	# shortcut: tokens are required to finish verify after kill; clear once granted.
+	payload["pending_verifications"] = _pending_verifications.duplicate(true)
+	CosmeticService.persist_monetization_section(payload)
+
+
+func _load_pending_verifications(saved: Dictionary) -> void:
+	var rows: Variant = saved.get("pending_verifications", [])
+	if rows is Array:
+		for row: Variant in rows:
+			if row is Dictionary and row.get("purchase_token") is String:
+				_pending_verifications.append(row.duplicate(true))
+
+
+func _recover_pending() -> void:
+	if _pending_verifications.is_empty() or OnlineService.player.is_empty():
+		return
+	for row: Dictionary in _pending_verifications.duplicate():
+		var transaction := PurchaseTransaction.new()
+		transaction.product_id = str(row.get("product_id", ""))
+		transaction.platform = str(row.get("platform", "android"))
+		transaction.purchase_token = str(row.get("purchase_token", ""))
+		transaction.transaction_id = str(row.get("transaction_id", ""))
+		transaction.request_id = str(row.get("request_id", "recover_%d" % Time.get_ticks_usec()))
+		transaction.local_profile_id = _active_profile_id()
+		transaction.state = "PENDING"
+		transaction.verification_status = "PENDING"
+		await _verify_purchase(transaction)

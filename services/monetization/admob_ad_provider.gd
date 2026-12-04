@@ -9,6 +9,7 @@ const SINGLETON: String = "OneSecondMonetization"
 # Google's public demo units; they always fill and never count as invalid traffic.
 const TEST_REWARDED: String = "ca-app-pub-3940256099942544/5224354917"
 const TEST_INTERSTITIAL: String = "ca-app-pub-3940256099942544/1033173712"
+const TEST_BANNER: String = "ca-app-pub-3940256099942544/6300978111"
 const RETRY_SECONDS: int = 30
 
 ## placement_id -> [reward_type, amount]; AdMob's own reward item is ignored so the console setting cannot change payouts.
@@ -17,9 +18,12 @@ var _bridge: Object
 var _config: AdConfig
 var _rewarded_unit: String = ""
 var _interstitial_unit: String = ""
+var _banner_unit: String = ""
 var _presenting: bool
 var _placements: Dictionary = {}
-var _attempts: Dictionary = {"rewarded": 0, "interstitial": 0}
+var _attempts: Dictionary = {"rewarded": 0, "interstitial": 0, "banner": 0}
+var _banner_ready: bool
+var _banner_visible: bool
 
 
 static func available() -> bool:
@@ -61,6 +65,7 @@ func initialize(config: Resource) -> void:
 	var production: bool = _config.production_ads_enabled and not _config.test_ads_enabled and not OS.is_debug_build()
 	_rewarded_unit = _config.android_rewarded_ad_unit_id if production else TEST_REWARDED
 	_interstitial_unit = _config.android_interstitial_ad_unit_id if production else TEST_INTERSTITIAL
+	_banner_unit = _config.android_banner_ad_unit_id if production else TEST_BANNER
 	_bridge.call("initialize", "")
 
 
@@ -98,21 +103,35 @@ func show_interstitial(placement_id: String, request_id: String) -> void:
 	_bridge.call("showInterstitial", request_id)
 
 
-# shortcut: banners are not bridged yet; add a BannerView in the plugin before enabling banner_enabled.
 func load_banner(_placement_id: String) -> void:
-	pass
+	if not _initialized or _banner_unit.is_empty() or _bridge == null:
+		_emit("banner", "", AdState.Value.FAILED, &"AD_LOAD_FAILED", "PROVIDER_UNAVAILABLE")
+		return
+	if _banner_ready:
+		_emit("banner", "", AdState.Value.READY, &"AD_LOADED")
+		return
+	_bridge.call("loadBanner", _banner_unit)
 
 
 func show_banner(_placement_id: String) -> void:
-	pass
+	if _bridge == null or not _banner_ready:
+		_emit("banner", "", AdState.Value.FAILED, &"AD_SHOW_FAILED", "NOT_READY")
+		return
+	_bridge.call("showBanner")
+	_banner_visible = true
 
 
 func hide_banner() -> void:
-	pass
+	if _bridge != null:
+		_bridge.call("hideBanner")
+	_banner_visible = false
 
 
 func destroy_banner() -> void:
-	pass
+	if _bridge != null:
+		_bridge.call("destroyBanner")
+	_banner_ready = false
+	_banner_visible = false
 
 
 func set_privacy_configuration(_configuration: Dictionary) -> void:
@@ -120,6 +139,7 @@ func set_privacy_configuration(_configuration: Dictionary) -> void:
 
 
 func dispose() -> void:
+	destroy_banner()
 	_initialized = false
 	_presenting = false
 	_placements.clear()
@@ -140,15 +160,19 @@ func _on_initialized() -> void:
 
 func _on_loaded(format: String) -> void:
 	_attempts[format] = 0
+	if format == "banner":
+		_banner_ready = true
 	_emit(format, "", AdState.Value.READY, &"AD_LOADED")
 
 
 func _on_load_failed(format: String, code: int, message: String) -> void:
+	if format == "banner":
+		_banner_ready = false
 	_emit(format, "", AdState.Value.FAILED, &"AD_LOAD_FAILED", "LOAD_%d" % code)
 	push_warning("%s ad failed to load (%d): %s" % [format, code, message])
 	var attempt: int = int(_attempts.get(format, 0)) + 1
 	_attempts[format] = attempt
-	if _config == null or attempt > _config.retry_max_attempts:
+	if format == "banner" or _config == null or attempt > _config.retry_max_attempts:
 		return
 	var tree := Engine.get_main_loop() as SceneTree
 	if tree != null:
@@ -160,10 +184,12 @@ func _on_showed(format: String, request_id: String) -> void:
 
 
 func _on_show_failed(format: String, request_id: String, message: String) -> void:
-	_presenting = false
+	if format != "banner":
+		_presenting = false
 	_emit(format, request_id, AdState.Value.FAILED, &"AD_SHOW_FAILED", message)
 	_placements.erase(request_id)
-	_reload(format)
+	if format != "banner":
+		_reload(format)
 
 
 func _on_dismissed(format: String, request_id: String) -> void:
@@ -184,10 +210,13 @@ func _on_reward_earned(request_id: String, _type: String, _amount: int) -> void:
 
 
 func _reload(format: String) -> void:
-	if format == "rewarded":
-		load_rewarded("")
-	else:
-		load_interstitial("")
+	match format:
+		"rewarded":
+			load_rewarded("")
+		"interstitial":
+			load_interstitial("")
+		"banner":
+			pass
 
 
 func _emit(format: String, request_id: String, state: AdState.Value, event: StringName, error: String = "") -> void:
@@ -200,7 +229,13 @@ func _result(format: String, request_id: String, state: AdState.Value, event: St
 	var result := AdResult.new()
 	result.request_id = request_id
 	result.placement_id = str(_placements.get(request_id, ""))
-	result.format = AdFormat.Value.REWARDED if format == "rewarded" else AdFormat.Value.INTERSTITIAL
+	match format:
+		"rewarded":
+			result.format = AdFormat.Value.REWARDED
+		"banner":
+			result.format = AdFormat.Value.BANNER
+		_:
+			result.format = AdFormat.Value.INTERSTITIAL
 	result.state = state
 	result.event_type = event
 	return result

@@ -54,3 +54,6 @@ run_godot --script res://tests/os12_reward_economy.gd
 run_godot --script res://tests/os12_monetization_service.gd
 run_godot --script res://tests/os12_ui.gd
 run_godot --script res://tests/os12_admob_provider.gd
+run_godot --script res://tests/os14_os15_ads.gd
+run_godot --script res://tests/os16_onboarding.gd
+run_godot --script res://tests/os17_purchases.gd

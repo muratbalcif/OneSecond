@@ -1,0 +1,40 @@
+class_name AdPlacementPolicy
+extends RefCounted
+
+## Which SafeScreen destinations may host a banner. Forced ads never appear in gameplay or results.
+
+const BANNER_SCENES: PackedStringArray = [
+	"res://scenes/main_menu.tscn",
+	"res://scenes/mode_selection.tscn",
+	"res://scenes/progression.tscn",
+]
+const BANNER_PROGRESSION_PAGES: Array[StringName] = [
+	&"dashboard", &"daily", &"missions", &"weekly", &"profile", &"",
+]
+const HIDDEN_SCENES: PackedStringArray = [
+	"res://scenes/gameplay.tscn",
+	"res://scenes/ranked_gameplay.tscn",
+	"res://scenes/ranked.tscn",
+	"res://scenes/tutorial.tscn",
+	"res://scenes/cosmetic_shop.tscn",
+	"res://scenes/game_over.tscn",
+	"res://scenes/settings.tscn",
+	"res://scenes/mode_configuration.tscn",
+	"res://scenes/bootstrap.tscn",
+]
+
+
+func allows_banner(scene_path: String, page: StringName = &"") -> bool:
+	if scene_path.is_empty() or scene_path in HIDDEN_SCENES:
+		return false
+	if scene_path == "res://scenes/main_menu.tscn":
+		# Settings and results use dedicated scenes; main_menu is Home only.
+		return page.is_empty() or page == &"home" or page == &"menu"
+	if scene_path == "res://scenes/progression.tscn":
+		# Challenges hub + profile; hide deep achievement browsers if page is unknown.
+		return page in BANNER_PROGRESSION_PAGES
+	return scene_path in BANNER_SCENES
+
+
+func allows_interstitial_mode(game_mode: String) -> bool:
+	return game_mode not in ["zen", "ranked_duel", "duel", "practice"]

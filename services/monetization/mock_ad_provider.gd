@@ -62,6 +62,10 @@ func destroy_banner() -> void:
 	pass
 
 
+func emit_banner_failure(placement_id: String = "banner_menu") -> void:
+	_emit(placement_id, AdFormat.Value.BANNER, AdState.Value.FAILED)
+
+
 func set_privacy_configuration(_configuration: Dictionary) -> void:
 	pass
 
@@ -112,5 +116,15 @@ func _emit(placement_id: String, format: AdFormat.Value, state: AdState.Value, r
 	result.format = format
 	result.state = state
 	result.error_code = error_code
-	result.event_type = &"AD_LOADED" if state == AdState.Value.READY else (&"AD_SHOW_STARTED" if state == AdState.Value.SHOWING else &"AD_SHOW_FAILED" if state == AdState.Value.FAILED else &"")
+	match state:
+		AdState.Value.READY:
+			result.event_type = &"AD_LOADED"
+		AdState.Value.SHOWING:
+			result.event_type = &"AD_SHOW_STARTED"
+		AdState.Value.FAILED:
+			result.event_type = &"AD_LOAD_FAILED" if format == AdFormat.Value.BANNER and request_id.is_empty() else &"AD_SHOW_FAILED"
+		AdState.Value.IDLE:
+			result.event_type = &"AD_DISMISSED"
+		_:
+			result.event_type = &""
 	ad_event.emit(result)
