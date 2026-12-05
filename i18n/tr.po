@@ -4363,3 +4363,272 @@ msgstr "Kullanılamıyor"
 msgid "OS33_EQUIP_DONE"
 msgstr "%s kullanılıyor"
 
+
+# OS-34 Seasons & Ranked Play
+msgid "OS34_COMPETITIVE_SEASONS"
+msgstr "Rekabetçi Sezonlar"
+
+msgid "OS34_SEASONS_HERO_BODY"
+msgstr "Süreli sezonlara katıl, liglerde yüksel ve özel ödüller kazan!"
+
+msgid "OS34_NO_ACTIVE_SEASON"
+msgstr "Aktif Sezon Yok"
+
+msgid "OS34_NO_ACTIVE_BODY"
+msgstr "Yeni sezon henüz planlanmadı. Bu sırada ligini yükseltmeye devam et!"
+
+msgid "OS34_UPCOMING_SEASON"
+msgstr "Yaklaşan Sezon"
+
+msgid "OS34_ACTIVE_SEASON"
+msgstr "Aktif Sezon"
+
+msgid "OS34_FINALIZING"
+msgstr "Sezon Sonuçlanıyor"
+
+msgid "OS34_FINALIZING_BODY"
+msgstr "Son sıralama ve ödüller hesaplanıyor."
+
+msgid "OS34_STARTS_IN"
+msgstr "Başlamasına"
+
+msgid "OS34_SEASON_ENDS_IN"
+msgstr "Sezonun Bitmesine"
+
+msgid "OS34_SEASON_NUMBER"
+msgstr "SEZON %02d"
+
+msgid "OS34_RANKED_PLAY"
+msgstr "Dereceli Oyun"
+
+msgid "OS34_CLIMB_RANKS"
+msgstr "Liglerde yüksel"
+
+msgid "OS34_SEASON_REWARDS"
+msgstr "Sezon Ödülleri"
+
+msgid "OS34_EXCLUSIVE_ITEMS"
+msgstr "Özel ödüller"
+
+msgid "OS34_SEASON_HISTORY"
+msgstr "Sezon Geçmişi"
+
+msgid "OS34_PAST_SEASONS"
+msgstr "Geçmiş sezonlar"
+
+msgid "OS34_PLAY_RANKED"
+msgstr "Dereceli Oyna"
+
+msgid "OS34_RANKED_COMPETITION"
+msgstr "Dereceli Rekabet"
+
+msgid "OS34_RANKED_HERO_BODY"
+msgstr "Reflekslerini test et, sıralamada yüksel ve ligini geliştir!"
+
+msgid "OS34_LEAGUE_NAME"
+msgstr "%s Lig"
+
+msgid "OS34_LEAGUE_BRONZE"
+msgstr "Bronz"
+
+msgid "OS34_LEAGUE_SILVER"
+msgstr "Gümüş"
+
+msgid "OS34_LEAGUE_GOLD"
+msgstr "Altın"
+
+msgid "OS34_LEAGUE_PLATINUM"
+msgstr "Platin"
+
+msgid "OS34_LEAGUE_DIAMOND"
+msgstr "Elmas"
+
+msgid "OS34_LEAGUE_MASTER"
+msgstr "Usta"
+
+msgid "OS34_LEAGUE_LEGEND"
+msgstr "Efsane"
+
+msgid "OS34_GAMES"
+msgstr "Oyun"
+
+msgid "OS34_ACCURACY"
+msgstr "Doğruluk"
+
+msgid "OS34_REACTION"
+msgstr "Tepki Süresi"
+
+msgid "OS34_RECENT_GAMES"
+msgstr "Son Oyunlar"
+
+msgid "OS34_NO_RANKED_YET"
+msgstr "Henüz dereceli oyun yok"
+
+msgid "OS34_NO_RANKED_BODY"
+msgstr "Maç geçmişini görmek için dereceli oyna."
+
+msgid "OS34_LEADERBOARDS"
+msgstr "Sıralamalar"
+
+msgid "OS34_SEASONS"
+msgstr "Sezonlar"
+
+msgid "OS34_VIEW_ALL"
+msgstr "Tümünü Gör"
+
+msgid "OS34_LEAGUE_PROGRESS"
+msgstr "Lig İlerlemesi"
+
+msgid "OS34_REWARD_ELIGIBILITY"
+msgstr "Ödül Uygunluğu"
+
+msgid "OS34_MAX_LEAGUE"
+msgstr "En Yüksek Lig"
+
+msgid "OS34_RETRY"
+msgstr "Tekrar Dene"
+
+msgid "OS34_NEXT_LEAGUE"
+msgstr "%s Lig · %d RP kaldı"
+
+msgid "OS34_LEAGUE_INFO"
+msgstr "Lig bilgileri"
+
+msgid "OS34_LEAGUE_RANGE"
+msgstr "%d–%d RP"
+
+msgid "OS34_LEAGUE_RANGE_OPEN"
+msgstr "%d+ RP"
+
+msgid "OS34_CURRENT"
+msgstr "Mevcut"
+
+msgid "OS34_REACHED"
+msgstr "Ulaşıldı"
+
+msgid "OS34_LOCKED"
+msgstr "Kilitli"
+
+msgid "OS34_RULE_EARN"
+msgstr "Doğrulanan her dereceli oyun, 10 turdan kaçını doğru bildiğine göre RP'ni değiştirir. İyi oyunlar RP kazandırır, zayıf oyunlar RP kaybettirir."
+
+msgid "OS34_RULE_LEAGUES"
+msgstr "Üst liglerde oyun başına biraz daha az RP kazanır, biraz daha fazla kaybedersin."
+
+msgid "OS34_RULE_ABANDON"
+msgstr "Başlamış bir dereceli oyunu bırakmak yarıda bırakma sayılır ve RP kaybettirir."
+
+msgid "OS34_RULE_VERIFY"
+msgstr "Her oyun sunucu imzalı bir bilet kullanır; RP değişmeden önce sunucu her turu doğrular."
+
+msgid "OS34_RULE_SEASONS"
+msgstr "Sezon boyunca sezon RP'si ve ligi de tutulur. Sezon ödülleri sezon bitince otomatik verilir."
+
+msgid "OS34_COUNTDOWN_DHM"
+msgstr "%02dg : %02ds : %02dd"
+
+msgid "OS34_COUNTDOWN_HMS"
+msgstr "%02ds : %02dd : %02dsn"
+
+msgid "OS34_MS"
+msgstr "%d ms"
+
+msgid "OS34_ACCURACY_SHORT"
+msgstr "%%%d doğruluk"
+
+msgid "OS34_HISTORY_SCORE"
+msgstr "Skor %d · %d/%d doğru"
+
+msgid "OS34_RUN_COMPLETED"
+msgstr "Tamamlandı"
+
+msgid "OS34_RUN_ABANDONED"
+msgstr "Yarıda bırakıldı"
+
+msgid "OS34_REWARD_LOCKED"
+msgstr "Kilitli"
+
+msgid "OS34_REWARD_ELIGIBLE"
+msgstr "Uygun"
+
+msgid "OS34_REWARD_PENDING"
+msgstr "Sezon sonu bekleniyor"
+
+msgid "OS34_REWARD_GRANTED"
+msgstr "Verildi"
+
+msgid "OS34_REWARD_NOT_ELIGIBLE"
+msgstr "Uygun değil"
+
+msgid "OS34_REWARD_SC"
+msgstr "%d SC"
+
+msgid "OS34_ELIGIBLE_MATCHES"
+msgstr "%d / %d uygun maç"
+
+msgid "OS34_REWARDS_AUTO"
+msgstr "Ödüller sezon bitince otomatik verilir."
+
+msgid "OS34_REWARDS_NONE"
+msgstr "Ödüller bir sonraki sezonla açıklanacak."
+
+msgid "OS34_POSITION"
+msgstr "Sıra #%d"
+
+msgid "OS34_SEASON_LEADERBOARD"
+msgstr "Sezon Sıralaması"
+
+msgid "OS34_SIGN_IN_TITLE"
+msgstr "Rekabet için giriş yap"
+
+msgid "OS34_SIGN_IN_BODY"
+msgstr "Dereceli ilerlemen ve sezon ödüllerin hesabına kaydedilir."
+
+msgid "OS34_SIGN_IN"
+msgstr "Giriş Yap"
+
+msgid "OS34_CREATE_ACCOUNT"
+msgstr "Hesap Oluştur"
+
+msgid "OS34_OFFLINE_TITLE"
+msgstr "Çevrimdışısın"
+
+msgid "OS34_OFFLINE_BODY"
+msgstr "Dereceli oyun bağlantı gerektirir. Güncel verilerin için tekrar bağlan."
+
+msgid "OS34_ERROR_TITLE"
+msgstr "Yüklenemedi"
+
+msgid "OS34_UNAVAILABLE_TITLE"
+msgstr "Şu anda kullanılamıyor"
+
+msgid "OS34_UNAVAILABLE_BODY"
+msgstr "Bu rekabet özelliği şu anda kapalı."
+
+msgid "OS34_NO_PAST_SEASONS"
+msgstr "Geçmiş Sezon Yok"
+
+msgid "OS34_NO_PAST_BODY"
+msgstr "Final ligini ve ödüllerini burada görmek için bir sezonu tamamla."
+
+msgid "OS34_BACK_TO_SEASONS"
+msgstr "Sezonlara Dön"
+
+msgid "OS34_RANKED_HISTORY"
+msgstr "Dereceli Geçmişi"
+
+msgid "OS34_LOAD_MORE"
+msgstr "Daha fazla yükle"
+
+msgid "OS34_FINAL_RESULT"
+msgstr "%s Lig · %d RP"
+
+msgid "OS34_DATES"
+msgstr "%s – %s"
+
+msgid "OS34_MATCH_RULES"
+msgstr "10 doğrulanmış tur · oyun başına tek deneme"
+
+msgid "OS34_STARTING"
+msgstr "Oyunun hazırlanıyor…"
+

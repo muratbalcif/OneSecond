@@ -413,12 +413,10 @@ func _routing() -> void:
 	var actions := tree.current_scene.find_child("QuickActions", true, false)
 	_check.call(actions != null and tree.current_scene.find_child("EditProfile", true, false) != null
 		and _first(tree.current_scene, LineEdit) == null, "profile shows quick actions; name editing moved to Edit Profile")
-	var settings_button: Button = null
-	for child: Node in actions.get_children() if actions != null else []:
-		if child is Button and (child as Button).text == "ACTION_SETTINGS":
-			settings_button = child
-	if settings_button != null:
-		settings_button.pressed.emit()
+	# OS-33: the Settings entry is a quick-action card beside Statistics and Customize.
+	var settings_card := actions.find_child("Settings", false, false) as GradientCard if actions != null else null
+	if settings_card != null:
+		settings_card.pressed.emit()
 	_check.call(await _wait(tree, SETTINGS), "profile opens Settings")
 	(tree.current_scene as SettingsScreen)._open(&"game")
 	# Android sends one Back press as two GO_BACK requests a frame apart (seen on Galaxy A53).

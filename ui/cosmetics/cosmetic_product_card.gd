@@ -204,6 +204,10 @@ func _state_pill(item: CosmeticDefinition) -> StatusPill:
 			return pill
 		_:
 			pill = StatusPill.new(lock_reason(item), Color("#1C1D36"), Color("#3B3D66"), T.TEXT_MUTED, 10.0)
+			# Lock reasons are sentences; they wrap inside the pill instead of widening the card.
+			pill.label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			pill.label.custom_minimum_size.x = T.px(60)
+			pill.size_flags_horizontal = Control.SIZE_FILL
 	pill.name = "State"
 	return pill
 

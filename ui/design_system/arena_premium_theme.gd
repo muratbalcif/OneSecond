@@ -58,6 +58,17 @@ const PROFILE_ASSETS: Array[String] = ["crown_hero", "hooded_avatar", "avatar_fr
 const CUSTOMIZE_ASSETS: Array[String] = ["palette_hero", "cat_all", "cat_themes", "cat_shapes", "cat_effects",
 	"cat_sounds", "cat_avatars", "cat_frames", "cat_titles", "cat_badges", "cat_bundles", "preview_eye", "cart", "check",
 	"equipped_check", "plus", "item_lock"]
+const RANKED_ASSET_DIR: String = "res://assets/ranked/"
+const LEAGUE_ASSET_DIR: String = "res://assets/ranked/leagues/"
+## OS-34 Seasons and Ranked Play art; tests assert they all load.
+const RANKED_ASSETS: Array[String] = ["laurel_trophy", "laurel_target", "crown_purple", "calendar_hero",
+	"calendar_empty", "rk_trophy_gold", "reward_star", "rk_reward_chest", "history_chart", "controller_mint",
+	"controller_purple", "clock_purple", "rk_calendar_small", "trophy_purple", "play_dark", "rk_info", "sparkle", "horizon"]
+## Server league ids in ladder order (backend/src/ranked/leagues.ts); each has its own badge art.
+const LEAGUES: Array[String] = ["bronze", "silver", "gold", "platinum", "diamond", "master", "legend"]
+const LEAGUE_COLORS: Dictionary[String, Color] = {"bronze": Color("#CD8B52"), "silver": Color("#C5D0E8"),
+	"gold": Color("#FFD34D"), "platinum": Color("#5EEAD4"), "diamond": Color("#60A5FA"), "master": Color("#A855F7"),
+	"legend": Color("#F43FBA")}
 ## Every settings icon/illustration; tests assert they all load.
 const SETTINGS_ASSETS: Array[String] = ["gear_hero", "shield_hero", "gear", "gamepad", "speaker", "music",
 	"vibration", "sparkles", "target", "stopwatch", "bars_up", "bar_chart", "player", "shield_check",
@@ -108,8 +119,20 @@ static func texture(id: String) -> Texture2D:
 		folder = PROFILE_ASSET_DIR
 	elif id in CUSTOMIZE_ASSETS:
 		folder = CUSTOMIZE_ASSET_DIR
+	elif id in RANKED_ASSETS:
+		folder = RANKED_ASSET_DIR
 	var path: String = folder + id + ".svg"
 	return ResourceLoader.load(path) as Texture2D if ResourceLoader.exists(path) else null
+
+
+## League badge art for a server league id; unknown ids fall back to Bronze rather than inventing a league.
+static func league_texture(league_id: String) -> Texture2D:
+	var id: String = league_id if league_id in LEAGUES else "bronze"
+	return ResourceLoader.load(LEAGUE_ASSET_DIR + id + ".svg") as Texture2D
+
+
+static func league_color(league_id: String) -> Color:
+	return LEAGUE_COLORS.get(league_id, BRONZE)
 
 
 ## Cached weight/italic variations of the theme font (Turkish glyphs come from the base font).

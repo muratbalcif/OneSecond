@@ -245,7 +245,7 @@ func _active_destination() -> int:
 		"res://scenes/competition.tscn", "res://scenes/competition_leaderboards.tscn", \
 		"res://scenes/ranked_dashboard.tscn", "res://scenes/ranked_result.tscn", \
 		"res://scenes/daily_dashboard.tscn", "res://scenes/daily_result.tscn", \
-		"res://scenes/online.tscn", "res://scenes/ranked.tscn":
+		"res://scenes/online.tscn", "res://scenes/ranked.tscn", "res://scenes/season_dashboard.tscn":
 			return 1
 		"res://scenes/mode_selection.tscn", "res://scenes/mode_configuration.tscn", "res://scenes/statistics.tscn":
 			return -1

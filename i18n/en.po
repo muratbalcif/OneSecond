@@ -4363,3 +4363,272 @@ msgstr "Unavailable"
 msgid "OS33_EQUIP_DONE"
 msgstr "%s equipped"
 
+
+# OS-34 Seasons & Ranked Play
+msgid "OS34_COMPETITIVE_SEASONS"
+msgstr "Competitive Seasons"
+
+msgid "OS34_SEASONS_HERO_BODY"
+msgstr "Join time-limited seasons, climb the ranks and earn exclusive rewards!"
+
+msgid "OS34_NO_ACTIVE_SEASON"
+msgstr "No Active Season"
+
+msgid "OS34_NO_ACTIVE_BODY"
+msgstr "The next season is not scheduled yet. Keep improving your rank while you wait!"
+
+msgid "OS34_UPCOMING_SEASON"
+msgstr "Upcoming Season"
+
+msgid "OS34_ACTIVE_SEASON"
+msgstr "Active Season"
+
+msgid "OS34_FINALIZING"
+msgstr "Season Ending"
+
+msgid "OS34_FINALIZING_BODY"
+msgstr "Final standings and rewards are being calculated."
+
+msgid "OS34_STARTS_IN"
+msgstr "Starts in"
+
+msgid "OS34_SEASON_ENDS_IN"
+msgstr "Season Ends In"
+
+msgid "OS34_SEASON_NUMBER"
+msgstr "SEASON %02d"
+
+msgid "OS34_RANKED_PLAY"
+msgstr "Ranked Play"
+
+msgid "OS34_CLIMB_RANKS"
+msgstr "Climb the ranks"
+
+msgid "OS34_SEASON_REWARDS"
+msgstr "Season Rewards"
+
+msgid "OS34_EXCLUSIVE_ITEMS"
+msgstr "Exclusive items"
+
+msgid "OS34_SEASON_HISTORY"
+msgstr "Season History"
+
+msgid "OS34_PAST_SEASONS"
+msgstr "Past seasons"
+
+msgid "OS34_PLAY_RANKED"
+msgstr "Play Ranked"
+
+msgid "OS34_RANKED_COMPETITION"
+msgstr "Ranked Competition"
+
+msgid "OS34_RANKED_HERO_BODY"
+msgstr "Test your reflexes, climb the ranked ladder and improve your league!"
+
+msgid "OS34_LEAGUE_NAME"
+msgstr "%s League"
+
+msgid "OS34_LEAGUE_BRONZE"
+msgstr "Bronze"
+
+msgid "OS34_LEAGUE_SILVER"
+msgstr "Silver"
+
+msgid "OS34_LEAGUE_GOLD"
+msgstr "Gold"
+
+msgid "OS34_LEAGUE_PLATINUM"
+msgstr "Platinum"
+
+msgid "OS34_LEAGUE_DIAMOND"
+msgstr "Diamond"
+
+msgid "OS34_LEAGUE_MASTER"
+msgstr "Master"
+
+msgid "OS34_LEAGUE_LEGEND"
+msgstr "Legend"
+
+msgid "OS34_GAMES"
+msgstr "Games"
+
+msgid "OS34_ACCURACY"
+msgstr "Accuracy"
+
+msgid "OS34_REACTION"
+msgstr "Reaction"
+
+msgid "OS34_RECENT_GAMES"
+msgstr "Recent Games"
+
+msgid "OS34_NO_RANKED_YET"
+msgstr "No ranked matches yet"
+
+msgid "OS34_NO_RANKED_BODY"
+msgstr "Play ranked to see your match history."
+
+msgid "OS34_LEADERBOARDS"
+msgstr "Leaderboards"
+
+msgid "OS34_SEASONS"
+msgstr "Seasons"
+
+msgid "OS34_VIEW_ALL"
+msgstr "View All"
+
+msgid "OS34_LEAGUE_PROGRESS"
+msgstr "League Progress"
+
+msgid "OS34_REWARD_ELIGIBILITY"
+msgstr "Reward Eligibility"
+
+msgid "OS34_MAX_LEAGUE"
+msgstr "Maximum League"
+
+msgid "OS34_RETRY"
+msgstr "Retry"
+
+msgid "OS34_NEXT_LEAGUE"
+msgstr "%s League · %d RP left"
+
+msgid "OS34_LEAGUE_INFO"
+msgstr "League overview"
+
+msgid "OS34_LEAGUE_RANGE"
+msgstr "%d–%d RP"
+
+msgid "OS34_LEAGUE_RANGE_OPEN"
+msgstr "%d+ RP"
+
+msgid "OS34_CURRENT"
+msgstr "Current"
+
+msgid "OS34_REACHED"
+msgstr "Reached"
+
+msgid "OS34_LOCKED"
+msgstr "Locked"
+
+msgid "OS34_RULE_EARN"
+msgstr "Each verified ranked run changes your RP by how many of its 10 rounds you answer correctly. Strong runs gain RP, weak runs lose RP."
+
+msgid "OS34_RULE_LEAGUES"
+msgstr "Higher leagues gain a little less and lose a little more RP per run."
+
+msgid "OS34_RULE_ABANDON"
+msgstr "Leaving a started ranked run counts as abandoned and costs RP."
+
+msgid "OS34_RULE_VERIFY"
+msgstr "Every run uses a server-signed ticket; the server checks each round before your RP changes."
+
+msgid "OS34_RULE_SEASONS"
+msgstr "During a season, season RP and league are tracked too. Season rewards are granted automatically after the season ends."
+
+msgid "OS34_COUNTDOWN_DHM"
+msgstr "%02dd : %02dh : %02dm"
+
+msgid "OS34_COUNTDOWN_HMS"
+msgstr "%02dh : %02dm : %02ds"
+
+msgid "OS34_MS"
+msgstr "%d ms"
+
+msgid "OS34_ACCURACY_SHORT"
+msgstr "%d%% accuracy"
+
+msgid "OS34_HISTORY_SCORE"
+msgstr "Score %d · %d/%d correct"
+
+msgid "OS34_RUN_COMPLETED"
+msgstr "Completed"
+
+msgid "OS34_RUN_ABANDONED"
+msgstr "Abandoned"
+
+msgid "OS34_REWARD_LOCKED"
+msgstr "Locked"
+
+msgid "OS34_REWARD_ELIGIBLE"
+msgstr "Eligible"
+
+msgid "OS34_REWARD_PENDING"
+msgstr "Pending finalization"
+
+msgid "OS34_REWARD_GRANTED"
+msgstr "Granted"
+
+msgid "OS34_REWARD_NOT_ELIGIBLE"
+msgstr "Not eligible"
+
+msgid "OS34_REWARD_SC"
+msgstr "%d SC"
+
+msgid "OS34_ELIGIBLE_MATCHES"
+msgstr "%d / %d eligible matches"
+
+msgid "OS34_REWARDS_AUTO"
+msgstr "Rewards are granted automatically after the season ends."
+
+msgid "OS34_REWARDS_NONE"
+msgstr "Rewards will be announced with the next season."
+
+msgid "OS34_POSITION"
+msgstr "Position #%d"
+
+msgid "OS34_SEASON_LEADERBOARD"
+msgstr "Season Leaderboard"
+
+msgid "OS34_SIGN_IN_TITLE"
+msgstr "Sign in to compete"
+
+msgid "OS34_SIGN_IN_BODY"
+msgstr "Ranked progress and season rewards are saved to your account."
+
+msgid "OS34_SIGN_IN"
+msgstr "Sign In"
+
+msgid "OS34_CREATE_ACCOUNT"
+msgstr "Create Account"
+
+msgid "OS34_OFFLINE_TITLE"
+msgstr "You're offline"
+
+msgid "OS34_OFFLINE_BODY"
+msgstr "Ranked play needs a connection. Reconnect to load your latest data."
+
+msgid "OS34_ERROR_TITLE"
+msgstr "Couldn't load"
+
+msgid "OS34_UNAVAILABLE_TITLE"
+msgstr "Not available right now"
+
+msgid "OS34_UNAVAILABLE_BODY"
+msgstr "This competitive feature is currently turned off."
+
+msgid "OS34_NO_PAST_SEASONS"
+msgstr "No Past Seasons"
+
+msgid "OS34_NO_PAST_BODY"
+msgstr "Finish a season to see your final league and rewards here."
+
+msgid "OS34_BACK_TO_SEASONS"
+msgstr "Back to Seasons"
+
+msgid "OS34_RANKED_HISTORY"
+msgstr "Ranked History"
+
+msgid "OS34_LOAD_MORE"
+msgstr "Load more"
+
+msgid "OS34_FINAL_RESULT"
+msgstr "%s League · %d RP"
+
+msgid "OS34_DATES"
+msgstr "%s – %s"
+
+msgid "OS34_MATCH_RULES"
+msgstr "10 verified rounds · one try per run"
+
+msgid "OS34_STARTING"
+msgstr "Preparing your run…"
+

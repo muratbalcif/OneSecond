@@ -77,6 +77,7 @@ export class RankedRatingService {
     const items = rows.slice(0, 20).map((row) => ({
       id: row.id,
       competitive_run_id: row.competitiveRunId,
+      event_kind: row.eventKind,
       season_id: row.seasonId,
       previous_rating: row.previousRating,
       rating_delta: row.ratingDelta,
