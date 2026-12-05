@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 200 200"><defs><radialGradient id="halo" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#FCD34D" stop-opacity="0.45"/><stop offset="1" stop-color="#FCD34D" stop-opacity="0"/></radialGradient><filter id="g" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="3" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+<linearGradient id="hood" x1="0" y1="0" x2="0.4" y2="1"><stop offset="0" stop-color="#FFF1B0"/><stop offset="0.45" stop-color="#E8A81F"/><stop offset="1" stop-color="#6B3F05"/></linearGradient>
+<radialGradient id="void" cx="0.5" cy="0.45" r="0.6"><stop offset="0" stop-color="#1A1206"/><stop offset="1" stop-color="#000000"/></radialGradient></defs>
+<ellipse cx="100" cy="105" rx="95" ry="90" fill="url(#halo)"/>
+<path d="M100 8 Q150 30 158 96 Q164 140 184 200 H16 Q36 140 42 96 Q50 30 100 8 Z" fill="url(#hood)" stroke="#FFE9A0" stroke-width="3" stroke-linejoin="round"/>
+<path d="M60 200 Q70 160 64 130 M140 200 Q130 160 136 130 M100 200 V168" stroke="#8A5508" stroke-width="3" fill="none" opacity="0.8"/>
+<path d="M100 40 Q138 52 140 100 Q138 140 100 150 Q62 140 60 100 Q62 52 100 40 Z" fill="url(#void)" stroke="#B57A12" stroke-width="3"/>
+<path d="M74 92 L94 98 L74 104 Z" fill="#FFE27A" filter="url(#g)"/><path d="M126 92 L106 98 L126 104 Z" fill="#FFE27A" filter="url(#g)"/>
+<circle cx="84" cy="98" r="3" fill="#FFFFFF"/><circle cx="116" cy="98" r="3" fill="#FFFFFF"/>
+<path d="M100 8 Q122 20 132 40" fill="none" stroke="#FFFFFF" stroke-width="3" opacity="0.45" stroke-linecap="round"/>
+<circle cx="100" cy="172" r="7" fill="#FFE27A" stroke="#6B3F05" stroke-width="2"/></svg>

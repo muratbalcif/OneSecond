@@ -2,6 +2,10 @@ class_name DailyChallenge
 extends RefCounted
 
 const ROUND_COUNT: int = 10
+## Existing daily scoring, stated for the UI: one point per correct round, and a miss never ends the run
+## (GameController keeps `_continue_after_failure` on for daily runs).
+const POINTS_PER_CORRECT: int = 1
+const CONTINUES_AFTER_MISS: bool = true
 const GENERATOR_VERSION: int = 1
 const RULESET_VERSION: int = 1
 const DIFFICULTY: int = 5

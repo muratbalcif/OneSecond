@@ -54,6 +54,10 @@ export class Config {
   readonly botPlayerCount = envInt('BOT_PLAYER_COUNT', 100, 0, 500);
   readonly botLeaderboardTargetSize = envInt('BOT_LEADERBOARD_TARGET_SIZE', 100, 1, 500);
   readonly botScoreUpdateIntervalMinutes = envInt('BOT_SCORE_UPDATE_INTERVAL_MINUTES', 30, 1, 1440);
+  /** OS-37 matchmaking tuning (seconds / rounds). */
+  readonly matchmakingTimeoutSeconds = envInt('MATCHMAKING_TIMEOUT_SECONDS', 15, 5, 120);
+  readonly matchmakingBotFallbackSeconds = envInt('MATCHMAKING_BOT_FALLBACK_SECONDS', 15, 5, 120);
+  readonly aiBattleRoundCount = envInt('AI_BATTLE_ROUND_COUNT', 10, 10, 10);
   readonly ticketSigningKey: Buffer;
 
   constructor() {
@@ -65,6 +69,9 @@ export class Config {
     if ((this.enabled('FEATURE_RANKED_PLAY') || this.enabled('FEATURE_DUELS')
         || this.enabled('FEATURE_ONLINE_DAILY_CHALLENGES')) && this.ticketSigningKey.length < 32) {
       throw new Error('COMPETITIVE_TICKET_SIGNING_KEY requires at least 32 bytes');
+    }
+    if (this.flags.FEATURE_AI_RANKED_MATCHES) {
+      throw new Error('FEATURE_AI_RANKED_MATCHES must stay false: AI matches never change ranked RP');
     }
     if (this.production && process.env.FIREBASE_AUTH_EMULATOR_HOST) {
       throw new Error('FIREBASE_AUTH_EMULATOR_HOST is forbidden in production');

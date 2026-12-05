@@ -29,6 +29,9 @@ var _is_ladder: bool
 var _current_duration: int
 var _current_challenge: Dictionary = {}
 var _abandon_sent: bool
+## OS-37 AI Battle: the bot's whole match is fixed from the seed before round 1 and revealed round by round.
+var _bot_plan: Dictionary = {}
+var _board: GradientCard
 
 
 func _ready() -> void:
@@ -43,6 +46,11 @@ func _ready() -> void:
 		title_key = "OS21_DAILY_TITLE"
 	elif ticket.mode == "duel":
 		title_key = "OS23_DUELS_TITLE"
+	elif ticket.is_ai_battle():
+		title_key = "OS37_AI_BATTLE_TITLE"
+		_bot_plan = AiBots.simulate(ticket.seed, ticket.difficulty, RankedCatalog.ROUND_COUNT)
+		_board = AiBattleUi.scoreboard(self, ticket.difficulty)
+		content.add_child(_board)
 	_title = label(title_key, DesignTokens.HEADING)
 	_meta = label("", DesignTokens.CAPTION, DesignTokens.TEXT_SECONDARY)
 	_current_duration = ticket.round_duration(1)
@@ -115,6 +123,7 @@ func _prepare() -> void:
 	_session.advance(GameState.Phase.COUNTDOWN)
 	var ready_key: String = "OS20_GET_READY" if _is_ladder else "OS10_RANKED_READY"
 	_update_hud(ready_key)
+	_update_board(_session.round_id)
 
 
 func _process(_delta: float) -> void:
@@ -178,6 +187,7 @@ func _resolve(id: int, success: bool, _reason: StringName) -> void:
 			_incorrect += 1
 		_session.advance(GameState.Phase.ROUND_FAILED)
 		_title.text = tr("OS20_INCORRECT")
+	_update_board(id)
 	var finished: bool = id == 10 if ticket.uses_fixed_round_count() else _failure_count >= (3 if ticket.mode == "survival" else 1)
 	if finished or id >= RankedTicket.MAX_ROUNDS:
 		_complete(finished)
@@ -198,6 +208,9 @@ func _complete(eligible: bool) -> void:
 	if not eligible:
 		_title.text = tr("OS10_TICKET_INVALID")
 		ProgressionWidgets.action(content, "OS19_COMPETITION", SceneRouter.competition, true)
+		return
+	if ticket.is_ai_battle():
+		SceneRouter.ai_battle_result(ai_result())
 		return
 	@warning_ignore("integer_division")
 	var duration: int = (Time.get_ticks_usec() - _started_usec) / 1000
@@ -247,6 +260,14 @@ func _leave_match() -> void:
 	if _abandon_sent or ticket == null:
 		return
 	_abandon_sent = true
+	if ticket.is_ai_battle():
+		# Leaving a bot match counts nothing; the server session (if any) is cancelled.
+		_round.dispose()
+		_session.advance(GameState.Phase.GAME_OVER)
+		if not ticket.session_id.is_empty():
+			OnlineService.call_api("/matchmaking/sessions/%s/leave" % ticket.session_id, HTTPClient.METHOD_POST, {})
+		SceneRouter.ai_battle()
+		return
 	_round.dispose()
 	_session.advance(GameState.Phase.GAME_OVER)
 	await OnlineService.abandon_ranked(ticket, "player_exit" if ticket.begun else "player_exit")
@@ -320,3 +341,32 @@ func _toggle_pause() -> void:
 	_session.advance(GameState.Phase.PAUSED)
 	if _pause_button != null:
 		_pause_button.text = "ACTION_RESUME"
+
+
+## Bot score shown only up to the round just resolved; the plan never changes after round 1.
+func _update_board(round_id: int) -> void:
+	if _board == null:
+		return
+	var bot_score: int = 0
+	for row: Dictionary in _bot_plan.get("rounds", []):
+		if int(row["round_id"]) < round_id or (int(row["round_id"]) == round_id \
+				and _session.phase in [GameState.Phase.ROUND_SUCCESS, GameState.Phase.ROUND_FAILED]):
+			bot_score += 1 if bool(row["success"]) else 0
+	AiBattleUi.set_scores(_board, _score.score, bot_score, round_id, RankedCatalog.ROUND_COUNT)
+
+
+## Player summary with the same fields and tie rules as a duel, plus the bot's precomputed summary.
+func ai_result() -> Dictionary:
+	var reaction_sum: int = 0
+	var reaction_count: int = 0
+	for row: Dictionary in _rounds:
+		if row["outcome"] == "success" and not (row["inputs"] as Array).is_empty():
+			reaction_sum += int(row["active_elapsed_ms"])
+			reaction_count += 1
+	var player: Dictionary = {"score": _score.score, "correct": _correct, "incorrect": _incorrect,
+		"timeouts": _timeouts, "average_reaction_ms": roundi(float(reaction_sum) / reaction_count) if reaction_count > 0 else -1}
+	var bot: Dictionary = _bot_plan.duplicate(true)
+	bot.erase("rounds")
+	return {"battle_id": ticket.id, "session_id": ticket.session_id, "seed": ticket.seed,
+		"difficulty": ticket.difficulty, "player": player, "bot": bot, "outcome": AiBots.outcome(player, bot),
+		"rounds": RankedCatalog.ROUND_COUNT}

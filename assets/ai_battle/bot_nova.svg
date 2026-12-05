@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 200 200"><defs><radialGradient id="halo" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#22D3EE" stop-opacity="0.45"/><stop offset="1" stop-color="#22D3EE" stop-opacity="0"/></radialGradient><filter id="g" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="3" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+<radialGradient id="hd" cx="0.38" cy="0.3" r="0.8"><stop offset="0" stop-color="#FFFFFF"/><stop offset="0.55" stop-color="#C9D7EE"/><stop offset="1" stop-color="#6B7FA6"/></radialGradient>
+<linearGradient id="vz" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0B2B46"/><stop offset="1" stop-color="#04101F"/></linearGradient>
+<linearGradient id="bd" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#D6E2F5"/><stop offset="1" stop-color="#55688E"/></linearGradient></defs>
+<ellipse cx="100" cy="105" rx="95" ry="90" fill="url(#halo)"/>
+<path d="M26 200 Q28 156 70 150 H130 Q172 156 174 200 Z" fill="url(#bd)" stroke="#22D3EE" stroke-width="3"/>
+<path d="M70 150 Q100 170 130 150" fill="none" stroke="#22D3EE" stroke-width="4"/>
+<circle cx="100" cy="90" r="64" fill="url(#hd)" stroke="#E8F7FF" stroke-width="3"/>
+<path d="M36 80 Q36 22 100 22 Q164 22 164 80" fill="none" stroke="#2A3A5C" stroke-width="7"/>
+<rect x="22" y="70" width="24" height="44" rx="11" fill="#2A3A5C" stroke="#22D3EE" stroke-width="3"/><rect x="154" y="70" width="24" height="44" rx="11" fill="#2A3A5C" stroke="#22D3EE" stroke-width="3"/>
+<circle cx="34" cy="92" r="6" fill="#7DF3FF" filter="url(#g)"/><circle cx="166" cy="92" r="6" fill="#7DF3FF" filter="url(#g)"/>
+<rect x="52" y="68" width="96" height="44" rx="22" fill="url(#vz)" stroke="#22D3EE" stroke-width="3"/>
+<ellipse cx="80" cy="90" rx="11" ry="13" fill="#7DF3FF" filter="url(#g)"/><ellipse cx="120" cy="90" rx="11" ry="13" fill="#7DF3FF" filter="url(#g)"/>
+<path d="M88 126 Q100 132 112 126" fill="none" stroke="#5A6C90" stroke-width="3" stroke-linecap="round"/>
+<ellipse cx="78" cy="44" rx="22" ry="9" fill="#FFFFFF" opacity="0.6"/></svg>

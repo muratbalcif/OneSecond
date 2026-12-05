@@ -1,0 +1,56 @@
+/// OS-37 Smart Matchmaking & AI Battle. Tickets are the queue; a ticket leaves SEARCHING exactly once
+/// (MATCH_FOUND, AI_FALLBACK, CANCELLED or EXPIRED) through a conditional update, so a real match and a
+/// bot match can never both be created for it.
+model MatchTicket {
+  id                 String    @id @default(uuid()) @db.Uuid
+  playerId           String    @db.Uuid
+  player             Player    @relation(fields: [playerId], references: [id], onDelete: Cascade)
+  state              String    @default("SEARCHING") @db.VarChar(16)
+  skill              Int
+  autoBotFallback    Boolean   @default(false)
+  idempotencyKey     String    @db.VarChar(64)
+  keepSearchingUntil DateTime?
+  lastSeenAt         DateTime  @default(now())
+  sessionId          String?   @db.Uuid
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
+
+  @@unique([playerId, idempotencyKey])
+  @@index([state, skill])
+  @@index([playerId, state])
+}
+
+model MatchSession {
+  id            String    @id @default(uuid()) @db.Uuid
+  kind          String    @db.VarChar(8)
+  state         String    @default("READY") @db.VarChar(16)
+  playerAId     String    @db.Uuid
+  playerA       Player    @relation("MatchPlayerA", fields: [playerAId], references: [id], onDelete: Cascade)
+  playerBId     String?   @db.Uuid
+  playerB       Player?   @relation("MatchPlayerB", fields: [playerBId], references: [id], onDelete: Cascade)
+  duelId        String?   @unique @db.Uuid
+  botDifficulty String?   @db.VarChar(16)
+  seed          String    @db.VarChar(64)
+  rounds        Int       @default(10)
+  expiresAt     DateTime
+  result        Json?
+  completedAt   DateTime?
+  createdAt     DateTime  @default(now())
+
+  @@index([playerAId, state])
+  @@index([playerBId, state])
+}
+
+/// AI battles never touch RankedRating, season ratings, PlayerDuelStats or leaderboards: own table only.
+model PlayerAiStats {
+  playerId        String   @id @db.Uuid
+  player          Player   @relation(fields: [playerId], references: [id], onDelete: Cascade)
+  played          Int      @default(0)
+  wins            Int      @default(0)
+  losses          Int      @default(0)
+  draws           Int      @default(0)
+  highestDefeated Int      @default(-1)
+  xpDay           String   @default("") @db.VarChar(10)
+  xpToday         Int      @default(0)
+  updatedAt       DateTime @updatedAt
+}

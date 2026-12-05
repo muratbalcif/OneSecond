@@ -2336,7 +2336,7 @@ msgid "PROG_TAB_WEEKLY"
 msgstr "Haftalık"
 
 msgid "PROG_RESETS_IN"
-msgstr "Sıfırlanma: %s"
+msgstr "Yenilenmesine %s"
 
 msgid "PROG_CLAIM_ALL_COUNT"
 msgstr "Tümünü Al (%d)"
@@ -4672,3 +4672,240 @@ msgstr "%d Gün"
 msgid "OS35_NEXT_MILESTONE"
 msgstr "Sonraki hedef: %d gün"
 
+
+# OS-36 Daily & Weekly Challenge
+msgid "OS36_DAILY_TITLE"
+msgstr "Günlük Mücadele"
+
+msgid "OS36_WEEKLY_TITLE"
+msgstr "Haftalık Mücadele"
+
+msgid "OS36_TODAY"
+msgstr "Bugünün Mücadelesi"
+
+msgid "OS36_ROUNDS"
+msgstr "Tur"
+
+msgid "OS36_PER_CORRECT"
+msgstr "Doğru Başına"
+
+msgid "OS36_CONTINUE"
+msgstr "Yanlışta"
+
+msgid "OS36_AFTER_MISS"
+msgstr "Devam"
+
+msgid "OS36_ROUND_DURATION"
+msgstr "Tur Süresi"
+
+msgid "OS36_FIRST_REWARD"
+msgstr "İlk tamamlama ödülü:"
+
+msgid "OS36_XP"
+msgstr "+%d XP"
+
+msgid "OS36_BEST"
+msgstr "Kişisel rekor: %d / %d"
+
+msgid "OS36_NO_RECORD"
+msgstr "Henüz rekor yok"
+
+msgid "OS36_REWARD_EARNED"
+msgstr "Ödül kazanıldı"
+
+msgid "OS36_PLAY"
+msgstr "Mücadeleyi Başlat"
+
+# OS-37 Smart Matchmaking & AI Battle
+
+msgid "OS37_AI_BATTLE"
+msgstr "Yapay Zekâ Düellosu"
+
+msgid "OS37_AI_BATTLE_TITLE"
+msgstr "YAPAY ZEKÂ DÜELLOSU"
+
+msgid "OS37_AI_BATTLE_DESC"
+msgstr "Bot seç, çevrimdışı oyna"
+
+msgid "OS37_AI_BATTLE_COMING"
+msgstr "Yapay Zekâ Düellosu henüz kullanılamıyor."
+
+msgid "OS37_QUICK_MATCH"
+msgstr "Hızlı Maç"
+
+msgid "OS37_QUICK_MATCH_DESC"
+msgstr "Gerçek bir oyuncuyla eşleş"
+
+msgid "OS37_QUICK_MATCH_COMING"
+msgstr "Hızlı Maç henüz kullanılamıyor."
+
+msgid "OS37_HERO_TITLE"
+msgstr "Yapay Zekâya Meydan Oku"
+
+msgid "OS37_HERO_BODY"
+msgstr "Akıllı bir yapay zekâ rakibe karşı reflekslerini sına!"
+
+msgid "OS37_FACT_ROUNDS"
+msgstr "Tur"
+
+msgid "OS37_FACT_1V1"
+msgstr "1'e 1"
+
+msgid "OS37_FACT_BATTLE"
+msgstr "Düello"
+
+msgid "OS37_FACT_OFFLINE_TITLE"
+msgstr "Çevrimdışı"
+
+msgid "OS37_FACT_OFFLINE"
+msgstr "Oynanabilir"
+
+msgid "OS37_SELECT_DIFFICULTY"
+msgstr "ZORLUK SEÇ"
+
+msgid "OS37_DIFF_EASY"
+msgstr "Kolay"
+
+msgid "OS37_DIFF_NORMAL"
+msgstr "Normal"
+
+msgid "OS37_DIFF_HARD"
+msgstr "Zor"
+
+msgid "OS37_DIFF_EXPERT"
+msgstr "Uzman"
+
+msgid "OS37_DIFF_LEGENDARY"
+msgstr "Efsanevi"
+
+msgid "OS37_START_BATTLE"
+msgstr "Düelloyu Başlat"
+
+msgid "OS37_PREPARING"
+msgstr "Düellon hazırlanıyor…"
+
+msgid "OS37_UNAVAILABLE_TITLE"
+msgstr "Yapay Zekâ Düellosu kullanılamıyor"
+
+msgid "OS37_UNAVAILABLE_BODY"
+msgstr "Bu mod henüz açılmadı. Yakında tekrar bak."
+
+msgid "OS37_AI_TAG"
+msgstr "YZ"
+
+msgid "OS37_VS"
+msgstr "VS"
+
+msgid "OS37_ROUND_OF"
+msgstr "Tur %d / %d"
+
+msgid "OS37_RESULT_TITLE"
+msgstr "Düello Sonucu"
+
+msgid "OS37_VICTORY"
+msgstr "ZAFER"
+
+msgid "OS37_DEFEAT"
+msgstr "YENİLGİ"
+
+msgid "OS37_DRAW"
+msgstr "BERABERE"
+
+msgid "OS37_STAT_SCORE"
+msgstr "Skor"
+
+msgid "OS37_STAT_ACCURACY"
+msgstr "İsabet"
+
+msgid "OS37_STAT_REACTION"
+msgstr "Ort. tepki"
+
+msgid "OS37_STAT_ROUNDS"
+msgstr "Başarılı tur"
+
+msgid "OS37_EARNED_XP"
+msgstr "+%d XP kazanıldı"
+
+msgid "OS37_NOT_RANKED_NOTE"
+msgstr "Yapay zekâ düelloları dereceli puanı, sezonları, PvP galibiyetlerini veya liderlik tablolarını asla değiştirmez."
+
+msgid "OS37_REMATCH"
+msgstr "Rövanş"
+
+msgid "OS37_FIND_NEW_OPPONENT"
+msgstr "Yeni Rakip"
+
+msgid "OS37_BACK_TO_ARENA"
+msgstr "Arenaya Dön"
+
+msgid "OS37_FINDING_OPPONENT"
+msgstr "Rakip aranıyor…"
+
+msgid "OS37_OPPONENT_UNKNOWN"
+msgstr "Aranıyor"
+
+msgid "OS37_SEARCH_NEAR"
+msgstr "Seviyene yakın bir oyuncu aranıyor"
+
+msgid "OS37_SEARCH_WIDE"
+msgstr "Arama genişletiliyor"
+
+msgid "OS37_CANCEL_SEARCH"
+msgstr "Aramayı İptal Et"
+
+msgid "OS37_PLAY_AI"
+msgstr "Yapay Zekâya Karşı Oyna"
+
+msgid "OS37_PLAY_AI_BATTLE"
+msgstr "Yapay Zekâ Düellosu Oyna"
+
+msgid "OS37_AUTO_FALLBACK"
+msgstr "15 saniyede kimse bulunamazsa yapay zekâ rakiple oyna"
+
+msgid "OS37_NO_OPPONENT"
+msgstr "Rakip bulunamadı"
+
+msgid "OS37_NO_OPPONENT_BODY"
+msgstr "Şu anda müsait oyuncu yok. Yapay zekâ rakiple oyna ya da aramaya devam et."
+
+msgid "OS37_KEEP_SEARCHING"
+msgstr "Aramaya Devam Et"
+
+msgid "OS37_OPPONENT_FOUND"
+msgstr "Rakip bulundu!"
+
+msgid "OS37_AI_OPPONENT_READY"
+msgstr "Yapay zekâ rakip hazır"
+
+msgid "OS37_OPPONENT"
+msgstr "Rakip"
+
+msgid "OS37_AI_NOT_RANKED"
+msgstr "Bu bir yapay zekâ maçı. Dereceli oyunu etkilemez."
+
+msgid "OS37_REAL_ASYNC_NOTE"
+msgstr "İkiniz de aynı 10 turu oynarsınız; sunucu iki sonucu da doğrular."
+
+msgid "OS37_QUICK_MATCH_OFFLINE"
+msgstr "Hızlı Maç için bağlantı gerekir"
+
+msgid "OS37_QUICK_MATCH_OFFLINE_BODY"
+msgstr "Gerçek bir oyuncuyla oynamak için giriş yap ve bağlan. Yapay Zekâ Düellosu çevrimdışı çalışır."
+
+msgid "OS37_SEARCH_CANCELLED"
+msgstr "Arama iptal edildi"
+
+msgid "OS37_SEARCH_EXPIRED"
+msgstr "Aramanın süresi doldu"
+
+msgid "OS37_SEARCH_AGAIN_BODY"
+msgstr "Yeni bir arama başlat ya da yapay zekâ rakiple oyna."
+
+msgid "OS37_SEARCH_AGAIN"
+msgstr "Tekrar Ara"
+
+msgid "OS37_SEARCH_FAILED_TITLE"
+msgstr "Arama başlatılamadı"
+
+msgid "OS37_SEARCH_FAILED_BODY"
+msgstr "Bir sorun oluştu. Birazdan tekrar dene."

@@ -58,7 +58,7 @@ function xpFrom(snapshot: unknown): number {
   return typeof profile?.total_xp === 'number' ? profile.total_xp : 0;
 }
 
-function compareResults(
+export function compareResults(
   a: { score: number; correct: number; timeouts: number; reaction: number | null },
   b: { score: number; correct: number; timeouts: number; reaction: number | null },
 ): -1 | 0 | 1 {
@@ -225,6 +225,26 @@ export class DuelsService {
         id: row.id, state: row.state, duration_ms: row.durationMs,
         expires_at: row.expiresAt, ruleset_version: row.rulesetVersion, rounds: DUEL_LIMITS.rounds,
       };
+    });
+  }
+
+  /**
+   * OS-37 Quick Match: two queued strangers get an already-accepted duel inside the matchmaking
+   * transaction, so the existing duel start / verified submission / tie / reward rules apply unchanged.
+   * No friendship is required, but blocks still apply.
+   */
+  async createMatched(tx: Prisma.TransactionClient, creatorId: string, inviteeId: string, playTtlMs: number) {
+    await this.unblocked(tx, creatorId, inviteeId);
+    const now = Date.now();
+    return tx.duel.create({
+      data: {
+        creatorId, inviteeId, seed: randomBytes(16).toString('hex'),
+        capability: 'one_handed',
+        rulesetVersion: RANKED_CATALOG_VERSION,
+        catalogVersion: RANKED_CATALOG_VERSION,
+        durationMs: RANKED_SESSION_DURATION_MS,
+        expiresAt: new Date(now + playTtlMs), playExpiresAt: new Date(now + playTtlMs), state: 'ACCEPTED',
+      },
     });
   }
 

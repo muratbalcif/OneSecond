@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 200 200"><defs><radialGradient id="halo" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#F472B6" stop-opacity="0.45"/><stop offset="1" stop-color="#F472B6" stop-opacity="0"/></radialGradient><filter id="g" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="3" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+<linearGradient id="hd" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5A1E5E"/><stop offset="1" stop-color="#1C0626"/></linearGradient>
+<linearGradient id="crown" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFC2EC"/><stop offset="1" stop-color="#D0368F"/></linearGradient>
+<linearGradient id="bd" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7A1F6A"/><stop offset="1" stop-color="#22062A"/></linearGradient></defs>
+<ellipse cx="100" cy="105" rx="95" ry="90" fill="url(#halo)"/>
+<path d="M14 200 L24 166 L64 150 H136 L176 166 L186 200 Z" fill="url(#bd)" stroke="#F9A8D4" stroke-width="3" stroke-linejoin="round"/>
+<path d="M24 166 L8 140 L52 154 Z M176 166 L192 140 L148 154 Z" fill="#F472B6" stroke="#FFD1EE" stroke-width="2" stroke-linejoin="round"/>
+<path d="M48 70 Q22 50 26 16 Q44 44 64 52 Z" fill="url(#crown)" stroke="#FFE1F4" stroke-width="2.5"/><path d="M152 70 Q178 50 174 16 Q156 44 136 52 Z" fill="url(#crown)" stroke="#FFE1F4" stroke-width="2.5"/>
+<path d="M50 60 Q100 44 150 60 L156 110 Q150 140 100 152 Q50 140 44 110 Z" fill="url(#hd)" stroke="#F9A8D4" stroke-width="3.5" stroke-linejoin="round"/>
+<path d="M62 58 L70 30 L84 50 L100 22 L116 50 L130 30 L138 58 Q100 46 62 58 Z" fill="url(#crown)" stroke="#FFE1F4" stroke-width="2.5" stroke-linejoin="round"/>
+<path d="M100 58 L108 68 L100 78 L92 68 Z" fill="#7DF9FF" filter="url(#g)"/>
+<path d="M62 92 L92 100 L68 110 Z" fill="#FF7AD9" filter="url(#g)"/><path d="M138 92 L108 100 L132 110 Z" fill="#FF7AD9" filter="url(#g)"/>
+<path d="M76 126 L84 132 L92 126 L100 132 L108 126 L116 132 L124 126" fill="none" stroke="#FF7AD9" stroke-width="3" stroke-linejoin="round"/></svg>

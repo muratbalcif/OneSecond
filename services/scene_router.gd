@@ -17,10 +17,14 @@ const SEASON_DASHBOARD_PATH: String = "res://scenes/season_dashboard.tscn"
 const SHOP_PATH: String = "res://scenes/cosmetic_shop.tscn"
 const AUTH_PATH: String = "res://scenes/auth.tscn"
 const SETTINGS_PATH: String = "res://scenes/settings.tscn"
+const AI_BATTLE_PATH: String = "res://scenes/ai_battle.tscn"
+const MATCHMAKING_PATH: String = "res://scenes/matchmaking.tscn"
+const AI_BATTLE_RESULT_PATH: String = "res://scenes/ai_battle_result.tscn"
 
 var _ranked_result: Dictionary = {}
 var _daily_result: Dictionary = {}
 var _duel_id: String = ""
+var _ai_result: Dictionary = {}
 var _secondary_profile: bool = false
 var _customize_from_profile: bool = false
 
@@ -145,6 +149,27 @@ func ranked(data: Dictionary) -> bool:
 	return true
 
 
+## OS-37 AI Battle difficulty screen, Quick Match search, an AI match (same catalog runner as ranked) and its result.
+func ai_battle() -> void:
+	_request(AI_BATTLE_PATH)
+
+
+func matchmaking() -> void:
+	_request(MATCHMAKING_PATH)
+
+
+func ai_match(ticket: RankedTicket) -> bool:
+	if ticket == null or not ticket.is_ai_battle() or _pending:
+		return false
+	_request(RANKED_PATH, 0, &"", null, null, -1, 0, ticket)
+	return true
+
+
+func ai_battle_result(data: Dictionary) -> void:
+	_ai_result = data.duplicate(true)
+	_request(AI_BATTLE_RESULT_PATH)
+
+
 func tutorial() -> void:
 	_request("res://scenes/tutorial.tscn")
 
@@ -211,6 +236,9 @@ func _change(path: String, score: int, reason: StringName, configuration: RunCon
 		if path == PROGRESSION_PATH:
 			scene.set("secondary", _secondary_profile and reason == &"profile")
 			_secondary_profile = false
+	elif path == AI_BATTLE_RESULT_PATH:
+		scene.set("result", _ai_result)
+		_ai_result = {}
 	elif path == DUEL_RESULT_PATH:
 		scene.set("duel_id", _duel_id)
 		_duel_id = ""

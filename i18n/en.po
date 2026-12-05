@@ -4672,3 +4672,240 @@ msgstr "%d Days"
 msgid "OS35_NEXT_MILESTONE"
 msgstr "Next milestone: %d days"
 
+
+# OS-36 Daily & Weekly Challenge
+msgid "OS36_DAILY_TITLE"
+msgstr "Daily Challenge"
+
+msgid "OS36_WEEKLY_TITLE"
+msgstr "Weekly Challenge"
+
+msgid "OS36_TODAY"
+msgstr "Today's Challenge"
+
+msgid "OS36_ROUNDS"
+msgstr "Rounds"
+
+msgid "OS36_PER_CORRECT"
+msgstr "Per Correct"
+
+msgid "OS36_CONTINUE"
+msgstr "Continue"
+
+msgid "OS36_AFTER_MISS"
+msgstr "After Miss"
+
+msgid "OS36_ROUND_DURATION"
+msgstr "Round Duration"
+
+msgid "OS36_FIRST_REWARD"
+msgstr "First completion reward:"
+
+msgid "OS36_XP"
+msgstr "+%d XP"
+
+msgid "OS36_BEST"
+msgstr "Personal best: %d / %d"
+
+msgid "OS36_NO_RECORD"
+msgstr "No record yet"
+
+msgid "OS36_REWARD_EARNED"
+msgstr "Reward earned"
+
+msgid "OS36_PLAY"
+msgstr "Play Challenge"
+
+# OS-37 Smart Matchmaking & AI Battle
+
+msgid "OS37_AI_BATTLE"
+msgstr "AI Battle"
+
+msgid "OS37_AI_BATTLE_TITLE"
+msgstr "AI BATTLE"
+
+msgid "OS37_AI_BATTLE_DESC"
+msgstr "Pick a bot, play offline"
+
+msgid "OS37_AI_BATTLE_COMING"
+msgstr "AI Battle is not available yet."
+
+msgid "OS37_QUICK_MATCH"
+msgstr "Quick Match"
+
+msgid "OS37_QUICK_MATCH_DESC"
+msgstr "Auto-match a real player"
+
+msgid "OS37_QUICK_MATCH_COMING"
+msgstr "Quick Match is not available yet."
+
+msgid "OS37_HERO_TITLE"
+msgstr "Challenge the AI"
+
+msgid "OS37_HERO_BODY"
+msgstr "Face a smart AI opponent and test your reflexes!"
+
+msgid "OS37_FACT_ROUNDS"
+msgstr "Rounds"
+
+msgid "OS37_FACT_1V1"
+msgstr "1 vs 1"
+
+msgid "OS37_FACT_BATTLE"
+msgstr "Battle"
+
+msgid "OS37_FACT_OFFLINE_TITLE"
+msgstr "Offline"
+
+msgid "OS37_FACT_OFFLINE"
+msgstr "Available"
+
+msgid "OS37_SELECT_DIFFICULTY"
+msgstr "SELECT DIFFICULTY"
+
+msgid "OS37_DIFF_EASY"
+msgstr "Easy"
+
+msgid "OS37_DIFF_NORMAL"
+msgstr "Normal"
+
+msgid "OS37_DIFF_HARD"
+msgstr "Hard"
+
+msgid "OS37_DIFF_EXPERT"
+msgstr "Expert"
+
+msgid "OS37_DIFF_LEGENDARY"
+msgstr "Legendary"
+
+msgid "OS37_START_BATTLE"
+msgstr "Start Battle"
+
+msgid "OS37_PREPARING"
+msgstr "Preparing your battle…"
+
+msgid "OS37_UNAVAILABLE_TITLE"
+msgstr "AI Battle is unavailable"
+
+msgid "OS37_UNAVAILABLE_BODY"
+msgstr "This mode has not been turned on yet. Check back soon."
+
+msgid "OS37_AI_TAG"
+msgstr "AI"
+
+msgid "OS37_VS"
+msgstr "VS"
+
+msgid "OS37_ROUND_OF"
+msgstr "Round %d / %d"
+
+msgid "OS37_RESULT_TITLE"
+msgstr "Battle Result"
+
+msgid "OS37_VICTORY"
+msgstr "VICTORY"
+
+msgid "OS37_DEFEAT"
+msgstr "DEFEAT"
+
+msgid "OS37_DRAW"
+msgstr "DRAW"
+
+msgid "OS37_STAT_SCORE"
+msgstr "Score"
+
+msgid "OS37_STAT_ACCURACY"
+msgstr "Accuracy"
+
+msgid "OS37_STAT_REACTION"
+msgstr "Avg. reaction"
+
+msgid "OS37_STAT_ROUNDS"
+msgstr "Successful rounds"
+
+msgid "OS37_EARNED_XP"
+msgstr "+%d XP earned"
+
+msgid "OS37_NOT_RANKED_NOTE"
+msgstr "AI battles never change ranked points, seasons, PvP wins or leaderboards."
+
+msgid "OS37_REMATCH"
+msgstr "Rematch"
+
+msgid "OS37_FIND_NEW_OPPONENT"
+msgstr "New Opponent"
+
+msgid "OS37_BACK_TO_ARENA"
+msgstr "Back to Arena"
+
+msgid "OS37_FINDING_OPPONENT"
+msgstr "Finding opponent…"
+
+msgid "OS37_OPPONENT_UNKNOWN"
+msgstr "Searching"
+
+msgid "OS37_SEARCH_NEAR"
+msgstr "Looking for a player near your skill"
+
+msgid "OS37_SEARCH_WIDE"
+msgstr "Widening the search"
+
+msgid "OS37_CANCEL_SEARCH"
+msgstr "Cancel Search"
+
+msgid "OS37_PLAY_AI"
+msgstr "Play Against AI"
+
+msgid "OS37_PLAY_AI_BATTLE"
+msgstr "Play AI Battle"
+
+msgid "OS37_AUTO_FALLBACK"
+msgstr "Play an AI opponent if no one is found in 15 seconds"
+
+msgid "OS37_NO_OPPONENT"
+msgstr "No opponent found"
+
+msgid "OS37_NO_OPPONENT_BODY"
+msgstr "No player is free right now. Play an AI opponent or keep searching."
+
+msgid "OS37_KEEP_SEARCHING"
+msgstr "Keep Searching"
+
+msgid "OS37_OPPONENT_FOUND"
+msgstr "Opponent found!"
+
+msgid "OS37_AI_OPPONENT_READY"
+msgstr "AI opponent ready"
+
+msgid "OS37_OPPONENT"
+msgstr "Opponent"
+
+msgid "OS37_AI_NOT_RANKED"
+msgstr "This is an AI match. It does not affect ranked play."
+
+msgid "OS37_REAL_ASYNC_NOTE"
+msgstr "You both play the same 10 rounds; the server verifies both results."
+
+msgid "OS37_QUICK_MATCH_OFFLINE"
+msgstr "Quick Match needs a connection"
+
+msgid "OS37_QUICK_MATCH_OFFLINE_BODY"
+msgstr "Sign in and connect to play a real player. AI Battle works offline."
+
+msgid "OS37_SEARCH_CANCELLED"
+msgstr "Search cancelled"
+
+msgid "OS37_SEARCH_EXPIRED"
+msgstr "Search timed out"
+
+msgid "OS37_SEARCH_AGAIN_BODY"
+msgstr "Start a new search or play an AI opponent."
+
+msgid "OS37_SEARCH_AGAIN"
+msgstr "Search Again"
+
+msgid "OS37_SEARCH_FAILED_TITLE"
+msgstr "Couldn't start the search"
+
+msgid "OS37_SEARCH_FAILED_BODY"
+msgstr "Something went wrong. Try again in a moment."

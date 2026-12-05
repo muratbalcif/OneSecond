@@ -58,6 +58,10 @@ model Player {
   monetizationEntitlements MonetizationEntitlement[]
   rewardedAdGrants RewardedAdGrant[]
   socialNotifications SocialNotification[]
+  matchTickets      MatchTicket[]
+  matchSessionsA    MatchSession[]           @relation("MatchPlayerA")
+  matchSessionsB    MatchSession[]           @relation("MatchPlayerB")
+  aiStats           PlayerAiStats?
 }
 
 model PlayerIdentity {

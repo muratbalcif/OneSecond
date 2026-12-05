@@ -19,6 +19,9 @@ var network_grace_ms: int = 600_000
 var begun: bool = false
 var practice: bool = false
 var challenge_id: String = ""
+## OS-37 AI Battle: bot difficulty and, for online bot sessions, the server session id ("" offline).
+var difficulty: String = ""
+var session_id: String = ""
 
 
 static func parse(data: Dictionary) -> RankedTicket:
@@ -73,8 +76,32 @@ static func parse(data: Dictionary) -> RankedTicket:
 	return result
 
 
+## OS-37: a local AI Battle runs the same 10-round catalog sequence and timing as ranked and duels.
+## Nothing here is signed or submitted; the seed comes from the server session or from the device.
+static func local_ai(battle_seed: String, bot_difficulty: String, server_session: String = "") -> RankedTicket:
+	if battle_seed.length() != 32 or not battle_seed.is_valid_hex_number() or bot_difficulty not in AiBots.DIFFICULTIES:
+		return null
+	var result := RankedTicket.new()
+	result.id = server_session if not server_session.is_empty() else "ai-" + battle_seed.substr(0, 12)
+	result.seed = battle_seed
+	result.mode = "ai_battle"
+	result.duration = RankedCatalog.SESSION_DURATION_MS
+	result.ruleset_version = RankedCatalog.VERSION
+	result.generator_version = RankedCatalog.VERSION
+	result.difficulty = bot_difficulty
+	result.session_id = server_session
+	for round_id: int in range(1, RankedCatalog.ROUND_COUNT + 1):
+		result.challenges.append(RankedCatalog.challenge(battle_seed, round_id))
+	result.deadline_usec = Time.get_ticks_usec() + 3600 * 1000000
+	return result
+
+
+func is_ai_battle() -> bool:
+	return mode == "ai_battle"
+
+
 func uses_catalog() -> bool:
-	return mode == "ranked" or mode == "duel" \
+	return mode == "ranked" or mode == "duel" or mode == "ai_battle" \
 		or (mode == "daily" and ruleset_version == RankedCatalog.VERSION)
 
 
@@ -108,4 +135,4 @@ func round_duration(round_id: int) -> int:
 
 
 func uses_fixed_round_count() -> bool:
-	return mode in ["daily", "duel", "ranked"]
+	return mode in ["daily", "duel", "ranked", "ai_battle"]

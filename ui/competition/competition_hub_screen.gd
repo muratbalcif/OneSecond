@@ -83,6 +83,7 @@ func _build() -> void:
 	_duels_tile = null
 	_mount_season_hero()
 	_mount_ranked_card()
+	_match_row()
 	_module_grid()
 	_local_tasks_row()
 	_fit_height.call_deferred()
@@ -94,7 +95,8 @@ func _fit_height() -> void:
 	var grid: Node = _body.get_node_or_null("ModuleGrid")
 	var tiles: Array = grid.get_children() if grid != null else []
 	ArenaPremiumTheme.fit_tall(_body, _scroll.size.y - ArenaPremiumTheme.px(GLOW_ROOM * 2.0), Vector2(11, 16), [
-		[[_season_card], 150, 165], [[_ranked_card], 64, 68], [tiles.slice(0, 2), 76, 86],
+		[[_season_card], 150, 165], [[_ranked_card], 64, 68],
+		[(_body.get_node("MatchGrid").get_children() if _body.has_node("MatchGrid") else []), 64, 76], [tiles.slice(0, 2), 76, 86],
 		[tiles.slice(2, 4), 76, 86], [[_body.get_node_or_null("LocalTasks")], 56, 62]])
 
 
@@ -148,6 +150,30 @@ func _mount_ranked_card() -> void:
 		_ranked_card.activated.connect(_open_ranked if not OnlineService.player.is_empty() else _sign_in)
 	else:
 		_ranked_card.activated.connect(_coming_soon.bind("OS19_RANKED_COMING"))
+
+
+## OS-37: Quick Match (real player, server queue) and AI Battle (pick a bot; also offline).
+func _match_row() -> void:
+	var grid := GridContainer.new()
+	grid.name = "MatchGrid"
+	grid.columns = 2
+	grid.add_theme_constant_override("h_separation", ArenaPremiumTheme.px(ArenaPremiumTheme.GAP))
+	_body.add_child(grid)
+	var quick := CompetitionModuleTile.new()
+	quick.name = "QuickMatchTile"
+	grid.add_child(quick)
+	var quick_on: bool = OnlineService.enabled("FEATURE_QUICK_MATCH")
+	quick.configure("OS37_QUICK_MATCH", "OS37_QUICK_MATCH_DESC" if quick_on else "OS19_COMING_SOON",
+		ArenaPremiumTheme.texture("ic_swords"), Color("#22D3EE"), Color("#2F8FB8"), true)
+	quick.pressed.connect(SceneRouter.matchmaking if quick_on and not OnlineService.player.is_empty()
+		else (_sign_in if quick_on else _coming_soon.bind("OS37_QUICK_MATCH_COMING")))
+	var ai := CompetitionModuleTile.new()
+	ai.name = "AiBattleTile"
+	grid.add_child(ai)
+	var ai_on: bool = AiBattleUi.available(AiBattleStore.new())
+	ai.configure("OS37_AI_BATTLE", "OS37_AI_BATTLE_DESC" if ai_on else "OS19_COMING_SOON",
+		ArenaPremiumTheme.texture("hero_robot"), Color("#7954E8"), Color("#22D3EE"), true)
+	ai.pressed.connect(SceneRouter.ai_battle if ai_on else _coming_soon.bind("OS37_AI_BATTLE_COMING"))
 
 
 func _module_grid() -> void:

@@ -14,7 +14,6 @@ var _body: VBoxContainer
 var _scroll: ScrollContainer
 var _duration_ms: int
 var _daily_action: Button
-var _daily_status: Label
 var _category: int = 0
 var _rarity: int = 0
 var _state: int = 0
@@ -33,11 +32,17 @@ var _reward_tab: StringName = &"milestones"
 var _reset_label: Label
 var _glow_pad: MarginContainer
 var _backdrop: PremiumBackdrop
+## OS-36: the Daily Challenge duration picked here is kept for the app session (no save-format change).
+static var _daily_duration_ms: int = 0
+var _daily_info: GradientCard
+var _starting: bool = false
+var _hero_shown: bool = false
+var _fit_items: Array = []
 
 
 func _ready() -> void:
 	super()
-	_duration_ms = SaveService.store.round_duration_ms
+	_duration_ms = _daily_duration_ms if _daily_duration_ms > 0 else SaveService.store.round_duration_ms
 	if _premium_page():
 		_backdrop = PremiumBackdrop.new(&"progression")
 		add_child(_backdrop)
@@ -47,6 +52,9 @@ func _ready() -> void:
 		content.add_theme_constant_override("separation", ArenaPremiumTheme.px(4))
 		if page == &"profile":
 			ProfileView.header(content, handle_back, secondary)
+		elif _challenge_page():
+			ProgressionDashboardView.header(content, handle_back,
+				"OS36_DAILY_TITLE" if page == &"daily" else "OS36_WEEKLY_TITLE", "PROG_DASHBOARD")
 		else:
 			ProgressionDashboardView.header(content, handle_back)
 	else:
@@ -75,6 +83,7 @@ func _ready() -> void:
 		_scroll.resized.connect(_fit_dashboard_width)
 		_scroll.resized.connect(_fit_dashboard_height)
 		_scroll.resized.connect(_fit_profile_height)
+		_scroll.resized.connect(_fit_challenge_height)
 	ProgressionService.changed.connect(_refresh)
 	if page in [&"missions", &"weekly"]:
 		var ticker := Timer.new()
@@ -117,7 +126,8 @@ func _refresh() -> void:
 	_body = VBoxContainer.new()
 	_body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_body.add_theme_constant_override("separation",
-		ArenaPremiumTheme.px(7.5) if page == &"dashboard" else ArenaPremiumTheme.px(10) if page == &"profile" else 24)
+		ArenaPremiumTheme.px(7.5) if page == &"dashboard" else ArenaPremiumTheme.px(10) if page == &"profile" or _challenge_page()
+		else 24)
 	(_glow_pad if is_instance_valid(_glow_pad) else _scroll as Node).add_child(_body)
 	match page:
 		&"dashboard": _dashboard()
@@ -162,7 +172,18 @@ func _fit_dashboard_width() -> void:
 
 
 func _premium_page() -> bool:
-	return page in [&"dashboard", &"profile"]
+	return page in [&"dashboard", &"profile", &"daily", &"weekly"]
+
+
+func _challenge_page() -> bool:
+	return page in [&"daily", &"weekly"]
+
+
+## Tall phones grow the hero, CTA and cards toward the reference; short phones scroll.
+func _fit_challenge_height() -> void:
+	if not _challenge_page() or not is_instance_valid(_body) or _fit_items.is_empty():
+		return
+	ArenaPremiumTheme.fit_tall(_body, _scroll.size.y - ArenaPremiumTheme.px(10), Vector2(8, 16), _fit_items)
 
 
 func _apply_safe_rect(safe: Rect2, bounds: Rect2) -> void:
@@ -271,16 +292,19 @@ func _identity(parent: Container) -> void:
 
 
 func _daily() -> void:
-	ProgressionWidgets.text(_body, tr("PROG_DAILY_RULES") % DailyChallenge.ROUND_COUNT)
-	ProgressionWidgets.text(_body, "PROG_LOCAL_RECORDS", DesignTokens.CAPTION)
-	ProgressionWidgets.text(_body, "SELECT_DURATION")
-	var durations := DurationSelector.new()
-	durations.selected_ms = _duration_ms
-	durations.duration_changed.connect(_set_duration)
-	_body.add_child(durations)
-	_daily_status = ProgressionWidgets.text(ProgressionWidgets.card(_body), "")
-	_daily_action = ProgressionWidgets.action(_body, "ACTION_PLAY", _start_daily, true)
+	var parts: Dictionary = ChallengeView.daily(_body, _duration_ms, _set_duration, _start_daily, not _hero_shown)
+	_hero_shown = true
+	_daily_info = parts["info"]
+	_daily_action = parts["play"]
+	_daily_action.disabled = _starting
+	_fit_items = [[[parts["hero"]], 120, 150], [[_daily_action], 62, 68]]
 	_update_daily()
+	_fit_challenge_height.call_deferred()
+	# Pills and wrapped titles settle one frame later; measure again so nothing slides under the navigation.
+	if is_inside_tree():
+		if not get_tree().process_frame.is_connected(_fit_challenge_height):
+			get_tree().process_frame.connect(_fit_challenge_height, CONNECT_ONE_SHOT)
+		get_tree().create_timer(0.2).timeout.connect(_fit_challenge_height)
 
 
 func _today() -> DailyChallenge:
@@ -290,6 +314,7 @@ func _today() -> DailyChallenge:
 
 func _set_duration(value: int) -> void:
 	_duration_ms = value
+	_daily_duration_ms = value
 	_update_daily()
 
 
@@ -297,26 +322,21 @@ func _update_daily() -> void:
 	var challenge: DailyChallenge = _today()
 	var data: Dictionary = ProgressionService.progression.data
 	var score: int = int(data["daily_challenges"].get(challenge.id, -1))
-	var reset: String = ProgressionClock.day(ProgressionClock.next_day(ProgressionService.clock.now()))
-	var completed: bool = data["reward_ledger"].has("daily:%s:completion" % challenge.date)
-	var rolled_back: bool = ProgressionClock.day_index(ProgressionService.clock.now()) \
-		< int(data["clock_state"]["day_index"])
-	var lines: PackedStringArray = [
-		tr("PROG_CHALLENGE_DATE") % challenge.date,
-		tr("PROG_DAILY_BEST") % score if score >= 0 else tr("PROG_NO_DAILY_RECORD"),
-	]
-	if completed:
-		lines.append(tr("PROG_DAILY_AWARDED"))
-	elif rolled_back:
-		lines.append(tr("PROG_CLOCK_ROLLBACK"))
-	else:
-		lines.append(tr("PROG_DAILY_AVAILABLE") % ProgressionCatalog.RULES.daily_completion_xp)
-	lines.append(tr("PROG_UTC_RESET") % reset)
-	_daily_status.text = "\n".join(lines)
-	_daily_action.text = "ACTION_RESTART" if score >= 0 else "ACTION_PLAY"
+	ChallengeView.fill_daily_info(_daily_info, {"date": challenge.date,
+		"completed": data["reward_ledger"].has("daily:%s:completion" % challenge.date),
+		"rolled_back": ProgressionClock.day_index(ProgressionService.clock.now()) < int(data["clock_state"]["day_index"]),
+		"best": score, "reward_xp": ProgressionCatalog.RULES.daily_completion_xp,
+		"reset": ProgressionClock.day(ProgressionClock.next_day(ProgressionService.clock.now()))})
+	# A recorded score replays the same pinned challenge; the reward ledger still pays the first completion only.
+	_daily_action.text = "ACTION_RESTART" if score >= 0 else "OS36_PLAY"
+	(_daily_action.get_node("Face/Caption") as Label).text = _daily_action.text
 
 
 func _start_daily() -> void:
+	if _starting:
+		return
+	_starting = true
+	_daily_action.disabled = true
 	SceneRouter.play(_today().configuration())
 
 
@@ -325,62 +345,30 @@ func _weekly() -> void:
 	var domain: PlayerProgression = ProgressionService.progression
 	var period: Dictionary = domain.data["weekly_challenge"]
 	var week_id: String = String(period.get("id", "")).get_slice(":", 1)
-	var objectives: Array[Dictionary] = domain.weekly_objectives()
-	var completed: int = _done(objectives)
-	var hero := PanelContainer.new()
-	var style: StyleBoxFlat = _mission_panel(Color("#221D3E"), Color("#8E6BFF"), 40)
-	style.set_content_margin_all(28)
-	hero.add_theme_stylebox_override("panel", style)
-	_body.add_child(hero)
-	var stack := VBoxContainer.new()
-	stack.add_theme_constant_override("separation", 18)
-	hero.add_child(stack)
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 24)
-	stack.add_child(row)
-	row.add_child(_mission_art("res://assets/missions/calendar.svg", 112))
-	var lines := VBoxContainer.new()
-	lines.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	lines.alignment = BoxContainer.ALIGNMENT_CENTER
-	lines.add_theme_constant_override("separation", 10)
-	row.add_child(lines)
-	var title: Label = ProgressionWidgets.text(lines, "PROG_WEEKLY", 44)
-	title.add_theme_font_override("font", _bold(title))
-	var pills := HBoxContainer.new()
-	pills.add_theme_constant_override("separation", 10)
-	lines.add_child(pills)
-	ProgressionWidgets.pill(pills, week_id, Color("#B9A2FF"))
-	ProgressionWidgets.pill(pills, tr("PROG_XP_REWARD") % ProgressionCatalog.RULES.weekly_completion_xp, DesignTokens.REWARD)
-	var clock_row := HBoxContainer.new()
-	clock_row.add_theme_constant_override("separation", 10)
-	stack.add_child(clock_row)
-	clock_row.add_child(_mission_art("res://assets/missions/clock.svg", 40))
-	if week_id == ProgressionClock.week(now):
-		_reset_label = ProgressionWidgets.text(clock_row, "", 30)
-		_reset_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		_update_reset()
-	else:
-		ProgressionWidgets.text(clock_row, "PROG_CLOCK_ROLLBACK", 30).size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var progress_row := HBoxContainer.new()
-	progress_row.add_theme_constant_override("separation", 16)
-	stack.add_child(progress_row)
-	var meter: ProgressBar = ProgressionWidgets.meter(progress_row, completed, objectives.size())
-	meter.custom_minimum_size.y = 24
-	meter.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	meter.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	(meter.get_theme_stylebox("fill") as StyleBoxFlat).bg_color = Color("#B9A2FF")
-	var count: Label = ProgressionWidgets.text(progress_row, tr("PROG_COUNTER") % [completed, objectives.size()], 32)
-	count.autowrap_mode = TextServer.AUTOWRAP_OFF
-	count.add_theme_font_override("font", _bold(count))
+	var ledger: Dictionary = domain.data["reward_ledger"]
+	var transaction: Dictionary = ledger.get(period.get("id", ""), {})
+	var claim: StringName = &"none"
 	if period.get("completed", false):
-		_add_claim(stack, period["id"])
-	if objectives.is_empty():
-		ProgressionWidgets.text(_body, "PROG_EMPTY")
-	var unused: Array[String] = []
-	for objective: Dictionary in objectives:
-		_mission_card(objective, unused, false)
-	_nav_card("res://assets/missions/chest.svg", "PROG_REWARDS", -1, 0, Color("#C99BFF"),
-		SceneRouter.progression.bind(&"rewards"))
+		claim = &"granted" if transaction.is_empty() else (&"claimed" if int(transaction.get("claimed_at", 0)) > 0 else &"ready")
+	var claimable: int = ledger.values().filter(func(entry: Variant) -> bool:
+		return entry is Dictionary and entry.has("claimed_at") and int(entry["claimed_at"]) == 0).size()
+	var parts: Dictionary = ChallengeView.weekly(_body, {"week_id": week_id,
+		"reward_xp": ProgressionCatalog.RULES.weekly_completion_xp, "objectives": domain.weekly_objectives(),
+		"current_week": week_id == ProgressionClock.week(now), "claim": claim, "claimable": claimable},
+		_claim.bind(String(period.get("id", ""))), SceneRouter.progression.bind(&"rewards"), not _hero_shown)
+	_hero_shown = true
+	_reset_label = parts["reset"]
+	# Objective cards are stacked rows, so each grows as its own item.
+	_fit_items = [[[parts["hero"]], 118, 165], [[parts["rewards"]], 66, 80]]
+	for card: Control in parts["cards"]:
+		_fit_items.append([[card], 64, 80])
+	_update_reset()
+	_fit_challenge_height.call_deferred()
+	# Pills and wrapped titles settle one frame later; measure again so nothing slides under the navigation.
+	if is_inside_tree():
+		if not get_tree().process_frame.is_connected(_fit_challenge_height):
+			get_tree().process_frame.connect(_fit_challenge_height, CONNECT_ONE_SHOT)
+		get_tree().create_timer(0.2).timeout.connect(_fit_challenge_height)
 
 
 const MISSION_ICONS: Dictionary[String, String] = {
@@ -547,12 +535,7 @@ func _update_reset() -> void:
 	var now: int = ProgressionService.clock.now()
 	var weekly: bool = page == &"weekly" or _mission_tab == &"weekly"
 	var reset: int = ProgressionClock.next_week(now) if weekly else ProgressionClock.next_day(now)
-	var left: int = maxi(0, reset - now)
-	@warning_ignore("integer_division")
-	var clock: String = "%02d:%02d:%02d" % [left / 3600 % 24, left / 60 % 60, left % 60]
-	if left >= 86400:
-		clock = tr("PROG_DAYS_CLOCK") % [left / 86400, clock]
-	_reset_label.text = tr("PROG_RESETS_IN") % clock
+	_reset_label.text = ChallengeView.countdown(reset - now)
 
 
 func _mission_panel(fill: Color, border: Color, radius: int) -> StyleBoxFlat:

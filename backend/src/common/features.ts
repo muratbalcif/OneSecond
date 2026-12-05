@@ -32,6 +32,12 @@ export const FEATURES = [
   'FEATURE_USERNAME_AUTH',
   'FEATURE_GUEST_ACCOUNT_UPGRADE',
   'FEATURE_ACCOUNT_RECOVERY',
+  'FEATURE_QUICK_MATCH',
+  'FEATURE_AI_BATTLE',
+  'FEATURE_AI_MATCHMAKING_FALLBACK',
+  'FEATURE_AI_ADAPTIVE_DIFFICULTY',
+  /** Must stay false: AI and fallback matches never touch ranked RP (OS-37 §protection). */
+  'FEATURE_AI_RANKED_MATCHES',
 ] as const;
 
 export type Feature = (typeof FEATURES)[number];

@@ -31,7 +31,16 @@ class ConfigController {
   constructor(private readonly config: Config) {}
 
   @Get()
-  read() { return { features: this.config.flags, utcTime: new Date().toISOString() }; }
+  read() {
+    return {
+      features: this.config.flags, utcTime: new Date().toISOString(),
+      matchmaking: {
+        timeout_seconds: this.config.matchmakingTimeoutSeconds,
+        bot_fallback_seconds: this.config.matchmakingBotFallbackSeconds,
+        ai_battle_round_count: this.config.aiBattleRoundCount,
+      },
+    };
+  }
 }
 
 @Module({ controllers: [HealthController, ConfigController] })

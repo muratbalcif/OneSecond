@@ -145,7 +145,15 @@ Customize'a yönlendirilmesi ve premium SC satın alma sayfası (`services/scene
 - Çift dokunuş kilidi.
 - Gezinme: Game Modes, Missions, Daily, Avatar, Personal Best, cüzdan "+" (SC sayfası) ve Play (gameplay).
 
-Tam `./tests/run.sh` sonucu: bkz. kapanış notu ve §25.
+`./tests/run.sh` sonuçları:
+- `smoke`: 7 hata. Bunlar daha önceden bilinen oyun sonu (game over / Play Again) hatalarıdır ve Home ile ilgili değildir.
+  `run.sh` `set -e` ile ilk hatada durduğu için kalan paketler aynı sırayla ayrıca koşturuldu.
+- Geçenler: `ui_redesign` (Home illüstrasyon taşması düzeltildikten sonra), `os30`, `os31`, `os33`, `os34`, `os35`,
+  `matrix`, `feedback`, `sessions` ve os09–os16, os18, os22–os28 `--script` testlerinin geneli.
+- `reload`: "ikinci Godot süreci" kontrolleri `smoke` çıktısına bağlıdır; smoke ayrıca koşturulunca çalışmadı.
+- `os09_daily`: "midnight" kontrolü 1 hata verdi; zaman/tarih duyarlı bir test ve dokunulan kod yolunda değil.
+- `os17_purchases`, `os19_competition`, `os20_ranked`, `os21_daily`: `--script` modunda autoload tanımlayıcıları
+  (`SaveService`, `SceneRouter`) bulunamadığı için derlenmiyor. Bu OS-35'ten bağımsız, `os29` ile aynı türden bir sorun.
 
 ## 22. Performans
 Home bir kez kurulur ve çizim döngüsünde iş yapmaz. Kartlar mevcut shader yüzeylerini kullanır. `fit_height` yalnızca

@@ -57,6 +57,31 @@ static func personal_best(configuration: RunConfiguration) -> Dictionary:
 	return {"score": score, "eligible": eligible, "label": " · ".join(parts)}
 
 
+## OS-35 glossy mint pill shared with the OS-36 challenge screens. The button keeps `key` as its text
+## (accessibility, tests) while a centred glyph and caption (`Face/Caption`) draw it.
+static func premium_play(key: String, logical_height: float, fill_a: Color = Color("#00F5D4"),
+		fill_b: Color = Color("#42F58D")) -> NeonButton:
+	var button := NeonButton.new(key, {"radius": 34.0, "border_width": 1.6, "fill_a": fill_a,
+		"fill_b": fill_b, "gradient_angle": 0.35, "border_a": Color("#B6FFF0"), "border_b": Color("#00CFE8"),
+		"glow_color": Color("#21F2CC", 0.55), "glow_size": 12.0, "top_highlight": 0.45, "inner_glow": 0.3}, logical_height)
+	button.ready.connect(func() -> void: button.set_ink(Color.TRANSPARENT), CONNECT_ONE_SHOT)
+	var face := HBoxContainer.new()
+	face.name = "Face"
+	face.alignment = BoxContainer.ALIGNMENT_CENTER
+	face.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	face.add_theme_constant_override("separation", T.px(12))
+	button.add_child(face)
+	face.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var glyph := T.icon("play_dark", 24)
+	glyph.name = "Glyph"
+	face.add_child(glyph)
+	var caption := T.label(button, key, 31.0 if logical_height >= 66 else 23.0 if logical_height >= 60 else 19.0, INK, 1.0)
+	caption.name = "Caption"
+	caption.add_theme_font_override("font", T.font(button, 1.0, true))
+	face.add_child(caption)
+	return button
+
+
 static func grouped(value: int) -> String:
 	return WalletChip.grouped(value)
 
@@ -204,29 +229,10 @@ func _play_row() -> void:
 	row.add_child(left)
 	var configuration: RunConfiguration = SceneRouter.preferred_configuration()
 	var key: String = "ACTION_PLAY_PRACTICE" if configuration.personalized and configuration.mode_id == &"classic" else "ACTION_PLAY"
-	play_button = NeonButton.new(key, {"radius": 34.0, "border_width": 1.6, "fill_a": Color("#00F5D4"),
-		"fill_b": Color("#42F58D"), "gradient_angle": 0.35, "border_a": Color("#B6FFF0"), "border_b": Color("#00CFE8"),
-		"glow_color": Color("#21F2CC", 0.55), "glow_size": 12.0, "top_highlight": 0.45, "inner_glow": 0.3}, 66)
+	play_button = premium_play(key, 66)
 	play_button.name = "Play"
 	play_button.tooltip_text = TranslationServer.translate("QUICK_PLAY")
 	play_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	# The button keeps its key as text (accessibility, tests); a centred glyph + italic caption draws it.
-	play_button.ready.connect(func() -> void:
-		play_button.set_ink(Color.TRANSPARENT), CONNECT_ONE_SHOT)
-	var face := HBoxContainer.new()
-	face.name = "Face"
-	face.alignment = BoxContainer.ALIGNMENT_CENTER
-	face.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	face.add_theme_constant_override("separation", T.px(12))
-	play_button.add_child(face)
-	face.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	var glyph := T.icon("play_dark", 24)
-	glyph.name = "Glyph"
-	face.add_child(glyph)
-	var caption := T.label(play_button, key, 31.0, INK, 1.0)
-	caption.name = "Caption"
-	caption.add_theme_font_override("font", T.font(play_button, 1.0, true))
-	face.add_child(caption)
 	play_button.pressed.connect(_on_play)
 	row.add_child(play_button)
 	var right := T.icon("home_chevron", 26)
@@ -272,7 +278,8 @@ func _feature_card(node_name: String, art_id: String, title_key: String, subtitl
 	column.add_theme_constant_override("separation", 0)
 	card.content.add_child(column)
 	var art := IllustratedIcon.new(art_id, 54, {}, 1.25)
-	art.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	# Square box: the 1.25× art may glow past it, but never past the card or the screen edge.
+	art.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	art.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	column.add_child(art)
 	var title := T.label(card, title_key, 18.0, T.TEXT, 1.0)

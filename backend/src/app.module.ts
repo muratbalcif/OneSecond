@@ -11,12 +11,13 @@ import { EconomyModule } from './economy/economy.module';
 import { MonetizationModule } from './monetization/monetization.module';
 import { NotificationsModule } from './notifications/notifications.module';
 import { BotsModule } from './bots/bots.module';
+import { MatchmakingModule } from './matchmaking/matchmaking.module';
 
 @Module({
   imports: [
     CommonModule, AuthModule, PlayersModule, ModerationModule, HealthModule,
     CompetitionModule, SocialModule, CloudSyncModule, EconomyModule, MonetizationModule,
-    NotificationsModule, BotsModule,
+    NotificationsModule, BotsModule, MatchmakingModule,
   ],
 })
 export class AppModule {}

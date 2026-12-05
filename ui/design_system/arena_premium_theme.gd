@@ -62,6 +62,15 @@ const HOME_ASSET_DIR: String = "res://assets/home/"
 ## OS-35 Home art; tests assert they all load.
 const HOME_ASSETS: Array[String] = ["home_controller", "home_target", "home_calendar", "home_gift", "home_flame",
 	"home_flame_off", "home_logo_glow", "home_chevron", "home_arrow", "logo", "coin", "avatar_ring"]
+const CHALLENGE_ASSET_DIR: String = "res://assets/challenges/"
+## OS-36 Daily / Weekly Challenge art; tests assert they all load.
+const CHALLENGE_ASSETS: Array[String] = ["ch_calendar_hero", "ch_trophy_hero", "ch_target", "ch_target_gold",
+	"ch_infinity", "ch_clock", "ch_play", "ch_check"]
+const AI_BATTLE_ASSET_DIR: String = "res://assets/ai_battle/"
+## OS-37 AI Battle / matchmaking art (five distinct bots, hero robot, icons); tests assert they all load.
+const AI_BATTLE_ASSETS: Array[String] = ["bot_pixel", "bot_nova", "bot_cyber", "bot_phantom", "bot_omega",
+	"hero_robot", "ic_swords", "ic_users", "ic_wifi", "ic_shield", "ic_bolt", "ic_flame", "ic_crown", "ic_skull",
+	"ic_timer", "ic_bars", "ic_check", "ic_robot", "ic_search"]
 const RANKED_ASSET_DIR: String = "res://assets/ranked/"
 const LEAGUE_ASSET_DIR: String = "res://assets/ranked/leagues/"
 ## OS-34 Seasons and Ranked Play art; tests assert they all load.
@@ -127,6 +136,10 @@ static func texture(id: String) -> Texture2D:
 		folder = RANKED_ASSET_DIR
 	elif id in HOME_ASSETS:
 		folder = HOME_ASSET_DIR
+	elif id in CHALLENGE_ASSETS:
+		folder = CHALLENGE_ASSET_DIR
+	elif id in AI_BATTLE_ASSETS:
+		folder = AI_BATTLE_ASSET_DIR
 	var path: String = folder + id + ".svg"
 	return ResourceLoader.load(path) as Texture2D if ResourceLoader.exists(path) else null
 
