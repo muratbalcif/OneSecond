@@ -4722,7 +4722,7 @@ msgid "OS37_AI_BATTLE"
 msgstr "Yapay Zekâ Düellosu"
 
 msgid "OS37_AI_BATTLE_TITLE"
-msgstr "YAPAY ZEKÂ DÜELLOSU"
+msgstr "YZ DÜELLOSU"
 
 msgid "OS37_AI_BATTLE_DESC"
 msgstr "Bot seç, çevrimdışı oyna"

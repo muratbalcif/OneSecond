@@ -14,6 +14,8 @@ var store: AiBattleStore
 var ticket: Dictionary = {}
 var view: StringName = &""
 var auto_poll: bool = true
+## Navigation seam: tests record the route instead of changing scene.
+var navigate: Callable
 var _body: VBoxContainer
 var _timer: Timer
 var _elapsed_label: Label
@@ -48,8 +50,7 @@ func _ready() -> void:
 	_timer.timeout.connect(_poll)
 	add_child(_timer)
 	AppState.foreground_changed.connect(_foreground)
-	if auto_poll:
-		begin()
+	begin()
 
 
 func _exit_tree() -> void:
@@ -242,7 +243,10 @@ func _enter_session(session: Dictionary) -> void:
 func _leave(route: Callable) -> void:
 	_left = true
 	_timer.stop()
-	route.call()
+	if navigate.is_valid():
+		navigate.call(route)
+	else:
+		route.call()
 
 
 # ---------------------------------------------------------------------------------------------------------

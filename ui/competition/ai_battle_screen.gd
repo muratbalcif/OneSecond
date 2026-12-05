@@ -108,7 +108,7 @@ func _header() -> void:
 	center.add_theme_constant_override("separation", T.px(6))
 	row.add_child(center)
 	center.add_child(IllustratedIcon.new("hero_robot", 34, {}, 1.2))
-	var title := T.label(row, "OS37_AI_BATTLE_TITLE", 25.0, UI.TEXT, 1.0)
+	var title := T.label(row, "OS37_AI_BATTLE_TITLE", 23.0, UI.TEXT, 1.0)
 	title.name = "Title"
 	title.add_theme_font_override("font", T.font(row, 1.0, true))
 	center.add_child(title)
@@ -251,7 +251,7 @@ func _difficulty_row(difficulty: String) -> GradientCard:
 	bot.name = "BotName"
 	bot.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	names.add_child(bot)
-	var art := IllustratedIcon.new(str(UI.ART[difficulty]), 54, {}, 1.18)
+	var art := IllustratedIcon.new(str(UI.ART[difficulty]), 54, {}, 1.04)
 	art.name = "BotArt"
 	row.add_child(art)
 	var stats := VBoxContainer.new()
