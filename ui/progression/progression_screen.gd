@@ -8,6 +8,8 @@ const AVATARS: Array[String] = ["avatar_default", "avatar_neon", "avatar_sunrise
 const PAGE_SIZE: int = 10
 
 var page: StringName = &"dashboard"
+## OS-33: Profile reached from Player Progression shows Back; from the bottom navigation it is a root page.
+var secondary: bool = false
 var _body: VBoxContainer
 var _scroll: ScrollContainer
 var _duration_ms: int
@@ -36,14 +38,17 @@ var _backdrop: PremiumBackdrop
 func _ready() -> void:
 	super()
 	_duration_ms = SaveService.store.round_duration_ms
-	if page == &"dashboard":
+	if _premium_page():
 		_backdrop = PremiumBackdrop.new(&"progression")
 		add_child(_backdrop)
 		move_child(_backdrop, _background.get_index() + 1)
 		_backdrop.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 		refresh_cosmetic_background()
 		content.add_theme_constant_override("separation", ArenaPremiumTheme.px(4))
-		ProgressionDashboardView.header(content, handle_back)
+		if page == &"profile":
+			ProfileView.header(content, handle_back, secondary)
+		else:
+			ProgressionDashboardView.header(content, handle_back)
 	else:
 		header("PROG_" + String(page).to_upper(), handle_back, "ACTION_MENU" if page == &"dashboard" else "PROG_DASHBOARD")
 	_toast = label("", DesignTokens.CAPTION, DesignTokens.REWARD)
@@ -60,7 +65,7 @@ func _ready() -> void:
 	_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_scroll.follow_focus = true
 	content.add_child(_scroll)
-	if page == &"dashboard":
+	if _premium_page():
 		# Inner room so the cards' neon glow is not cut by the scroll clip.
 		_glow_pad = MarginContainer.new()
 		_glow_pad.name = "GlowRoom"
@@ -69,6 +74,7 @@ func _ready() -> void:
 		_scroll.add_child(_glow_pad)
 		_scroll.resized.connect(_fit_dashboard_width)
 		_scroll.resized.connect(_fit_dashboard_height)
+		_scroll.resized.connect(_fit_profile_height)
 	ProgressionService.changed.connect(_refresh)
 	if page in [&"missions", &"weekly"]:
 		var ticker := Timer.new()
@@ -81,10 +87,13 @@ func _ready() -> void:
 
 
 func handle_back() -> void:
-	if not _achievement_detail.is_empty():
+	var dialog := get_node_or_null("AchievementDialog") as SettingsDialog
+	if dialog != null and not dialog.is_queued_for_deletion():
+		dialog.close()
+	elif not _achievement_detail.is_empty():
 		_achievement_detail.clear()
 		_refresh()
-	elif page == &"dashboard":
+	elif page == &"dashboard" or (page == &"profile" and not secondary):
 		SceneRouter.menu()
 	elif page == &"edit_profile":
 		SceneRouter.progression(&"profile")
@@ -108,7 +117,7 @@ func _refresh() -> void:
 	_body = VBoxContainer.new()
 	_body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_body.add_theme_constant_override("separation",
-		ArenaPremiumTheme.px(7.5) if page == &"dashboard" else 24)
+		ArenaPremiumTheme.px(7.5) if page == &"dashboard" else ArenaPremiumTheme.px(10) if page == &"profile" else 24)
 	(_glow_pad if is_instance_valid(_glow_pad) else _scroll as Node).add_child(_body)
 	match page:
 		&"dashboard": _dashboard()
@@ -152,9 +161,13 @@ func _fit_dashboard_width() -> void:
 		_glow_pad.add_theme_constant_override("margin_" + edge, ArenaPremiumTheme.px(5))
 
 
+func _premium_page() -> bool:
+	return page in [&"dashboard", &"profile"]
+
+
 func _apply_safe_rect(safe: Rect2, bounds: Rect2) -> void:
 	super(safe, bounds)
-	if page != &"dashboard":
+	if not _premium_page():
 		return
 	var edge: int = ArenaPremiumTheme.px(ArenaPremiumTheme.PAD_H - 5.0)
 	_margin.add_theme_constant_override("margin_left", edge + ceili(maxf(0, safe.position.x)))
@@ -739,27 +752,58 @@ func _matches(definition: Dictionary) -> bool:
 
 
 func _profile() -> void:
-	# OS-31 §16: the profile is identity + level + quick actions; stats live in Statistics and
-	# name/avatar editing on its own page.
-	var data: Dictionary = ProgressionService.progression.data
-	var profile: Dictionary = data["profile"]
-	_profile_hero(profile)
-	var account := Label.new()
-	account.name = "AccountStatus"
-	account.text = SettingsScreen.account_summary()
-	account.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
-	account.add_theme_font_size_override("font_size", 30)
-	account.add_theme_color_override("font_color", DesignTokens.TEXT_SECONDARY)
-	_body.add_child(account)
-	var links := HBoxContainer.new()
-	links.name = "QuickActions"
-	links.add_theme_constant_override("separation", 16)
-	_body.add_child(links)
-	_profile_link(links, "STATISTICS", &"statistics", DesignTokens.ACCENT, SceneRouter.statistics)
-	_profile_link(links, "COS_CUSTOMIZATION_TITLE", &"shop", DesignTokens.REWARD, SceneRouter.customization)
-	_profile_link(links, "ACTION_SETTINGS", &"settings", DesignTokens.PRIMARY, SceneRouter.settings)
-	var edit: Button = ProgressionWidgets.action(_body, "PROG_EDIT_PROFILE", SceneRouter.progression.bind(&"edit_profile"))
-	edit.name = "EditProfile"
+	# OS-33: hero, quick navigation, Quick Stats, achievement showcase, Edit Profile, account card.
+	# Detailed statistics, records and editing stay on their own screens.
+	var domain: PlayerProgression = ProgressionService.progression
+	var profile: Dictionary = domain.data["profile"]
+	var open_edit: Callable = SceneRouter.progression.bind(&"edit_profile")
+	_xp_meter = ProfileView.hero(_body, profile, domain.level_progress(), open_edit)
+	_xp_level = domain.level()
+	ProfileView.quick_actions(_body)
+	var stats: GridContainer = ProfileView.quick_stats(_body, profile)
+	ProfileView.achievements(_body, ProfileView.showcase(domain.achievements()), _inspect_badge)
+	ProfileView.edit_button(_body, open_edit)
+	ProfileView.account_card(_body)
+	_fit_stat_columns.call_deferred(stats)
+	_fit_profile_height.call_deferred()
+
+
+## Tall phones grow the hero, cards, tiles and gaps toward their spec maxima instead of leaving an empty
+## band above the navigation; short phones keep base sizes and scroll.
+func _fit_profile_height() -> void:
+	if page != &"profile" or not is_instance_valid(_body):
+		return
+	var cards: Array = []
+	var tiles: Array = []
+	var badges: Array = []
+	for name: String in ["QuickActions", "StatTiles", "Badges"]:
+		var holder: Node = _body.find_child(name, true, false)
+		if holder != null:
+			({"QuickActions": cards, "StatTiles": tiles, "Badges": badges}[name] as Array).append_array(holder.get_children())
+	ArenaPremiumTheme.fit_tall(_body, _scroll.size.y - ArenaPremiumTheme.px(10), Vector2(10, 14), [
+		[[_body.find_child("ProfileHero", false, false)], 112, 138], [cards, 84, 104], [tiles, 54, 66],
+		[badges, 50, 62], [[_body.find_child("EditProfile", false, false)], 46, 52]])
+
+
+## Four tiles in a row unless a tile would get narrower than 76 pt (small phones, large text): then 2x2.
+func _fit_stat_columns(grid: GridContainer) -> void:
+	if not is_instance_valid(grid):
+		return
+	var columns: int = 4 if grid.size.x >= ArenaPremiumTheme.px(76) * 4 + ArenaPremiumTheme.px(7) * 3 else 2
+	if grid.columns != columns:
+		grid.columns = columns
+
+
+## Badge tap: read-only details (name, description, requirement, progress, reward). Never claims anything.
+func _inspect_badge(definition: Dictionary) -> void:
+	var dialog := SettingsDialog.new(String(definition["title_key"]))
+	dialog.name = "AchievementDialog"
+	add_child(dialog)
+	var card := AchievementCard.new()
+	card.name = "AchievementDetail"
+	dialog.body.add_child(card)
+	card.configure(definition, true)
+	dialog.button("OS33_CLOSE", false, dialog.close)
 
 
 ## Display name and avatar choice, moved off the main profile (OS-31 §16).
@@ -796,81 +840,8 @@ func _edit_profile() -> void:
 			_avatar_choice(choices, id, id == profile["avatar_id"])
 
 
-func _profile_hero(profile: Dictionary) -> void:
-	var domain: PlayerProgression = ProgressionService.progression
-	var level: Dictionary = domain.level_progress()
-	var hero := PanelContainer.new()
-	var style: StyleBoxFlat = _mission_panel(Color("#1A1F3A"), Color(DesignTokens.PRIMARY, 0.55), 44)
-	style.set_content_margin_all(32)
-	style.shadow_color = Color(DesignTokens.PRIMARY, 0.12)
-	style.shadow_size = 24
-	hero.add_theme_stylebox_override("panel", style)
-	_body.add_child(hero)
-	var stack := VBoxContainer.new()
-	stack.add_theme_constant_override("separation", 20)
-	hero.add_child(stack)
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 28)
-	stack.add_child(row)
-	var portrait := ProfileAvatar.new()
-	portrait.avatar_id = profile["avatar_id"]
-	portrait.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	row.add_child(portrait)
-	var lines := VBoxContainer.new()
-	lines.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	lines.alignment = BoxContainer.ALIGNMENT_CENTER
-	lines.add_theme_constant_override("separation", 10)
-	row.add_child(lines)
-	var display_name: String = profile["display_name"]
-	var title := Label.new()
-	title.text = display_name if not display_name.is_empty() else tr("PROG_LOCAL_PLAYER")
-	title.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
-	title.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	title.add_theme_font_override("font", _bold(title))
-	title.add_theme_font_size_override("font_size", 54)
-	lines.add_child(title)
-	var pills := HBoxContainer.new()
-	pills.add_theme_constant_override("separation", 12)
-	lines.add_child(pills)
-	ProgressionWidgets.pill(pills, tr("PROG_LEVEL") % level["level"], DesignTokens.ACCENT)
-	ProgressionWidgets.pill(pills, tr("PROG_STREAK_DAYS") % profile["current_daily_streak"], DesignTokens.REWARD)
-	var totals := HBoxContainer.new()
-	stack.add_child(totals)
-	var total := Label.new()
-	total.text = tr("PROG_XP_TOTAL") % level["total_xp"]
-	total.add_theme_font_override("font", _bold(total))
-	total.add_theme_font_size_override("font_size", 36)
-	total.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	totals.add_child(total)
-	var remaining := Label.new()
-	remaining.text = tr("PROG_XP_REMAINING") % level["remaining"] if int(level["required"]) > 0 else tr("PROG_LEVEL_MAX")
-	remaining.add_theme_font_size_override("font_size", 30)
-	remaining.add_theme_color_override("font_color", DesignTokens.TEXT_SECONDARY)
-	totals.add_child(remaining)
-	_xp_meter = ProgressionWidgets.meter(stack, int(level["earned"]), int(level["required"]))
-	_xp_meter.custom_minimum_size.y = 28
-	_xp_level = int(level["level"])
 
 
-func _profile_link(parent: Container, key: String, icon: StringName, tone: Color, run: Callable) -> void:
-	var link := Button.new()
-	link.text = key
-	link.icon = ArcadeIcons.texture(icon)
-	link.expand_icon = true
-	link.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	link.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP
-	link.add_theme_constant_override("icon_max_width", 64)
-	link.add_theme_color_override("icon_normal_color", tone)
-	link.add_theme_font_size_override("font_size", 30)
-	link.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	link.custom_minimum_size.y = 190
-	link.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	for state: StringName in [&"normal", &"hover", &"pressed", &"focus"]:
-		var face: StyleBoxFlat = _mission_panel(Color("#161B2E") if state == &"normal" else Color("#20263F"),
-			Color(tone, 0.5), 32)
-		link.add_theme_stylebox_override(state, face)
-	link.pressed.connect(run)
-	parent.add_child(link)
 
 
 func _profile_section(key: String) -> VBoxContainer:

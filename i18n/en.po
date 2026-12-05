@@ -4300,3 +4300,66 @@ msgstr "Sign Out"
 
 msgid "PROG_EDIT_PROFILE"
 msgstr "Edit Profile"
+
+# OS-33
+
+msgid "OS33_PLAYER_PROFILE"
+msgstr "Player Profile"
+
+msgid "OS33_RECORDS_STATS"
+msgstr "Records & Stats"
+
+msgid "OS33_AVATAR_COSMETICS"
+msgstr "Avatar & Cosmetics"
+
+msgid "OS33_GAME_ACCOUNT"
+msgstr "Game & Account"
+
+msgid "OS33_QUICK_STATS"
+msgstr "Quick Stats"
+
+msgid "OS33_STAT_CORRECT"
+msgstr "Correct"
+
+msgid "OS33_STAT_GAMES"
+msgstr "Games"
+
+msgid "OS33_STAT_BEST_STREAK"
+msgstr "Best Streak"
+
+msgid "OS33_STAT_TOTAL_XP"
+msgstr "Total XP"
+
+msgid "OS33_VIEW_ALL"
+msgstr "View All"
+
+msgid "OS33_UNLOCKED"
+msgstr "Unlocked"
+
+msgid "OS33_LOCKED"
+msgstr "Locked"
+
+msgid "OS33_CLOSE"
+msgstr "Close"
+
+msgid "OS33_SAVE_PROGRESS"
+msgstr "Save your progress across devices."
+
+msgid "OS33_PERSONALIZE"
+msgstr "Personalize Your Game"
+
+msgid "OS33_PERSONALIZE_BODY"
+msgstr "Themes, shapes, effects and sounds."
+
+msgid "OS33_WALLET_ADD"
+msgstr "Get more SC"
+
+msgid "OS33_UNLOCK_LEVEL"
+msgstr "Reach level %d"
+
+msgid "OS33_UNAVAILABLE"
+msgstr "Unavailable"
+
+msgid "OS33_EQUIP_DONE"
+msgstr "%s equipped"
+

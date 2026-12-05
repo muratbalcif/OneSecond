@@ -93,9 +93,9 @@ func _xp_and_rewards() -> void:
 	_check.call(ProgressionDashboardView.claimable_rewards({}) == 0
 		and ProgressionDashboardView.claimable_rewards({"a": {"claimed_at": 0}, "b": {"claimed_at": 5}}) == 1,
 		"claimable rewards count only unclaimed ledger entries")
-	_check.call(ProgressionDashboardView.avatar_texture("avatar_default").resource_path.ends_with("helmet_avatar.svg")
+	_check.call(ProgressionDashboardView.avatar_texture("avatar_default").resource_path.ends_with("hooded_avatar.svg")
 		and ProgressionDashboardView.avatar_texture("avatar_dragon").resource_path.ends_with("avatar_dragon.svg")
-		and ProgressionDashboardView.avatar_texture("avatar_unknown").resource_path.ends_with("helmet_avatar.svg"),
+		and ProgressionDashboardView.avatar_texture("avatar_unknown").resource_path.ends_with("hooded_avatar.svg"),
 		"equipped avatar art resolves with a safe default")
 
 

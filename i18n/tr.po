@@ -1337,7 +1337,7 @@ msgid "COS_SHOP_TITLE"
 msgstr "Mağaza"
 
 msgid "COS_CUSTOMIZATION_TITLE"
-msgstr "Görünüm"
+msgstr "Özelleştir"
 
 msgid "COS_EARN_INFO"
 msgstr "SC’yi oynayarak kazan. Günlük tekrarlanabilir ödül sınırı 250 SC’dir."
@@ -1376,13 +1376,13 @@ msgid "COS_BUY_FOR"
 msgstr "%d SC karşılığında al"
 
 msgid "COS_EQUIP"
-msgstr "Kuşan"
+msgstr "Kullan"
 
 msgid "COS_EQUIPPED"
-msgstr "Kuşanıldı"
+msgstr "Kullanılıyor"
 
 msgid "COS_PREVIEW"
-msgstr "Önizle"
+msgstr "Önizleme"
 
 msgid "COS_PREVIEWING"
 msgstr "%s önizleniyor"
@@ -2375,7 +2375,7 @@ msgid "PROG_PILL_TITLE_MASTER"
 msgstr "Usta"
 
 msgid "COS_OWNED"
-msgstr "Sahipsin"
+msgstr "Sahip Olundu"
 
 msgid "COS_CATEGORY_ALL"
 msgstr "Tümü"
@@ -4300,3 +4300,66 @@ msgstr "Çıkış Yap"
 
 msgid "PROG_EDIT_PROFILE"
 msgstr "Profili Düzenle"
+
+# OS-33
+
+msgid "OS33_PLAYER_PROFILE"
+msgstr "Oyuncu Profili"
+
+msgid "OS33_RECORDS_STATS"
+msgstr "Rekorlar ve İstatistikler"
+
+msgid "OS33_AVATAR_COSMETICS"
+msgstr "Avatar ve Kozmetikler"
+
+msgid "OS33_GAME_ACCOUNT"
+msgstr "Oyun ve Hesap"
+
+msgid "OS33_QUICK_STATS"
+msgstr "İstatistik Özeti"
+
+msgid "OS33_STAT_CORRECT"
+msgstr "Doğru"
+
+msgid "OS33_STAT_GAMES"
+msgstr "Oyun"
+
+msgid "OS33_STAT_BEST_STREAK"
+msgstr "En İyi Seri"
+
+msgid "OS33_STAT_TOTAL_XP"
+msgstr "Toplam XP"
+
+msgid "OS33_VIEW_ALL"
+msgstr "Tümünü Gör"
+
+msgid "OS33_UNLOCKED"
+msgstr "Açıldı"
+
+msgid "OS33_LOCKED"
+msgstr "Kilitli"
+
+msgid "OS33_CLOSE"
+msgstr "Kapat"
+
+msgid "OS33_SAVE_PROGRESS"
+msgstr "İlerlemeni farklı cihazlarda koru."
+
+msgid "OS33_PERSONALIZE"
+msgstr "Oyununu Özelleştir"
+
+msgid "OS33_PERSONALIZE_BODY"
+msgstr "Temalar, şekiller, efektler ve sesler."
+
+msgid "OS33_WALLET_ADD"
+msgstr "Daha fazla SC al"
+
+msgid "OS33_UNLOCK_LEVEL"
+msgstr "%d. seviyeye ulaş"
+
+msgid "OS33_UNAVAILABLE"
+msgstr "Kullanılamıyor"
+
+msgid "OS33_EQUIP_DONE"
+msgstr "%s kullanılıyor"
+

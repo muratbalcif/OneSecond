@@ -47,6 +47,17 @@ const SUCCESS: Color = Color("#30D982")
 const WARNING: Color = Color("#FBBF24")
 const DANGER: Color = Color("#FB527D")
 const SETTINGS_ASSET_DIR: String = "res://assets/settings/"
+const PROFILE_ASSET_DIR: String = "res://assets/profile/"
+const CUSTOMIZE_ASSET_DIR: String = "res://assets/customize/"
+## OS-33 Player Profile and Customize art; tests assert they all load.
+const PROFILE_ASSETS: Array[String] = ["crown_hero", "hooded_avatar", "avatar_frame_hex", "avatar_inner_hex",
+	"stats_blue", "palette_gold", "gear_mint", "trophy_gold", "target_pink", "bolt_yellow", "star_gold",
+	"medal_gold", "stats_header", "pencil", "settings_button", "badge_frame", "badge_frame_locked", "ach_star",
+	"ach_bolt", "ach_target", "ach_trophy", "ach_compass", "ach_stopwatch", "ach_calendar", "ach_shield",
+	"ach_crown", "ach_flame", "ach_lock"]
+const CUSTOMIZE_ASSETS: Array[String] = ["palette_hero", "cat_all", "cat_themes", "cat_shapes", "cat_effects",
+	"cat_sounds", "cat_avatars", "cat_frames", "cat_titles", "cat_badges", "cat_bundles", "preview_eye", "cart", "check",
+	"equipped_check", "plus", "item_lock"]
 ## Every settings icon/illustration; tests assert they all load.
 const SETTINGS_ASSETS: Array[String] = ["gear_hero", "shield_hero", "gear", "gamepad", "speaker", "music",
 	"vibration", "sparkles", "target", "stopwatch", "bars_up", "bar_chart", "player", "shield_check",
@@ -90,7 +101,14 @@ static func px(logical: float) -> int:
 
 
 static func texture(id: String) -> Texture2D:
-	var path: String = (SETTINGS_ASSET_DIR if id in SETTINGS_ASSETS else ASSET_DIR) + id + ".svg"
+	var folder: String = ASSET_DIR
+	if id in SETTINGS_ASSETS:
+		folder = SETTINGS_ASSET_DIR
+	elif id in PROFILE_ASSETS:
+		folder = PROFILE_ASSET_DIR
+	elif id in CUSTOMIZE_ASSETS:
+		folder = CUSTOMIZE_ASSET_DIR
+	var path: String = folder + id + ".svg"
 	return ResourceLoader.load(path) as Texture2D if ResourceLoader.exists(path) else null
 
 

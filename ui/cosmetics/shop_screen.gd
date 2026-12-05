@@ -29,10 +29,16 @@ var _page_scroll: ScrollContainer
 var _page_body: VBoxContainer
 var _swipe_origin: Vector2 = Vector2(-1, -1)
 var _preview_dialog: ProductPreviewDialog
+var _backdrop: PremiumBackdrop
+var _wallet_pill: PremiumWalletPill
+var _tab_strip: ScrollContainer
 
 const CATEGORY_NAMES: Array[String] = ["COS_CATEGORY_FEATURED", "COS_CATEGORY_THEMES", "COS_CATEGORY_SHAPES",
 	"COS_CATEGORY_EFFECTS", "COS_CATEGORY_SOUNDS", "COS_CATEGORY_AVATARS", "COS_CATEGORY_FRAMES",
 	"COS_CATEGORY_TITLES", "COS_CATEGORY_BADGES", "COS_CATEGORY_BUNDLES"]
+## Customize chips: All + every cosmetic category (bundles are sold on the Shop page).
+const CUSTOMIZE_CATEGORY_ICONS: Array[String] = ["cat_all", "cat_themes", "cat_shapes", "cat_effects", "cat_sounds",
+	"cat_avatars", "cat_frames", "cat_titles", "cat_badges"]
 const BUNDLES_TAB: int = 9
 const SC_TAB: int = 10
 const SC_PACKS: PackedStringArray = ["onesecond_coins_500", "onesecond_coins_1500", "onesecond_coins_4000", "onesecond_coins_10000"]
@@ -56,7 +62,147 @@ func _ready() -> void:
 
 func _build() -> void:
 	var customization: bool = page == &"customization"
-	header("COS_CUSTOMIZATION_TITLE" if customization else "COS_SHOP_TITLE", handle_back)
+	if customization:
+		_build_customization()
+	else:
+		_build_shop()
+	_dialog = PurchaseSheet.new()
+	_dialog.confirmed.connect(_confirm_purchase)
+	_dialog.get_more_sc_pressed.connect(_open_sc_packs)
+	_dialog.closed.connect(func() -> void: _return_after_sc = false)
+	add_child(_dialog)
+	_preview_dialog = ProductPreviewDialog.new()
+	# The confirmation sheet lives on the shop's canvas layer, under the preview: close the preview first.
+	_preview_dialog.buy_sc.connect(func(offer: String, price: int) -> void:
+		_preview_dialog.close()
+		_ask_purchase(offer, price))
+	_preview_dialog.buy_iap.connect(func(product_id: String) -> void:
+		MonetizationService.begin_store_purchase(product_id))
+	_preview_dialog.equip_requested.connect(func(cosmetic_id: String) -> void:
+		_equip(cosmetic_id)
+		var equipped_item: CosmeticDefinition = CosmeticService.catalog.get_item(cosmetic_id)
+		if equipped_item != null:
+			_preview_dialog.open_cosmetic(equipped_item, true, _is_equipped(cosmetic_id), false))
+	add_child(_preview_dialog)
+	_fit_page_width.call_deferred()
+	get_viewport().size_changed.connect(_fit_page_width)
+
+
+## OS-33 Customize: header with wallet, Personalize hero, icon category chips, two-column product grid.
+func _build_customization() -> void:
+	_backdrop = PremiumBackdrop.new(&"progression")
+	add_child(_backdrop)
+	move_child(_backdrop, _background.get_index() + 1)
+	_backdrop.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_margin.minimum_size_changed.connect(_snap_page, CONNECT_DEFERRED)
+	_backdrop.visible = not SettingsService.high_contrast
+	content.add_theme_constant_override("separation", ArenaPremiumTheme.px(9))
+	var top := HBoxContainer.new()
+	top.name = "PageHeader"
+	top.custom_minimum_size.y = ArenaPremiumTheme.px(46)
+	top.add_theme_constant_override("separation", ArenaPremiumTheme.px(6))
+	content.add_child(top)
+	top.add_child(ProfileView.circle_button("Back", ArcadeIcons.texture(&"back"), "ACTION_BACK", handle_back, 16))
+	var title := ArenaPremiumTheme.label(top, "COS_CUSTOMIZATION_TITLE", 22.0, ArenaPremiumTheme.TEXT, 1.0)
+	title.name = "Title"
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	title.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	top.add_child(title)
+	var pill := PremiumWalletPill.new()
+	pill.add_pressed.connect(_open_sc_packs)
+	top.add_child(pill)
+	_wallet = pill.amount
+	_wallet_pill = pill
+	var hero := SettingsHeroCard.new("cat_themes", "OS33_PERSONALIZE", "OS33_PERSONALIZE_BODY", "palette_hero")
+	hero.name = "CustomizeHero"
+	hero.custom_minimum_size.y = ArenaPremiumTheme.px(84)
+	content.add_child(hero)
+	var tabs := ScrollContainer.new()
+	tabs.name = "Categories"
+	tabs.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
+	tabs.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	tabs.custom_minimum_size.y = ArenaPremiumTheme.px(46)
+	tabs.mouse_filter = Control.MOUSE_FILTER_STOP
+	content.add_child(tabs)
+	_tab_strip = tabs
+	var tab_row := HBoxContainer.new()
+	tab_row.add_theme_constant_override("separation", ArenaPremiumTheme.px(7))
+	tabs.add_child(tab_row)
+	for index: int in CUSTOMIZE_CATEGORY_ICONS.size():
+		_add_chip(tab_row, "COS_CATEGORY_ALL" if index == 0 else CATEGORY_NAMES[index], index)
+	_preview_label = ArenaPremiumTheme.label(content, "", 12.5, ArenaPremiumTheme.MINT, 0.7)
+	_preview_label.name = "Status"
+	_preview_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_preview_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_preview_label.visible = false
+	content.add_child(_preview_label)
+	_page_scroll = ScrollContainer.new()
+	_page_scroll.name = "ProductScroll"
+	_page_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_page_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
+	_page_scroll.follow_focus = true
+	_page_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_page_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	content.add_child(_page_scroll)
+	# Inner room so the cards' neon glow is not cut by the scroll clip.
+	var room := MarginContainer.new()
+	room.name = "GlowRoom"
+	room.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	room.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	for edge: String in ["left", "right", "top", "bottom"]:
+		room.add_theme_constant_override("margin_" + edge, ArenaPremiumTheme.px(4))
+	_page_scroll.add_child(room)
+	_page_body = VBoxContainer.new()
+	_page_body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_page_body.add_theme_constant_override("separation", ArenaPremiumTheme.px(12))
+	room.add_child(_page_body)
+	_content_list = GridContainer.new()
+	_content_list.name = "ProductGrid"
+	_content_list.columns = 2
+	_content_list.add_theme_constant_override("h_separation", ArenaPremiumTheme.px(10))
+	_content_list.add_theme_constant_override("v_separation", ArenaPremiumTheme.px(10))
+	_content_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_page_body.add_child(_content_list)
+	var reset := NeonButton.new("COS_RESET", {"fill_a": Color("#1A1F3D"), "fill_b": Color("#161A36"),
+		"border_a": Color("#5A63A8"), "border_b": Color("#3D4385"), "glow_size": 0.0, "top_highlight": 0.0}, 44)
+	reset.name = "ResetLoadout"
+	reset.pressed.connect(func() -> void:
+		CosmeticService.reset_loadout()
+		_refresh())
+	_page_body.add_child(reset)
+
+
+func _apply_safe_rect(safe: Rect2, bounds: Rect2) -> void:
+	super(safe, bounds)
+	if page != &"customization":
+		return
+	var edge: int = ArenaPremiumTheme.px(ArenaPremiumTheme.PAD_H - 4.0)
+	_margin.add_theme_constant_override("margin_left", edge + ceili(maxf(0, safe.position.x)))
+	_margin.add_theme_constant_override("margin_right", edge + ceili(maxf(0, bounds.end.x - safe.end.x)))
+	_margin.add_theme_constant_override("margin_top", ArenaPremiumTheme.px(6) + ceili(maxf(0, safe.position.y)))
+	_margin.add_theme_constant_override("margin_bottom", ArenaPremiumTheme.px(6) + ceili(maxf(0, bounds.end.y - safe.end.y)))
+
+
+func _add_chip(parent: Container, key: String, index: int) -> void:
+	var chip := Button.new()
+	chip.name = "Category_%d" % index
+	chip.text = key
+	chip.icon = ArenaPremiumTheme.texture(CUSTOMIZE_CATEGORY_ICONS[index])
+	chip.focus_mode = Control.FOCUS_ALL
+	chip.custom_minimum_size = Vector2.ONE * ArenaPremiumTheme.px(ArenaPremiumTheme.TOUCH_MIN)
+	chip.add_theme_constant_override("icon_max_width", ArenaPremiumTheme.px(16))
+	chip.add_theme_constant_override("h_separation", ArenaPremiumTheme.px(6))
+	chip.add_theme_font_size_override("font_size", ArenaPremiumTheme.px(13))
+	chip.add_theme_font_override("font", ArenaPremiumTheme.font(chip, 0.8))
+	chip.pressed.connect(_select_category.bind(index))
+	parent.add_child(chip)
+	_tab_buttons.append(chip)
+	chip.set_meta("shop_tab_index", index)
+
+
+func _build_shop() -> void:
+	header("COS_SHOP_TITLE", handle_back)
 	var wallet_row := HBoxContainer.new()
 	wallet_row.alignment = BoxContainer.ALIGNMENT_END
 	content.add_child(wallet_row)
@@ -73,11 +219,8 @@ func _build() -> void:
 	tab_row.add_theme_constant_override("separation", 16)
 	tabs.add_child(tab_row)
 	for index: int in CATEGORY_NAMES.size():
-		if customization and index == BUNDLES_TAB:
-			continue
-		_add_tab(tab_row, "COS_CATEGORY_ALL" if customization and index == 0 else CATEGORY_NAMES[index], index)
-	if not customization:
-		_add_tab(tab_row, "MONETIZATION_SECTION_SC", SC_TAB)
+		_add_tab(tab_row, CATEGORY_NAMES[index], index)
+	_add_tab(tab_row, "MONETIZATION_SECTION_SC", SC_TAB)
 	_preview_label = Label.new()
 	_preview_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_preview_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -126,28 +269,6 @@ func _build() -> void:
 	_page_body.add_child(_sc_page)
 	_build_store()
 	_build_sc_page()
-	if customization:
-		_add_button(_page_body, "COS_RESET", CosmeticService.reset_loadout)
-	_dialog = PurchaseSheet.new()
-	_dialog.confirmed.connect(_confirm_purchase)
-	_dialog.get_more_sc_pressed.connect(_open_sc_packs)
-	_dialog.closed.connect(func() -> void: _return_after_sc = false)
-	add_child(_dialog)
-	_preview_dialog = ProductPreviewDialog.new()
-	# The confirmation sheet lives on the shop's canvas layer, under the preview: close the preview first.
-	_preview_dialog.buy_sc.connect(func(offer: String, price: int) -> void:
-		_preview_dialog.close()
-		_ask_purchase(offer, price))
-	_preview_dialog.buy_iap.connect(func(product_id: String) -> void:
-		MonetizationService.begin_store_purchase(product_id))
-	_preview_dialog.equip_requested.connect(func(cosmetic_id: String) -> void:
-		_equip(cosmetic_id)
-		var equipped_item: CosmeticDefinition = CosmeticService.catalog.get_item(cosmetic_id)
-		if equipped_item != null:
-			_preview_dialog.open_cosmetic(equipped_item, true, _is_equipped(cosmetic_id), false))
-	add_child(_preview_dialog)
-	_fit_page_width.call_deferred()
-	get_viewport().size_changed.connect(_fit_page_width)
 
 
 func _add_tab(parent: Container, key: String, index: int) -> void:
@@ -222,10 +343,25 @@ func _build_sc_page() -> void:
 func _fit_page_width() -> void:
 	if not is_instance_valid(_page_body) or not is_instance_valid(_page_scroll):
 		return
+	if page == &"customization":
+		# The scroll already fits its child's width; a min width here would feed back into the scroll size.
+		_page_body.custom_minimum_size.x = 0
+		if is_instance_valid(_content_list):
+			var room: float = size.x - float(_margin.get_theme_constant("margin_left") * 2) - ArenaPremiumTheme.px(8)
+			_content_list.columns = clampi(floori(room / ArenaPremiumTheme.px(240)), 2, 4)
+		_snap_page.call_deferred()
+		return
 	var width: float = maxf(0.0, _page_scroll.size.x)
 	if width <= 1.0:
 		width = maxf(0.0, size.x - float(DesignTokens.INSET * 2))
 	_page_body.custom_minimum_size.x = width
+
+
+## Controls grow when their minimum grows but never shrink back on their own; a wide first layout pass
+## (cards before their labels wrap) would otherwise leave the page wider than the screen.
+func _snap_page() -> void:
+	if is_instance_valid(_margin) and _margin.size.x > size.x + 0.5:
+		_margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 
 
 func _rebuild_iap(_arg: Variant = null) -> void:
@@ -307,6 +443,10 @@ func _best_value_pack() -> String:
 
 
 func _open_sc_packs() -> void:
+	if page == &"customization":
+		# Coin packs live on the Shop page; nothing is granted here.
+		SceneRouter.shop_sc()
+		return
 	_return_after_sc = true
 	_selected_category = SC_TAB
 	_refresh()
@@ -329,7 +469,15 @@ func _on_purchase_flow(state: String, _product_id: String) -> void:
 
 
 func handle_back() -> void:
-	SceneRouter.menu()
+	if is_instance_valid(_preview_dialog) and _preview_dialog.visible:
+		_preview_dialog.close()
+	elif is_instance_valid(_dialog) and _dialog.visible:
+		_dialog.hide()
+		_dialog.closed.emit()
+	elif page == &"customization":
+		SceneRouter.progression(&"profile")
+	else:
+		SceneRouter.menu()
 
 
 func _add_button(parent: Container, key: String, action: Callable) -> void:
@@ -357,7 +505,10 @@ func _refresh() -> void:
 	for tab: Button in _tab_buttons:
 		var tab_index: int = int(tab.get_meta("shop_tab_index", -1))
 		_style_tab(tab, tab_index == category)
-	_wallet.text = tr("HOME_WALLET") % WalletChip.grouped(CosmeticService.wallet_balance())
+	if is_instance_valid(_wallet_pill):
+		_wallet_pill.set_balance(CosmeticService.wallet_balance())
+	else:
+		_wallet.text = tr("HOME_WALLET") % WalletChip.grouped(CosmeticService.wallet_balance())
 	for child: Node in _content_list.get_children():
 		_content_list.remove_child(child)
 		child.queue_free()
@@ -365,10 +516,12 @@ func _refresh() -> void:
 	var featured: bool = category == 0 and not customization
 	if is_instance_valid(_sc_page):
 		_sc_page.visible = sc_view
-	_featured.visible = featured
-	_store.visible = featured
+	if is_instance_valid(_featured):
+		_featured.visible = featured
+	if is_instance_valid(_store):
+		_store.visible = featured
 	_content_list.visible = not sc_view
-	_content_list.columns = 1 if category == BUNDLES_TAB else 2
+	_content_list.columns = 1 if category == BUNDLES_TAB and not customization else 2
 	_fit_page_width()
 	if sc_view:
 		_prepare_scrolling.call_deferred(_page_scroll)
@@ -388,6 +541,20 @@ func _refresh() -> void:
 			continue
 		_add_item(item)
 	_prepare_scrolling.call_deferred(_page_scroll)
+	if is_instance_valid(_tab_strip):
+		_reveal_selected_chip.call_deferred()
+
+
+func _reveal_selected_chip() -> void:
+	if not is_instance_valid(_tab_strip):
+		return
+	for chip: Button in _tab_buttons:
+		if int(chip.get_meta("shop_tab_index", -1)) != maxi(0, _selected_category):
+			continue
+		# Chip position is relative to the strip's row, so it maps straight onto scroll_horizontal.
+		var left: int = int(chip.position.x)
+		var right: int = int(chip.position.x + chip.size.x - _tab_strip.size.x)
+		_tab_strip.scroll_horizontal = clampi(_tab_strip.scroll_horizontal, right, left)
 
 
 ## Rewarded-ad card: watch an ad for the shop SC bonus, limited per day by the reward config.
@@ -486,6 +653,9 @@ func _on_reward_finished(reward_type: String, granted: bool) -> void:
 
 
 func _style_tab(tab: Button, active: bool) -> void:
+	if page == &"customization":
+		_style_chip(tab, active)
+		return
 	var style := StyleBoxFlat.new()
 	style.bg_color = Color("#173B33") if active else Color("#1A1F33")
 	style.border_color = DesignTokens.PRIMARY if active else Color("#39435E")
@@ -497,6 +667,27 @@ func _style_tab(tab: Button, active: bool) -> void:
 		tab.add_theme_stylebox_override(state, style)
 	for state: String in ["", "_hover", "_pressed", "_hover_pressed"]:
 		tab.add_theme_color_override("font%s_color" % state, DesignTokens.PRIMARY if active else DesignTokens.TEXT_PRIMARY)
+
+
+## Selected: dark teal, cyan border, cyan ink, soft glow. Unselected: navy, thin purple border, white ink.
+func _style_chip(chip: Button, active: bool) -> void:
+	var tint: Color = ArenaPremiumTheme.CYAN if active else Color("#C9C3EC")
+	for state: StringName in [&"normal", &"hover", &"pressed", &"hover_pressed", &"focus"]:
+		var face := StyleBoxFlat.new()
+		face.bg_color = Color("#0F3138") if active else Color("#161838")
+		face.border_color = ArenaPremiumTheme.CYAN if active or state == &"focus" else Color("#3D347A")
+		face.set_border_width_all(maxi(2, ArenaPremiumTheme.px(0.9)))
+		face.set_corner_radius_all(ArenaPremiumTheme.px(12))
+		face.content_margin_left = ArenaPremiumTheme.px(11)
+		face.content_margin_right = ArenaPremiumTheme.px(12)
+		if active:
+			face.shadow_color = Color(ArenaPremiumTheme.CYAN, 0.32)
+			face.shadow_size = ArenaPremiumTheme.px(4)
+		chip.add_theme_stylebox_override(state, face)
+	for state: String in ["", "_hover", "_pressed", "_hover_pressed", "_focus"]:
+		chip.add_theme_color_override("font%s_color" % state, ArenaPremiumTheme.CYAN if active else ArenaPremiumTheme.TEXT)
+	for state: String in ["normal", "hover", "pressed", "hover_pressed", "focus"]:
+		chip.add_theme_color_override("icon_%s_color" % state, tint)
 
 
 func _show_banner() -> void:
@@ -643,7 +834,18 @@ func _price_pill(price: int, owned: bool) -> Button:
 func _add_item(item: CosmeticDefinition) -> void:
 	var owned: bool = CosmeticService.owned(item.cosmetic_id)
 	var equipped: bool = _is_equipped(item.cosmetic_id)
-	var purchasable: bool = item.unlock_policy == CosmeticDefinition.UnlockPolicy.COIN_PURCHASE and page != &"customization"
+	var purchasable: bool = item.unlock_policy == CosmeticDefinition.UnlockPolicy.COIN_PURCHASE
+	if page == &"customization":
+		var product := CosmeticProductCard.new(item, owned, equipped)
+		product.preview_requested.connect(func() -> void:
+			_open_product_preview(item, owned, equipped, purchasable))
+		product.action_requested.connect(func() -> void:
+			if product.state == CosmeticProductCard.State.OWNED:
+				_equip(item.cosmetic_id)
+			elif product.state == CosmeticProductCard.State.PURCHASABLE:
+				_ask_purchase(item.cosmetic_id, item.price_sc))
+		_content_list.add_child(product)
+		return
 	var card := ShopProductCard.new()
 	card.configure_cosmetic(item, owned, equipped, purchasable)
 	card.preview_requested.connect(func() -> void:
@@ -659,8 +861,14 @@ func _add_item(item: CosmeticDefinition) -> void:
 
 
 func _equip(cosmetic_id: String) -> void:
-	CosmeticService.equip(cosmetic_id)
+	var done: bool = CosmeticService.equip(cosmetic_id)
 	_refresh()
+	if done and page == &"customization" and is_instance_valid(_preview_label):
+		_preview_label.visible = true
+		_preview_label.text = tr("OS33_EQUIP_DONE") % _offer_name(cosmetic_id)
+		if not ArenaPremiumTheme.reduced_motion():
+			_preview_label.modulate.a = 0.0
+			_preview_label.create_tween().tween_property(_preview_label, "modulate:a", 1.0, 0.18)
 
 
 func _open_product_preview(item: CosmeticDefinition, owned: bool, equipped: bool, purchasable: bool) -> void:

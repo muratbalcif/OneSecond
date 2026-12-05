@@ -21,6 +21,7 @@ const SETTINGS_PATH: String = "res://scenes/settings.tscn"
 var _ranked_result: Dictionary = {}
 var _daily_result: Dictionary = {}
 var _duel_id: String = ""
+var _secondary_profile: bool = false
 
 var _pending: bool = false
 
@@ -68,6 +69,13 @@ func configure_mode(mode: StringName) -> void:
 
 func statistics() -> void:
 	_request("res://scenes/statistics.tscn")
+
+
+## Profile opened from inside Player Progression keeps a Back button to it (OS-33 §6); from the bottom
+## navigation it is a root destination.
+func profile(secondary: bool = false) -> void:
+	_secondary_profile = secondary
+	_request(PROGRESSION_PATH, 0, &"profile")
 
 
 func progression(page: StringName = &"dashboard") -> void:
@@ -197,6 +205,9 @@ func _change(path: String, score: int, reason: StringName, configuration: RunCon
 		_daily_result = {}
 	elif path in [PROGRESSION_PATH, ONLINE_PATH, AUTH_PATH, SETTINGS_PATH]:
 		scene.set("page", reason)
+		if path == PROGRESSION_PATH:
+			scene.set("secondary", _secondary_profile and reason == &"profile")
+			_secondary_profile = false
 	elif path == DUEL_RESULT_PATH:
 		scene.set("duel_id", _duel_id)
 		_duel_id = ""

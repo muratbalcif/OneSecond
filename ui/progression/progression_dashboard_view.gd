@@ -29,11 +29,11 @@ static func xp_copy(level: Dictionary) -> Dictionary:
 
 
 static func avatar_texture(avatar_id: String) -> Texture2D:
-	# The default local player shows the OS-30 helmet; any purchased avatar shows its own art.
+	# The default local player shows the OS-33 hooded avatar; any owned avatar shows its own art.
 	if avatar_id.is_empty() or avatar_id == "avatar_default":
-		return T.texture("helmet_avatar")
-	var path: String = "res://assets/cosmetics/icons/%s.svg" % avatar_id
-	return load(path) as Texture2D if ResourceLoader.exists(path) else T.texture("helmet_avatar")
+		return T.texture("hooded_avatar")
+	var path: String = ShopProductIcons.cosmetic_path(avatar_id)
+	return ShopProductIcons.texture_for(path) if ResourceLoader.exists(path) else T.texture("hooded_avatar")
 
 
 static func header(parent: Container, back: Callable, title_key: String = "OS30_PROGRESSION_TITLE",
@@ -170,7 +170,7 @@ static func profile_hero(body: VBoxContainer, profile: Dictionary, level: Dictio
 		meter.configure(1, 1)
 	column.add_child(meter)
 	card.make_pressable("PROG_PROFILE", T.RADIUS_HERO)
-	card.pressed.connect(SceneRouter.progression.bind(&"profile"))
+	card.pressed.connect(SceneRouter.profile.bind(true))
 	return meter
 
 
@@ -309,5 +309,8 @@ static func destination_row(body: VBoxContainer, icon_id: String, key: String, p
 		heading.add_child(ready)
 	row.add_child(T.icon("arrow_right", 18, Color("#C9D2F0")))
 	card.make_pressable(key, 13.0)
-	card.pressed.connect(SceneRouter.progression.bind(page))
+	if page == &"profile":
+		card.pressed.connect(SceneRouter.profile.bind(true))
+	else:
+		card.pressed.connect(SceneRouter.progression.bind(page))
 	return card

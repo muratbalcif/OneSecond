@@ -23,6 +23,9 @@ var _price_sc: int = 0
 var _active_renderer: Node = null
 
 
+const T = preload("res://ui/design_system/arena_premium_theme.gd")
+
+
 func _ready() -> void:
 	layer = 40
 	_dim = ColorRect.new()
@@ -37,58 +40,70 @@ func _ready() -> void:
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(root)
 	_sheet = PanelContainer.new()
+	_sheet.name = "PreviewSheet"
+	# Grows upward from the bottom to fit its content; _show caps the scroll height.
 	_sheet.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
-	_sheet.anchor_top = 0.18
-	_sheet.offset_left = 16
-	_sheet.offset_right = -16
-	_sheet.offset_bottom = -16
-	_sheet.add_theme_stylebox_override("panel", ShopDesign.panel(ShopDesign.SURFACE, ShopDesign.BORDER, 32, 20))
+	_sheet.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	_sheet.offset_left = T.px(12)
+	_sheet.offset_right = -T.px(12)
+	_sheet.offset_bottom = -T.px(12)
+	var surface := _box(Color("#170F3D"), Color("#8A5BFF"), 24, 2, 16)
+	surface.shadow_color = Color("#8A4DFF", 0.4)
+	surface.shadow_size = T.px(10)
+	_sheet.add_theme_stylebox_override("panel", surface)
 	root.add_child(_sheet)
 	var outer := VBoxContainer.new()
-	outer.add_theme_constant_override("separation", 16)
+	outer.add_theme_constant_override("separation", T.px(12))
 	_sheet.add_child(outer)
 	_scroll = ScrollContainer.new()
 	_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
 	outer.add_child(_scroll)
 	_body = VBoxContainer.new()
 	_body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_body.add_theme_constant_override("separation", 14)
+	_body.add_theme_constant_override("separation", T.px(8))
 	_scroll.add_child(_body)
+	# Wrapped text only knows its height once the body has its final width.
+	_body.resized.connect(_fit_sheet)
+	var stage := PanelContainer.new()
+	stage.name = "PreviewStage"
+	stage.add_theme_stylebox_override("panel", _box(Color("#0B0C22"), Color("#3A2F7A"), 16, 1, 6))
+	_body.add_child(stage)
 	# Container host: tall renderers grow the sheet instead of overlapping the title.
 	_preview_host = VBoxContainer.new()
-	_preview_host.custom_minimum_size = Vector2(0, 420)
+	_preview_host.custom_minimum_size = Vector2(0, T.px(170))
 	_preview_host.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_body.add_child(_preview_host)
-	_title = Label.new()
+	stage.add_child(_preview_host)
+	_title = T.label(_body, "", 20.0, T.TEXT, 1.0)
+	_title.name = "Title"
 	_title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_title.add_theme_font_size_override("font_size", DesignTokens.HEADING)
-	_title.add_theme_color_override("font_color", ShopDesign.TEXT_PRIMARY)
 	_body.add_child(_title)
-	_meta = Label.new()
-	_meta.add_theme_font_size_override("font_size", DesignTokens.CAPTION)
-	_meta.add_theme_color_override("font_color", ShopDesign.CYAN)
+	_meta = T.label(_body, "", 12.0, T.CYAN, 0.9)
+	_meta.name = "Meta"
 	_body.add_child(_meta)
-	_desc = Label.new()
+	_desc = T.label(_body, "", 13.0, T.TEXT_MUTED)
+	_desc.name = "Description"
 	_desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_desc.add_theme_font_size_override("font_size", DesignTokens.BODY)
-	_desc.add_theme_color_override("font_color", ShopDesign.TEXT_SECONDARY)
 	_body.add_child(_desc)
 	var actions := VBoxContainer.new()
-	actions.add_theme_constant_override("separation", 12)
+	actions.add_theme_constant_override("separation", T.px(8))
 	outer.add_child(actions)
-	_secondary = ArcadeButton.new()
-	_secondary.custom_minimum_size.y = DesignTokens.TOUCH
-	_secondary.visible = false
-	actions.add_child(_secondary)
-	_action = ArcadeButton.new()
-	_action.custom_minimum_size.y = DesignTokens.TOUCH
+	_action = _button(true)
+	_action.name = "Action"
 	actions.add_child(_action)
-	_close = ArcadeButton.new()
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", T.px(8))
+	actions.add_child(row)
+	_secondary = _button(false)
+	_secondary.name = "Secondary"
+	_secondary.visible = false
+	row.add_child(_secondary)
+	_close = _button(false)
+	_close.name = "Close"
 	_close.text = tr("SHOP_CLOSE")
-	_close.custom_minimum_size.y = DesignTokens.TOUCH
 	_close.pressed.connect(close)
-	actions.add_child(_close)
+	row.add_child(_close)
 	visible = false
 
 
@@ -202,6 +217,47 @@ func close() -> void:
 func _show() -> void:
 	visible = true
 	_scroll.scroll_vertical = 0
+	_fit_sheet.call_deferred()
+
+
+## Content-sized sheet, capped so the actions always stay on screen.
+func _fit_sheet() -> void:
+	if not visible or not is_instance_valid(_body):
+		return
+	var cap: float = (_sheet.get_parent() as Control).size.y * 0.62
+	_scroll.custom_minimum_size.y = minf(_body.get_combined_minimum_size().y, cap)
+
+
+func _box(fill: Color, border: Color, radius: float, border_width: int, margin: float) -> StyleBoxFlat:
+	var box := StyleBoxFlat.new()
+	box.bg_color = fill
+	box.border_color = border
+	box.set_border_width_all(border_width)
+	box.set_corner_radius_all(T.px(radius))
+	box.set_content_margin_all(T.px(margin))
+	box.anti_aliasing = true
+	return box
+
+
+func _button(primary: bool) -> ArcadeButton:
+	var button := ArcadeButton.new()
+	button.custom_minimum_size.y = T.px(48)
+	button.ready.connect(func() -> void:
+		var fill: Color = Color("#6A3BE0") if primary else Color("#241B52")
+		var border: Color = Color("#B08CFF") if primary else Color("#4A3D8C")
+		for state: String in ["normal", "hover", "pressed", "hover_pressed", "focus"]:
+			var box := _box(fill.lightened(0.08 if state.begins_with("hover") else 0.0), border, 14, 1, 10)
+			if primary:
+				box.shadow_color = Color("#8A4DFF", 0.35)
+				box.shadow_size = T.px(6)
+			button.add_theme_stylebox_override(state, box)
+		button.add_theme_stylebox_override("disabled", _box(Color("#1C1D36"), Color("#33355A"), 14, 1, 10))
+		button.add_theme_font_override("font", T.font(button, 0.9))
+		button.add_theme_font_size_override("font_size", T.px(14))
+		for state: String in ["", "_hover", "_pressed", "_hover_pressed", "_focus"]:
+			button.add_theme_color_override("font%s_color" % state, T.TEXT)
+		button.add_theme_color_override("font_disabled_color", T.TEXT_MUTED), CONNECT_ONE_SHOT)
+	return button
 
 
 func _mount_cosmetic_renderer(item: CosmeticDefinition) -> void:
