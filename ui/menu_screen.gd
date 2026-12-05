@@ -20,6 +20,10 @@ var _stat_grid: GridContainer
 var _reward_row: HBoxContainer
 var _result_session: ResultSession
 var _reward_busy: bool = false
+var _home: HomeView
+var _home_scroll: ScrollContainer
+const HOME_GLOW_ROOM: float = 5.0
+const HOME_MAX_WIDTH: float = 460.0
 
 
 func _ready() -> void:
@@ -34,35 +38,52 @@ func _ready() -> void:
 	_refresh_scores()
 
 
+## OS-35 premium Home (ui/home/home_view.gd); game over keeps its own builder below.
 func _build_menu() -> void:
-	content.add_theme_constant_override("separation", 24)
-	_build_progress_header()
-	var brand := TextureRect.new()
-	brand.texture = load("res://assets/home/logo.svg") as Texture2D
-	brand.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	brand.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	brand.custom_minimum_size.y = 360.0
-	brand.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	content.add_child(brand)
-	label("MENU_TAGLINE", DesignTokens.HEADING, DesignTokens.TEXT_SECONDARY)
-	spacer()
-	var configuration: RunConfiguration = SceneRouter.preferred_configuration()
-	_mode = configuration.mode_id
-	var key: String = "ACTION_PLAY_PRACTICE" if configuration.personalized and _mode == &"classic" else "ACTION_PLAY"
-	var play := _action(content, key, &"play", _play_mode, true)
-	play.tooltip_text = tr("QUICK_PLAY")
-	_style_play(play, &"play", 220, 84)
-	var tiles := HBoxContainer.new()
-	tiles.add_theme_constant_override("separation", 20)
-	content.add_child(tiles)
-	HubWidgets.row_tile(tiles, "HOME_GAME_MODES", load("res://assets/home/tile_modes.svg") as Texture2D,
-		Color("#3FE59A"), SceneRouter.modes)
-	HubWidgets.row_tile(tiles, "PROG_MISSIONS", load("res://assets/home/tile_missions.svg") as Texture2D,
-		Color("#FF6B86"), SceneRouter.progression.bind(&"missions"))
-	HubWidgets.banner(content, "HOME_DAILY", "HOME_DAILY_DESC",
-		load("res://assets/missions/calendar.svg") as Texture2D, Color("#A98BFF"),
-		SceneRouter.progression.bind(&"daily"), load("res://assets/missions/trophy.svg") as Texture2D)
-	spacer()
+	var backdrop := PremiumBackdrop.new(&"home")
+	add_child(backdrop)
+	move_child(backdrop, _background.get_index() + 1)
+	backdrop.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	backdrop.visible = not SettingsService.high_contrast
+	_mode = SceneRouter.preferred_configuration().mode_id
+	content.add_theme_constant_override("separation", 0)
+	_home_scroll = ScrollContainer.new()
+	_home_scroll.name = "HomeScroll"
+	_home_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_home_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_home_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
+	content.add_child(_home_scroll)
+	var pad := MarginContainer.new()
+	pad.name = "GlowRoom"
+	pad.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	pad.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_home_scroll.add_child(pad)
+	_home = HomeView.new(_play_mode)
+	pad.add_child(_home)
+	_home_scroll.resized.connect(_fit_home.bind(pad))
+
+
+## Content stays readable on tablets (max width) and keeps room for the cards' glow inside the scroll clip.
+func _fit_home(pad: MarginContainer) -> void:
+	var glow: int = ArenaPremiumTheme.px(HOME_GLOW_ROOM)
+	var side: int = glow + int(maxf(0.0, _home_scroll.size.x - ArenaPremiumTheme.px(HOME_MAX_WIDTH)) * 0.5)
+	pad.add_theme_constant_override("margin_left", side)
+	pad.add_theme_constant_override("margin_right", side)
+	pad.add_theme_constant_override("margin_top", glow)
+	pad.add_theme_constant_override("margin_bottom", glow)
+	# Wrapped labels report their real height only after the width pass, so fit once layout settles.
+	_home.fit_height.call_deferred(_home_scroll.size.y - glow * 2)
+
+
+func _apply_safe_rect(safe: Rect2, bounds: Rect2) -> void:
+	super(safe, bounds)
+	if page != Page.MENU:
+		return
+	var edge: int = ArenaPremiumTheme.px(ArenaPremiumTheme.PAD_H - HOME_GLOW_ROOM)
+	_margin.add_theme_constant_override("margin_left", edge + ceili(maxf(0, safe.position.x)))
+	_margin.add_theme_constant_override("margin_right", edge + ceili(maxf(0, bounds.end.x - safe.end.x)))
+	_margin.add_theme_constant_override("margin_top", ArenaPremiumTheme.px(6) + ceili(maxf(0, safe.position.y)))
+	_margin.add_theme_constant_override("margin_bottom", ArenaPremiumTheme.px(6) + ceili(maxf(0, bounds.end.y - safe.end.y)))
 
 
 func _style_play(play: Button, glyph_name: StringName, height: int, font_size: int) -> void:
@@ -107,62 +128,6 @@ func _style_play(play: Button, glyph_name: StringName, height: int, font_size: i
 
 func _bold_font(host: Control) -> FontVariation:
 	return HubWidgets.bold_font(host)
-
-
-func _build_progress_header() -> void:
-	var domain: PlayerProgression = ProgressionService.progression
-	var level: Dictionary = domain.level_progress()
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 24)
-	content.add_child(row)
-	var portrait := TextureRect.new()
-	var avatar_path: String = "res://assets/cosmetics/icons/%s.svg" % CosmeticService.loadout.avatar_id
-	portrait.texture = load(avatar_path if ResourceLoader.exists(avatar_path)
-		else "res://assets/cosmetics/icons/avatar_default.svg") as Texture2D
-	portrait.custom_minimum_size = Vector2(150, 150)
-	portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	portrait.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
-	row.add_child(portrait)
-	var ring := TextureRect.new()
-	ring.texture = load("res://assets/home/avatar_ring.svg") as Texture2D
-	ring.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	portrait.add_child(ring)
-	ring.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	var column := VBoxContainer.new()
-	column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	column.alignment = BoxContainer.ALIGNMENT_CENTER
-	column.add_theme_constant_override("separation", 8)
-	row.add_child(column)
-	var level_label := Label.new()
-	level_label.text = tr("HOME_LEVEL") % level["level"]
-	level_label.add_theme_font_size_override("font_size", DesignTokens.HEADING)
-	level_label.add_theme_font_override("font", _bold_font(row))
-	column.add_child(level_label)
-	var player_name: String = domain.data["profile"]["display_name"]
-	if not player_name.is_empty():
-		var name_label := Label.new()
-		name_label.text = player_name
-		name_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-		name_label.add_theme_font_size_override("font_size", DesignTokens.CAPTION)
-		name_label.add_theme_color_override("font_color", DesignTokens.TEXT_SECONDARY)
-		var pill := StyleBoxFlat.new()
-		pill.bg_color = Color("#0C0F1E")
-		pill.set_corner_radius_all(16)
-		pill.content_margin_left = 16
-		pill.content_margin_right = 16
-		name_label.add_theme_stylebox_override("normal", pill)
-		name_label.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-		column.add_child(name_label)
-	var meter: ProgressBar = ProgressionWidgets.meter(column, int(level["earned"]), int(level["required"]))
-	meter.custom_minimum_size = Vector2(280, 18)
-	meter.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	var xp := Label.new()
-	xp.text = tr("HOME_XP") % [int(level["earned"]), int(level["required"])]
-	xp.add_theme_font_size_override("font_size", DesignTokens.CAPTION + 4)
-	xp.add_theme_color_override("font_color", DesignTokens.TEXT_SECONDARY)
-	column.add_child(xp)
-	row.add_child(WalletChip.new())
 
 
 func _build_daily_result() -> void:

@@ -3,6 +3,8 @@ extends SafeScreen
 enum View { SHOP, CUSTOMIZATION }
 
 @export var page: StringName = &"shop"
+## Customize opened from Profile returns there; from the Shop tab it returns Home.
+var from_profile: bool = false
 
 var _content_list: GridContainer
 var _wallet: Label
@@ -19,9 +21,9 @@ var _banner_index: int = 0
 var _swipe_from: float = -1.0
 var _ad_button: Button
 var _ad_status: Label
-var _sc_packs: VBoxContainer
+var _sc_packs: Container
 var _sc_page: VBoxContainer
-var _premium: VBoxContainer
+var _premium: Container
 var _store_status: Label
 var _sc_status: Label
 var _return_after_sc: bool = false
@@ -36,9 +38,9 @@ var _tab_strip: ScrollContainer
 const CATEGORY_NAMES: Array[String] = ["COS_CATEGORY_FEATURED", "COS_CATEGORY_THEMES", "COS_CATEGORY_SHAPES",
 	"COS_CATEGORY_EFFECTS", "COS_CATEGORY_SOUNDS", "COS_CATEGORY_AVATARS", "COS_CATEGORY_FRAMES",
 	"COS_CATEGORY_TITLES", "COS_CATEGORY_BADGES", "COS_CATEGORY_BUNDLES"]
-## Customize chips: All + every cosmetic category (bundles are sold on the Shop page).
+## Customize chips: All + every cosmetic category + bundles (index matches CATEGORY_NAMES / BUNDLES_TAB).
 const CUSTOMIZE_CATEGORY_ICONS: Array[String] = ["cat_all", "cat_themes", "cat_shapes", "cat_effects", "cat_sounds",
-	"cat_avatars", "cat_frames", "cat_titles", "cat_badges"]
+	"cat_avatars", "cat_frames", "cat_titles", "cat_badges", "cat_bundles"]
 const BUNDLES_TAB: int = 9
 const SC_TAB: int = 10
 const SC_PACKS: PackedStringArray = ["onesecond_coins_500", "onesecond_coins_1500", "onesecond_coins_4000", "onesecond_coins_10000"]
@@ -64,6 +66,8 @@ func _build() -> void:
 	var customization: bool = page == &"customization"
 	if customization:
 		_build_customization()
+	elif page == &"sc":
+		_build_sc_store()
 	else:
 		_build_shop()
 	_dialog = PurchaseSheet.new()
@@ -90,30 +94,7 @@ func _build() -> void:
 
 ## OS-33 Customize: header with wallet, Personalize hero, icon category chips, two-column product grid.
 func _build_customization() -> void:
-	_backdrop = PremiumBackdrop.new(&"progression")
-	add_child(_backdrop)
-	move_child(_backdrop, _background.get_index() + 1)
-	_backdrop.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_margin.minimum_size_changed.connect(_snap_page, CONNECT_DEFERRED)
-	_backdrop.visible = not SettingsService.high_contrast
-	content.add_theme_constant_override("separation", ArenaPremiumTheme.px(9))
-	var top := HBoxContainer.new()
-	top.name = "PageHeader"
-	top.custom_minimum_size.y = ArenaPremiumTheme.px(46)
-	top.add_theme_constant_override("separation", ArenaPremiumTheme.px(6))
-	content.add_child(top)
-	top.add_child(ProfileView.circle_button("Back", ArcadeIcons.texture(&"back"), "ACTION_BACK", handle_back, 16))
-	var title := ArenaPremiumTheme.label(top, "COS_CUSTOMIZATION_TITLE", 22.0, ArenaPremiumTheme.TEXT, 1.0)
-	title.name = "Title"
-	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	title.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	top.add_child(title)
-	var pill := PremiumWalletPill.new()
-	pill.add_pressed.connect(_open_sc_packs)
-	top.add_child(pill)
-	_wallet = pill.amount
-	_wallet_pill = pill
+	_premium_header("COS_CUSTOMIZATION_TITLE")
 	var hero := SettingsHeroCard.new("cat_themes", "OS33_PERSONALIZE", "OS33_PERSONALIZE_BODY", "palette_hero")
 	hero.name = "CustomizeHero"
 	hero.custom_minimum_size.y = ArenaPremiumTheme.px(84)
@@ -173,9 +154,137 @@ func _build_customization() -> void:
 	_page_body.add_child(reset)
 
 
+## Premium page header shared by Customize and SC packs: backdrop, back, centered title, wallet pill.
+func _premium_header(title_key: String) -> void:
+	_backdrop = PremiumBackdrop.new(&"progression")
+	add_child(_backdrop)
+	move_child(_backdrop, _background.get_index() + 1)
+	_backdrop.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_margin.minimum_size_changed.connect(_snap_page, CONNECT_DEFERRED)
+	_backdrop.visible = not SettingsService.high_contrast
+	content.add_theme_constant_override("separation", ArenaPremiumTheme.px(9))
+	var top := HBoxContainer.new()
+	top.name = "PageHeader"
+	top.custom_minimum_size.y = ArenaPremiumTheme.px(46)
+	top.add_theme_constant_override("separation", ArenaPremiumTheme.px(6))
+	content.add_child(top)
+	top.add_child(ProfileView.circle_button("Back", ArcadeIcons.texture(&"back"), "ACTION_BACK", handle_back, 16))
+	var title := ArenaPremiumTheme.label(top, title_key, 22.0, ArenaPremiumTheme.TEXT, 1.0)
+	title.name = "Title"
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	title.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	top.add_child(title)
+	var pill := PremiumWalletPill.new()
+	pill.add_pressed.connect(_open_sc_packs)
+	top.add_child(pill)
+	_wallet = pill.amount
+	_wallet_pill = pill
+
+
+## SC packs in the Customize design: same header and hero, rewarded-ad bonus, store cards, premium packs.
+## Prices come from the platform store; nothing is granted here without a verified purchase.
+func _build_sc_store() -> void:
+	_premium_header("MONETIZATION_SECTION_SC")
+	var hero := SettingsHeroCard.new("sc_coin", "MONETIZATION_SECTION_SC", "MONETIZATION_GET_MORE_SC", "sc_hero")
+	hero.name = "ScHero"
+	hero.custom_minimum_size.y = ArenaPremiumTheme.px(84)
+	content.add_child(hero)
+	_preview_label = ArenaPremiumTheme.label(content, "", 12.5, ArenaPremiumTheme.MINT, 0.7)
+	_preview_label.name = "Status"
+	_preview_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_preview_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_preview_label.visible = false
+	content.add_child(_preview_label)
+	_page_scroll = ScrollContainer.new()
+	_page_scroll.name = "ProductScroll"
+	_page_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_page_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
+	_page_scroll.follow_focus = true
+	_page_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_page_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	content.add_child(_page_scroll)
+	var room := MarginContainer.new()
+	room.name = "GlowRoom"
+	room.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	room.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	for edge: String in ["left", "right", "top", "bottom"]:
+		room.add_theme_constant_override("margin_" + edge, ArenaPremiumTheme.px(4))
+	_page_scroll.add_child(room)
+	_page_body = VBoxContainer.new()
+	_page_body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_page_body.add_theme_constant_override("separation", ArenaPremiumTheme.px(10))
+	room.add_child(_page_body)
+	_page_body.add_child(_premium_ad_offer())
+	_sc_status = ArenaPremiumTheme.label(_page_body, "", 12.0, ArenaPremiumTheme.TEXT_MUTED, 0.6)
+	_sc_status.name = "StoreStatus"
+	_sc_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_page_body.add_child(_sc_status)
+	_sc_packs = _store_grid("ScPacks")
+	_page_body.add_child(_sc_packs)
+	var premium_title := ArenaPremiumTheme.label(_page_body, "MONETIZATION_SECTION_PREMIUM", 17.0, ArenaPremiumTheme.TEXT, 1.0)
+	premium_title.name = "PremiumTitle"
+	_page_body.add_child(premium_title)
+	_premium = _store_grid("PremiumPacks")
+	_page_body.add_child(_premium)
+	var restore := NeonButton.new("MONETIZATION_RESTORE_PURCHASES", {"fill_a": Color("#1A1F3D"), "fill_b": Color("#161A36"),
+		"border_a": Color("#5A63A8"), "border_b": Color("#3D4385"), "glow_size": 0.0, "top_highlight": 0.0}, 44)
+	restore.name = "RestorePurchases"
+	restore.pressed.connect(MonetizationService.restore_store_purchases)
+	restore.set_meta("iap_restore", true)
+	_page_body.add_child(restore)
+	_sc_page = _page_body
+	_rebuild_iap()
+
+
+func _store_grid(node_name: String) -> GridContainer:
+	var grid := GridContainer.new()
+	grid.name = node_name
+	grid.columns = 2
+	grid.add_theme_constant_override("h_separation", ArenaPremiumTheme.px(10))
+	grid.add_theme_constant_override("v_separation", ArenaPremiumTheme.px(10))
+	grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	return grid
+
+
+## Rewarded-ad SC bonus as a premium card; limits and readiness still come from MonetizationService.
+func _premium_ad_offer() -> GradientCard:
+	var card := GradientCard.new({"radius": 15.0, "border_width": 1.4, "fill_a": Color("#0F3236"), "fill_b": Color("#0E1A2C"),
+		"gradient_angle": 1.1, "border_a": Color("#3BF5CF"), "border_b": Color("#22E6EF"),
+		"glow_color": Color(ArenaPremiumTheme.MINT, 0.30), "glow_size": 5.0, "inner_glow": 0.3}, Vector4(10, 9, 10, 9))
+	card.name = "AdOffer"
+	var row := HBoxContainer.new()
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_theme_constant_override("separation", ArenaPremiumTheme.px(9))
+	card.content.add_child(row)
+	row.add_child(ArenaPremiumTheme.icon("sc_coin", 40))
+	var lines := VBoxContainer.new()
+	lines.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	lines.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	lines.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_child(lines)
+	lines.add_child(ArenaPremiumTheme.label(card, "AD_FREE_SC", 15.0, ArenaPremiumTheme.TEXT, 1.0))
+	_ad_status = ArenaPremiumTheme.label(card, "", 11.5, ArenaPremiumTheme.TEXT_SECONDARY)
+	_ad_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	lines.add_child(_ad_status)
+	var button := NeonButton.new("", {"radius": 12.0, "fill_a": Color("#2BF5C8"), "fill_b": Color("#1ECFE0"),
+		"border_a": Color("#9AFFE8"), "border_b": Color("#22E6EF"), "glow_color": Color(ArenaPremiumTheme.MINT, 0.35),
+		"glow_size": 4.0, "top_highlight": 0.25}, 44)
+	button.name = "WatchAd"
+	button.icon = ArenaPremiumTheme.texture("play_dark")
+	button.add_theme_constant_override("icon_max_width", ArenaPremiumTheme.px(13))
+	button.custom_minimum_size.x = ArenaPremiumTheme.px(96)
+	button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	button.ready.connect(func() -> void: button.set_ink(Color("#0B1F1A")), CONNECT_ONE_SHOT)
+	button.pressed.connect(_watch_ad)
+	row.add_child(button)
+	_ad_button = button
+	return card
+
+
 func _apply_safe_rect(safe: Rect2, bounds: Rect2) -> void:
 	super(safe, bounds)
-	if page != &"customization":
+	if page not in [&"customization", &"sc"]:
 		return
 	var edge: int = ArenaPremiumTheme.px(ArenaPremiumTheme.PAD_H - 4.0)
 	_margin.add_theme_constant_override("margin_left", edge + ceili(maxf(0, safe.position.x)))
@@ -343,12 +452,20 @@ func _build_sc_page() -> void:
 func _fit_page_width() -> void:
 	if not is_instance_valid(_page_body) or not is_instance_valid(_page_scroll):
 		return
+	if page == &"sc":
+		_page_body.custom_minimum_size.x = 0
+		var store_room: float = size.x - float(_margin.get_theme_constant("margin_left") * 2) - ArenaPremiumTheme.px(8)
+		for grid: Control in [_sc_packs, _premium]:
+			if grid is GridContainer:
+				(grid as GridContainer).columns = clampi(floori(store_room / ArenaPremiumTheme.px(240)), 2, 4)
+		_snap_page.call_deferred()
+		return
 	if page == &"customization":
 		# The scroll already fits its child's width; a min width here would feed back into the scroll size.
 		_page_body.custom_minimum_size.x = 0
 		if is_instance_valid(_content_list):
 			var room: float = size.x - float(_margin.get_theme_constant("margin_left") * 2) - ArenaPremiumTheme.px(8)
-			_content_list.columns = clampi(floori(room / ArenaPremiumTheme.px(240)), 2, 4)
+			_content_list.columns = 1 if _selected_category == BUNDLES_TAB else clampi(floori(room / ArenaPremiumTheme.px(240)), 2, 4)
 		_snap_page.call_deferred()
 		return
 	var width: float = maxf(0.0, _page_scroll.size.x)
@@ -376,11 +493,12 @@ func _rebuild_iap(_arg: Variant = null) -> void:
 		for child: Node in _premium.get_children():
 			_premium.remove_child(child)
 			child.queue_free()
-		var premium_title := Label.new()
-		premium_title.text = tr("MONETIZATION_SECTION_PREMIUM")
-		premium_title.add_theme_font_size_override("font_size", DesignTokens.HEADING)
-		premium_title.add_theme_font_override("font", _bold(premium_title))
-		_premium.add_child(premium_title)
+		if page != &"sc":
+			var premium_title := Label.new()
+			premium_title.text = tr("MONETIZATION_SECTION_PREMIUM")
+			premium_title.add_theme_font_size_override("font_size", DesignTokens.HEADING)
+			premium_title.add_theme_font_override("font", _bold(premium_title))
+			_premium.add_child(premium_title)
 		for product_id: String in PREMIUM_PACKS:
 			_premium.add_child(_iap_row(product_id, false))
 	var status_text := ""
@@ -403,7 +521,7 @@ func _rebuild_iap(_arg: Variant = null) -> void:
 				(child as Button).disabled = not MonetizationService.product_purchase_available()
 	_prepare_scrolling.call_deferred(_page_scroll)
 
-func _iap_row(product_id: String, best_value: bool) -> PanelContainer:
+func _iap_row(product_id: String, best_value: bool) -> Control:
 	var catalog: MonetizationProductCatalog = load("res://data/monetization/product_catalog.tres")
 	var definition: PurchaseProduct = catalog.get_product(product_id) if catalog != null else null
 	var store_row: PurchaseResult = MonetizationService.store_product(product_id)
@@ -416,6 +534,13 @@ func _iap_row(product_id: String, best_value: bool) -> PanelContainer:
 		price_text = tr("COS_OWNED")
 	elif store_row != null and not store_row.localized_price.is_empty() and store_row.status == "AVAILABLE":
 		price_text = store_row.localized_price
+	if page == &"sc":
+		var available: bool = not owned and price_text != tr("MONETIZATION_PRICE_UNAVAILABLE")
+		var premium := CosmeticProductCard.store(product_id, String(definition.display_name_key) if definition != null else product_id,
+			price_text, owned, best_value, available)
+		premium.preview_requested.connect(func() -> void: _preview_dialog.open_iap(product_id))
+		premium.action_requested.connect(func() -> void: _preview_dialog.open_iap(product_id))
+		return premium
 	var card := ShopProductCard.new()
 	card.configure_iap(product_id, String(definition.display_name_key) if definition != null else product_id, price_text, owned, best_value)
 	card.preview_requested.connect(func() -> void:
@@ -453,7 +578,8 @@ func _open_sc_packs() -> void:
 	await get_tree().process_frame
 	if is_instance_valid(_page_scroll):
 		_page_scroll.scroll_vertical = 0
-		if is_instance_valid(_sc_page):
+		# On the SC page the packs are the page itself, so it simply opens at the top.
+		if is_instance_valid(_sc_page) and page != &"sc":
 			_page_scroll.ensure_control_visible(_sc_page)
 
 
@@ -474,8 +600,10 @@ func handle_back() -> void:
 	elif is_instance_valid(_dialog) and _dialog.visible:
 		_dialog.hide()
 		_dialog.closed.emit()
-	elif page == &"customization":
+	elif page == &"customization" and from_profile:
 		SceneRouter.progression(&"profile")
+	elif page == &"sc":
+		SceneRouter.shop()
 	else:
 		SceneRouter.menu()
 
@@ -498,6 +626,11 @@ func _select_category(index: int) -> void:
 
 
 func _refresh() -> void:
+	if page == &"sc":
+		if is_instance_valid(_wallet_pill):
+			_wallet_pill.set_balance(CosmeticService.wallet_balance())
+		_update_ad_offer()
+		return
 	if not is_instance_valid(_content_list) or CosmeticService.catalog == null:
 		return
 	var customization: bool = page == &"customization"
@@ -521,7 +654,7 @@ func _refresh() -> void:
 	if is_instance_valid(_store):
 		_store.visible = featured
 	_content_list.visible = not sc_view
-	_content_list.columns = 1 if category == BUNDLES_TAB and not customization else 2
+	_content_list.columns = 1 if category == BUNDLES_TAB else 2
 	_fit_page_width()
 	if sc_view:
 		_prepare_scrolling.call_deferred(_page_scroll)

@@ -57,7 +57,11 @@ const PROFILE_ASSETS: Array[String] = ["crown_hero", "hooded_avatar", "avatar_fr
 	"ach_crown", "ach_flame", "ach_lock"]
 const CUSTOMIZE_ASSETS: Array[String] = ["palette_hero", "cat_all", "cat_themes", "cat_shapes", "cat_effects",
 	"cat_sounds", "cat_avatars", "cat_frames", "cat_titles", "cat_badges", "cat_bundles", "preview_eye", "cart", "check",
-	"equipped_check", "plus", "item_lock"]
+	"equipped_check", "plus", "item_lock", "sc_coin", "sc_hero"]
+const HOME_ASSET_DIR: String = "res://assets/home/"
+## OS-35 Home art; tests assert they all load.
+const HOME_ASSETS: Array[String] = ["home_controller", "home_target", "home_calendar", "home_gift", "home_flame",
+	"home_flame_off", "home_logo_glow", "home_chevron", "home_arrow", "logo", "coin", "avatar_ring"]
 const RANKED_ASSET_DIR: String = "res://assets/ranked/"
 const LEAGUE_ASSET_DIR: String = "res://assets/ranked/leagues/"
 ## OS-34 Seasons and Ranked Play art; tests assert they all load.
@@ -121,6 +125,8 @@ static func texture(id: String) -> Texture2D:
 		folder = CUSTOMIZE_ASSET_DIR
 	elif id in RANKED_ASSETS:
 		folder = RANKED_ASSET_DIR
+	elif id in HOME_ASSETS:
+		folder = HOME_ASSET_DIR
 	var path: String = folder + id + ".svg"
 	return ResourceLoader.load(path) as Texture2D if ResourceLoader.exists(path) else null
 

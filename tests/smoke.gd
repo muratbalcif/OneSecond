@@ -63,6 +63,8 @@ func _run() -> void:
 		await preload("res://tests/os31_settings.gd").new().run(self, check, directory)
 	elif arguments[0] == "os33":
 		await preload("res://tests/os33_profile_customize.gd").new().run(self, check, directory)
+	elif arguments[0] == "os35":
+		await preload("res://tests/os35_home.gd").new().run(self, check, directory)
 	elif arguments[0] == "os34":
 		await preload("res://tests/os34_ranked_seasons.gd").new().run(self, check, directory)
 	elif arguments[0] == "layout":

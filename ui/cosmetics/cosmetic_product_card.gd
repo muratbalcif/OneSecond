@@ -60,51 +60,9 @@ func _init(item: CosmeticDefinition = null, owned: bool = false, equipped: bool 
 		return
 	cosmetic_id = item.cosmetic_id
 	name = "Product_" + item.cosmetic_id
-	var column := VBoxContainer.new()
-	column.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	column.add_theme_constant_override("separation", T.px(8))
-	content.add_child(column)
-	var top := HBoxContainer.new()
-	top.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	top.add_theme_constant_override("separation", T.px(8))
-	column.add_child(top)
-	top.add_child(_thumbnail(item))
-	var lines := VBoxContainer.new()
-	lines.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	lines.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	lines.alignment = BoxContainer.ALIGNMENT_CENTER
-	lines.add_theme_constant_override("separation", T.px(3))
-	top.add_child(lines)
-	if card_state == State.EQUIPPED:
-		var check_room := Control.new()
-		check_room.custom_minimum_size.x = T.px(14)
-		check_room.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		top.add_child(check_room)
-	var title := T.label(self, item.title_key, 13.5, T.TEXT, 1.0)
-	title.name = "Title"
-	title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	title.max_lines_visible = 2
-	lines.add_child(title)
-	var rarity := T.label(self, "COS_RARITY_" + item.rarity_key().to_upper(), 10.0,
-		T.TEXT_MUTED if item.rarity == CosmeticDefinition.Rarity.COMMON else ShopDesign.rarity_color(item.rarity))
-	rarity.name = "Rarity"
-	lines.add_child(rarity)
-	lines.add_child(_state_pill(item))
-	var actions := HBoxContainer.new()
-	actions.name = "Actions"
-	actions.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	actions.add_theme_constant_override("separation", T.px(6))
-	column.add_child(actions)
-	preview_button = _small_button("COS_PREVIEW", "preview_eye", {"fill_a": Color("#4A2A9E"),
-		"fill_b": Color("#36207A"), "border_a": Color("#9A6BFF"), "border_b": Color("#7442E8"),
-		"glow_size": 0.0, "top_highlight": 0.12})
-	preview_button.name = "Preview"
-	preview_button.pressed.connect(func() -> void: preview_requested.emit())
-	actions.add_child(preview_button)
-	action_button = _action(item)
-	action_button.name = "Action"
-	action_button.pressed.connect(func() -> void: action_requested.emit())
-	actions.add_child(action_button)
+	_compose(item.cosmetic_id, item.title_key, "COS_RARITY_" + item.rarity_key().to_upper(),
+		T.TEXT_MUTED if item.rarity == CosmeticDefinition.Rarity.COMMON else ShopDesign.rarity_color(item.rarity),
+		_state_pill(item), _action(item))
 	if state == State.EQUIPPED:
 		# PanelContainer stretches direct children; a plain overlay lets the check sit in the corner.
 		var overlay := Control.new()
@@ -119,6 +77,85 @@ func _init(item: CosmeticDefinition = null, owned: bool = false, equipped: bool 
 		check.offset_top = T.px(6)
 		check.offset_right = -T.px(6)
 		check.offset_bottom = T.px(26)
+
+
+## SC pack / premium store product in the same card shell: store price pill, one Preview and one Buy.
+## Prices are the platform's localized strings; without a store the action stays disabled.
+static func store(product_id: String, title_key: String, price_text: String, owned: bool, best_value: bool,
+		available: bool) -> CosmeticProductCard:
+	var card := CosmeticProductCard.new()
+	card.state = State.OWNED if owned else State.PURCHASABLE
+	card.surface.apply(surface_for(card.state))
+	card.cosmetic_id = product_id
+	card.name = "Store_" + product_id
+	var pill: StatusPill
+	if owned:
+		pill = StatusPill.new(TranslationServer.translate("COS_OWNED"), Color("#14275A"), Color("#478BFF"), Color("#CFE0FF"), 10.5)
+	elif available:
+		pill = StatusPill.new(price_text, Color("#2E2210"), Color("#E9B94A"), Color("#FFD34D"), 11.0)
+	else:
+		pill = StatusPill.new(price_text, Color("#1C1D36"), Color("#3B3D66"), T.TEXT_MUTED, 10.0)
+	pill.name = "Price"
+	var action: NeonButton
+	if owned:
+		action = card._small_button("COS_OWNED", "check", {"fill_a": Color("#1E2238"), "fill_b": Color("#1A1D31"),
+			"border_a": Color("#3A3F60"), "border_b": Color("#3A3F60"), "glow_size": 0.0, "top_highlight": 0.0})
+		action.disabled = true
+	else:
+		action = card._small_button("SHOP_BUY", "cart", {"fill_a": Color("#3A2A8E"), "fill_b": Color("#2A1F6A"),
+			"border_a": Color("#8B6BFF"), "border_b": Color("#6A4BD8"), "glow_size": 0.0, "top_highlight": 0.1})
+		action.disabled = not available
+	card._compose(product_id, title_key, "MONETIZATION_BEST_VALUE" if best_value else "", T.GOLD, pill, action)
+	return card
+
+
+func _compose(offer_id: String, title_key: String, rarity_key: String, rarity_color: Color, pill: StatusPill,
+		action: NeonButton) -> void:
+	var column := VBoxContainer.new()
+	column.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	column.add_theme_constant_override("separation", T.px(8))
+	content.add_child(column)
+	var top := HBoxContainer.new()
+	top.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	top.add_theme_constant_override("separation", T.px(8))
+	column.add_child(top)
+	top.add_child(_thumbnail(offer_id))
+	var lines := VBoxContainer.new()
+	lines.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	lines.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	lines.alignment = BoxContainer.ALIGNMENT_CENTER
+	lines.add_theme_constant_override("separation", T.px(3))
+	top.add_child(lines)
+	if state == State.EQUIPPED:
+		var check_room := Control.new()
+		check_room.custom_minimum_size.x = T.px(14)
+		check_room.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		top.add_child(check_room)
+	var title := T.label(self, title_key, 13.5, T.TEXT, 1.0)
+	title.name = "Title"
+	title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	title.max_lines_visible = 2
+	lines.add_child(title)
+	if not rarity_key.is_empty():
+		var rarity := T.label(self, rarity_key, 10.0, rarity_color)
+		rarity.name = "Rarity"
+		lines.add_child(rarity)
+	lines.add_child(pill)
+	var actions := HBoxContainer.new()
+	actions.name = "Actions"
+	actions.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	actions.add_theme_constant_override("separation", T.px(6))
+	column.add_child(actions)
+	preview_button = _small_button("COS_PREVIEW", "preview_eye", {"fill_a": Color("#4A2A9E"),
+		"fill_b": Color("#36207A"), "border_a": Color("#9A6BFF"), "border_b": Color("#7442E8"),
+		"glow_size": 0.0, "top_highlight": 0.12})
+	preview_button.name = "Preview"
+	preview_button.pressed.connect(func() -> void: preview_requested.emit())
+	actions.add_child(preview_button)
+	action_button = action
+	action_button.name = "Action"
+	action_button.pressed.connect(func() -> void: action_requested.emit())
+	actions.add_child(action_button)
 	gui_input.connect(_on_gui_input)
 	# Each button can change width without the row changing size, so both report their own resizes.
 	for button: NeonButton in [preview_button, action_button]:
@@ -147,7 +184,7 @@ func _fit_buttons() -> void:
 		button.add_theme_font_size_override("font_size", T.px(logical))
 
 
-func _thumbnail(item: CosmeticDefinition) -> Control:
+func _thumbnail(offer_id: String) -> Control:
 	var frame := PremiumSurface.new({"radius": 11.0, "border_width": 1.0, "fill_a": Color("#0E1028"),
 		"fill_b": Color("#0A0C1E"), "border_a": Color("#2E3463"), "border_b": Color("#2E3463"), "inner_glow": 0.1})
 	frame.name = "Thumbnail"
@@ -156,7 +193,7 @@ func _thumbnail(item: CosmeticDefinition) -> Control:
 	var art := TextureRect.new()
 	art.name = "Art"
 	# Cached per product id (ShopProductIcons): cards never instantiate a live preview.
-	art.texture = ShopProductIcons.texture_for_offer(item.cosmetic_id)
+	art.texture = ShopProductIcons.texture_for_offer(offer_id)
 	art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	art.mouse_filter = Control.MOUSE_FILTER_IGNORE

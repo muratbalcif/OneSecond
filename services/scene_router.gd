@@ -22,6 +22,7 @@ var _ranked_result: Dictionary = {}
 var _daily_result: Dictionary = {}
 var _duel_id: String = ""
 var _secondary_profile: bool = false
+var _customize_from_profile: bool = false
 
 var _pending: bool = false
 
@@ -152,7 +153,8 @@ func settings(page: StringName = &"hub") -> void:
 	_request(SETTINGS_PATH, 0, page)
 
 
-func shop(focus: StringName = &"shop") -> void:
+## The Shop tab opens Customize; the full store (SC packs, bundles, premium) stays behind the wallet's plus.
+func shop(focus: StringName = &"customization") -> void:
 	_request(SHOP_PATH, 0, focus)
 
 
@@ -161,6 +163,7 @@ func shop_sc() -> void:
 
 
 func customization() -> void:
+	_customize_from_profile = true
 	_request(SHOP_PATH, 0, &"customization")
 
 
@@ -216,6 +219,8 @@ func _change(path: String, score: int, reason: StringName, configuration: RunCon
 		pass
 	elif path == SHOP_PATH:
 		scene.set("page", reason)
+		scene.set("from_profile", _customize_from_profile and reason == &"customization")
+		_customize_from_profile = false
 	elif path == "res://scenes/mode_configuration.tscn":
 		scene.set("mode_id", reason)
 	if scene is Control:

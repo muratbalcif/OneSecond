@@ -4632,3 +4632,43 @@ msgstr "10 verified rounds · one try per run"
 msgid "OS34_STARTING"
 msgstr "Preparing your run…"
 
+# OS-35 Home
+msgid "OS35_MAX_LEVEL"
+msgstr "Max level"
+
+msgid "OS35_OFFLINE"
+msgstr "Offline"
+
+msgid "OS35_MODES_DESC"
+msgstr "Different challenges"
+
+msgid "OS35_MISSIONS_DESC"
+msgstr "Complete objectives"
+
+msgid "OS35_DAILY_BEST"
+msgstr "Today's best: %d"
+
+msgid "OS35_DAILY_DONE"
+msgstr "Completed today"
+
+msgid "OS35_PERSONAL_BEST"
+msgstr "Personal Best"
+
+msgid "OS35_BEST_SCORE"
+msgstr "Best Score"
+
+msgid "OS35_NO_RECORD"
+msgstr "No record yet"
+
+msgid "OS35_DAILY_STREAK"
+msgstr "Daily Streak"
+
+msgid "OS35_DAY"
+msgstr "%d Day"
+
+msgid "OS35_DAYS"
+msgstr "%d Days"
+
+msgid "OS35_NEXT_MILESTONE"
+msgstr "Next milestone: %d days"
+

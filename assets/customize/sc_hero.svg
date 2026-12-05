@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="400" height="400" viewBox="0 0 200 200">
+<defs>
+<radialGradient id="glow" cx="0.5" cy="0.55" r="0.5"><stop offset="0" stop-color="#9C4DFF" stop-opacity="0.55"/><stop offset="0.6" stop-color="#22E6EF" stop-opacity="0.12"/><stop offset="1" stop-color="#8B42FF" stop-opacity="0"/></radialGradient>
+<linearGradient id="face" x1="0.15" y1="0" x2="0.85" y2="1"><stop offset="0" stop-color="#FFF2A1"/><stop offset="0.45" stop-color="#FFD34D"/><stop offset="1" stop-color="#E39A1B"/></linearGradient>
+<linearGradient id="edge" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#A85F0B"/><stop offset="0.5" stop-color="#E8A11F"/><stop offset="1" stop-color="#8C4C08"/></linearGradient>
+<linearGradient id="inner" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFB020"/><stop offset="1" stop-color="#FFD34D"/></linearGradient>
+<linearGradient id="gem" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#9AFBFF"/><stop offset="0.5" stop-color="#22E6EF"/><stop offset="1" stop-color="#8B42FF"/></linearGradient>
+<linearGradient id="gem2" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFB4F2"/><stop offset="0.5" stop-color="#D946EF"/><stop offset="1" stop-color="#6A2BD8"/></linearGradient>
+</defs>
+<circle cx="100" cy="110" r="96" fill="url(#glow)"/>
+<g id="stack">
+<ellipse cx="78" cy="160" rx="44" ry="14" fill="url(#edge)"/><rect x="34" y="146" width="88" height="14" fill="url(#edge)"/><ellipse cx="78" cy="146" rx="44" ry="14" fill="url(#face)"/>
+<ellipse cx="78" cy="140" rx="44" ry="14" fill="url(#edge)"/><rect x="34" y="126" width="88" height="14" fill="url(#edge)"/><ellipse cx="78" cy="126" rx="44" ry="14" fill="url(#face)"/>
+<ellipse cx="78" cy="120" rx="44" ry="14" fill="url(#edge)"/><rect x="34" y="106" width="88" height="14" fill="url(#edge)"/><ellipse cx="78" cy="106" rx="44" ry="14" fill="url(#face)"/>
+<ellipse cx="78" cy="106" rx="30" ry="9" fill="url(#inner)" opacity="0.8"/>
+</g>
+<g transform="translate(128 70) rotate(14)">
+<circle cx="0" cy="6" r="40" fill="#9A560A"/>
+<circle cx="0" cy="0" r="40" fill="url(#face)"/>
+<circle cx="0" cy="0" r="29" fill="url(#inner)" stroke="#FFF2A1" stroke-opacity="0.7" stroke-width="2"/>
+<path d="M0 -19l5 13 13 6-13 6-5 13-5-13-13-6 13-6z" fill="#FFF8D2"/>
+<path d="M-30 -22a40 40 0 0 1 22 -16" stroke="#FFFFFF" stroke-opacity="0.7" stroke-width="4" fill="none" stroke-linecap="round"/>
+</g>
+<path d="M150 136l10 -14 10 14 -10 16z" fill="url(#gem)"/><path d="M150 136l10 -14 0 30z" fill="#FFFFFF" opacity="0.25"/>
+<path d="M44 66l8 -11 8 11 -8 13z" fill="url(#gem2)"/><path d="M44 66l8 -11 0 24z" fill="#FFFFFF" opacity="0.25"/>
+<path d="M170 40l2.5 6 6 2.5 -6 2.5 -2.5 6 -2.5 -6 -6 -2.5 6 -2.5z" fill="#9AFBFF"/>
+<path d="M30 112l2 5 5 2 -5 2 -2 5 -2 -5 -5 -2 5 -2z" fill="#F052C6"/>
+</svg>

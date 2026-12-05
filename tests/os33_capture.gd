@@ -33,6 +33,9 @@ const SHOTS: Array[Array] = [
 	["customize_titles", "shop", &"customization", false, "en", 7],
 	["customize_preview", "shop", &"customization", false, "en", 1],
 	["customize_tr", "shop", &"customization", false, "tr", 1],
+	["customize_bundles", "shop", &"customization", false, "en", 9],
+	["shop_sc", "shop", &"sc", false, "en", -1],
+	["shop_sc_tr", "shop", &"sc", false, "tr", -1],
 ]
 
 var _folder: String

@@ -213,7 +213,7 @@ func _customize_screen() -> void:
 	var pill := screen.find_child("WalletPill", true, false) as PremiumWalletPill
 	_check.call(pill != null and pill.amount.text.contains(str(CosmeticService.wallet_balance())), "wallet pill shows the real balance")
 	var chips: Array[Node] = screen.find_children("Category_*", "Button", true, false)
-	_check.call(chips.size() == 9, "All plus eight category chips")
+	_check.call(chips.size() == 10, "All, eight category chips and Bundles")
 	var catalog: CosmeticCatalog = CosmeticService.catalog
 	var problems: Array[String] = []
 	for index: int in range(1, 9):
@@ -357,6 +357,27 @@ func _routing() -> void:
 	(tree.current_scene.find_child("ViewAll", true, false) as Button).pressed.emit()
 	await _frames(3)
 	_check.call(tree.current_scene.get("page") == &"achievements", "View All opens Achievements")
+	SceneRouter.shop_sc()
+	await _wait_page(tree, &"sc")
+	await _frames(3)
+	var sc_screen: Node = tree.current_scene
+	var store_cards: Array[Node] = sc_screen.find_children("Store_*", "", true, false)
+	var buy_blocked: bool = store_cards.all(func(card: Node) -> bool:
+		var action := card.find_child("Action", true, false) as Button
+		return action != null and (action.disabled or MonetizationService.product_purchase_available()))
+	_check.call(store_cards.size() == 8 and sc_screen.find_child("ScHero", true, false) != null
+		and sc_screen.find_child("AdOffer", true, false) != null and buy_blocked,
+		"SC packs use the Customize card design and never sell without a store price (%d cards)" % store_cards.size())
+	(sc_screen as SafeScreen).handle_back()
+	await _wait_page(tree, &"customization")
+	_check.call(tree.current_scene.get("page") == &"customization", "Back from SC packs returns to the Shop")
+	SceneRouter.shop()
+	await _wait(tree, SHOP)
+	await _wait_page(tree, &"customization")
+	_check.call(tree.current_scene.get("page") == &"customization" and tree.current_scene.find_child("CustomizeHero", true, false) != null,
+		"Shop tab opens the Customize design")
+	(tree.current_scene as SafeScreen).handle_back()
+	_check.call(await _wait(tree, "res://scenes/main_menu.tscn"), "Back from the Shop tab returns Home")
 	SceneRouter.menu()
 	await _wait(tree, "res://scenes/main_menu.tscn")
 

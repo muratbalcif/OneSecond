@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="400" height="300" viewBox="0 0 200 150">
+<defs>
+<radialGradient id="glow" cx="0.5" cy="0.55" r="0.5"><stop offset="0" stop-color="#478BFF" stop-opacity="0.45"/><stop offset="1" stop-color="#478BFF" stop-opacity="0"/></radialGradient>
+<linearGradient id="body" x1="0.2" y1="0" x2="0.8" y2="1"><stop offset="0" stop-color="#8FB8FF"/><stop offset="0.35" stop-color="#4D7BFF"/><stop offset="0.75" stop-color="#4B35D6"/><stop offset="1" stop-color="#2A1C8F"/></linearGradient>
+<linearGradient id="under" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2B1F9A"/><stop offset="1" stop-color="#170F5A"/></linearGradient>
+<linearGradient id="rim" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#9AFBFF"/><stop offset="0.5" stop-color="#B879FF"/><stop offset="1" stop-color="#22E6EF"/></linearGradient>
+<radialGradient id="btn" cx="0.35" cy="0.3" r="0.8"><stop offset="0" stop-color="#FFFFFF" stop-opacity="0.9"/><stop offset="0.35" stop-color="#FFFFFF" stop-opacity="0"/></radialGradient>
+</defs>
+<ellipse cx="100" cy="80" rx="96" ry="68" fill="url(#glow)"/>
+<ellipse cx="100" cy="132" rx="70" ry="8" fill="#000" opacity="0.35"/>
+<path d="M50 44 C70 34 130 34 150 44 C172 54 186 92 184 112 C182 132 164 136 152 124 L134 104 H66 L48 124 C36 136 18 132 16 112 C14 92 28 54 50 44Z" fill="url(#under)" transform="translate(0 6)"/>
+<path d="M50 44 C70 34 130 34 150 44 C172 54 186 92 184 112 C182 132 164 136 152 124 L134 104 H66 L48 124 C36 136 18 132 16 112 C14 92 28 54 50 44Z" fill="url(#body)"/>
+<path d="M50 44 C70 34 130 34 150 44 C172 54 186 92 184 112" fill="none" stroke="url(#rim)" stroke-width="2.5" stroke-linecap="round" opacity="0.9"/>
+<path d="M56 50 C78 42 120 42 142 50" fill="none" stroke="#FFFFFF" stroke-opacity="0.55" stroke-width="4" stroke-linecap="round"/>
+<g transform="translate(58 76)"><rect x="-7" y="-20" width="14" height="40" rx="3" fill="#1B2A8C"/><rect x="-20" y="-7" width="40" height="14" rx="3" fill="#1B2A8C"/><rect x="-5" y="-18" width="10" height="36" rx="2" fill="#22E6EF"/><rect x="-18" y="-5" width="36" height="10" rx="2" fill="#22E6EF"/><rect x="-5" y="-18" width="10" height="10" rx="2" fill="#9AFBFF"/></g>
+<g><circle cx="142" cy="62" r="8" fill="#FFD34D"/><circle cx="158" cy="77" r="8" fill="#F052C6"/><circle cx="126" cy="77" r="8" fill="#21F2CC"/><circle cx="142" cy="92" r="8" fill="#478BFF" stroke="#9AFBFF" stroke-width="1.5"/>
+<circle cx="142" cy="62" r="8" fill="url(#btn)"/><circle cx="158" cy="77" r="8" fill="url(#btn)"/><circle cx="126" cy="77" r="8" fill="url(#btn)"/><circle cx="142" cy="92" r="8" fill="url(#btn)"/></g>
+<circle cx="80" cy="104" r="11" fill="#1B1660"/><circle cx="80" cy="104" r="8" fill="#3B2DB8" stroke="#B879FF" stroke-width="1.5"/>
+<circle cx="120" cy="104" r="11" fill="#1B1660"/><circle cx="120" cy="104" r="8" fill="#3B2DB8" stroke="#B879FF" stroke-width="1.5"/>
+<rect x="90" y="64" width="8" height="4" rx="2" fill="#B879FF"/><rect x="102" y="64" width="8" height="4" rx="2" fill="#B879FF"/>
+</svg>

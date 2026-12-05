@@ -4632,3 +4632,43 @@ msgstr "10 doğrulanmış tur · oyun başına tek deneme"
 msgid "OS34_STARTING"
 msgstr "Oyunun hazırlanıyor…"
 
+# OS-35 Home
+msgid "OS35_MAX_LEVEL"
+msgstr "Maksimum seviye"
+
+msgid "OS35_OFFLINE"
+msgstr "Çevrimdışı"
+
+msgid "OS35_MODES_DESC"
+msgstr "Farklı mücadeleler"
+
+msgid "OS35_MISSIONS_DESC"
+msgstr "Hedefleri tamamla"
+
+msgid "OS35_DAILY_BEST"
+msgstr "Bugünkü en iyi: %d"
+
+msgid "OS35_DAILY_DONE"
+msgstr "Bugün tamamlandı"
+
+msgid "OS35_PERSONAL_BEST"
+msgstr "Kişisel Rekor"
+
+msgid "OS35_BEST_SCORE"
+msgstr "En İyi Skor"
+
+msgid "OS35_NO_RECORD"
+msgstr "Henüz rekor yok"
+
+msgid "OS35_DAILY_STREAK"
+msgstr "Günlük Seri"
+
+msgid "OS35_DAY"
+msgstr "%d Gün"
+
+msgid "OS35_DAYS"
+msgstr "%d Gün"
+
+msgid "OS35_NEXT_MILESTONE"
+msgstr "Sonraki hedef: %d gün"
+
