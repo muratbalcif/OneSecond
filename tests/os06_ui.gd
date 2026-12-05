@@ -44,11 +44,13 @@ func _routes(tree: SceneTree, check: Callable) -> void:
 		check.call(false, "skip opens main menu")
 		return
 	check.call(SaveService.store.onboarding_complete, "skipping onboarding persists completion")
-	SceneRouter.settings()
+	SceneRouter.settings(&"help")
 	if not await _wait(tree, SETTINGS):
 		check.call(false, "settings route opens")
 		return
-	_press(tree.current_scene, "TUTORIAL")
+	var tutorial_row := tree.current_scene.find_child("Row_tutorial", true, false) as Button
+	if tutorial_row != null:
+		tutorial_row.pressed.emit()
 	if not await _wait(tree, TUTORIAL):
 		check.call(false, "settings reopens tutorial")
 		return
@@ -89,6 +91,7 @@ func _routes(tree: SceneTree, check: Callable) -> void:
 	controller.set_process(false)
 	controller._phase_timer.start(0)
 	controller._process(0.0)
+	AppState._last_back_ms = -AppState.BACK_DEBOUNCE_MS  # a separate press; headless frames run far under the debounce
 	AppState.notification(Node.NOTIFICATION_WM_GO_BACK_REQUEST)
 	var meter := gameplay.get("meter") as RoundTimeIndicator
 	var frozen: float = meter.value

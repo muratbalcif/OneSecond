@@ -2,7 +2,7 @@ extends RefCounted
 
 const SCENE: String = "res://scenes/progression.tscn"
 const ROUTED_PAGES: Array[StringName] = [&"dashboard", &"daily", &"weekly", &"missions",
-	&"achievements", &"profile", &"rewards"]
+	&"achievements", &"profile", &"edit_profile", &"rewards"]
 
 
 func run(runner: Node, check: Callable) -> void:
@@ -34,6 +34,9 @@ func run(runner: Node, check: Callable) -> void:
 					check.call(_find_type(screen, &"PanelContainer", AchievementCard) != null,
 						"%s achievement cards" % language)
 				&"profile":
+					check.call(_find_type(screen, &"LineEdit") == null and screen.find_child("QuickActions", true, false) != null,
+						"%s profile shows quick actions without inline editing" % language)
+				&"edit_profile":
 					check.call(_find_type(screen, &"LineEdit") != null, "%s editable local name" % language)
 				&"missions":
 					check.call(_find_type(screen, &"ProgressBar") != null, "%s mission progress" % language)

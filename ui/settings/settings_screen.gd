@@ -1,0 +1,1006 @@
+class_name SettingsScreen
+extends SafeScreen
+
+## OS-31/OS-32 Settings: a navigation hub plus Game Settings, Account & Security and their detail pages.
+## Every row reads and writes the existing services (SettingsService, OnlineService, MonetizationService);
+## nothing here stores its own copy of a preference.
+
+const T = preload("res://ui/design_system/arena_premium_theme.gd")
+const MAX_CONTENT_WIDTH: float = 1180.0
+const SUPPORT_URL: String = "application/config/support_url"
+const PRIVACY_URL: String = "application/config/privacy_policy_url"
+const TERMS_URL: String = "application/config/terms_url"
+const NAME_PATTERN: String = "^[\\p{L}\\p{M}\\p{N} ._'’-]+$"
+const TITLES: Dictionary = {
+	&"hub": "ACTION_SETTINGS", &"game": "OS31_GAME_SETTINGS", &"account": "OS32_ACCOUNT_SECURITY",
+	&"change_password": "OS32_CHANGE_PASSWORD", &"recovery_code": "OS32_RECOVERY_CODE",
+	&"sessions": "OS32_SESSION_MANAGEMENT", &"cloud_sync": "OS10_CLOUD_SYNC",
+	&"download_data": "OS32_DOWNLOAD_DATA", &"delete_account": "OS10_DELETE_ACCOUNT",
+	&"notifications": "OS32_NOTIFICATIONS", &"help": "OS31_HELP_FAQ", &"about": "OS31_ABOUT",
+	&"privacy": "OS32_PRIVACY_TERMS",
+}
+const ACCOUNT_PAGES: Array[StringName] = [&"change_password", &"recovery_code", &"sessions", &"cloud_sync",
+	&"download_data", &"delete_account"]
+
+@export var page: StringName = &"hub"
+
+var _backdrop: PremiumBackdrop
+var _header: Control
+var _scroll: ScrollContainer
+var _pad: MarginContainer
+var _body: VBoxContainer
+var _status: Label
+var _dialog: SettingsDialog
+var _generation: int
+var _busy: bool
+var _pending_code: String = ""
+var _restore_state: StringName = &""
+
+
+func _ready() -> void:
+	super()
+	if not TITLES.has(page):
+		page = &"hub"
+	_backdrop = PremiumBackdrop.new(&"settings")
+	add_child(_backdrop)
+	move_child(_backdrop, _background.get_index() + 1)
+	_backdrop.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	refresh_cosmetic_background()
+	content.add_theme_constant_override("separation", T.px(6))
+	_scroll = ScrollContainer.new()
+	_scroll.name = "SettingsScroll"
+	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_scroll.follow_focus = true
+	# Inner room so neon glow is not cut by the scroll clip.
+	_pad = MarginContainer.new()
+	_pad.name = "GlowRoom"
+	_pad.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_pad.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_scroll.add_child(_pad)
+	_scroll.resized.connect(_fit_width)
+	OnlineService.changed.connect(_on_online_changed)
+	_open(page)
+
+
+func _open(next: StringName) -> void:
+	_generation += 1
+	_busy = false
+	page = next
+	_close_dialog()
+	if is_instance_valid(_header):
+		content.remove_child(_header)
+		_header.queue_free()
+	_header = ProgressionDashboardView.header(content, handle_back, TITLES[page], "ACTION_BACK")
+	content.move_child(_header, 0)
+	if _scroll.get_parent() == null:
+		content.add_child(_scroll)
+	if is_instance_valid(_body):
+		_pad.remove_child(_body)
+		_body.queue_free()
+	_body = VBoxContainer.new()
+	_body.name = "SettingsBody"
+	_body.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_body.add_theme_constant_override("separation", T.px(13))
+	_pad.add_child(_body)
+	_status = null
+	match page:
+		&"game": _game()
+		&"account": _account()
+		&"change_password": _change_password()
+		&"recovery_code": _recovery_code()
+		&"sessions": _sessions()
+		&"cloud_sync": _cloud_sync()
+		&"download_data": _download_data()
+		&"delete_account": _delete_account()
+		&"notifications": _notifications()
+		&"help": _help()
+		&"about": _about()
+		&"privacy": _privacy()
+		_: _hub()
+	ButtonFeedback.attach_tree(_body, FeedbackService.ui_click, _reduced)
+	_scroll.scroll_vertical = 0
+
+
+func handle_back() -> void:
+	if is_instance_valid(_dialog):
+		_close_dialog()
+	elif page == &"hub":
+		SceneRouter.progression(&"profile")
+	elif page in ACCOUNT_PAGES:
+		_open(&"account")
+	else:
+		_open(&"hub")
+
+
+func _notification(what: int) -> void:
+	super(what)
+	if what == NOTIFICATION_TRANSLATION_CHANGED and is_instance_valid(_body) and not _busy:
+		_open.call_deferred(page)
+
+
+func _on_online_changed() -> void:
+	if page in [&"hub", &"account", &"cloud_sync"] and not _busy and not is_instance_valid(_dialog):
+		_open.call_deferred(page)
+
+
+# --- Hub ---------------------------------------------------------------------------------------------
+
+func _hub() -> void:
+	var game := SettingsHeroCard.new("gear", "OS31_GAME_SETTINGS", "OS32_GAME_SETTINGS_HINT", "gear_hero", true)
+	game.name = "GameSettingsCard"
+	game.pressed.connect(_open.bind(&"game"))
+	_body.add_child(game)
+	var account := SettingsHeroCard.new("shield_check", "OS32_ACCOUNT_SECURITY", "", "shield_hero", true)
+	account.name = "AccountSecurityCard"
+	account.description.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	account.description.text = account_summary()
+	account.pressed.connect(_open.bind(&"account"))
+	_body.add_child(account)
+
+	var preferences := _section("choices", "OS32_PREFERENCES", T.PURPLE_LIGHT)
+	_row(preferences, "globe", "OS31_LANGUAGE").with_value(language_name()) \
+		.pressed.connect(_choose_language)
+	_row(preferences, "bell", "OS32_NOTIFICATIONS").pressed.connect(_open.bind(&"notifications"))
+
+	var purchases := _section("restore", "OS32_PURCHASES", T.TEXT)
+	var restore := _row(purchases, "restore", "OS31_RESTORE_PURCHASES", SettingsRow.Kind.ACTION)
+	restore.name = "Row_restore"
+	restore.pressed.connect(_restore.bind(restore))
+	_show_restore(restore)
+
+	var support := _section("lifebuoy", "OS31_SUPPORT", T.PURPLE_LIGHT)
+	_row(support, "docs", "OS31_HELP_FAQ").pressed.connect(_open.bind(&"help"))
+	_link_row(support, "envelope", "OS31_CONTACT_US", SUPPORT_URL)
+	_row(support, "privacy", "OS32_PRIVACY_TERMS").pressed.connect(_open.bind(&"privacy"))
+	_privacy_choices_row(support)
+	_row(support, "info", "OS31_ABOUT").pressed.connect(_open.bind(&"about"))
+
+
+static func account_summary() -> String:
+	if not OnlineService.configured() or not OnlineService.enabled("FEATURE_ONLINE_AUTH"):
+		return TranslationServer.translate("OS32_ONLINE_UNAVAILABLE")
+	if OnlineService.player.is_empty():
+		return TranslationServer.translate("OS28_SIGNED_OUT")
+	if OnlineService.is_guest_session():
+		return TranslationServer.translate("OS28_GUEST")
+	var username: String = str(OnlineService.player.get("username", ""))
+	if username.is_empty():
+		return TranslationServer.translate("OS28_AUTHENTICATED")
+	return TranslationServer.translate("OS32_SIGNED_IN_AS") % username
+
+
+static func language_name() -> String:
+	return "LANGUAGE_TR" if SaveService.store.language == "tr" else "LANGUAGE_EN"
+
+
+func _choose_language() -> void:
+	var dialog := _show_dialog("OS31_LANGUAGE")
+	dialog.options([["LANGUAGE_EN", "en"], ["LANGUAGE_TR", "tr"]], SaveService.store.language,
+		func(value: String) -> void: SettingsService.set_language(value))
+
+
+func _show_restore(row: SettingsRow) -> void:
+	var available: bool = restore_available()
+	match _restore_state:
+		&"running": row.with_status("OS32_RESTORING", T.CYAN)
+		&"done": row.with_status("OS32_RESTORE_DONE", T.SUCCESS)
+		&"failed": row.with_status("OS32_RESTORE_FAILED", T.DANGER)
+		_:
+			if not available:
+				row.with_status("OS32_UNAVAILABLE", T.TEXT_MUTED)
+	row.set_enabled(available and _restore_state != &"running")
+
+
+static func restore_available() -> bool:
+	var provider: PurchaseProvider = MonetizationService.purchase_provider
+	return provider != null and provider.supports_store() and provider.is_available()
+
+
+func _restore(row: SettingsRow) -> void:
+	if _restore_state == &"running" or not restore_available():
+		return
+	_restore_state = &"running"
+	_show_restore(row)
+	var provider: PurchaseProvider = MonetizationService.purchase_provider
+	var generation: int = _generation
+	var finished := func(_transactions: Array = []) -> void:
+		if _restore_state == &"running":
+			_restore_state = &"done"
+			if generation == _generation and is_instance_valid(row):
+				_show_restore(row)
+	provider.restore_completed.connect(finished, CONNECT_ONE_SHOT)
+	# Purchases already verified are deduplicated by the MZG grant ledger; restore never re-grants.
+	MonetizationService.restore_store_purchases()
+	await get_tree().create_timer(20.0).timeout
+	if provider.restore_completed.is_connected(finished):
+		provider.restore_completed.disconnect(finished)
+	if _restore_state == &"running":
+		_restore_state = &"failed"
+		if generation == _generation and is_instance_valid(row):
+			_show_restore(row)
+
+
+func _privacy_choices_row(section: SettingsSection) -> void:
+	var choices := _row(section, "choices", "OS32_PRIVACY_CHOICES", SettingsRow.Kind.ACTION)
+	choices.name = "Row_privacy_choices"
+	choices.pressed.connect(func() -> void: MonetizationService.show_privacy_options())
+	if not MonetizationService.privacy_options_available():
+		choices.with_status("OS32_UNAVAILABLE", T.TEXT_MUTED)
+		choices.set_enabled(false)
+
+
+## Contact, policy and terms rows open the configured URL; an empty setting is a release blocker,
+## shown honestly as "Not configured" instead of a made-up address.
+func _link_row(section: SettingsSection, icon_id: String, key: String, setting: String) -> SettingsRow:
+	var url: String = str(ProjectSettings.get_setting(setting, "")).strip_edges()
+	var row := _row(section, icon_id, key, SettingsRow.Kind.NAVIGATION if not url.is_empty() else SettingsRow.Kind.ACTION)
+	if url.is_empty():
+		row.with_status("OS32_NOT_CONFIGURED", T.TEXT_MUTED)
+		row.set_enabled(false)
+	else:
+		row.pressed.connect(func() -> void: OS.shell_open(url))
+	return row
+
+
+# --- Game Settings -----------------------------------------------------------------------------------
+
+func _game() -> void:
+	_body.add_child(SettingsHeroCard.new("gear", "OS31_GAME_SETTINGS", "OS31_GAME_SETTINGS_HINT", "gear_hero"))
+	var store: SaveStore = SaveService.store
+	var game := _section("gamepad", "OS31_GAME", T.TEXT)
+	_toggle(game, "speaker", "OS31_SOUND_EFFECTS", store.sound, SettingsService.set_sound)
+	_toggle(game, "music", "OS31_MUSIC", store.music_enabled, SettingsService.set_music_enabled)
+	_toggle(game, "vibration", "OS31_VIBRATION", store.haptics, SettingsService.set_haptics)
+	_row(game, "sparkles", "OS31_VISUAL_EFFECTS").with_value(effect_key(store.effect_intensity)) \
+		.pressed.connect(_choose_effects)
+
+	var gameplay := _section("target", "OS31_GAMEPLAY", T.PURPLE_LIGHT)
+	var duration := _row(gameplay, "bars_up", "OS31_ROUND_DURATION") \
+		.with_value(RoundDuration.label_key(store.round_duration_ms))
+	duration.pressed.connect(_choose_duration)
+	_toggle(gameplay, "warning_sound", "TIME_WARNINGS", store.time_warnings, SettingsService.set_time_warnings)
+	_toggle(gameplay, "practice", "SETTINGS_ADAPTIVE_PRACTICE", SettingsService.adaptive_practice,
+		func(on: bool) -> void: SettingsService.adaptive_practice = on)
+	_toggle(gameplay, "hand", "SETTINGS_ONE_HANDED", SettingsService.one_handed, SettingsService.set_one_handed)
+
+	var volume := _section("volume", "OS31_VOLUME", T.TEXT)
+	for item: Array in [["MASTER_VOLUME", store.master_volume, SettingsService.set_master_volume],
+			["SFX_VOLUME", store.sfx_volume, SettingsService.set_sfx_volume],
+			["UI_VOLUME", store.ui_volume, SettingsService.set_ui_volume],
+			["MUSIC_VOLUME", store.music_volume, SettingsService.set_music_volume]]:
+		var slider := VolumeSettingRow.new()
+		slider.configure(item[0], item[1])
+		slider.adjusted.connect(item[2])
+		volume.add_row(slider)
+
+	var accessibility := _section("contrast", "SETTINGS_ACCESSIBILITY", T.PURPLE_LIGHT)
+	_toggle(accessibility, "motion", "REDUCED_MOTION", SettingsService.reduced_motion, SettingsService.set_reduced_motion)
+	_toggle(accessibility, "contrast", "HIGH_CONTRAST", SettingsService.high_contrast, SettingsService.set_high_contrast)
+
+
+static func effect_key(intensity: int) -> String:
+	match intensity:
+		SaveStore.EffectIntensity.MINIMAL: return "EFFECT_MINIMAL"
+		SaveStore.EffectIntensity.ENHANCED: return "EFFECT_ENHANCED"
+	return "EFFECT_STANDARD"
+
+
+func _choose_effects() -> void:
+	var dialog := _show_dialog("OS31_VISUAL_EFFECTS")
+	dialog.message("OS31_VISUAL_EFFECTS_HINT")
+	dialog.options([["EFFECT_MINIMAL", SaveStore.EffectIntensity.MINIMAL],
+		["EFFECT_STANDARD", SaveStore.EffectIntensity.STANDARD],
+		["EFFECT_ENHANCED", SaveStore.EffectIntensity.ENHANCED]], SaveService.store.effect_intensity,
+		func(value: int) -> void:
+			SettingsService.set_effect_intensity(value)
+			_open(&"game"))
+
+
+## Reflex Rush difficulty is the round duration (1–5 s); there is no separate difficulty setting.
+func _choose_duration() -> void:
+	var dialog := _show_dialog("OS31_ROUND_DURATION")
+	dialog.message("OS31_COMPETITIVE_RULES")
+	var selector := DurationSelector.new()
+	selector.selected_ms = SaveService.store.round_duration_ms
+	selector.duration_changed.connect(func(duration_ms: int) -> void:
+		SettingsService.set_round_duration(duration_ms)
+		_open(&"game"))
+	dialog.body.add_child(selector)
+	dialog.button("OS10_CANCEL", false, dialog.close)
+
+
+# --- Account & Security ------------------------------------------------------------------------------
+
+func _account() -> void:
+	_body.add_child(SettingsHeroCard.new("shield_check", "OS32_ACCOUNT_SECURITY", "OS32_ACCOUNT_HINT", "shield_hero"))
+	if OnlineService.player.is_empty() or OnlineService.is_guest_session():
+		_guest_state()
+		return
+	var player: Dictionary = OnlineService.player
+	var account := _section("player", "OS31_ACCOUNT", T.PURPLE_LIGHT)
+	var username: String = str(player.get("username", ""))
+	if not username.is_empty():
+		# The login identifier cannot be changed; shown read-only (no chevron).
+		var login := _row(account, "player", "OS28_USERNAME", SettingsRow.Kind.ACTION).with_subtitle(username, false)
+		login.name = "Row_username"
+		_static(login)
+	var public_name: String = str(player.get("displayName", "")) if player.get("displayName") is String else ""
+	var display := _row(account, "name_tag", "OS32_DISPLAY_NAME") \
+		.with_subtitle(public_name if not public_name.is_empty() else "OS10_ANONYMOUS", public_name.is_empty())
+	display.name = "Row_display_name"
+	display.pressed.connect(_edit_display_name)
+	if bool(player.get("recovery_email_verified", false)) and str(player.get("recovery_email", "")).contains("@"):
+		var email := _row(account, "envelope", "OS32_EMAIL", SettingsRow.Kind.ACTION) \
+			.with_subtitle(str(player["recovery_email"]), false)
+		email.name = "Row_email"
+		_static(email)
+
+	if OnlineService.has_username_account():
+		var security := _section("shield_check", "OS32_SECURITY", T.PURPLE_LIGHT)
+		_row(security, "lock", "OS32_CHANGE_PASSWORD").pressed.connect(_open.bind(&"change_password"))
+		if OnlineService.enabled("FEATURE_ACCOUNT_RECOVERY"):
+			_row(security, "key", "OS32_RECOVERY_CODE").with_subtitle("OS32_RECOVERY_HINT") \
+				.pressed.connect(_open.bind(&"recovery_code"))
+		_row(security, "devices", "OS32_SESSION_MANAGEMENT").with_subtitle("OS32_SESSIONS_HINT") \
+			.pressed.connect(_open.bind(&"sessions"))
+
+	var data := _section("cloud_check", "OS32_DATA_SYNC", T.PURPLE_LIGHT)
+	if OnlineService.enabled("FEATURE_CLOUD_SYNC"):
+		var sync: Array = sync_presentation()
+		var row := _row(data, "cloud_check", "OS10_CLOUD_SYNC").with_status(sync[0], sync[1])
+		var last: String = last_sync_text()
+		if not last.is_empty():
+			row.with_subtitle(last, false)
+		row.pressed.connect(_open.bind(&"cloud_sync"))
+	_row(data, "download", "OS32_DOWNLOAD_DATA").pressed.connect(_open.bind(&"download_data"))
+	_row(data, "trash", "OS10_DELETE_ACCOUNT").with_subtitle("OS32_DELETE_HINT").danger() \
+		.pressed.connect(_open.bind(&"delete_account"))
+
+	var sign_out := NeonButton.new("OS32_SIGN_OUT", T.danger_button(), 48)
+	sign_out.name = "SignOut"
+	sign_out.icon = T.texture("logout")
+	sign_out.expand_icon = true
+	sign_out.add_theme_constant_override("icon_max_width", T.px(20))
+	sign_out.pressed.connect(_confirm_sign_out)
+	_body.add_child(sign_out)
+
+
+func _guest_state() -> void:
+	var card := GradientCard.new(T.settings_section(), Vector4(16, 16, 16, 16))
+	card.name = "GuestCard"
+	_body.add_child(card)
+	var column := VBoxContainer.new()
+	column.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	column.add_theme_constant_override("separation", T.px(10))
+	card.content.add_child(column)
+	var top := HBoxContainer.new()
+	top.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	top.add_theme_constant_override("separation", T.px(12))
+	column.add_child(top)
+	top.add_child(IllustratedIcon.new("avatar_guest", 52, T.icon_tile(Color("#1C2245"), Color(T.CYAN, 0.35)), 0.7))
+	var lines := VBoxContainer.new()
+	lines.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	lines.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	lines.alignment = BoxContainer.ALIGNMENT_CENTER
+	top.add_child(lines)
+	var title := T.label(self, "OS28_GUEST" if OnlineService.is_guest_session() else "OS30_LOCAL_PLAYER", 19, T.TEXT)
+	title.name = "GuestTitle"
+	title.add_theme_font_override("font", T.font(self, 1.0))
+	lines.add_child(title)
+	lines.add_child(T.label(self, "OS28_SIGNED_OUT" if OnlineService.player.is_empty() else "OS28_GUEST", 13, T.TEXT_MUTED))
+	var benefits := T.label(self, "OS32_GUEST_BENEFITS", 13.5, T.TEXT_SECONDARY)
+	benefits.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	column.add_child(benefits)
+	var available: bool = OnlineService.configured() and OnlineService.enabled("FEATURE_ONLINE_AUTH") \
+		and OnlineService.enabled("FEATURE_USERNAME_AUTH")
+	var upgrade: bool = OnlineService.is_guest_session() and OnlineService.enabled("FEATURE_GUEST_ACCOUNT_UPGRADE")
+	var create := NeonButton.new("OS28_CREATE_ACCOUNT", T.purple_button(), 46)
+	create.name = "CreateAccount"
+	create.disabled = not available
+	create.pressed.connect(SceneRouter.auth.bind(&"upgrade" if upgrade else &"register"))
+	column.add_child(create)
+	var sign_in := NeonButton.new("OS28_SIGN_IN", {"fill_a": Color("#1A1F3D"), "fill_b": Color("#161A36"),
+		"border_a": T.CYAN, "border_b": Color("#3D8BFF"), "glow_size": 0.0, "top_highlight": 0.0}, 46)
+	sign_in.name = "SignIn"
+	sign_in.disabled = not available
+	sign_in.pressed.connect(SceneRouter.auth.bind(&"sign_in"))
+	column.add_child(sign_in)
+	if not available:
+		var note := T.label(self, "OS32_ONLINE_UNAVAILABLE", 12.5, T.TEXT_MUTED)
+		note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		column.add_child(note)
+
+
+func _edit_display_name() -> void:
+	var dialog := _show_dialog("OS32_DISPLAY_NAME")
+	dialog.message("OS32_DISPLAY_NAME_HINT")
+	var field := LineEdit.new()
+	field.name = "NameField"
+	field.max_length = 24
+	field.text = str(OnlineService.player.get("displayName", "")) if OnlineService.player.get("displayName") is String else ""
+	field.custom_minimum_size.y = T.px(T.TOUCH_MIN)
+	field.add_theme_font_size_override("font_size", T.px(15))
+	dialog.body.add_child(field)
+	var feedback := dialog.message("", T.DANGER)
+	var save := dialog.button("OS32_SAVE", true, func() -> void: pass)
+	save.pressed.connect(func() -> void:
+		var error: String = display_name_error(field.text)
+		if not error.is_empty():
+			feedback.text = error
+			return
+		save.disabled = true
+		var generation: int = _generation
+		var reply: OnlineHttp.Reply = await OnlineService.call_api("/players/me", HTTPClient.METHOD_PATCH,
+			{"displayName": field.text.strip_edges()})
+		if generation != _generation or not is_instance_valid(dialog):
+			return
+		save.disabled = false
+		if not reply.ok():
+			feedback.text = "OS32_DISPLAY_NAME_INVALID" if reply.code == "INVALID_DISPLAY_NAME" else _error_key(reply.code)
+			return
+		if reply.data is Dictionary:
+			OnlineService.player.merge(reply.data, true)
+		dialog.close()
+		_open(&"account"))
+	dialog.button("OS10_CANCEL", false, dialog.close)
+	field.grab_focus.call_deferred()
+
+
+## Mirrors the server rule (1–24 letters, digits, spaces, . _ ' -) so most mistakes never leave the device.
+static func display_name_error(value: String) -> String:
+	var clean: String = value.strip_edges()
+	if clean.is_empty() or clean.length() > 24:
+		return "OS32_DISPLAY_NAME_LENGTH"
+	var pattern := RegEx.new()
+	pattern.compile(NAME_PATTERN)
+	return "" if pattern.search(clean) != null else "OS32_DISPLAY_NAME_INVALID"
+
+
+func _confirm_sign_out() -> void:
+	var dialog := _show_dialog("OS32_SIGN_OUT")
+	# Unsynchronized progress warning only when there is something pending.
+	dialog.message("OS32_SIGN_OUT_PENDING" if OnlineService.sync_status == "pending" or _has_pending_sync() \
+		else "OS32_SIGN_OUT_HINT")
+	var confirm := func() -> void:
+		dialog.close()
+		OnlineService.sign_out()
+		_open(&"account")
+	dialog.button("OS32_SIGN_OUT", false, confirm, true)
+	dialog.button("OS10_CANCEL", false, dialog.close)
+
+
+func _has_pending_sync() -> bool:
+	var cloud: Variant = OnlineService.get("_cloud")
+	if cloud == null or OnlineService.player.is_empty():
+		return false
+	var record: Variant = cloud.owners.get(str(OnlineService.player.get("id", "")))
+	return record is Dictionary and record.get("pending") is Array and not (record["pending"] as Array).is_empty()
+
+
+## [status key, color] from the real sync state; never "Synced" unless a sync just succeeded.
+static func sync_presentation() -> Array:
+	var state: StringName = sync_state(OnlineService.configured() and OnlineService.enabled("FEATURE_CLOUD_SYNC"),
+		not OnlineService.player.is_empty(), OnlineService.state, OnlineService.last_code, OnlineService.sync_status)
+	match state:
+		&"synced": return ["OS31_SYNCED", T.SUCCESS]
+		&"syncing": return ["OS31_SYNCING", T.CYAN]
+		&"offline": return ["OS10_OFFLINE", T.TEXT_MUTED]
+		&"failed": return ["OS32_SYNC_FAILED", T.DANGER]
+		&"sign_in": return ["OS32_SIGN_IN_REQUIRED", T.TEXT_MUTED]
+		&"unavailable": return ["OS32_UNAVAILABLE", T.TEXT_MUTED]
+	return ["OS32_SYNC_PENDING", T.WARNING]
+
+
+static func sync_state(available: bool, signed_in: bool, online_state: int, code: String, status: String) -> StringName:
+	if not available:
+		return &"unavailable"
+	if not signed_in:
+		return &"sign_in"
+	if online_state == OnlineService.State.DEGRADED and code in ["OFFLINE", "NETWORK_ERROR", ""] \
+			or online_state == OnlineService.State.OFFLINE:
+		return &"offline"
+	match status:
+		"pending": return &"syncing"
+		"completed": return &"synced"
+		"": return &"pending"
+		"OFFLINE", "NETWORK_ERROR": return &"offline"
+	return &"failed"
+
+
+static func last_sync_text() -> String:
+	if OnlineService.last_sync_unix <= 0.0:
+		return ""
+	var local: Dictionary = Time.get_datetime_dict_from_unix_time(int(OnlineService.last_sync_unix)
+		+ Time.get_time_zone_from_system().get("bias", 0) * 60)
+	return TranslationServer.translate("OS32_LAST_SYNC") % ("%02d:%02d" % [local["hour"], local["minute"]])
+
+
+# --- Account detail pages ----------------------------------------------------------------------------
+
+func _require_password_account() -> bool:
+	if OnlineService.has_username_account() and not OnlineService.player.is_empty():
+		return true
+	_info("OS10_AUTH_REQUIRED")
+	_primary("OS32_ACCOUNT_SECURITY", _open.bind(&"account"))
+	return false
+
+
+func _change_password() -> void:
+	if not _require_password_account():
+		return
+	_info("OS32_PASSWORD_RULES")
+	var current := SecurePasswordField.new("OS28_CURRENT_PASSWORD")
+	var next := SecurePasswordField.new("OS28_NEW_PASSWORD")
+	var confirm := SecurePasswordField.new("OS28_CONFIRM_PASSWORD")
+	for field: SecurePasswordField in [current, next, confirm]:
+		_body.add_child(field)
+	_status = _status_label()
+	var submit := _primary("OS32_CHANGE_PASSWORD", func() -> void: pass)
+	submit.pressed.connect(func() -> void:
+		var error: String = password_error(next.text(), confirm.text())
+		if current.text().is_empty():
+			error = "OS32_CURRENT_PASSWORD_REQUIRED"
+		if not error.is_empty():
+			_status.text = error
+			return
+		_busy = true
+		submit.disabled = true
+		_status.text = "OS28_AUTHENTICATING"
+		var generation: int = _generation
+		var result: Dictionary = await OnlineService.change_password(current.text(), next.text())
+		if generation != _generation:
+			return
+		_busy = false
+		submit.disabled = false
+		for field: SecurePasswordField in [current, next, confirm]:
+			field.clear()
+		_status.text = "OS28_PASSWORD_CHANGED" if result.get("ok", false) else _auth_error(str(result.get("code", ""))))
+
+
+## OS-28 client rule; the server applies the authoritative policy.
+static func password_error(password: String, confirm: String) -> String:
+	if password.length() < 6:
+		return "OS28_ERR_PASSWORD_SHORT"
+	if password != confirm:
+		return "OS28_ERR_PASSWORD_MISMATCH"
+	return ""
+
+
+func _recovery_code() -> void:
+	if not _require_password_account():
+		return
+	if not _pending_code.is_empty():
+		_show_new_code()
+		return
+	_info("OS32_RECOVERY_EXPLAIN")
+	_info("OS32_RECOVERY_ROTATE_WARNING", T.WARNING)
+	var password := SecurePasswordField.new("OS28_PASSWORD")
+	_body.add_child(password)
+	_status = _status_label()
+	var generate := _primary("OS28_REGENERATE_RECOVERY", func() -> void: pass)
+	generate.pressed.connect(func() -> void:
+		if password.text().is_empty():
+			_status.text = "OS32_CURRENT_PASSWORD_REQUIRED"
+			return
+		var dialog := _show_dialog("OS28_REGENERATE_RECOVERY")
+		dialog.message("OS32_RECOVERY_ROTATE_WARNING")
+		dialog.button("OS32_CONFIRM", true, func() -> void:
+			dialog.close()
+			_busy = true
+			generate.disabled = true
+			var generation: int = _generation
+			var result: Dictionary = await OnlineService.regenerate_recovery_code(password.text())
+			if generation != _generation:
+				return
+			_busy = false
+			password.clear()
+			if result.get("ok", false) and not str(result.get("recovery_code", "")).is_empty():
+				_pending_code = str(result["recovery_code"])
+				_open(&"recovery_code")
+			else:
+				generate.disabled = false
+				_status.text = _auth_error(str(result.get("code", ""))))
+		dialog.button("OS10_CANCEL", false, dialog.close))
+
+
+## Shown exactly once: leaving the page forgets the code (the server keeps only its hash).
+func _show_new_code() -> void:
+	var code: String = _pending_code
+	_pending_code = ""
+	_info("OS28_RECOVERY_WARN", T.WARNING)
+	var card := GradientCard.new(T.ranked_teal(), Vector4(14, 14, 14, 14))
+	card.name = "RecoveryCodeCard"
+	_body.add_child(card)
+	var value := T.label(self, code, 22, T.MINT)
+	value.name = "RecoveryCode"
+	value.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	value.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	value.autowrap_mode = TextServer.AUTOWRAP_ARBITRARY
+	card.content.add_child(value)
+	_status = _status_label()
+	var copy := _primary("OS28_COPY_RECOVERY", func() -> void:
+		DisplayServer.clipboard_set(code)
+		_status.text = "OS28_RECOVERY_COPIED")
+	copy.icon = T.texture("copy")
+	_secondary("OS28_RECOVERY_SAVED", _open.bind(&"account"))
+
+
+func _sessions() -> void:
+	if not _require_password_account():
+		return
+	_info("OS32_SESSIONS_EXPLAIN")
+	_info("OS32_SESSIONS_LIST_UNAVAILABLE", T.TEXT_MUTED)
+	var password := SecurePasswordField.new("OS28_PASSWORD")
+	_body.add_child(password)
+	_status = _status_label()
+	var sign_out_all := NeonButton.new("OS32_SIGN_OUT_ALL", T.danger_button(), 48)
+	sign_out_all.name = "SignOutAll"
+	_body.add_child(sign_out_all)
+	sign_out_all.pressed.connect(func() -> void:
+		if password.text().is_empty():
+			_status.text = "OS32_CURRENT_PASSWORD_REQUIRED"
+			return
+		var dialog := _show_dialog("OS32_SIGN_OUT_ALL")
+		dialog.message("OS32_SIGN_OUT_ALL_CONFIRM")
+		var confirm := func() -> void:
+			dialog.close()
+			await _perform_sign_out_all(password, sign_out_all)
+		dialog.button("OS32_SIGN_OUT_ALL", false, confirm, true)
+		dialog.button("OS10_CANCEL", false, dialog.close))
+
+
+func _perform_sign_out_all(password: SecurePasswordField, button: Button) -> void:
+	if _busy:
+		return
+	_busy = true
+	button.disabled = true
+	var generation: int = _generation
+	var result: Dictionary = await OnlineService.logout_all_devices(password.text())
+	if generation != _generation:
+		return
+	_busy = false
+	password.clear()
+	if result.get("ok", false):
+		_open(&"account")
+	else:
+		button.disabled = false
+		_status.text = _auth_error(str(result.get("code", "")))
+
+
+func _cloud_sync() -> void:
+	if OnlineService.player.is_empty():
+		_info("OS32_SIGN_IN_REQUIRED")
+		_primary("OS32_ACCOUNT_SECURITY", _open.bind(&"account"))
+		return
+	var sync: Array = sync_presentation()
+	var summary := _section("cloud_check", "OS10_CLOUD_SYNC", T.PURPLE_LIGHT)
+	var state := _row(summary, "sync", "OS32_SYNC_STATUS", SettingsRow.Kind.ACTION).with_status(sync[0], sync[1])
+	state.name = "Row_sync_status"
+	var last: String = last_sync_text()
+	state.with_subtitle(last if not last.is_empty() else "OS32_NOT_SYNCED_YET", last.is_empty())
+	_static(state)
+	# Only what the sync contract actually carries (cloud_projection.gd) and what the server owns.
+	var items := _section("docs", "OS32_SYNCED_DATA", T.TEXT)
+	for item: Array in [["choices", "OS32_DATA_PREFERENCES", "OS32_DATA_CLOUD"],
+			["bar_chart", "OS32_DATA_STATISTICS", "OS32_DATA_CLOUD"],
+			["restore", "OS32_DATA_WALLET", "OS32_DATA_SERVER"]]:
+		var row := _row(items, item[0], item[1], SettingsRow.Kind.ACTION).with_status(item[2], T.CYAN)
+		_static(row)
+	_info("OS32_DATA_DEVICE_ONLY", T.TEXT_MUTED)
+	var now := _primary("OS32_SYNC_NOW", func() -> void: pass)
+	now.name = "SyncNow"
+	now.icon = T.texture("sync")
+	now.disabled = OnlineService.sync_status == "pending" or not OnlineService.enabled("FEATURE_CLOUD_SYNC")
+	now.pressed.connect(func() -> void:
+		now.disabled = true
+		await OnlineService.run_cloud_sync())
+
+
+func _download_data() -> void:
+	if OnlineService.player.is_empty():
+		_info("OS32_SIGN_IN_REQUIRED")
+		return
+	_info("OS32_EXPORT_EXPLAIN")
+	_status = _status_label()
+	var request := _primary("OS32_REQUEST_EXPORT", func() -> void: pass)
+	request.icon = T.texture("download")
+	request.pressed.connect(func() -> void:
+		request.disabled = true
+		_busy = true
+		_status.text = "OS32_EXPORTING"
+		var generation: int = _generation
+		var reply: OnlineHttp.Reply = await OnlineService.call_api("/players/me/export", HTTPClient.METHOD_POST)
+		if generation != _generation:
+			return
+		_busy = false
+		request.disabled = false
+		if not reply.ok() or not reply.data is Dictionary:
+			_status.text = _error_key(reply.code)
+			return
+		var text: String = JSON.stringify(reply.data, "  ")
+		_status.text = "OS32_EXPORT_READY"
+		var viewer := TextEdit.new()
+		viewer.name = "ExportViewer"
+		viewer.editable = false
+		viewer.custom_minimum_size.y = T.px(220)
+		viewer.text = text
+		_body.add_child(viewer)
+		var copy := _secondary("OS32_COPY_EXPORT", func() -> void:
+			DisplayServer.clipboard_set(text)
+			_status.text = "OS32_COPIED")
+		copy.icon = T.texture("copy"))
+
+
+func _delete_account() -> void:
+	if OnlineService.player.is_empty():
+		_info("OS32_SIGN_IN_REQUIRED")
+		return
+	var warning := GradientCard.new(T.settings_section(), Vector4(14, 12, 14, 12))
+	warning.surface.apply({"border_a": T.DANGER, "border_b": T.PINK, "glow_color": Color(T.DANGER, 0.25)})
+	_body.add_child(warning)
+	var column := VBoxContainer.new()
+	column.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	column.add_theme_constant_override("separation", T.px(8))
+	warning.content.add_child(column)
+	var heading := HBoxContainer.new()
+	heading.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	heading.add_theme_constant_override("separation", T.px(10))
+	column.add_child(heading)
+	heading.add_child(T.icon("trash", 26))
+	var title := T.label(self, "OS32_DELETE_TITLE", 18, T.DANGER)
+	title.add_theme_font_override("font", T.font(self, 1.0))
+	title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	heading.add_child(title)
+	var consequences := T.label(self, "OS32_DELETE_CONSEQUENCES", 13.5, T.TEXT_SECONDARY)
+	consequences.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	column.add_child(consequences)
+	var understood := _section("check_badge", "OS32_CONFIRMATION", T.TEXT)
+	var agree := _toggle(understood, "info", "OS32_DELETE_UNDERSTAND", false, func(_on: bool) -> void: pass)
+	agree.name = "Row_delete_understand"
+	_status = _status_label()
+	var delete := NeonButton.new("OS10_DELETE_ACCOUNT", T.danger_button(), 48)
+	delete.name = "DeleteAccount"
+	delete.disabled = true
+	delete.icon = T.texture("trash")
+	_body.add_child(delete)
+	agree.switched.connect(func(on: bool) -> void: delete.disabled = not on or _busy)
+	delete.pressed.connect(func() -> void:
+		if not agree.is_on():
+			return
+		var dialog := _show_dialog("OS10_DELETE_ACCOUNT")
+		dialog.message("OS10_CONFIRM_DELETE")
+		var confirm := func() -> void:
+			dialog.close()
+			await _perform_delete(delete)
+		dialog.button("OS10_DELETE_ACCOUNT", false, confirm, true)
+		dialog.button("OS10_CANCEL", false, dialog.close))
+
+
+func _perform_delete(delete: Button) -> void:
+	if _busy:
+		return
+	_busy = true
+	delete.disabled = true
+	_status.text = "OS32_DELETING"
+	var generation: int = _generation
+	var reply: OnlineHttp.Reply = await OnlineService.call_api("/players/me", HTTPClient.METHOD_DELETE)
+	if generation != _generation:
+		return
+	_busy = false
+	if not reply.ok():
+		delete.disabled = false
+		_status.text = _error_key(reply.code)
+		return
+	# Server deletion succeeded: drop this account's cached sync/ranked data and every session token.
+	OnlineService.clear_local_account_cache()
+	OnlineService.sign_out()
+	_open(&"account")
+
+
+# --- Preferences and support pages -------------------------------------------------------------------
+
+func _notifications() -> void:
+	_info("OS32_NOTIFICATIONS_DELIVERY", T.TEXT_MUTED)
+	if OnlineService.player.is_empty():
+		_info("OS32_SIGN_IN_REQUIRED")
+		_primary("OS32_ACCOUNT_SECURITY", _open.bind(&"account"))
+		return
+	_status = _status_label()
+	_status.text = "OS32_LOADING"
+	var generation: int = _generation
+	var preferences: Dictionary = await OnlineService.push_preferences()
+	if generation != _generation:
+		return
+	if preferences.is_empty():
+		_status.text = "OS10_REQUEST_FAILED"
+		return
+	_status.text = ""
+	var section := _section("bell", "OS32_NOTIFICATIONS", T.PURPLE_LIGHT)
+	for item: Array in [["friends", "social", "OS32_NOTIFY_SOCIAL"], ["duels", "duels", "OS32_NOTIFY_DUELS"],
+			["daily", "daily", "OS32_NOTIFY_DAILY"], ["season", "seasons", "OS32_NOTIFY_SEASONS"]]:
+		var key: String = item[1]
+		if not preferences.get(key) is bool:
+			continue
+		var row := _toggle(section, {"friends": "player", "duels": "target", "daily": "stopwatch",
+			"season": "sparkles"}[item[0]], item[2], preferences[key], func(_on: bool) -> void: pass)
+		row.switched.connect(func(on: bool) -> void:
+			row.set_loading(true)
+			var saved: bool = await OnlineService.update_push_preferences({key: on})
+			if not is_instance_valid(row):
+				return
+			row.set_loading(false)
+			if not saved:
+				row.set_on(not on)
+				_status.text = "OS10_REQUEST_FAILED")
+	ButtonFeedback.attach_tree(section, FeedbackService.ui_click, _reduced)
+
+
+func _help() -> void:
+	var faq := _section("docs", "OS31_HELP_FAQ", T.PURPLE_LIGHT)
+	for index: int in range(1, 5):
+		var row := _row(faq, ["target", "bars_up", "cloud_check", "restore"][index - 1], "OS32_FAQ_Q%d" % index,
+			SettingsRow.Kind.ACTION).with_subtitle("OS32_FAQ_A%d" % index)
+		_static(row)
+	var learn := _section("tutorial", "TUTORIAL", T.TEXT)
+	var tutorial := _row(learn, "tutorial", "OS32_REPLAY_TUTORIAL")
+	tutorial.name = "Row_tutorial"
+	tutorial.pressed.connect(SceneRouter.tutorial)
+	var contact := _section("envelope", "OS31_CONTACT_US", T.TEXT)
+	_link_row(contact, "envelope", "OS31_CONTACT_US", SUPPORT_URL)
+
+
+func _about() -> void:
+	var card := _section("info", "OS31_ABOUT", T.PURPLE_LIGHT)
+	var version: String = str(ProjectSettings.get_setting("application/config/version", ""))
+	var app := _row(card, "gamepad", "OS32_APP_NAME", SettingsRow.Kind.ACTION) \
+		.with_subtitle(TranslationServer.translate("APP_VERSION") % version if not version.is_empty() else "", false)
+	app.name = "Row_app"
+	_static(app)
+	_static(_row(card, "info", "OS32_DEVELOPER", SettingsRow.Kind.ACTION).with_subtitle("OS32_COPYRIGHT"))
+	_static(_row(card, "docs", "OS32_LICENSES", SettingsRow.Kind.ACTION).with_subtitle("ABOUT_LICENSES"))
+
+
+func _privacy() -> void:
+	_info("OS32_PRIVACY_SUMMARY")
+	var links := _section("privacy", "OS32_PRIVACY_TERMS", T.PURPLE_LIGHT)
+	_link_row(links, "privacy", "OS31_PRIVACY_POLICY", PRIVACY_URL)
+	if not str(ProjectSettings.get_setting(TERMS_URL, "")).strip_edges().is_empty():
+		_link_row(links, "terms", "OS32_TERMS", TERMS_URL)
+	_privacy_choices_row(links)
+	_row(links, "trash", "OS32_DELETION_INFO").with_subtitle("OS32_DELETION_INFO_HINT") \
+		.pressed.connect(_open.bind(&"account"))
+
+
+# --- Building blocks ---------------------------------------------------------------------------------
+
+func _section(icon_id: String, key: String, color: Color) -> SettingsSection:
+	var section := SettingsSection.new(icon_id, key, color)
+	_body.add_child(section)
+	return section
+
+
+func _row(section: SettingsSection, icon_id: String, key: String,
+		kind: SettingsRow.Kind = SettingsRow.Kind.NAVIGATION) -> SettingsRow:
+	return section.add_row(SettingsRow.new(icon_id, key, kind)) as SettingsRow
+
+
+func _toggle(section: SettingsSection, icon_id: String, key: String, on: bool, apply: Callable) -> SettingsRow:
+	var row := _row(section, icon_id, key, SettingsRow.Kind.TOGGLE)
+	row.set_on(on, false)
+	row.switched.connect(func(value: bool) -> void: apply.call(value))
+	return row
+
+
+## Information rows look like the others but are not buttons.
+func _static(row: SettingsRow) -> void:
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.focus_mode = Control.FOCUS_NONE
+
+
+func _info(key: String, color: Color = T.TEXT_SECONDARY) -> Label:
+	var label := T.label(self, key, 13.5, color)
+	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_body.add_child(label)
+	return label
+
+
+func _status_label() -> Label:
+	var label := T.label(self, "", 13, T.CYAN)
+	label.name = "Status"
+	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_body.add_child(label)
+	return label
+
+
+func _primary(key: String, run: Callable) -> NeonButton:
+	var item := NeonButton.new(key, T.purple_button(), 48)
+	item.name = "Primary_" + key.to_lower()
+	item.expand_icon = true
+	item.add_theme_constant_override("icon_max_width", T.px(20))
+	item.pressed.connect(run)
+	_body.add_child(item)
+	return item
+
+
+func _secondary(key: String, run: Callable) -> NeonButton:
+	var item := NeonButton.new(key, {"fill_a": Color("#1A1F3D"), "fill_b": Color("#161A36"),
+		"border_a": T.CYAN, "border_b": Color("#3D8BFF"), "glow_size": 0.0, "top_highlight": 0.0}, 46)
+	item.name = "Secondary_" + key.to_lower()
+	item.expand_icon = true
+	item.add_theme_constant_override("icon_max_width", T.px(20))
+	item.pressed.connect(run)
+	_body.add_child(item)
+	return item
+
+
+func _show_dialog(title_key: String) -> SettingsDialog:
+	_close_dialog()
+	_dialog = SettingsDialog.new(title_key)
+	add_child(_dialog)
+	_attach_feedback.call_deferred(_dialog.get_instance_id())
+	return _dialog
+
+
+## By id: the dialog may already be closed when the deferred call runs.
+func _attach_feedback(id: int) -> void:
+	var dialog := instance_from_id(id) as Node
+	if is_instance_valid(dialog):
+		ButtonFeedback.attach_tree(dialog, FeedbackService.ui_click, _reduced)
+
+
+func _close_dialog() -> void:
+	if is_instance_valid(_dialog):
+		_dialog.close()
+	_dialog = null
+
+
+static func _error_key(code: String) -> String:
+	match code:
+		"OFFLINE", "NETWORK_ERROR": return "OS10_OFFLINE"
+		"AUTH_REQUIRED", "UNAUTHORIZED": return "OS10_AUTH_REQUIRED"
+		"FEATURE_DISABLED": return "OS10_DISABLED"
+	return "OS10_REQUEST_FAILED"
+
+
+static func _auth_error(code: String) -> String:
+	match code:
+		"INVALID_CREDENTIALS", "UNAUTHORIZED": return "OS28_ERR_INVALID_CREDENTIALS"
+		"INVALID_PASSWORD", "WEAK_PASSWORD": return "OS28_ERR_PASSWORD_SHORT"
+		"FEATURE_DISABLED": return "OS10_DISABLED"
+		"OFFLINE", "NETWORK_ERROR": return "OS28_NETWORK_UNAVAILABLE"
+		"SESSION_REVOKED": return "OS10_SESSION_EXPIRED"
+	return "OS10_REQUEST_FAILED"
+
+
+func _reduced() -> bool:
+	return T.reduced_motion()
+
+
+# --- Layout ------------------------------------------------------------------------------------------
+
+## Tablets keep the phone composition centered; the pad doubles as glow room.
+func _fit_width() -> void:
+	var side: int = T.px(5) + int(maxf(0.0, _scroll.size.x - MAX_CONTENT_WIDTH) * 0.5)
+	for edge: String in ["left", "right"]:
+		_pad.add_theme_constant_override("margin_" + edge, side)
+	_pad.add_theme_constant_override("margin_top", T.px(6))
+	_pad.add_theme_constant_override("margin_bottom", T.px(16))
+
+
+func _apply_safe_rect(safe: Rect2, bounds: Rect2) -> void:
+	super(safe, bounds)
+	var edge: int = T.px(T.PAD_H - 3.0)
+	_margin.add_theme_constant_override("margin_left", edge + ceili(maxf(0, safe.position.x)))
+	_margin.add_theme_constant_override("margin_right", edge + ceili(maxf(0, bounds.end.x - safe.end.x)))
+	_margin.add_theme_constant_override("margin_top", T.px(6) + ceili(maxf(0, safe.position.y)))
+	_margin.add_theme_constant_override("margin_bottom", T.px(4) + ceili(maxf(0, bounds.end.y - safe.end.y)))
+
+
+func refresh_cosmetic_background() -> void:
+	super()
+	if is_instance_valid(_backdrop):
+		_backdrop.visible = not SettingsService.high_contrast
+		_backdrop.sync_motion()

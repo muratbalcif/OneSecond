@@ -86,6 +86,8 @@ func handle_back() -> void:
 		_refresh()
 	elif page == &"dashboard":
 		SceneRouter.menu()
+	elif page == &"edit_profile":
+		SceneRouter.progression(&"profile")
 	else:
 		SceneRouter.progression()
 
@@ -115,6 +117,7 @@ func _refresh() -> void:
 		&"missions": _missions()
 		&"achievements": _achievements()
 		&"profile": _profile()
+		&"edit_profile": _edit_profile()
 		&"rewards": _rewards()
 	ButtonFeedback.attach_tree(_body, FeedbackService.ui_click, _reduce_motion)
 	_scroll.set_deferred("scroll_vertical", scroll_y)
@@ -736,17 +739,33 @@ func _matches(definition: Dictionary) -> bool:
 
 
 func _profile() -> void:
+	# OS-31 §16: the profile is identity + level + quick actions; stats live in Statistics and
+	# name/avatar editing on its own page.
 	var data: Dictionary = ProgressionService.progression.data
 	var profile: Dictionary = data["profile"]
 	_profile_hero(profile)
-	# Home mirrors the arcade mockup, so these routes live on the Profile tab.
+	var account := Label.new()
+	account.name = "AccountStatus"
+	account.text = SettingsScreen.account_summary()
+	account.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	account.add_theme_font_size_override("font_size", 30)
+	account.add_theme_color_override("font_color", DesignTokens.TEXT_SECONDARY)
+	_body.add_child(account)
 	var links := HBoxContainer.new()
+	links.name = "QuickActions"
 	links.add_theme_constant_override("separation", 16)
 	_body.add_child(links)
 	_profile_link(links, "STATISTICS", &"statistics", DesignTokens.ACCENT, SceneRouter.statistics)
 	_profile_link(links, "COS_CUSTOMIZATION_TITLE", &"shop", DesignTokens.REWARD, SceneRouter.customization)
 	_profile_link(links, "ACTION_SETTINGS", &"settings", DesignTokens.PRIMARY, SceneRouter.settings)
+	var edit: Button = ProgressionWidgets.action(_body, "PROG_EDIT_PROFILE", SceneRouter.progression.bind(&"edit_profile"))
+	edit.name = "EditProfile"
 
+
+## Display name and avatar choice, moved off the main profile (OS-31 §16).
+func _edit_profile() -> void:
+	var data: Dictionary = ProgressionService.progression.data
+	var profile: Dictionary = data["profile"]
 	var identity: VBoxContainer = _profile_section("PROG_DISPLAY_NAME")
 	var name_row := HBoxContainer.new()
 	name_row.add_theme_constant_override("separation", 16)
@@ -775,28 +794,6 @@ func _profile() -> void:
 	for id: String in AVATARS:
 		if id == "avatar_default" or data["cosmetic_entitlements"].has(id):
 			_avatar_choice(choices, id, id == profile["avatar_id"])
-
-	var summary: VBoxContainer = _profile_section("PROG_PROFILE_STATS")
-	var grid := GridContainer.new()
-	grid.columns = 2
-	grid.add_theme_constant_override("h_separation", 16)
-	grid.add_theme_constant_override("v_separation", 16)
-	summary.add_child(grid)
-	var bold: FontVariation = _bold(grid)
-	var icons: Dictionary = {
-		"total_completed_runs": &"play", "total_successful_rounds": &"check", "total_failed_rounds": &"target",
-		"longest_correct_streak": &"bolt", "longest_daily_streak": &"calendar",
-		"completed_daily_challenges": &"calendar", "completed_weekly_challenges": &"trophy",
-	}
-	for key: String in icons:
-		ProgressionWidgets.stat_tile(grid, tr("PROG_PROFILE_" + key.to_upper()), profile[key], icons[key],
-			DesignTokens.TEXT_PRIMARY, bold)
-	var elapsed: int = floori(float(profile["total_active_playtime_ms"]) / 1000.0)
-	ProgressionWidgets.stat_tile(grid, tr("PROG_PLAYTIME"), [floori(float(elapsed) / 60.0), elapsed % 60], &"clock",
-		DesignTokens.TEXT_PRIMARY, bold)
-	ProgressionWidgets.stat_tile(grid, tr("PROG_ACHIEVEMENT_TOTAL"), data["unlocked_achievements"].size(), &"trophy",
-		DesignTokens.REWARD, bold)
-	_records()
 
 
 func _profile_hero(profile: Dictionary) -> void:
@@ -932,47 +929,6 @@ func _save_name(edit: LineEdit) -> void:
 func _select_avatar(id: String) -> void:
 	if not ProgressionService.select_avatar(id):
 		_show_notice(tr("PROG_UPDATE_FAILED"), 3)
-
-
-func _records() -> void:
-	var registry: MiniGameRegistry = (load("res://data/game_rules.tres") as GameRules).registry
-	var records: VBoxContainer = _profile_section("PROG_MODE_RECORDS")
-	for definition: GameModeDefinition in GameModeRegistry.CATALOG:
-		if not definition.record_eligible:
-			continue
-		var mode: StringName = definition.id
-		var row := HBoxContainer.new()
-		row.add_theme_constant_override("separation", 20)
-		records.add_child(row)
-		row.add_child(_mission_art("res://assets/modes/icon_%s.svg" % mode, 80))
-		var lines := VBoxContainer.new()
-		lines.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		lines.add_theme_constant_override("separation", 8)
-		row.add_child(lines)
-		var title := Label.new()
-		title.text = String(definition.name_key)
-		title.add_theme_font_override("font", _bold(title))
-		title.add_theme_font_size_override("font_size", 36)
-		lines.add_child(title)
-		var chips := HFlowContainer.new()
-		chips.add_theme_constant_override("h_separation", 10)
-		chips.add_theme_constant_override("v_separation", 10)
-		lines.add_child(chips)
-		for duration: int in definition.supported_durations:
-			var duration_label: String = tr(RoundDuration.label_key(duration))
-			if definition.category_required:
-				for category: StringName in GameModeRegistry.categories(registry):
-					var best: int = SaveService.store.best_for_mode(mode, duration, category)
-					if best > 0:
-						ProgressionWidgets.pill(chips, tr("PROG_CATEGORY_RECORD") % [
-							tr(ModePresentation.category_key(category)), duration_label, best,
-						], DesignTokens.REWARD)
-			else:
-				var best: int = SaveService.store.best_for_mode(mode, duration)
-				ProgressionWidgets.pill(chips, "%s · %d" % [duration_label, best],
-					DesignTokens.REWARD if best > 0 else DesignTokens.TEXT_SECONDARY)
-		if chips.get_child_count() == 0:
-			ProgressionWidgets.pill(chips, "—", DesignTokens.TEXT_SECONDARY)
 
 
 func _rewards() -> void:

@@ -87,6 +87,84 @@ func _refresh(duration_ms: int) -> void:
 		var mean: int = roundi(float(row["reaction_total_usec"]) / row["reaction_count"] / 1000.0)
 		_text(_details, tr("AVERAGE_REACTION_TIME") % mean)
 	_build_scores()
+	_build_lifetime()
+	_build_mode_records()
+
+
+## Lifetime totals and per-mode records, moved here from the Profile page (OS-31 §16).
+func _build_lifetime() -> void:
+	var data: Dictionary = ProgressionService.progression.data
+	var profile: Dictionary = data["profile"]
+	_text(_details, "PROG_PROFILE_STATS", DesignTokens.HEADING, DesignTokens.TEXT_PRIMARY)
+	var grid := GridContainer.new()
+	grid.name = "LifetimeStats"
+	grid.columns = 2
+	grid.add_theme_constant_override("h_separation", 16)
+	grid.add_theme_constant_override("v_separation", 16)
+	_details.add_child(grid)
+	var bold := FontVariation.new()
+	bold.base_font = grid.get_theme_default_font()
+	bold.variation_embolden = 0.8
+	var icons: Dictionary = {
+		"total_completed_runs": &"play", "total_successful_rounds": &"check", "total_failed_rounds": &"target",
+		"longest_correct_streak": &"bolt", "longest_daily_streak": &"calendar",
+		"completed_daily_challenges": &"calendar", "completed_weekly_challenges": &"trophy",
+	}
+	for key: String in icons:
+		ProgressionWidgets.stat_tile(grid, tr("PROG_PROFILE_" + key.to_upper()), profile[key], icons[key],
+			DesignTokens.TEXT_PRIMARY, bold)
+	var elapsed: int = floori(float(profile["total_active_playtime_ms"]) / 1000.0)
+	ProgressionWidgets.stat_tile(grid, tr("PROG_PLAYTIME"), [floori(float(elapsed) / 60.0), elapsed % 60], &"clock",
+		DesignTokens.TEXT_PRIMARY, bold)
+	ProgressionWidgets.stat_tile(grid, tr("PROG_ACHIEVEMENT_TOTAL"), data["unlocked_achievements"].size(), &"trophy",
+		DesignTokens.REWARD, bold)
+
+
+func _build_mode_records() -> void:
+	var registry: MiniGameRegistry = (load("res://data/game_rules.tres") as GameRules).registry
+	_text(_details, "PROG_MODE_RECORDS", DesignTokens.HEADING, DesignTokens.TEXT_PRIMARY)
+	var records := VBoxContainer.new()
+	records.name = "ModeRecords"
+	records.add_theme_constant_override("separation", 20)
+	_details.add_child(records)
+	for definition: GameModeDefinition in GameModeRegistry.CATALOG:
+		if not definition.record_eligible:
+			continue
+		var mode: StringName = definition.id
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 20)
+		records.add_child(row)
+		var art := TextureRect.new()
+		art.texture = load("res://assets/modes/icon_%s.svg" % mode) as Texture2D
+		art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		art.custom_minimum_size = Vector2(80, 80)
+		art.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		row.add_child(art)
+		var lines := VBoxContainer.new()
+		lines.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		lines.add_theme_constant_override("separation", 8)
+		row.add_child(lines)
+		_text(lines, String(definition.name_key), 36, DesignTokens.TEXT_PRIMARY)
+		var chips := HFlowContainer.new()
+		chips.add_theme_constant_override("h_separation", 10)
+		chips.add_theme_constant_override("v_separation", 10)
+		lines.add_child(chips)
+		for duration: int in definition.supported_durations:
+			var duration_label: String = tr(RoundDuration.label_key(duration))
+			if definition.category_required:
+				for category: StringName in GameModeRegistry.categories(registry):
+					var best: int = SaveService.store.best_for_mode(mode, duration, category)
+					if best > 0:
+						ProgressionWidgets.pill(chips, tr("PROG_CATEGORY_RECORD") % [
+							tr(ModePresentation.category_key(category)), duration_label, best,
+						], DesignTokens.REWARD)
+			else:
+				var best: int = SaveService.store.best_for_mode(mode, duration)
+				ProgressionWidgets.pill(chips, "%s · %d" % [duration_label, best],
+					DesignTokens.REWARD if best > 0 else DesignTokens.TEXT_SECONDARY)
+		if chips.get_child_count() == 0:
+			ProgressionWidgets.pill(chips, "—", DesignTokens.TEXT_SECONDARY)
 
 
 func _add_metric(parent: Container, title_key: String, value: String, icon: StringName) -> void:

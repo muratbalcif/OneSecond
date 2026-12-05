@@ -59,6 +59,8 @@ func _run() -> void:
 		await preload("res://tests/ui_redesign.gd").new().run(self, check)
 	elif arguments[0] == "os30":
 		await preload("res://tests/os30_ui.gd").new().run(self, check, directory)
+	elif arguments[0] == "os31":
+		await preload("res://tests/os31_settings.gd").new().run(self, check, directory)
 	elif arguments[0] == "layout":
 		await preload("res://tests/os06_ui.gd").new()._layout(self, check)
 	elif arguments[0] == "matrix":
@@ -231,9 +233,12 @@ func _test_scene_flow(profile_path: String) -> void:
 	SceneRouter.settings()
 	if not await _wait_scene(SETTINGS):
 		return
-	var language := _find(get_tree().current_scene, "OptionButton") as OptionButton
-	language.select(1)
-	language.item_selected.emit(1)
+	var language := get_tree().current_scene.find_child("Row_os31_language", true, false) as Button
+	if language != null:
+		language.pressed.emit()
+	var turkish := get_tree().current_scene.find_child("Option_tr", true, false) as Button
+	if turkish != null:
+		turkish.pressed.emit()
 	check(TranslationServer.translate(&"ACTION_PLAY") == &"Oyna", "settings activate the Turkish catalog")
 	SceneRouter.menu()
 	if not await _wait_scene(MENU):

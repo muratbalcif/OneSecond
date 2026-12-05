@@ -51,6 +51,7 @@ func run(host: Node, check: Callable, directory: String) -> void:
 		"invalid gains and effect intensity normalize safely")
 
 	var settings: Node = load("res://scenes/settings.tscn").instantiate()
+	settings.set("page", &"game")
 	host.add_child(settings)
 	var sliders: Array[Node] = settings.find_children("*", "HSlider", true, false)
 	check.call(sliders.size() == 4, "settings provides four functional gain controls")

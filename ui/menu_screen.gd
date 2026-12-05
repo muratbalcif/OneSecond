@@ -18,7 +18,6 @@ var _results_label: Label
 var _mode_chips: HBoxContainer
 var _stat_grid: GridContainer
 var _reward_row: HBoxContainer
-var _version_label: Label
 var _result_session: ResultSession
 var _reward_busy: bool = false
 
@@ -31,7 +30,7 @@ func _ready() -> void:
 		Page.GAME_OVER:
 			_build_game_over()
 		Page.SETTINGS:
-			_build_settings()
+			pass # Settings moved to SettingsScreen (scenes/settings.tscn); the value stays for saved scene ints.
 	_refresh_scores()
 
 
@@ -351,76 +350,6 @@ func _leave_to_menu() -> void:
 	SceneRouter.menu()
 
 
-func _build_settings() -> void:
-	header("ACTION_SETTINGS", SceneRouter.menu)
-	var scroll := ScrollContainer.new()
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	scroll.follow_focus = true
-	content.add_child(scroll)
-	var sections := VBoxContainer.new()
-	sections.add_theme_constant_override("separation", 16)
-	sections.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	scroll.add_child(sections)
-
-	var gameplay: VBoxContainer = _section(sections, "SETTINGS_GAMEPLAY")
-	_detail(gameplay, "SELECT_DURATION").add_theme_font_size_override("font_size", DesignTokens.CAPTION + 4)
-	var selector := DurationSelector.new()
-	selector.selected_ms = SaveService.store.round_duration_ms
-	selector.duration_changed.connect(_on_duration_selected)
-	gameplay.add_child(selector)
-	_toggle(gameplay, "SETTINGS_ONE_HANDED", &"accessibility",
-		SettingsService.one_handed, SettingsService.set_one_handed)
-	_toggle(gameplay, "SETTINGS_ADAPTIVE_PRACTICE", &"timer",
-		SettingsService.adaptive_practice, _set_practice)
-
-	var audio: VBoxContainer = _section(sections, "SETTINGS_AUDIO")
-	_toggle(audio, "SOUND_EFFECTS", &"sound", SaveService.store.sound, SettingsService.set_sound)
-	_toggle(audio, "MUSIC", &"music", SaveService.store.music_enabled, SettingsService.set_music_enabled)
-	_toggle(audio, "TIME_WARNINGS", &"timer", SaveService.store.time_warnings, SettingsService.set_time_warnings)
-	_audio_volume(audio, "MASTER_VOLUME", SaveService.store.master_volume, SettingsService.set_master_volume)
-	_audio_volume(audio, "SFX_VOLUME", SaveService.store.sfx_volume, SettingsService.set_sfx_volume)
-	_audio_volume(audio, "UI_VOLUME", SaveService.store.ui_volume, SettingsService.set_ui_volume)
-	_audio_volume(audio, "MUSIC_VOLUME", SaveService.store.music_volume, SettingsService.set_music_volume)
-	var haptics: VBoxContainer = _section(sections, "SETTINGS_HAPTICS_SECTION")
-	_toggle(haptics, "SETTINGS_HAPTICS", &"vibration", SaveService.store.haptics, SettingsService.set_haptics)
-
-	var language: VBoxContainer = _section(sections, "SETTINGS_LANGUAGE")
-	var languages := OptionButton.new()
-	languages.custom_minimum_size.y = DesignTokens.TOUCH
-	languages.fit_to_longest_item = false
-	languages.add_item("LANGUAGE_EN")
-	languages.add_item("LANGUAGE_TR")
-	languages.select(1 if SaveService.store.language == "tr" else 0)
-	languages.item_selected.connect(_set_language)
-	language.add_child(languages)
-
-	var accessibility: VBoxContainer = _section(sections, "SETTINGS_ACCESSIBILITY")
-	_toggle(accessibility, "HIGH_CONTRAST", &"accessibility",
-		SettingsService.high_contrast, SettingsService.set_high_contrast)
-	_toggle(accessibility, "REDUCED_MOTION", &"timer",
-		SettingsService.reduced_motion, SettingsService.set_reduced_motion)
-	_detail(accessibility, "EFFECT_INTENSITY")
-	var intensity := OptionButton.new()
-	intensity.custom_minimum_size.y = DesignTokens.TOUCH
-	intensity.fit_to_longest_item = false
-	intensity.add_item("EFFECT_MINIMAL", SaveStore.EffectIntensity.MINIMAL)
-	intensity.add_item("EFFECT_STANDARD", SaveStore.EffectIntensity.STANDARD)
-	intensity.add_item("EFFECT_ENHANCED", SaveStore.EffectIntensity.ENHANCED)
-	intensity.select(SaveService.store.effect_intensity)
-	intensity.item_selected.connect(func(index: int) -> void:
-		SettingsService.set_effect_intensity(intensity.get_item_id(index)))
-	accessibility.add_child(intensity)
-
-	var about: VBoxContainer = _section(sections, "SETTINGS_ABOUT")
-	var privacy: VBoxContainer = _section(sections, "MONETIZATION_PRIVACY")
-	var privacy_options: Button = _action(privacy, "MONETIZATION_PRIVACY_OPTIONS", &"settings", MonetizationService.show_privacy_options)
-	privacy_options.disabled = not MonetizationService.privacy_options_available()
-	_action(about, "TUTORIAL", &"play", SceneRouter.tutorial)
-	_version_label = _detail(about, "")
-	_detail(about, "ABOUT_PRIVACY")
-	_detail(about, "ABOUT_LICENSES")
-
 
 func _action(parent: Container, key: String, icon: StringName, run: Callable, primary: bool = false) -> Button:
 	var item := ArcadeButton.new()
@@ -437,67 +366,8 @@ func _action(parent: Container, key: String, icon: StringName, run: Callable, pr
 	return item
 
 
-func _section(parent: VBoxContainer, key: String) -> VBoxContainer:
-	var title := Label.new()
-	title.text = key
-	title.add_theme_font_size_override("font_size", DesignTokens.HEADING)
-	title.add_theme_font_override("font", _bold_font(parent))
-	title.add_theme_color_override("font_color", DesignTokens.ACCENT)
-	parent.add_child(title)
-	var card := PanelContainer.new()
-	var panel := StyleBoxFlat.new()
-	panel.bg_color = Color("#161B2E")
-	panel.border_color = Color("#2C3452")
-	panel.set_border_width_all(2)
-	panel.set_corner_radius_all(26)
-	panel.content_margin_left = 24
-	panel.content_margin_right = 24
-	panel.content_margin_top = 16
-	panel.content_margin_bottom = 16
-	card.add_theme_stylebox_override("panel", panel)
-	parent.add_child(card)
-	var section := VBoxContainer.new()
-	section.add_theme_constant_override("separation", 8)
-	card.add_child(section)
-	return section
 
 
-func _detail(parent: VBoxContainer, message: String) -> Label:
-	var item := Label.new()
-	item.text = message
-	item.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	item.add_theme_font_size_override("font_size", DesignTokens.BODY)
-	item.add_theme_color_override("font_color", DesignTokens.TEXT_SECONDARY)
-	parent.add_child(item)
-	return item
-
-
-func _toggle(parent: VBoxContainer, key: String, icon: StringName, enabled: bool, update: Callable) -> void:
-	var item := ArcadeSwitch.new()
-	item.text = key
-	item.icon = ArcadeIcons.texture(icon)
-	item.add_theme_font_size_override("font_size", DesignTokens.BODY)
-	item.custom_minimum_size.y = DesignTokens.TOUCH
-	item.set_pressed_no_signal(enabled)
-	item.custom_minimum_size.y = 112
-	item.add_theme_stylebox_override("normal", StyleBoxEmpty.new())
-	var hover := StyleBoxFlat.new()
-	hover.bg_color = Color(1, 1, 1, 0.04)
-	hover.set_corner_radius_all(16)
-	item.add_theme_stylebox_override("pressed", StyleBoxEmpty.new())
-	for state: StringName in [&"hover", &"hover_pressed"]:
-		item.add_theme_stylebox_override(state, hover)
-	item.add_theme_color_override("font_pressed_color", DesignTokens.TEXT_PRIMARY)
-	item.add_theme_color_override("font_hover_pressed_color", DesignTokens.TEXT_PRIMARY)
-	item.toggled.connect(update)
-	parent.add_child(item)
-
-
-func _audio_volume(parent: VBoxContainer, key: String, gain: float, update: Callable) -> void:
-	var row := VolumeSettingRow.new()
-	row.configure(key, gain)
-	row.adjusted.connect(update)
-	parent.add_child(row)
 
 
 func _notification(what: int) -> void:
@@ -515,9 +385,6 @@ func is_new_record() -> bool:
 
 
 func _refresh_scores() -> void:
-	if _version_label != null:
-		var version: String = str(ProjectSettings.get_setting("application/config/version", ""))
-		_version_label.text = tr("APP_VERSION") % (version if not version.is_empty() else "1.0")
 	if _score_label != null:
 		if run_configuration != null and run_configuration.daily_challenge != null and run_performance != null:
 			_refresh_daily_result()
@@ -599,22 +466,12 @@ func _mode_stats(mode: StringName) -> Array[Array]:
 	return stats
 
 
-func _on_duration_selected(duration_ms: int) -> void:
-	SettingsService.set_round_duration(duration_ms)
-	_refresh_scores()
-
 
 func _restart() -> void:
 	ResultSessionService.finalize_if_needed(_result_session)
 	SceneRouter.play(run_configuration)
 
 
-func _set_language(index: int) -> void:
-	SettingsService.set_language("tr" if index == 1 else "en")
-
-
-func _set_practice(enabled: bool) -> void:
-	SettingsService.adaptive_practice = enabled
 
 
 func _play_mode() -> void:

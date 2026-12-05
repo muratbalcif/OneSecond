@@ -30,6 +30,7 @@ run_godot --quit-after 10
 run_godot res://tests/smoke.tscn -- smoke "$test_directory"
 run_godot res://tests/smoke.tscn -- ui_redesign "$test_directory"
 run_godot res://tests/smoke.tscn -- os30 "$test_directory"
+run_godot res://tests/smoke.tscn -- os31 "$test_directory"
 run_godot res://tests/smoke.tscn -- reload "$test_directory"
 run_godot res://tests/smoke.tscn -- matrix "$test_directory"
 run_godot res://tests/smoke.tscn -- feedback "$test_directory"

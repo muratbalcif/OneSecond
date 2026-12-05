@@ -36,7 +36,8 @@ static func avatar_texture(avatar_id: String) -> Texture2D:
 	return load(path) as Texture2D if ResourceLoader.exists(path) else T.texture("helmet_avatar")
 
 
-static func header(parent: Container, back: Callable) -> Control:
+static func header(parent: Container, back: Callable, title_key: String = "OS30_PROGRESSION_TITLE",
+		back_key: String = "ACTION_MENU") -> Control:
 	var row := HBoxContainer.new()
 	row.name = "PageHeader"
 	row.custom_minimum_size.y = T.px(44)
@@ -46,8 +47,8 @@ static func header(parent: Container, back: Callable) -> Control:
 	back_button.name = "Back"
 	back_button.focus_mode = Control.FOCUS_ALL
 	back_button.custom_minimum_size = Vector2.ONE * T.px(T.TOUCH_MIN)
-	back_button.tooltip_text = "ACTION_MENU"
-	back_button.accessibility_name = TranslationServer.translate("ACTION_MENU")
+	back_button.tooltip_text = back_key
+	back_button.accessibility_name = TranslationServer.translate(back_key)
 	for state: StringName in [&"normal", &"hover", &"pressed", &"hover_pressed", &"focus", &"disabled"]:
 		var circle := StyleBoxFlat.new()
 		circle.bg_color = Color("#1A1F3D", 0.85) if state in [&"normal", &"disabled"] else Color("#262C55")
@@ -62,7 +63,7 @@ static func header(parent: Container, back: Callable) -> Control:
 	back_button.add_theme_constant_override("icon_max_width", T.px(16))
 	back_button.pressed.connect(back)
 	row.add_child(back_button)
-	var title := T.label(row, "OS30_PROGRESSION_TITLE", T.FONT_SCREEN_TITLE, T.TEXT, 0.95)
+	var title := T.label(row, title_key, T.FONT_SCREEN_TITLE, T.TEXT, 0.95)
 	title.name = "Title"
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL

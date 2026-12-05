@@ -3930,3 +3930,373 @@ msgstr "Alınmaya hazır"
 
 msgid "OS30_LOCAL_PLAYER"
 msgstr "Yerel Oyuncu"
+
+# OS-31/OS-32 Settings, Game Settings, Account & Security
+msgid "ACTION_BACK"
+msgstr "Geri"
+
+msgid "OS10_CANCEL"
+msgstr "İptal"
+
+msgid "OS10_CLOUD_SYNC"
+msgstr "Bulut Senkronizasyonu"
+
+msgid "OS10_DELETE_ACCOUNT"
+msgstr "Hesabı Sil"
+
+msgid "OS10_CONFIRM_DELETE"
+msgstr "Bu işlem çevrim içi hesabını kalıcı olarak siler. Geri alınamaz."
+
+msgid "OS31_ON"
+msgstr "Açık"
+
+msgid "OS31_OFF"
+msgstr "Kapalı"
+
+msgid "OS31_GAME_SETTINGS"
+msgstr "Oyun Ayarları"
+
+msgid "OS31_GAME_SETTINGS_HINT"
+msgstr "Oyun deneyimini ve hesap tercihlerini özelleştir."
+
+msgid "OS31_GAME"
+msgstr "Oyun"
+
+msgid "OS31_SOUND_EFFECTS"
+msgstr "Ses Efektleri"
+
+msgid "OS31_MUSIC"
+msgstr "Müzik"
+
+msgid "OS31_VIBRATION"
+msgstr "Titreşim"
+
+msgid "OS31_VISUAL_EFFECTS"
+msgstr "Görsel Efektler"
+
+msgid "OS31_VISUAL_EFFECTS_HINT"
+msgstr "Yalnızca süs efektleri. Cevap geri bildirimi her zaman açık kalır."
+
+msgid "OS31_GAMEPLAY"
+msgstr "Oynanış"
+
+msgid "OS31_ROUND_DURATION"
+msgstr "Tur Süresi"
+
+msgid "OS31_COMPETITIVE_RULES"
+msgstr "Dereceli, Günlük ve Düellolar kendi kurallarını kullanır."
+
+msgid "OS31_VOLUME"
+msgstr "Ses Düzeyi"
+
+msgid "OS31_ACCOUNT"
+msgstr "Hesap"
+
+msgid "OS31_LANGUAGE"
+msgstr "Dil"
+
+msgid "OS31_RESTORE_PURCHASES"
+msgstr "Satın Alımları Geri Yükle"
+
+msgid "OS31_SUPPORT"
+msgstr "Destek"
+
+msgid "OS31_HELP_FAQ"
+msgstr "Yardım ve SSS"
+
+msgid "OS31_CONTACT_US"
+msgstr "Bize Ulaşın"
+
+msgid "OS31_ABOUT"
+msgstr "Hakkında"
+
+msgid "OS31_PRIVACY_POLICY"
+msgstr "Gizlilik Politikası"
+
+msgid "OS31_SYNCED"
+msgstr "Senkronize"
+
+msgid "OS31_SYNCING"
+msgstr "Senkronize Ediliyor"
+
+msgid "OS32_GAME_SETTINGS_HINT"
+msgstr "Oyun deneyimini özelleştir"
+
+msgid "OS32_ACCOUNT_SECURITY"
+msgstr "Hesap ve Güvenlik"
+
+msgid "OS32_ACCOUNT_HINT"
+msgstr "Hesabını, güvenliğini ve verilerini yönet."
+
+msgid "OS32_SIGNED_IN_AS"
+msgstr "%s olarak giriş yapıldı"
+
+msgid "OS32_ONLINE_UNAVAILABLE"
+msgstr "Çevrim içi hizmetler şu anda kullanılamıyor."
+
+msgid "OS32_PREFERENCES"
+msgstr "Tercihler"
+
+msgid "OS32_NOTIFICATIONS"
+msgstr "Bildirimler"
+
+msgid "OS32_PURCHASES"
+msgstr "Satın Alımlar"
+
+msgid "OS32_PRIVACY_TERMS"
+msgstr "Gizlilik ve Koşullar"
+
+msgid "OS32_RESTORING"
+msgstr "Geri yükleniyor"
+
+msgid "OS32_RESTORE_DONE"
+msgstr "Kontrol edildi"
+
+msgid "OS32_RESTORE_FAILED"
+msgstr "Tekrar dene"
+
+msgid "OS32_UNAVAILABLE"
+msgstr "Kullanılamıyor"
+
+msgid "OS32_NOT_CONFIGURED"
+msgstr "Ayarlanmadı"
+
+msgid "OS32_SECURITY"
+msgstr "Güvenlik"
+
+msgid "OS32_DISPLAY_NAME"
+msgstr "Görünen Ad"
+
+msgid "OS32_DISPLAY_NAME_HINT"
+msgstr "Sıralamalarda görünen adın. 1–24 harf, rakam, boşluk veya . _ ' -"
+
+msgid "OS32_DISPLAY_NAME_LENGTH"
+msgstr "1 ile 24 karakter kullan."
+
+msgid "OS32_DISPLAY_NAME_INVALID"
+msgstr "Bu adda izin verilmeyen karakterler var."
+
+msgid "OS32_SAVE"
+msgstr "Kaydet"
+
+msgid "OS32_EMAIL"
+msgstr "E-posta"
+
+msgid "OS32_RECOVERY_CODE"
+msgstr "Kurtarma Kodu"
+
+msgid "OS32_RECOVERY_HINT"
+msgstr "Hesabını kurtarmak için kullan"
+
+msgid "OS32_RECOVERY_EXPLAIN"
+msgstr "Kurtarma kodun, şifreni unutursan sıfırlamanı sağlar. Yalnızca korumalı bir kopyasını saklarız; bu yüzden mevcut kod tekrar gösterilemez."
+
+msgid "OS32_RECOVERY_ROTATE_WARNING"
+msgstr "Yeni kod oluşturmak önceki kodunu geçersiz kılar. Yenisini güvenli bir yerde sakla."
+
+msgid "OS32_SESSION_MANAGEMENT"
+msgstr "Oturum Yönetimi"
+
+msgid "OS32_SESSIONS_HINT"
+msgstr "Her yerden çıkış yap"
+
+msgid "OS32_SESSIONS_EXPLAIN"
+msgstr "Tüm cihazlardan çıkış yapmak, bu cihaz dahil her oturumu sonlandırır. Tekrar giriş yapmak için şifren gerekir."
+
+msgid "OS32_SESSIONS_LIST_UNAVAILABLE"
+msgstr "Giriş yapılmış cihazların listesi henüz kullanılamıyor."
+
+msgid "OS32_SIGN_OUT_ALL"
+msgstr "Tüm Cihazlardan Çıkış Yap"
+
+msgid "OS32_SIGN_OUT_ALL_CONFIRM"
+msgstr "Reflex Rush'tan şimdi tüm cihazlarda çıkış yapılsın mı?"
+
+msgid "OS32_CURRENT_PASSWORD_REQUIRED"
+msgstr "Mevcut şifreni gir."
+
+msgid "OS32_PASSWORD_RULES"
+msgstr "En az 6 karakter kullan. Yeni şifren her cihazda eskisinin yerini alır."
+
+msgid "OS32_CONFIRM"
+msgstr "Onayla"
+
+msgid "OS32_DATA_SYNC"
+msgstr "Veri ve Senkronizasyon"
+
+msgid "OS32_SYNC_STATUS"
+msgstr "Durum"
+
+msgid "OS32_SYNC_PENDING"
+msgstr "Bekliyor"
+
+msgid "OS32_SYNC_FAILED"
+msgstr "Senkronizasyon Başarısız"
+
+msgid "OS32_SIGN_IN_REQUIRED"
+msgstr "Giriş Gerekli"
+
+msgid "OS32_LAST_SYNC"
+msgstr "Son senkronizasyon: Bugün %s"
+
+msgid "OS32_NOT_SYNCED_YET"
+msgstr "Bu oturumda henüz senkronize edilmedi"
+
+msgid "OS32_SYNCED_DATA"
+msgstr "Hesabına Kaydedilenler"
+
+msgid "OS32_DATA_PREFERENCES"
+msgstr "Oyun tercihleri"
+
+msgid "OS32_DATA_STATISTICS"
+msgstr "Toplam istatistikler"
+
+msgid "OS32_DATA_WALLET"
+msgstr "SC cüzdanı ve satın alımlar"
+
+msgid "OS32_DATA_CLOUD"
+msgstr "Bulut"
+
+msgid "OS32_DATA_SERVER"
+msgstr "Sunucu"
+
+msgid "OS32_DATA_DEVICE_ONLY"
+msgstr "Rekorlar, görevler, başarımlar ve kozmetikler bu cihazda kalır."
+
+msgid "OS32_SYNC_NOW"
+msgstr "Şimdi Senkronize Et"
+
+msgid "OS32_DOWNLOAD_DATA"
+msgstr "Verilerimi İndir"
+
+msgid "OS32_EXPORT_EXPLAIN"
+msgstr "Çevrim içi hesabının sakladığı verilerin bir kopyasını al: profil, ayarlar, ilerleme, başarımlar, ödüller ve kabul edilen skorlar. Şifreler, kurtarma kodları ve giriş anahtarları asla dahil edilmez."
+
+msgid "OS32_REQUEST_EXPORT"
+msgstr "Verilerimi Al"
+
+msgid "OS32_EXPORTING"
+msgstr "Verilerin hazırlanıyor…"
+
+msgid "OS32_EXPORT_READY"
+msgstr "Verilerin aşağıda hazır."
+
+msgid "OS32_COPY_EXPORT"
+msgstr "Verileri Kopyala"
+
+msgid "OS32_COPIED"
+msgstr "Kopyalandı."
+
+msgid "OS32_DELETE_HINT"
+msgstr "Hesabını kalıcı olarak sil"
+
+msgid "OS32_DELETE_TITLE"
+msgstr "Hesabın silinsin mi?"
+
+msgid "OS32_DELETE_CONSEQUENCES"
+msgstr "Çevrim içi profilin, kullanıcı adın, arkadaşların, düelloların, dereceli geçmişin ve bulut verilerin silinir ve her yerden çıkış yapılır. Satın alma ve mali kayıtlar yasaların gerektirdiği durumlarda saklanabilir. Yalnızca bu cihazdaki ilerleme bu cihazda kalır."
+
+msgid "OS32_CONFIRMATION"
+msgstr "Onay"
+
+msgid "OS32_DELETE_UNDERSTAND"
+msgstr "Bunun geri alınamayacağını anlıyorum"
+
+msgid "OS32_DELETING"
+msgstr "Hesabın siliniyor…"
+
+msgid "OS32_SIGN_OUT_HINT"
+msgstr "Kullanıcı adın ve şifrenle istediğin zaman tekrar giriş yapabilirsin."
+
+msgid "OS32_SIGN_OUT_PENDING"
+msgstr "Bazı ilerlemeler henüz senkronize edilmedi. Şimdi çıkış yaparsan yalnızca bu cihazda kalır."
+
+msgid "OS32_GUEST_BENEFITS"
+msgstr "Tercihlerini, istatistiklerini ve satın alımlarını güvende tutmak ve diğer cihazlarda kullanmak için hesap oluştur."
+
+msgid "OS32_SHOW_PASSWORD"
+msgstr "Şifreyi göster"
+
+msgid "OS32_HIDE_PASSWORD"
+msgstr "Şifreyi gizle"
+
+msgid "OS32_LOADING"
+msgstr "Yükleniyor…"
+
+msgid "OS32_NOTIFICATIONS_DELIVERY"
+msgstr "Seçimlerin hesabına kaydedilir. Bu cihazda anlık bildirim almak için sistem ayarlarında bildirim izni de gerekir."
+
+msgid "OS32_NOTIFY_SOCIAL"
+msgstr "Arkadaşlık İstekleri"
+
+msgid "OS32_NOTIFY_DUELS"
+msgstr "Düello Davetleri"
+
+msgid "OS32_NOTIFY_DAILY"
+msgstr "Günlük Görevler"
+
+msgid "OS32_NOTIFY_SEASONS"
+msgstr "Sezon Güncellemeleri"
+
+msgid "OS32_REPLAY_TUTORIAL"
+msgstr "Eğitimi Tekrar Oyna"
+
+msgid "OS32_FAQ_Q1"
+msgstr "Nasıl oynanır?"
+
+msgid "OS32_FAQ_A1"
+msgstr "Her tur kısa bir görev gösterir. Süre dolmadan doğru cevap vererek oyununu sürdür."
+
+msgid "OS32_FAQ_Q2"
+msgstr "Tur Süresi neyi değiştirir?"
+
+msgid "OS32_FAQ_A2"
+msgstr "Her tur için ne kadar süren olduğunu 1 ile 5 saniye arasında belirler. Daha kısa, daha zordur. Rekorlar her süre için ayrı tutulur."
+
+msgid "OS32_FAQ_Q3"
+msgstr "İlerlemem çevrim içi kaydediliyor mu?"
+
+msgid "OS32_FAQ_A3"
+msgstr "Giriş yaptığında tercihlerin ve toplam istatistiklerin hesabına senkronize edilir. Diğer ilerleme bu cihazda kalır."
+
+msgid "OS32_FAQ_Q4"
+msgstr "Bir satın alımım kayboldu. Ne yapabilirim?"
+
+msgid "OS32_FAQ_A4"
+msgstr "Aynı hesapla giriş yap, ardından Ayarlar'daki Satın Alımları Geri Yükle'yi kullan."
+
+msgid "OS32_APP_NAME"
+msgstr "Reflex Rush"
+
+msgid "OS32_DEVELOPER"
+msgstr "MZG Studio"
+
+msgid "OS32_COPYRIGHT"
+msgstr "© MZG Studio. Tüm hakları saklıdır."
+
+msgid "OS32_LICENSES"
+msgstr "Lisanslar"
+
+msgid "OS32_TERMS"
+msgstr "Hizmet Koşulları"
+
+msgid "OS32_PRIVACY_SUMMARY"
+msgstr "Rekorların ve ayarların bu cihazda saklanır. Giriş yaptığında hesabın, oyun tercihlerin ve toplam istatistiklerin Reflex Rush çevrim içi hizmetlerinde de saklanır."
+
+msgid "OS32_DELETION_INFO"
+msgstr "Hesap Silme"
+
+msgid "OS32_DELETION_INFO_HINT"
+msgstr "Çevrim içi hesabını Hesap ve Güvenlik bölümünden sil"
+
+msgid "OS32_PRIVACY_CHOICES"
+msgstr "Gizlilik Seçenekleri"
+
+msgid "OS32_CHANGE_PASSWORD"
+msgstr "Şifre Değiştir"
+
+msgid "OS32_SIGN_OUT"
+msgstr "Çıkış Yap"
+
+msgid "PROG_EDIT_PROFILE"
+msgstr "Profili Düzenle"

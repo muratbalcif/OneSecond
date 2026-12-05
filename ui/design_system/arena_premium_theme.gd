@@ -39,6 +39,22 @@ const BORDER_CYAN: Color = Color("#27DDEB")
 const BORDER_GREEN: Color = Color("#30E8C4")
 const BORDER_GOLD: Color = Color("#E9B94A")
 
+## OS-31/OS-32 settings controls.
+const TOGGLE_ON: Color = Color("#30D982")
+const TOGGLE_OFF: Color = Color("#343B52")
+const DIVIDER: Color = Color("#2A3058")
+const SUCCESS: Color = Color("#30D982")
+const WARNING: Color = Color("#FBBF24")
+const DANGER: Color = Color("#FB527D")
+const SETTINGS_ASSET_DIR: String = "res://assets/settings/"
+## Every settings icon/illustration; tests assert they all load.
+const SETTINGS_ASSETS: Array[String] = ["gear_hero", "shield_hero", "gear", "gamepad", "speaker", "music",
+	"vibration", "sparkles", "target", "stopwatch", "bars_up", "bar_chart", "player", "shield_check",
+	"cloud_check", "globe", "restore", "lifebuoy", "docs", "envelope", "info", "lock", "key", "devices",
+	"download", "trash", "logout", "bell", "hand", "motion", "contrast", "volume", "warning_sound", "practice",
+	"tutorial", "privacy", "terms", "choices", "name_tag", "eye", "eye_off", "copy", "sync", "check_badge",
+	"back", "chevron", "avatar_guest"]
+
 ## Logical sizes (see spec §3/§6).
 const PAD_H: float = 12.0
 const GAP: float = 11.0
@@ -74,7 +90,7 @@ static func px(logical: float) -> int:
 
 
 static func texture(id: String) -> Texture2D:
-	var path: String = ASSET_DIR + id + ".svg"
+	var path: String = (SETTINGS_ASSET_DIR if id in SETTINGS_ASSETS else ASSET_DIR) + id + ".svg"
 	return ResourceLoader.load(path) as Texture2D if ResourceLoader.exists(path) else null
 
 
@@ -189,6 +205,28 @@ static func list_row(border_a: Color = Color("#3D4A8F"), border_b: Color = Color
 	return {"radius": 13.0, "border_width": 1.1, "fill_a": Color("#171B3B"), "fill_b": Color("#12152E"),
 		"gradient_angle": 0.0, "border_a": border_a, "border_b": border_b, "inner_glow": 0.2,
 		"glow_color": Color(border_b, 0.18), "glow_size": 3.0}
+
+
+## Settings hero: dark purple, cyan-to-magenta border, diagonal rays (OS-31 §7).
+static func settings_hero() -> Dictionary:
+	return {"radius": 16.0, "border_width": 1.4, "fill_a": Color("#1E1650"), "fill_b": Color("#100F2E"),
+		"gradient_angle": 0.4, "border_a": Color("#2FE6F0"), "border_b": Color("#B65CFF"),
+		"glow_color": Color(PURPLE, 0.40), "glow_size": 8.0, "spot_a": Color(CYAN, 0.10),
+		"spot_a_geo": Vector3(0.05, 0.95, 0.55), "spot_b": Color(MAGENTA, 0.30),
+		"spot_b_geo": Vector3(0.82, 0.55, 0.5), "rays": 0.10, "inner_glow": 0.35}
+
+
+## Grouped settings panel: navy gradient, thin purple neon border (OS-31 §9).
+static func settings_section() -> Dictionary:
+	return {"radius": 15.0, "border_width": 1.1, "fill_a": Color("#161A36"), "fill_b": Color("#111430"),
+		"gradient_angle": 1.2, "border_a": Color("#9A5BFF"), "border_b": Color("#7442E8"),
+		"glow_color": Color(PURPLE, 0.22), "glow_size": 4.0, "inner_glow": 0.18}
+
+
+static func danger_button() -> Dictionary:
+	return {"fill_a": Color("#1A1530"), "fill_b": Color("#17142C"), "gradient_angle": 0.0,
+		"border_a": Color("#FB527D"), "border_b": Color("#F052C6"), "glow_color": Color(DANGER, 0.30),
+		"glow_size": 5.0, "top_highlight": 0.0, "inner_glow": 0.25}
 
 
 static func purple_button() -> Dictionary:

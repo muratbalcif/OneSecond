@@ -12,6 +12,8 @@ var features: Dictionary = {}
 var player: Dictionary = {}
 var last_code: String
 var sync_status: String = ""
+## Unix seconds of the last successful cloud sync in this app session (0 = none yet). Not persisted.
+var last_sync_unix: float = 0.0
 var _base: String
 var _http: OnlineHttp
 var _auth: OnlineAuth
@@ -269,6 +271,7 @@ func clear_local_account_cache() -> void:
 	_ranked_receipt_payloads.clear()
 	_persist_ranked()
 	sync_status = ""
+	last_sync_unix = 0.0
 
 
 func _complete_custom_token_login(custom_token: String, epoch: int) -> bool:
@@ -317,10 +320,14 @@ func _hydrate_server_authoritative() -> void:
 
 
 func run_cloud_sync() -> void:
+	if sync_status == "pending":
+		return # One sync at a time; a second tap while syncing is ignored.
 	sync_status = "pending"
 	changed.emit()
 	var code: String = await sync_cloud()
 	sync_status = "completed" if code.is_empty() else code
+	if code.is_empty():
+		last_sync_unix = Time.get_unix_time_from_system()
 	changed.emit()
 
 

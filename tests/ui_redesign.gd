@@ -37,6 +37,8 @@ func run(runner: Node, check: Callable) -> void:
 			await runner.get_tree().process_frame
 	TranslationServer.set_locale(locale)
 	for path: String in NAVIGATION_ROUTES:
+		if path == "res://scenes/settings.tscn":
+			continue # OS-31: Settings is a secondary screen without the main bottom navigation.
 		var screen := (load(path) as PackedScene).instantiate() as SafeScreen
 		if path == "res://scenes/progression.tscn":
 			screen.set("page", &"profile")
@@ -75,6 +77,8 @@ func run(runner: Node, check: Callable) -> void:
 	Input.emulate_touch_from_mouse = true
 	for path: String in ["res://scenes/cosmetic_shop.tscn", "res://scenes/settings.tscn", "res://scenes/statistics.tscn"]:
 		var long_page := (load(path) as PackedScene).instantiate() as SafeScreen
+		if path == "res://scenes/settings.tscn":
+			long_page.set("page", &"game")
 		viewport.add_child(long_page)
 		for frame: int in 3:
 			await runner.get_tree().process_frame

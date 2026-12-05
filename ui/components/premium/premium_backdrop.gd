@@ -13,7 +13,15 @@ func _init(variant: StringName = &"arena") -> void:
 	var shader_material := ShaderMaterial.new()
 	shader_material.shader = SHADER
 	material = shader_material
-	if variant == &"progression":
+	if variant == &"settings":
+		# OS-31: beams gather around the header, content area stays dark, purple haze at the bottom.
+		shader_material.set_shader_parameter("top_color", Color("#1A1442"))
+		shader_material.set_shader_parameter("mid_color", Color("#0B0D22"))
+		shader_material.set_shader_parameter("bottom_color", Color("#1A1240"))
+		shader_material.set_shader_parameter("ray_strength", 0.75)
+		shader_material.set_shader_parameter("ray_reach", 0.16)
+		shader_material.set_shader_parameter("particles", 0.35)
+	elif variant == &"progression":
 		shader_material.set_shader_parameter("top_color", Color("#1A1338"))
 		shader_material.set_shader_parameter("mid_color", Color("#0E1029"))
 		shader_material.set_shader_parameter("bottom_color", Color("#080A18"))

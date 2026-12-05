@@ -229,7 +229,9 @@ func header(title_key: String, back: Callable, back_key: String = "ACTION_MENU")
 
 
 func _shows_bottom_navigation() -> bool:
-	return not scene_file_path in ["res://scenes/gameplay.tscn", "res://scenes/tutorial.tscn", "res://scenes/ranked_gameplay.tscn"]
+	# Settings is a secondary screen reached from Profile; it returns with its own back button.
+	return not scene_file_path in ["res://scenes/gameplay.tscn", "res://scenes/tutorial.tscn", "res://scenes/ranked_gameplay.tscn",
+		"res://scenes/settings.tscn"]
 
 
 func _active_destination() -> int:
@@ -239,7 +241,7 @@ func _active_destination() -> int:
 		"res://scenes/cosmetic_shop.tscn":
 			return 2
 		"res://scenes/progression.tscn":
-			return 3 if get("page") in [&"profile", &"dashboard"] else -1
+			return 3 if get("page") in [&"profile", &"dashboard", &"edit_profile"] else -1
 		"res://scenes/competition.tscn", "res://scenes/competition_leaderboards.tscn", \
 		"res://scenes/ranked_dashboard.tscn", "res://scenes/ranked_result.tscn", \
 		"res://scenes/daily_dashboard.tscn", "res://scenes/daily_result.tscn", \

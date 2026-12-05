@@ -3930,3 +3930,373 @@ msgstr "Ready to claim"
 
 msgid "OS30_LOCAL_PLAYER"
 msgstr "Local Player"
+
+# OS-31/OS-32 Settings, Game Settings, Account & Security
+msgid "ACTION_BACK"
+msgstr "Back"
+
+msgid "OS10_CANCEL"
+msgstr "Cancel"
+
+msgid "OS10_CLOUD_SYNC"
+msgstr "Cloud Sync"
+
+msgid "OS10_DELETE_ACCOUNT"
+msgstr "Delete Account"
+
+msgid "OS10_CONFIRM_DELETE"
+msgstr "This permanently deletes your online account. This cannot be undone."
+
+msgid "OS31_ON"
+msgstr "On"
+
+msgid "OS31_OFF"
+msgstr "Off"
+
+msgid "OS31_GAME_SETTINGS"
+msgstr "Game Settings"
+
+msgid "OS31_GAME_SETTINGS_HINT"
+msgstr "Customize your game experience and account preferences."
+
+msgid "OS31_GAME"
+msgstr "Game"
+
+msgid "OS31_SOUND_EFFECTS"
+msgstr "Sound Effects"
+
+msgid "OS31_MUSIC"
+msgstr "Music"
+
+msgid "OS31_VIBRATION"
+msgstr "Vibration"
+
+msgid "OS31_VISUAL_EFFECTS"
+msgstr "Visual Effects"
+
+msgid "OS31_VISUAL_EFFECTS_HINT"
+msgstr "Decorative effects only. Answer feedback always stays on."
+
+msgid "OS31_GAMEPLAY"
+msgstr "Gameplay"
+
+msgid "OS31_ROUND_DURATION"
+msgstr "Round Duration"
+
+msgid "OS31_COMPETITIVE_RULES"
+msgstr "Ranked, Daily and Duels use their own rules."
+
+msgid "OS31_VOLUME"
+msgstr "Volume"
+
+msgid "OS31_ACCOUNT"
+msgstr "Account"
+
+msgid "OS31_LANGUAGE"
+msgstr "Language"
+
+msgid "OS31_RESTORE_PURCHASES"
+msgstr "Restore Purchases"
+
+msgid "OS31_SUPPORT"
+msgstr "Support"
+
+msgid "OS31_HELP_FAQ"
+msgstr "Help & FAQ"
+
+msgid "OS31_CONTACT_US"
+msgstr "Contact Us"
+
+msgid "OS31_ABOUT"
+msgstr "About"
+
+msgid "OS31_PRIVACY_POLICY"
+msgstr "Privacy Policy"
+
+msgid "OS31_SYNCED"
+msgstr "Synced"
+
+msgid "OS31_SYNCING"
+msgstr "Syncing"
+
+msgid "OS32_GAME_SETTINGS_HINT"
+msgstr "Customize your gameplay experience"
+
+msgid "OS32_ACCOUNT_SECURITY"
+msgstr "Account & Security"
+
+msgid "OS32_ACCOUNT_HINT"
+msgstr "Manage your account, security and data."
+
+msgid "OS32_SIGNED_IN_AS"
+msgstr "Signed in as %s"
+
+msgid "OS32_ONLINE_UNAVAILABLE"
+msgstr "Online services are not available right now."
+
+msgid "OS32_PREFERENCES"
+msgstr "Preferences"
+
+msgid "OS32_NOTIFICATIONS"
+msgstr "Notifications"
+
+msgid "OS32_PURCHASES"
+msgstr "Purchases"
+
+msgid "OS32_PRIVACY_TERMS"
+msgstr "Privacy & Terms"
+
+msgid "OS32_RESTORING"
+msgstr "Restoring"
+
+msgid "OS32_RESTORE_DONE"
+msgstr "Checked"
+
+msgid "OS32_RESTORE_FAILED"
+msgstr "Try again"
+
+msgid "OS32_UNAVAILABLE"
+msgstr "Unavailable"
+
+msgid "OS32_NOT_CONFIGURED"
+msgstr "Not configured"
+
+msgid "OS32_SECURITY"
+msgstr "Security"
+
+msgid "OS32_DISPLAY_NAME"
+msgstr "Display Name"
+
+msgid "OS32_DISPLAY_NAME_HINT"
+msgstr "Your public name on leaderboards. 1–24 letters, numbers, spaces or . _ ' -"
+
+msgid "OS32_DISPLAY_NAME_LENGTH"
+msgstr "Use 1 to 24 characters."
+
+msgid "OS32_DISPLAY_NAME_INVALID"
+msgstr "This name has characters that are not allowed."
+
+msgid "OS32_SAVE"
+msgstr "Save"
+
+msgid "OS32_EMAIL"
+msgstr "Email"
+
+msgid "OS32_RECOVERY_CODE"
+msgstr "Recovery Code"
+
+msgid "OS32_RECOVERY_HINT"
+msgstr "Use it to recover your account"
+
+msgid "OS32_RECOVERY_EXPLAIN"
+msgstr "Your recovery code lets you reset your password if you forget it. We only keep a protected copy, so the current code cannot be shown again."
+
+msgid "OS32_RECOVERY_ROTATE_WARNING"
+msgstr "Making a new code invalidates your previous code. Save the new one somewhere safe."
+
+msgid "OS32_SESSION_MANAGEMENT"
+msgstr "Session Management"
+
+msgid "OS32_SESSIONS_HINT"
+msgstr "Sign out everywhere"
+
+msgid "OS32_SESSIONS_EXPLAIN"
+msgstr "Signing out of all devices ends every session, including this one. You will need your password to sign in again."
+
+msgid "OS32_SESSIONS_LIST_UNAVAILABLE"
+msgstr "A list of signed-in devices is not available yet."
+
+msgid "OS32_SIGN_OUT_ALL"
+msgstr "Sign Out All Devices"
+
+msgid "OS32_SIGN_OUT_ALL_CONFIRM"
+msgstr "Sign out of Reflex Rush on every device now?"
+
+msgid "OS32_CURRENT_PASSWORD_REQUIRED"
+msgstr "Enter your current password."
+
+msgid "OS32_PASSWORD_RULES"
+msgstr "Use at least 6 characters. Your new password replaces the old one on every device."
+
+msgid "OS32_CONFIRM"
+msgstr "Confirm"
+
+msgid "OS32_DATA_SYNC"
+msgstr "Data & Sync"
+
+msgid "OS32_SYNC_STATUS"
+msgstr "Status"
+
+msgid "OS32_SYNC_PENDING"
+msgstr "Pending"
+
+msgid "OS32_SYNC_FAILED"
+msgstr "Sync Failed"
+
+msgid "OS32_SIGN_IN_REQUIRED"
+msgstr "Sign In Required"
+
+msgid "OS32_LAST_SYNC"
+msgstr "Last sync: Today %s"
+
+msgid "OS32_NOT_SYNCED_YET"
+msgstr "Not synced in this session yet"
+
+msgid "OS32_SYNCED_DATA"
+msgstr "Saved to Your Account"
+
+msgid "OS32_DATA_PREFERENCES"
+msgstr "Game preferences"
+
+msgid "OS32_DATA_STATISTICS"
+msgstr "Lifetime statistics"
+
+msgid "OS32_DATA_WALLET"
+msgstr "SC wallet & purchases"
+
+msgid "OS32_DATA_CLOUD"
+msgstr "Cloud"
+
+msgid "OS32_DATA_SERVER"
+msgstr "Server"
+
+msgid "OS32_DATA_DEVICE_ONLY"
+msgstr "Records, missions, achievements and cosmetics stay on this device."
+
+msgid "OS32_SYNC_NOW"
+msgstr "Sync Now"
+
+msgid "OS32_DOWNLOAD_DATA"
+msgstr "Download My Data"
+
+msgid "OS32_EXPORT_EXPLAIN"
+msgstr "Get a copy of the data your online account stores: profile, settings, progression, achievements, rewards and accepted scores. Passwords, recovery codes and sign-in tokens are never included."
+
+msgid "OS32_REQUEST_EXPORT"
+msgstr "Get My Data"
+
+msgid "OS32_EXPORTING"
+msgstr "Preparing your data…"
+
+msgid "OS32_EXPORT_READY"
+msgstr "Your data is ready below."
+
+msgid "OS32_COPY_EXPORT"
+msgstr "Copy Data"
+
+msgid "OS32_COPIED"
+msgstr "Copied."
+
+msgid "OS32_DELETE_HINT"
+msgstr "Permanently delete your account"
+
+msgid "OS32_DELETE_TITLE"
+msgstr "Delete your account?"
+
+msgid "OS32_DELETE_CONSEQUENCES"
+msgstr "Your online profile, username, friends, duels, ranked history and cloud data are deleted and you are signed out everywhere. Purchase and financial records may be kept where the law requires. Progress saved only on this device stays on this device."
+
+msgid "OS32_CONFIRMATION"
+msgstr "Confirmation"
+
+msgid "OS32_DELETE_UNDERSTAND"
+msgstr "I understand this cannot be undone"
+
+msgid "OS32_DELETING"
+msgstr "Deleting your account…"
+
+msgid "OS32_SIGN_OUT_HINT"
+msgstr "You can sign in again any time with your username and password."
+
+msgid "OS32_SIGN_OUT_PENDING"
+msgstr "Some progress has not synced yet. If you sign out now it stays on this device only."
+
+msgid "OS32_GUEST_BENEFITS"
+msgstr "Create an account to keep your preferences, statistics and purchases safe and use them on other devices."
+
+msgid "OS32_SHOW_PASSWORD"
+msgstr "Show password"
+
+msgid "OS32_HIDE_PASSWORD"
+msgstr "Hide password"
+
+msgid "OS32_LOADING"
+msgstr "Loading…"
+
+msgid "OS32_NOTIFICATIONS_DELIVERY"
+msgstr "Your choices are saved to your account. Push alerts on this device also need notification permission in system settings."
+
+msgid "OS32_NOTIFY_SOCIAL"
+msgstr "Friend Requests"
+
+msgid "OS32_NOTIFY_DUELS"
+msgstr "Duel Invitations"
+
+msgid "OS32_NOTIFY_DAILY"
+msgstr "Daily Challenges"
+
+msgid "OS32_NOTIFY_SEASONS"
+msgstr "Season Updates"
+
+msgid "OS32_REPLAY_TUTORIAL"
+msgstr "Replay Tutorial"
+
+msgid "OS32_FAQ_Q1"
+msgstr "How do I play?"
+
+msgid "OS32_FAQ_A1"
+msgstr "Each round shows one quick challenge. Answer correctly before the timer runs out to keep your run going."
+
+msgid "OS32_FAQ_Q2"
+msgstr "What does Round Duration change?"
+
+msgid "OS32_FAQ_A2"
+msgstr "It sets how long you have per round, from 1 to 5 seconds. Shorter is harder. Records are kept per duration."
+
+msgid "OS32_FAQ_Q3"
+msgstr "Is my progress saved online?"
+
+msgid "OS32_FAQ_A3"
+msgstr "When you sign in, your preferences and lifetime statistics sync to your account. Other progress stays on this device."
+
+msgid "OS32_FAQ_Q4"
+msgstr "I lost a purchase. What can I do?"
+
+msgid "OS32_FAQ_A4"
+msgstr "Sign in with the same account, then use Restore Purchases in Settings."
+
+msgid "OS32_APP_NAME"
+msgstr "Reflex Rush"
+
+msgid "OS32_DEVELOPER"
+msgstr "MZG Studio"
+
+msgid "OS32_COPYRIGHT"
+msgstr "© MZG Studio. All rights reserved."
+
+msgid "OS32_LICENSES"
+msgstr "Licenses"
+
+msgid "OS32_TERMS"
+msgstr "Terms of Service"
+
+msgid "OS32_PRIVACY_SUMMARY"
+msgstr "Your records and settings are stored on this device. When you sign in, your account, game preferences and lifetime statistics are also stored by Reflex Rush online services."
+
+msgid "OS32_DELETION_INFO"
+msgstr "Account Deletion"
+
+msgid "OS32_DELETION_INFO_HINT"
+msgstr "Delete your online account from Account & Security"
+
+msgid "OS32_PRIVACY_CHOICES"
+msgstr "Privacy Choices"
+
+msgid "OS32_CHANGE_PASSWORD"
+msgstr "Change Password"
+
+msgid "OS32_SIGN_OUT"
+msgstr "Sign Out"
+
+msgid "PROG_EDIT_PROFILE"
+msgstr "Edit Profile"

@@ -11,7 +11,7 @@ func _run() -> void:
 	var settings: Control = (load("res://scenes/settings.tscn") as PackedScene).instantiate() as Control
 	root.add_child(settings)
 	await process_frame
-	var privacy := _find_button(settings, "MONETIZATION_PRIVACY_OPTIONS")
+	var privacy := settings.find_child("Row_privacy_choices", true, false) as Button
 	_check(privacy != null and privacy.disabled, "privacy options action is safely disabled when the native consent provider is absent")
 	if privacy != null:
 		privacy.pressed.emit()

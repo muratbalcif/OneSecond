@@ -75,10 +75,14 @@ func _test_routes(tree: SceneTree, check: Callable, path: String) -> void:
 
 
 func _visit_duration_routes(tree: SceneTree, check: Callable) -> void:
-	SceneRouter.settings()
+	SceneRouter.settings(&"game")
 	if not await _wait_scene(tree, "res://scenes/settings.tscn"):
 		check.call(false, "duration settings open")
 		return
+	# OS-31: Round Duration is a value row that opens a picker holding the shared DurationSelector.
+	var duration_row := tree.current_scene.find_child("Row_os31_round_duration", true, false) as Button
+	if duration_row != null:
+		duration_row.pressed.emit()
 	var selector := _selector(tree.current_scene)
 	var option: Button = _button(selector, RoundDuration.label_key(4000)) if selector != null else null
 	if option == null:
