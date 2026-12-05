@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 128 128">
+<defs>
+<radialGradient id="bg" cx="0.5" cy="0.45" r="0.6"><stop offset="0" stop-color="#2A2F6A"/><stop offset="1" stop-color="#0D1030"/></radialGradient>
+<linearGradient id="shell" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#B8C2F0"/><stop offset="0.35" stop-color="#5A6AB8"/><stop offset="1" stop-color="#1A1F4E"/></linearGradient>
+<linearGradient id="visor" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#3B82F6"/><stop offset="0.5" stop-color="#22E6EF"/><stop offset="1" stop-color="#8B42FF"/></linearGradient>
+<linearGradient id="suit" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4C3A9E"/><stop offset="1" stop-color="#1B1650"/></linearGradient>
+</defs>
+<path d="M38 0 H90 L128 38 V90 L90 128 H38 L0 90 V38 Z" fill="url(#bg)"/>
+<clipPath id="oct"><path d="M38 0 H90 L128 38 V90 L90 128 H38 L0 90 V38 Z"/></clipPath>
+<g clip-path="url(#oct)"><g transform="translate(-9.6,-2) scale(1.15)">
+<path d="M18 128 Q20 96 46 90 H82 Q108 96 110 128 Z" fill="url(#suit)"/>
+<path d="M46 90 L64 104 L82 90" fill="none" stroke="#22E6EF" stroke-width="3" opacity="0.8"/>
+<path d="M30 60 Q30 22 64 20 Q98 22 98 60 Q98 88 64 94 Q30 88 30 60 Z" fill="url(#shell)"/>
+<path d="M30 60 Q30 22 64 20 Q98 22 98 60" fill="none" stroke="#22E6EF" stroke-width="2" opacity="0.55"/>
+<path d="M36 52 Q38 40 64 38 Q90 40 92 52 L90 66 Q78 74 64 74 Q50 74 38 66 Z" fill="#0A0E2A"/>
+<path d="M38 54 Q40 44 64 42 Q88 44 90 54 L88 64 Q76 70 64 70 Q52 70 40 64 Z" fill="url(#visor)" opacity="0.92"/>
+<path d="M44 50 Q52 45 66 45" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round" fill="none" opacity="0.75"/>
+<path d="M64 20 V36" stroke="#22E6EF" stroke-width="3" opacity="0.7"/>
+<path d="M34 72 Q40 84 54 88" fill="none" stroke="#B879FF" stroke-width="2.5" opacity="0.8"/>
+<path d="M94 72 Q88 84 74 88" fill="none" stroke="#B879FF" stroke-width="2.5" opacity="0.8"/>
+<path d="M40 28 Q48 22 58 22" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round" fill="none" opacity="0.6"/>
+</g></g>
+</svg>

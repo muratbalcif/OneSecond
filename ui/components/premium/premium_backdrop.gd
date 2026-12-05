@@ -1,0 +1,37 @@
+class_name PremiumBackdrop
+extends ColorRect
+
+## Full-screen stadium-light background for Arena (`arena`) and Player Progression (`progression`).
+
+const SHADER: Shader = preload("res://ui/components/premium/premium_backdrop.gdshader")
+
+
+func _init(variant: StringName = &"arena") -> void:
+	name = "PremiumBackdrop"
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	color = ArenaPremiumTheme.BG
+	var shader_material := ShaderMaterial.new()
+	shader_material.shader = SHADER
+	material = shader_material
+	if variant == &"progression":
+		shader_material.set_shader_parameter("top_color", Color("#1A1338"))
+		shader_material.set_shader_parameter("mid_color", Color("#0E1029"))
+		shader_material.set_shader_parameter("bottom_color", Color("#080A18"))
+		shader_material.set_shader_parameter("ray_strength", 0.16)
+		shader_material.set_shader_parameter("ray_reach", 0.35)
+		shader_material.set_shader_parameter("particles", 0.6)
+	else:
+		shader_material.set_shader_parameter("top_color", Color("#1B1240"))
+		shader_material.set_shader_parameter("mid_color", Color("#0C0F24"))
+		shader_material.set_shader_parameter("bottom_color", Color("#080A17"))
+		shader_material.set_shader_parameter("ray_strength", 0.32)
+	sync_motion()
+
+
+func sync_motion() -> void:
+	(material as ShaderMaterial).set_shader_parameter("motion", 0.0 if ArenaPremiumTheme.reduced_motion() else 1.0)
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_RESIZED:
+		(material as ShaderMaterial).set_shader_parameter("rect_size", size)

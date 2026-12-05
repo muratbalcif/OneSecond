@@ -239,7 +239,7 @@ func _active_destination() -> int:
 		"res://scenes/cosmetic_shop.tscn":
 			return 2
 		"res://scenes/progression.tscn":
-			return 3 if get("page") == &"profile" else -1
+			return 3 if get("page") in [&"profile", &"dashboard"] else -1
 		"res://scenes/competition.tscn", "res://scenes/competition_leaderboards.tscn", \
 		"res://scenes/ranked_dashboard.tscn", "res://scenes/ranked_result.tscn", \
 		"res://scenes/daily_dashboard.tscn", "res://scenes/daily_result.tscn", \

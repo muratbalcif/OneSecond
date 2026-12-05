@@ -1,209 +1,190 @@
 class_name SeasonHeroCard
-extends PanelContainer
+extends GradientCard
+
+## Arena hero: golden trophy on a purple pedestal + real season copy. States: loading, live season,
+## no active season / unavailable, signed out. Never shows LIVE or a countdown without backend data.
 
 signal explore_pressed
 
-var _season_label: Label
+var state: StringName = &"loading"
+var trophy: IllustratedIcon
 var _title: Label
+var _live: StatusPill
+var _description: Label
+var _time_row: HBoxContainer
 var _remaining: Label
-var _league_label: Label
-var _rp_label: Label
-var _next_label: Label
-var _progress_meta: Label
-var _progress: ArenaProgressBar
-var _badge: RankedLeagueBadge
-var _cta: Button
-var _loading: bool = true
+var _cta: NeonButton
+var _copy: VBoxContainer
+var _skeleton: VBoxContainer
+var _skeleton_tween: Tween
+
+
+func _init() -> void:
+	super(ArenaPremiumTheme.hero_purple(), Vector4(4, 10, 12, 10))
+	name = "SeasonHeroCard"
+	custom_minimum_size.y = ArenaPremiumTheme.px(150)
+	var row := HBoxContainer.new()
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_theme_constant_override("separation", ArenaPremiumTheme.px(8))
+	content.add_child(row)
+	trophy = IllustratedIcon.new("season_trophy", 132, {}, 1.06)
+	trophy.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	trophy.custom_minimum_size = Vector2(ArenaPremiumTheme.px(120), ArenaPremiumTheme.px(132))
+	row.add_child(trophy)
+	var column := VBoxContainer.new()
+	column.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	column.size_flags_stretch_ratio = 0.66
+	column.alignment = BoxContainer.ALIGNMENT_CENTER
+	column.add_theme_constant_override("separation", ArenaPremiumTheme.px(7))
+	row.add_child(column)
+	_copy = VBoxContainer.new()
+	_copy.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_copy.add_theme_constant_override("separation", ArenaPremiumTheme.px(5))
+	column.add_child(_copy)
+	var heading := HBoxContainer.new()
+	heading.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	heading.add_theme_constant_override("separation", ArenaPremiumTheme.px(8))
+	_copy.add_child(heading)
+	_title = Label.new()
+	_title.name = "SeasonTitle"
+	_title.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_title.add_theme_font_size_override("font_size", ArenaPremiumTheme.px(ArenaPremiumTheme.FONT_HERO_TITLE))
+	_title.add_theme_color_override("font_color", ArenaPremiumTheme.TEXT)
+	heading.add_child(_title)
+	_live = StatusPill.new("OS30_LIVE", Color("#3A1C6E"), Color("#C77DFF"), Color("#E9D5FF"), 11.5)
+	_live.name = "LiveBadge"
+	heading.add_child(_live)
+	_description = ArenaPremiumTheme.label(self, "", ArenaPremiumTheme.FONT_BODY, Color("#E4E0F7"))
+	_description.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_description.max_lines_visible = 2
+	_description.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	_copy.add_child(_description)
+	_time_row = HBoxContainer.new()
+	_time_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_time_row.add_theme_constant_override("separation", ArenaPremiumTheme.px(5))
+	_copy.add_child(_time_row)
+	_time_row.add_child(ArenaPremiumTheme.icon("calendar_small", 14))
+	_remaining = ArenaPremiumTheme.label(self, "", ArenaPremiumTheme.FONT_META + 0.5, Color("#D7D2F0"))
+	_time_row.add_child(_remaining)
+	_skeleton = VBoxContainer.new()
+	_skeleton.name = "Skeleton"
+	_skeleton.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_skeleton.add_theme_constant_override("separation", ArenaPremiumTheme.px(8))
+	column.add_child(_skeleton)
+	for width: float in [0.55, 0.9, 0.7, 0.45]:
+		var bar := Panel.new()
+		bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		bar.custom_minimum_size = Vector2(0, ArenaPremiumTheme.px(12 if width == 0.55 else 9))
+		bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		bar.size_flags_stretch_ratio = width
+		var style := StyleBoxFlat.new()
+		style.bg_color = Color("#3A2D6B", 0.75)
+		style.set_corner_radius_all(ArenaPremiumTheme.px(5))
+		bar.add_theme_stylebox_override("panel", style)
+		var line := HBoxContainer.new()
+		line.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		line.add_child(bar)
+		var rest := Control.new()
+		rest.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		rest.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		rest.size_flags_stretch_ratio = 1.0 - width
+		line.add_child(rest)
+		_skeleton.add_child(line)
+	_cta = NeonButton.new("ARENA_EXPLORE_SEASON", ArenaPremiumTheme.purple_button(), 38)
+	_cta.name = "ExploreSeason"
+	_cta.icon = ArenaPremiumTheme.texture("chevron_right")
+	_cta.icon_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_cta.set_ink(ArenaPremiumTheme.TEXT)
+	_cta.pressed.connect(func() -> void: explore_pressed.emit())
+	column.add_child(_cta)
 
 
 func _ready() -> void:
-	size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	clip_contents = true
-	custom_minimum_size.y = 520
-	add_theme_stylebox_override("panel", ArenaDesignTokens.panel(
-		ArenaDesignTokens.SEASON_GRAD_MID, ArenaDesignTokens.SEASON_BORDER, ArenaDesignTokens.RADIUS_XL,
-		ArenaDesignTokens.CARD_PADDING, ArenaDesignTokens.SEASON_GLOW, 28))
-	var wash := ColorRect.new()
-	wash.color = Color(ArenaDesignTokens.SEASON_GRAD_START, 0.55)
-	wash.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(wash)
-	wash.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	wash.anchor_left = 0.55
-	var root := VBoxContainer.new()
-	root.add_theme_constant_override("separation", ArenaDesignTokens.SPACE_MD)
-	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(root)
-	var top := HBoxContainer.new()
-	top.add_theme_constant_override("separation", ArenaDesignTokens.SPACE_MD)
-	top.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	root.add_child(top)
-	var left := VBoxContainer.new()
-	left.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	left.add_theme_constant_override("separation", ArenaDesignTokens.SPACE_SM)
-	left.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	top.add_child(left)
-	_season_label = Label.new()
-	_season_label.text = "ARENA_SEASON_LOADING"
-	_season_label.add_theme_font_size_override("font_size", ArenaDesignTokens.STATUS_TEXT)
-	_season_label.add_theme_color_override("font_color", ArenaDesignTokens.SEASON_LABEL)
-	_season_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	left.add_child(_season_label)
-	_title = Label.new()
-	_title.text = "OS24_SEASONS_TITLE"
-	_title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_title.add_theme_font_override("font", ArenaDesignTokens.bold(_title, 1.0))
-	_title.add_theme_font_size_override("font_size", ArenaDesignTokens.HERO_TITLE)
-	_title.add_theme_color_override("font_color", ArenaDesignTokens.TEXT_PRIMARY)
-	_title.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	left.add_child(_title)
-	_remaining = Label.new()
-	_remaining.text = "ARENA_SEASON_LOADING"
-	_remaining.add_theme_font_size_override("font_size", ArenaDesignTokens.CARD_DESCRIPTION)
-	_remaining.add_theme_color_override("font_color", ArenaDesignTokens.SEASON_BODY)
-	_remaining.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	left.add_child(_remaining)
-	_badge = RankedLeagueBadge.new()
-	_badge.league_id = "bronze"
-	_badge.custom_minimum_size = Vector2(ArenaDesignTokens.LEAGUE_BADGE_SIZE, ArenaDesignTokens.LEAGUE_BADGE_SIZE)
-	_badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	top.add_child(_badge)
-	var divider := ColorRect.new()
-	divider.color = ArenaDesignTokens.SEASON_DIVIDER
-	divider.custom_minimum_size.y = 2
-	divider.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	root.add_child(divider)
-	_league_label = Label.new()
-	_league_label.text = "—"
-	_league_label.add_theme_font_size_override("font_size", ArenaDesignTokens.BODY_TEXT)
-	_league_label.add_theme_color_override("font_color", ArenaDesignTokens.WARNING)
-	_league_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	root.add_child(_league_label)
-	_rp_label = Label.new()
-	_rp_label.text = "—"
-	_rp_label.add_theme_font_override("font", ArenaDesignTokens.bold(_rp_label))
-	_rp_label.add_theme_font_size_override("font_size", ArenaDesignTokens.SECTION_TITLE)
-	_rp_label.add_theme_color_override("font_color", ArenaDesignTokens.TEXT_PRIMARY)
-	_rp_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	root.add_child(_rp_label)
-	_progress = ArenaProgressBar.new()
-	root.add_child(_progress)
-	var meta := HBoxContainer.new()
-	meta.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	root.add_child(meta)
-	_next_label = Label.new()
-	_next_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_next_label.add_theme_font_size_override("font_size", ArenaDesignTokens.STATUS_TEXT)
-	_next_label.add_theme_color_override("font_color", ArenaDesignTokens.SEASON_BODY)
-	_next_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	meta.add_child(_next_label)
-	_progress_meta = Label.new()
-	_progress_meta.add_theme_font_size_override("font_size", ArenaDesignTokens.STATUS_TEXT)
-	_progress_meta.add_theme_color_override("font_color", ArenaDesignTokens.SEASON_BODY)
-	_progress_meta.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	meta.add_child(_progress_meta)
-	_cta = Button.new()
-	_cta.text = "ARENA_EXPLORE_SEASON"
-	_cta.custom_minimum_size.y = ArenaDesignTokens.BUTTON_HEIGHT
-	_cta.add_theme_font_override("font", ArenaDesignTokens.bold(_cta))
-	_cta.add_theme_font_size_override("font_size", ArenaDesignTokens.BUTTON_TEXT)
-	_style_cta()
-	_cta.pressed.connect(func() -> void: explore_pressed.emit())
-	root.add_child(_cta)
+	_title.add_theme_font_override("font", ArenaPremiumTheme.font(self, 1.0))
+	trophy.pulse()
 	show_loading()
 
 
+func _exit_tree() -> void:
+	if _skeleton_tween != null:
+		_skeleton_tween.kill()
+
+
 func show_loading() -> void:
-	_loading = true
-	_season_label.text = "ARENA_SEASON_LOADING"
-	_title.text = "OS24_SEASONS_TITLE"
-	_remaining.text = "…"
-	_league_label.text = "—"
-	_rp_label.text = "—"
-	_next_label.text = ""
-	_progress_meta.text = ""
-	_progress.visible = true
-	_progress.configure(0, 1, false)
-	_badge.modulate = Color(1, 1, 1, 0.35)
+	state = &"loading"
+	_copy.visible = false
+	_skeleton.visible = true
 	_cta.disabled = true
+	_cta.text = "ARENA_SEASON_LOADING"
+	trophy.modulate = Color(1, 1, 1, 0.75)
+	if _skeleton_tween == null and is_inside_tree() and not ArenaPremiumTheme.reduced_motion():
+		_skeleton_tween = create_tween().set_loops()
+		_skeleton_tween.tween_property(_skeleton, "modulate:a", 0.45, 0.6)
+		_skeleton_tween.tween_property(_skeleton, "modulate:a", 1.0, 0.6)
 
 
-func show_unavailable(message_key: String) -> void:
-	_loading = false
-	_season_label.text = "OS24_SEASONS_TITLE"
-	_title.text = message_key
-	_remaining.text = ""
-	_league_label.text = ""
-	_rp_label.text = ""
-	_next_label.text = ""
-	_progress_meta.text = ""
-	_progress.visible = false
-	_badge.modulate = Color(1, 1, 1, 0.35)
+func _show_copy(title: String, description: String, live: bool, remaining: String, cta_key: String) -> void:
+	if _skeleton_tween != null:
+		_skeleton_tween.kill()
+		_skeleton_tween = null
+	_skeleton.visible = false
+	_skeleton.modulate.a = 1.0
+	_copy.visible = true
+	trophy.modulate = Color.WHITE
+	_title.text = title
+	_live.visible = live
+	_description.text = description
+	_description.visible = not description.is_empty()
+	_remaining.text = remaining
+	_time_row.visible = not remaining.is_empty()
+	_cta.text = cta_key
 	_cta.disabled = false
+
+
+## No live season data: keeps the illustration, never claims LIVE or a countdown.
+func show_unavailable(message_key: String) -> void:
+	state = &"unavailable"
+	var title: String = "OS24_NO_ACTIVE" if message_key == "OS24_NO_ACTIVE" else "OS24_SEASONS_TITLE"
+	var description: String = "OS30_SEASON_SOON_DESC" if message_key == "OS24_NO_ACTIVE" else message_key
+	_show_copy(title, description, false, "", "ARENA_EXPLORE_SEASON")
+
+
+## Online services unreachable or not configured: same art, a Refresh action instead of an empty card.
+func show_offline() -> void:
+	state = &"offline"
+	_show_copy("OS24_SEASONS_TITLE", "OS19_ONLINE_UNAVAILABLE", false, "", "OS10_REFRESH")
+
+
+func show_signed_out() -> void:
+	state = &"signed_out"
+	_show_copy("OS24_SEASONS_TITLE", "OS30_SEASON_SIGN_IN_DESC", false, "", "OS28_SIGN_IN")
 
 
 func apply_season(season: Dictionary, rating: Dictionary = {}) -> void:
-	_loading = false
-	_cta.disabled = false
-	_badge.modulate = Color.WHITE
+	state = &"season"
 	var number: int = int(season.get("season_number", season.get("number", 0)))
-	_season_label.text = tr("ARENA_SEASON_NUMBER") % number if number > 0 else "OS24_SEASONS_TITLE"
-	_title.text = str(season.get("title_key", "OS24_SEASON_TITLE_01"))
-	var remaining: Variant = season.get("remaining_ms")
-	if remaining is int and int(remaining) > 0 and str(season.get("status", "")) == "ACTIVE":
-		var hours: int = int(remaining) / 3_600_000
-		var days: int = hours / 24
-		hours = hours % 24
-		_remaining.text = tr("OS24_REMAINING_DAYS") % [days, hours]
-	elif str(season.get("status", "")) == "FINALIZING":
-		_remaining.text = "OS24_FINALIZING"
-	else:
-		_remaining.text = str(season.get("status", ""))
-	if rating.is_empty():
-		_league_label.text = ""
-		_rp_label.text = ""
-		_next_label.text = ""
-		_progress_meta.text = ""
-		_progress.visible = false
-		return
-	var league: String = str(rating.get("current_league", "bronze"))
-	_badge.league_id = league
-	_league_label.text = tr("ARENA_CURRENT_LEAGUE") % tr("OS20_LEAGUE_%s" % league.to_upper())
-	_league_label.add_theme_color_override("font_color", ArenaDesignTokens.league_color(league))
-	var rp: int = int(rating.get("current_rating", rating.get("rating_points", 0)))
-	_rp_label.text = tr("ARENA_LEAGUE_POINTS") % rp
-	var has_progress: bool = rating.has("progress_earned") and rating.has("progress_required")
-	_progress.visible = has_progress
-	if has_progress:
-		var earned: int = int(rating.get("progress_earned", 0))
-		var required: int = maxi(1, int(rating.get("progress_required", 1)))
-		_progress.configure(earned, required, true)
-		_progress_meta.text = "%d / %d" % [earned, required]
-	else:
-		_progress_meta.text = ""
-	var next_league: Variant = rating.get("next_league")
-	if next_league is String and not str(next_league).is_empty():
-		_next_label.text = tr("ARENA_NEXT_LEAGUE") % tr("OS20_LEAGUE_%s" % str(next_league).to_upper())
-	elif rating.has("current_league"):
-		_next_label.text = "OS20_MAX_LEAGUE"
-	else:
-		_next_label.text = ""
+	var status: String = str(season.get("status", ""))
+	var live: bool = status == "ACTIVE"
+	var title: String = tr("OS30_SEASON_NAME") % number if number > 0 else str(season.get("title_key", "OS24_SEASONS_TITLE"))
+	var remaining: String = ""
+	var left: Variant = season.get("remaining_ms")
+	if live and (left is int or left is float) and int(left) > 0:
+		var hours: int = int(left) / 3_600_000
+		remaining = tr("OS30_REMAINING") % [hours / 24, hours % 24]
+	elif status == "FINALIZING":
+		remaining = tr("OS24_FINALIZING")
+	var description: String = "OS30_SEASON_DESC"
+	if not rating.is_empty() and rating.has("current_league"):
+		var league: String = str(rating.get("current_league", "bronze"))
+		description = tr("ARENA_CURRENT_LEAGUE") % tr("OS20_LEAGUE_%s" % league.to_upper()) + "\n" \
+			+ tr("ARENA_LEAGUE_POINTS") % int(rating.get("current_rating", rating.get("rating_points", 0)))
+	_show_copy(title, description, live, remaining, "ARENA_EXPLORE_SEASON")
 
 
+func is_live() -> bool:
+	return _live.visible and state == &"season"
 
-func _style_cta() -> void:
-	for state: StringName in [&"normal", &"hover", &"pressed", &"hover_pressed", &"focus", &"disabled"]:
-		var fill := StyleBoxFlat.new()
-		match state:
-			&"hover", &"focus":
-				fill.bg_color = ArenaDesignTokens.PRIMARY_HOVER
-			&"pressed", &"hover_pressed":
-				fill.bg_color = ArenaDesignTokens.PRIMARY_PRESSED
-			&"disabled":
-				fill.bg_color = ArenaDesignTokens.PRIMARY_DARK
-			_:
-				fill.bg_color = ArenaDesignTokens.PRIMARY
-		fill.set_corner_radius_all(ArenaDesignTokens.RADIUS_MD)
-		fill.set_content_margin_all(18)
-		_cta.add_theme_stylebox_override(state, fill)
-	for state: String in ["", "_hover", "_pressed", "_focus", "_hover_pressed", "_disabled"]:
-		_cta.add_theme_color_override("font%s_color" % state, ArenaDesignTokens.TEXT_ON_PRIMARY)
+
+func cta() -> NeonButton:
+	return _cta

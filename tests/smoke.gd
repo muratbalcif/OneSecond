@@ -57,6 +57,8 @@ func _run() -> void:
 		await preload("res://tests/os08_modes.gd").new().stress(self, check, mode_rules.registry)
 	elif arguments[0] == "ui_redesign":
 		await preload("res://tests/ui_redesign.gd").new().run(self, check)
+	elif arguments[0] == "os30":
+		await preload("res://tests/os30_ui.gd").new().run(self, check, directory)
 	elif arguments[0] == "layout":
 		await preload("res://tests/os06_ui.gd").new()._layout(self, check)
 	elif arguments[0] == "matrix":

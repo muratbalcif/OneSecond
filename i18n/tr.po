@@ -3828,3 +3828,105 @@ msgstr "Giriş yapılıyor…"
 
 msgid "OS28_PROGRESS_REGISTER"
 msgstr "Hesabın oluşturuluyor…"
+
+msgid "OS30_ARENA_TITLE"
+msgstr "ARENA"
+
+msgid "OS30_ARENA_SUBTITLE"
+msgstr "Yarış · Yüksel · Kazan"
+
+msgid "OS30_STATUS_CONNECTING"
+msgstr "Bağlanıyor"
+
+msgid "OS30_STATUS_SIGNED_OUT"
+msgstr "Oturum yok"
+
+msgid "OS30_STATUS_UNAVAILABLE"
+msgstr "Kullanılamıyor"
+
+msgid "OS30_SEASON_NAME"
+msgstr "Sezon %d"
+
+msgid "OS30_LIVE"
+msgstr "CANLI"
+
+msgid "OS30_SEASON_DESC"
+msgstr "Yarış, ödüller kazan ve yeni rütbelere ulaş!"
+
+msgid "OS30_REMAINING"
+msgstr "%dg %dsa kaldı"
+
+msgid "OS30_SEASON_SIGN_IN_DESC"
+msgstr "Sezona katılmak ve ödül kazanmak için giriş yap."
+
+msgid "OS30_SEASON_SOON_DESC"
+msgstr "Çok yakında. Takipte kal!"
+
+msgid "OS30_PLAY_RANKED"
+msgstr "Dereceli Oyna"
+
+msgid "OS30_LEADERBOARDS"
+msgstr "Sıralamalar"
+
+msgid "OS30_LEADERBOARDS_DESC"
+msgstr "Dünyanın en iyilerini gör"
+
+msgid "OS30_DUELS"
+msgstr "Düellolar"
+
+msgid "OS30_DUELS_DESC"
+msgstr "Arkadaşına ya da rakibine meydan oku"
+
+msgid "OS30_FRIENDS"
+msgstr "Arkadaşlar"
+
+msgid "OS30_FRIENDS_DESC"
+msgstr "Birlikte oyna ve yarış"
+
+msgid "OS30_DAILY"
+msgstr "Günlük Mücadele"
+
+msgid "OS30_DAILY_DESC"
+msgstr "Her gün yeni bir mücadele"
+
+msgid "OS30_LOCAL_TASKS"
+msgstr "Yerel Görevler"
+
+msgid "OS30_LOCAL_TASKS_DESC"
+msgstr "Pratik yap, görevleri tamamla, ödül kazan"
+
+msgid "OS30_PROGRESSION_TITLE"
+msgstr "Oyuncu İlerlemesi"
+
+msgid "OS30_DAILY_MISSIONS"
+msgstr "Günlük Görevler"
+
+msgid "OS30_WEEKLY"
+msgstr "Haftalık Mücadele"
+
+msgid "OS30_ACHIEVEMENTS"
+msgstr "Başarımlar"
+
+msgid "OS30_REWARDS"
+msgstr "Ödüller"
+
+msgid "OS30_PLAYER_PROFILE"
+msgstr "Oyuncu Profili"
+
+msgid "OS30_OPEN_CHALLENGE"
+msgstr "Mücadeleye Başla"
+
+msgid "OS30_XP_TO_LEVEL"
+msgstr "Seviye {level} için {xp} XP"
+
+msgid "OS30_XP_PROGRESS"
+msgstr "{earned} / {required} XP"
+
+msgid "OS30_EDIT_PROFILE"
+msgstr "Profili düzenle"
+
+msgid "OS30_REWARD_READY"
+msgstr "Alınmaya hazır"
+
+msgid "OS30_LOCAL_PLAYER"
+msgstr "Yerel Oyuncu"

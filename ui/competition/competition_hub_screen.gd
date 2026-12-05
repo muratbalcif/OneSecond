@@ -1,38 +1,75 @@
 extends SafeScreen
 
-## Competition Arena hub — season hero, ranked row, 2×2 modules, local tasks.
+## Competition Arena hub (OS-30): header, season hero, Play Ranked, 2×2 modules, Local Tasks.
+
+const MAX_CONTENT_WIDTH: float = 1180.0
+const GLOW_ROOM: float = 5.0
 
 var _body: VBoxContainer
+var _backdrop: PremiumBackdrop
 var _header: ArenaHeader
 var _season_card: SeasonHeroCard
 var _ranked_card: RankedPlayCard
 var _friends_tile: CompetitionModuleTile
 var _duels_tile: CompetitionModuleTile
 var _generation: int
+var _scroll: ScrollContainer
 
 
 func _ready() -> void:
 	super()
-	content.add_theme_constant_override("separation", ArenaDesignTokens.SECTION_SPACING)
+	_backdrop = PremiumBackdrop.new(&"arena")
+	add_child(_backdrop)
+	move_child(_backdrop, _background.get_index() + 1)
+	_backdrop.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	refresh_cosmetic_background()
+	content.add_theme_constant_override("separation", ArenaPremiumTheme.px(6))
 	_header = ArenaHeader.new()
 	content.add_child(_header)
 	var scroll := ScrollContainer.new()
+	scroll.name = "ArenaScroll"
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	scroll.follow_focus = true
 	content.add_child(scroll)
+	var pad := MarginContainer.new()
+	pad.name = "GlowRoom"
+	pad.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	pad.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.add_child(pad)
 	_body = VBoxContainer.new()
+	_body.name = "ArenaBody"
 	_body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_body.add_theme_constant_override("separation", ArenaDesignTokens.SECTION_SPACING)
-	scroll.add_child(_body)
+	_body.add_theme_constant_override("separation", ArenaPremiumTheme.px(ArenaPremiumTheme.GAP))
+	pad.add_child(_body)
+	_scroll = scroll
+	scroll.resized.connect(_fit_width.bind(scroll, pad))
+	scroll.resized.connect(_fit_height)
 	if not SettingsService.reduced_motion:
 		_body.modulate.a = 0.0
-		_body.position.y = 24.0
 		var intro := create_tween()
-		intro.set_parallel(true)
-		intro.tween_property(_body, "modulate:a", 1.0, 0.22)
-		intro.tween_property(_body, "position:y", 0.0, 0.22).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+		intro.tween_property(_body, "modulate:a", 1.0, 0.2)
 	_build()
+
+
+## Tablets: keep the phone composition centered instead of stretching cards.
+## The inner margin also leaves room for the cards' outer glow inside the scroll clip.
+func _fit_width(scroll: ScrollContainer, pad: MarginContainer) -> void:
+	var side: int = ArenaPremiumTheme.px(GLOW_ROOM) + int(maxf(0.0, scroll.size.x - MAX_CONTENT_WIDTH) * 0.5)
+	pad.add_theme_constant_override("margin_left", side)
+	pad.add_theme_constant_override("margin_right", side)
+	pad.add_theme_constant_override("margin_top", ArenaPremiumTheme.px(GLOW_ROOM))
+	pad.add_theme_constant_override("margin_bottom", ArenaPremiumTheme.px(GLOW_ROOM))
+
+
+## Screen edge padding: the scroll's inner glow room makes up the rest of PAD_H.
+func _apply_safe_rect(safe: Rect2, bounds: Rect2) -> void:
+	super(safe, bounds)
+	var edge: int = ArenaPremiumTheme.px(ArenaPremiumTheme.PAD_H - GLOW_ROOM)
+	_margin.add_theme_constant_override("margin_left", edge + ceili(maxf(0, safe.position.x)))
+	_margin.add_theme_constant_override("margin_right", edge + ceili(maxf(0, bounds.end.x - safe.end.x)))
+	_margin.add_theme_constant_override("margin_top", ArenaPremiumTheme.px(8) + ceili(maxf(0, safe.position.y)))
+	_margin.add_theme_constant_override("margin_bottom", ArenaPremiumTheme.px(6) + ceili(maxf(0, bounds.end.y - safe.end.y)))
 
 
 func _build() -> void:
@@ -44,26 +81,35 @@ func _build() -> void:
 	_ranked_card = null
 	_friends_tile = null
 	_duels_tile = null
-	if OnlineService.configured() and OnlineService.enabled("FEATURE_ONLINE_AUTH") \
-			and OnlineService.player.is_empty():
-		HubWidgets.sign_in_banner(_body, _sign_in)
-	elif not OnlineService.configured() or not OnlineService.enabled("FEATURE_ONLINE_AUTH"):
-		_state_card("OS19_ONLINE_UNAVAILABLE", "OS10_REFRESH", _reconnect)
 	_mount_season_hero()
 	_mount_ranked_card()
 	_module_grid()
 	_local_tasks_row()
+	_fit_height.call_deferred()
+
+
+func _fit_height() -> void:
+	if not is_instance_valid(_season_card) or not is_instance_valid(_scroll):
+		return
+	var grid: Node = _body.get_node_or_null("ModuleGrid")
+	var tiles: Array = grid.get_children() if grid != null else []
+	ArenaPremiumTheme.fit_tall(_body, _scroll.size.y - ArenaPremiumTheme.px(GLOW_ROOM * 2.0), Vector2(11, 16), [
+		[[_season_card], 150, 165], [[_ranked_card], 64, 68], [tiles.slice(0, 2), 76, 86],
+		[tiles.slice(2, 4), 76, 86], [[_body.get_node_or_null("LocalTasks")], 56, 62]])
 
 
 func _mount_season_hero() -> void:
 	_season_card = SeasonHeroCard.new()
 	_body.add_child(_season_card)
 	_season_card.explore_pressed.connect(_on_explore_season)
+	if not OnlineService.configured() or not OnlineService.enabled("FEATURE_ONLINE_AUTH"):
+		_season_card.show_offline()
+		return
 	if not OnlineService.enabled("FEATURE_SEASONS"):
 		_season_card.show_unavailable("OS19_SEASON_COMING")
 		return
 	if OnlineService.player.is_empty():
-		_season_card.show_unavailable("OS10_AUTH_REQUIRED")
+		_season_card.show_signed_out()
 		return
 	_season_summary_card()
 
@@ -106,88 +152,65 @@ func _mount_ranked_card() -> void:
 
 func _module_grid() -> void:
 	var grid := GridContainer.new()
-	var viewport_w: float = get_viewport().get_visible_rect().size.x
-	grid.columns = 2 if viewport_w >= 700.0 else 1
-	grid.add_theme_constant_override("h_separation", ArenaDesignTokens.GRID_SPACING)
-	grid.add_theme_constant_override("v_separation", ArenaDesignTokens.GRID_SPACING)
+	grid.name = "ModuleGrid"
+	grid.columns = 2
+	grid.add_theme_constant_override("h_separation", ArenaPremiumTheme.px(ArenaPremiumTheme.GAP))
+	grid.add_theme_constant_override("v_separation", ArenaPremiumTheme.px(ArenaPremiumTheme.GAP))
 	_body.add_child(grid)
-	_add_module(grid, "OS19_LEADERBOARDS", "OS19_LEADERBOARDS_DESC", ArcadeIcons.texture(&"trophy"),
-		ArenaDesignTokens.ACCENT_LEADERBOARDS, ArenaDesignTokens.ACCENT_LEADERBOARDS_BG,
+	_add_module(grid, "OS30_LEADERBOARDS", "OS30_LEADERBOARDS_DESC", ArenaPremiumTheme.texture("leaderboard_trophy"),
+		Color("#2FA8D8"), Color("#5B4BC4"),
 		OnlineService.enabled("FEATURE_GLOBAL_LEADERBOARDS"), _open_leaderboards, "OS19_LEADERBOARDS_DISABLED")
-	_duels_tile = _add_module(grid, "OS19_DUELS", "OS19_DUELS_DESC", ArcadeIcons.texture(&"play"),
-		ArenaDesignTokens.ACCENT_DUELS, ArenaDesignTokens.ACCENT_DUELS_BG,
+	_duels_tile = _add_module(grid, "OS30_DUELS", "OS30_DUELS_DESC", ArenaPremiumTheme.texture("duel_swords"),
+		Color("#8B5CF6"), Color("#6D4BD8"),
 		OnlineService.enabled("FEATURE_DUELS"), _open_duels, "OS19_DUELS_COMING")
-	_friends_tile = _add_module(grid, "OS19_FRIENDS", "OS19_FRIENDS_DESC", ArcadeIcons.texture(&"profile"),
-		ArenaDesignTokens.ACCENT_FRIENDS, ArenaDesignTokens.ACCENT_FRIENDS_BG,
+	_friends_tile = _add_module(grid, "OS30_FRIENDS", "OS30_FRIENDS_DESC", ArenaPremiumTheme.texture("friends_group"),
+		Color("#27C8DB"), Color("#2F8FB8"),
 		OnlineService.enabled("FEATURE_FRIENDS"), _open_friends, "OS19_FRIENDS_COMING")
-	_add_module(grid, "OS19_DAILY", "OS19_DAILY_DESC", load("res://assets/missions/calendar.svg") as Texture2D,
-		ArenaDesignTokens.ACCENT_DAILY, ArenaDesignTokens.ACCENT_DAILY_BG,
+	_add_module(grid, "OS30_DAILY", "OS30_DAILY_DESC", ArenaPremiumTheme.texture("daily_calendar"),
+		Color("#9D5CFF"), Color("#7B4BE0"),
 		OnlineService.enabled("FEATURE_ONLINE_DAILY_CHALLENGES"), _open_daily, "OS19_DAILY_COMING")
 	_refresh_friends_badge()
 	_refresh_duels_badge()
 
 
 func _add_module(parent: GridContainer, title: String, detail: String, art: Texture2D, accent: Color,
-		icon_bg: Color, enabled: bool, action: Callable, coming_key: String) -> CompetitionModuleTile:
+		accent_end: Color, enabled: bool, action: Callable, coming_key: String) -> CompetitionModuleTile:
 	var tile := CompetitionModuleTile.new()
 	parent.add_child(tile)
-	tile.configure(title, detail if enabled else "OS19_COMING_SOON", art, accent, icon_bg, true)
+	tile.configure(title, detail if enabled else "OS19_COMING_SOON", art, accent, accent_end, true)
 	var run: Callable = action if enabled else _coming_soon.bind(coming_key)
-	if enabled and OnlineService.player.is_empty() and title != "OS19_LEADERBOARDS":
+	if enabled and OnlineService.player.is_empty() and title != "OS30_LEADERBOARDS":
 		run = _sign_in
 	tile.pressed.connect(run)
-	# Keep pressed affordance even when "coming soon" — CTA still reports status.
-	if not enabled:
-		tile.set_description("OS19_COMING_SOON")
 	return tile
 
 
 func _local_tasks_row() -> void:
-	var row := PanelContainer.new()
-	row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	row.custom_minimum_size.y = 120
-	row.add_theme_stylebox_override("panel", ArenaDesignTokens.panel(
-		ArenaDesignTokens.SURFACE, ArenaDesignTokens.BORDER, ArenaDesignTokens.RADIUS_LG,
-		ArenaDesignTokens.CARD_PADDING))
+	var row := GradientCard.new(ArenaPremiumTheme.tile_card(Color("#2FB8D8"), Color("#7A4BE0"),
+		Color(ArenaPremiumTheme.PURPLE, 0.14)), Vector4(14, 8, 16, 8))
+	row.name = "LocalTasks"
+	row.custom_minimum_size.y = ArenaPremiumTheme.px(56)
 	_body.add_child(row)
 	var inner := HBoxContainer.new()
-	inner.add_theme_constant_override("separation", ArenaDesignTokens.SPACE_MD)
+	inner.add_theme_constant_override("separation", ArenaPremiumTheme.px(14))
 	inner.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	row.add_child(inner)
-	var icon_wrap := PanelContainer.new()
-	icon_wrap.custom_minimum_size = Vector2(64, 64)
-	icon_wrap.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	icon_wrap.add_theme_stylebox_override("panel", ArenaDesignTokens.panel(
-		ArenaDesignTokens.ACCENT_LOCAL_BG, Color(0, 0, 0, 0), ArenaDesignTokens.RADIUS_MD, 10))
-	inner.add_child(icon_wrap)
-	var icon := TextureRect.new()
-	icon.texture = ArcadeIcons.texture(&"challenges")
-	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	icon.custom_minimum_size = Vector2(ArenaDesignTokens.ICON_SM, ArenaDesignTokens.ICON_SM)
-	icon.modulate = ArenaDesignTokens.ACCENT_LOCAL
-	icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	icon_wrap.add_child(icon)
-	var title := Label.new()
-	title.text = "ARENA_LOCAL_TASKS"
-	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	title.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	title.add_theme_font_override("font", ArenaDesignTokens.bold(title))
-	title.add_theme_font_size_override("font_size", ArenaDesignTokens.CARD_TITLE)
-	title.add_theme_color_override("font_color", ArenaDesignTokens.TEXT_PRIMARY)
-	title.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	inner.add_child(title)
-	var chevron := TextureRect.new()
-	chevron.texture = ArcadeIcons.texture(&"back")
-	chevron.flip_h = true
-	chevron.custom_minimum_size = Vector2(32, 32)
-	chevron.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	chevron.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	chevron.modulate = ArenaDesignTokens.TEXT_TERTIARY
-	chevron.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	chevron.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	inner.add_child(chevron)
-	HubWidgets.hit_button(row, "ARENA_LOCAL_TASKS", SceneRouter.progression.bind(&"dashboard"))
+	row.content.add_child(inner)
+	inner.add_child(IllustratedIcon.new("local_clipboard", 38))
+	var copy := VBoxContainer.new()
+	copy.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	copy.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	copy.alignment = BoxContainer.ALIGNMENT_CENTER
+	copy.add_theme_constant_override("separation", 0)
+	inner.add_child(copy)
+	var title := ArenaPremiumTheme.label(row, "OS30_LOCAL_TASKS", ArenaPremiumTheme.FONT_LIST_TITLE, ArenaPremiumTheme.TEXT, 0.9)
+	copy.add_child(title)
+	var body := ArenaPremiumTheme.label(row, "OS30_LOCAL_TASKS_DESC", 11.5,
+		ArenaPremiumTheme.TEXT_SECONDARY)
+	body.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	copy.add_child(body)
+	inner.add_child(ArenaPremiumTheme.icon("arrow_right", 18, Color("#C9D2F0")))
+	row.make_pressable("ARENA_LOCAL_TASKS")
+	row.pressed.connect(SceneRouter.progression.bind(&"dashboard"))
 
 
 func _refresh_friends_badge() -> void:
@@ -220,7 +243,9 @@ func _refresh_duels_badge() -> void:
 
 
 func _on_explore_season() -> void:
-	if not OnlineService.enabled("FEATURE_SEASONS"):
+	if _season_card != null and _season_card.state == &"offline":
+		_reconnect()
+	elif not OnlineService.enabled("FEATURE_SEASONS"):
 		_coming_soon("OS19_SEASON_COMING")
 	elif OnlineService.player.is_empty():
 		_sign_in()
@@ -282,13 +307,9 @@ func _hub_error(code: String) -> String:
 	return "OS19_REQUEST_FAILED"
 
 
-func _state_card(message: String, action_key: String, action: Callable) -> void:
-	var card: VBoxContainer = ProgressionWidgets.card(_body)
-	ProgressionWidgets.text(card, message)
-	ProgressionWidgets.action(card, action_key, action, true)
-
-
 func refresh_cosmetic_background() -> void:
 	if is_instance_valid(_background):
-		_background.set_palette(
-			Color("#090A11") if SettingsService.high_contrast else ArenaDesignTokens.BACKGROUND)
+		_background.set_palette(Color("#090A11") if SettingsService.high_contrast else ArenaPremiumTheme.BG)
+	if is_instance_valid(_backdrop):
+		_backdrop.visible = not SettingsService.high_contrast
+		_backdrop.sync_motion()

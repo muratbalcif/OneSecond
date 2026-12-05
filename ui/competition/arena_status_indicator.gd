@@ -1,39 +1,43 @@
 class_name ArenaStatusIndicator
-extends HBoxContainer
+extends StatusPill
 
-var _dot: Panel
-var _label: Label
+## Connectivity pill (Online / Connecting / Signed out / Offline / Unavailable) from real OnlineService state.
+
+const LOOK: Dictionary = {
+	&"online": ["ARENA_STATUS_ONLINE", Color("#21F2CC")],
+	&"connecting": ["OS30_STATUS_CONNECTING", Color("#FFD34D")],
+	&"signed_out": ["OS30_STATUS_SIGNED_OUT", Color("#B879FF")],
+	&"offline": ["ARENA_STATUS_OFFLINE", Color("#22E6EF")],
+	&"unavailable": ["OS30_STATUS_UNAVAILABLE", Color("#F87171")],
+}
+
+var kind: StringName = &"offline"
+var _message_tween: Tween
+
+
+func _init() -> void:
+	super("", Color("#141A33", 0.85), Color("#2C3560"), ArenaPremiumTheme.TEXT_SECONDARY, 10.5, "",
+		ArenaPremiumTheme.CYAN)
+	name = "ArenaStatus"
 
 
 func _ready() -> void:
-	add_theme_constant_override("separation", ArenaDesignTokens.SPACE_XS)
-	alignment = BoxContainer.ALIGNMENT_CENTER
-	_dot = Panel.new()
-	_dot.custom_minimum_size = Vector2(16, 16)
-	_dot.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	add_child(_dot)
-	_label = Label.new()
-	_label.add_theme_font_size_override("font_size", ArenaDesignTokens.STATUS_TEXT)
-	_label.add_theme_color_override("font_color", ArenaDesignTokens.TEXT_SECONDARY)
-	add_child(_label)
+	super()
 	refresh()
 
 
 func refresh() -> void:
-	var online: bool = OnlineService.state == OnlineService.State.ONLINE
-	_paint_dot(ArenaDesignTokens.ONLINE if online else ArenaDesignTokens.OFFLINE)
-	_label.text = "ARENA_STATUS_ONLINE" if online else "ARENA_STATUS_OFFLINE"
-	_label.add_theme_color_override("font_color",
-		ArenaDesignTokens.ONLINE if online else ArenaDesignTokens.TEXT_TERTIARY)
+	kind = ArenaPremiumTheme.connectivity(OnlineService.configured(), OnlineService.state,
+		not OnlineService.player.is_empty(), OnlineService.last_code)
+	label.text = LOOK[kind][0]
+	set_dot(LOOK[kind][1])
 
 
+## Brief status copy (e.g. "Coming soon"), then back to the connectivity label.
 func set_message(key: String) -> void:
-	if _label != null:
-		_label.text = key
-
-
-func _paint_dot(color: Color) -> void:
-	var style := StyleBoxFlat.new()
-	style.bg_color = color
-	style.set_corner_radius_all(999)
-	_dot.add_theme_stylebox_override("panel", style)
+	label.text = key
+	if _message_tween != null:
+		_message_tween.kill()
+	_message_tween = create_tween()
+	_message_tween.tween_interval(2.5)
+	_message_tween.tween_callback(refresh)

@@ -3828,3 +3828,105 @@ msgstr "Signing in…"
 
 msgid "OS28_PROGRESS_REGISTER"
 msgstr "Creating your account…"
+
+msgid "OS30_ARENA_TITLE"
+msgstr "ARENA"
+
+msgid "OS30_ARENA_SUBTITLE"
+msgstr "Compete · Climb · Earn"
+
+msgid "OS30_STATUS_CONNECTING"
+msgstr "Connecting"
+
+msgid "OS30_STATUS_SIGNED_OUT"
+msgstr "Signed out"
+
+msgid "OS30_STATUS_UNAVAILABLE"
+msgstr "Unavailable"
+
+msgid "OS30_SEASON_NAME"
+msgstr "Season %d"
+
+msgid "OS30_LIVE"
+msgstr "LIVE"
+
+msgid "OS30_SEASON_DESC"
+msgstr "Compete, earn rewards and reach new ranks!"
+
+msgid "OS30_REMAINING"
+msgstr "%dd %dh left"
+
+msgid "OS30_SEASON_SIGN_IN_DESC"
+msgstr "Sign in to join the season and earn rewards."
+
+msgid "OS30_SEASON_SOON_DESC"
+msgstr "Coming soon. Stay tuned!"
+
+msgid "OS30_PLAY_RANKED"
+msgstr "Play Ranked"
+
+msgid "OS30_LEADERBOARDS"
+msgstr "Leaderboards"
+
+msgid "OS30_LEADERBOARDS_DESC"
+msgstr "See top players worldwide"
+
+msgid "OS30_DUELS"
+msgstr "Duels"
+
+msgid "OS30_DUELS_DESC"
+msgstr "Challenge a friend or rival"
+
+msgid "OS30_FRIENDS"
+msgstr "Friends"
+
+msgid "OS30_FRIENDS_DESC"
+msgstr "Play and compete together"
+
+msgid "OS30_DAILY"
+msgstr "Daily Challenge"
+
+msgid "OS30_DAILY_DESC"
+msgstr "A new challenge every day"
+
+msgid "OS30_LOCAL_TASKS"
+msgstr "Local Tasks"
+
+msgid "OS30_LOCAL_TASKS_DESC"
+msgstr "Practice, complete tasks and earn rewards"
+
+msgid "OS30_PROGRESSION_TITLE"
+msgstr "Player Progression"
+
+msgid "OS30_DAILY_MISSIONS"
+msgstr "Daily Missions"
+
+msgid "OS30_WEEKLY"
+msgstr "Weekly Challenge"
+
+msgid "OS30_ACHIEVEMENTS"
+msgstr "Achievements"
+
+msgid "OS30_REWARDS"
+msgstr "Rewards"
+
+msgid "OS30_PLAYER_PROFILE"
+msgstr "Player Profile"
+
+msgid "OS30_OPEN_CHALLENGE"
+msgstr "Open Challenge"
+
+msgid "OS30_XP_TO_LEVEL"
+msgstr "{xp} XP to Level {level}"
+
+msgid "OS30_XP_PROGRESS"
+msgstr "{earned} / {required} XP"
+
+msgid "OS30_EDIT_PROFILE"
+msgstr "Edit profile"
+
+msgid "OS30_REWARD_READY"
+msgstr "Ready to claim"
+
+msgid "OS30_LOCAL_PLAYER"
+msgstr "Local Player"

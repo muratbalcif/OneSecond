@@ -29,12 +29,23 @@ var _claiming_chest: bool
 var _mission_tab: StringName = &"daily"
 var _reward_tab: StringName = &"milestones"
 var _reset_label: Label
+var _glow_pad: MarginContainer
+var _backdrop: PremiumBackdrop
 
 
 func _ready() -> void:
 	super()
 	_duration_ms = SaveService.store.round_duration_ms
-	header("PROG_" + String(page).to_upper(), handle_back, "ACTION_MENU" if page == &"dashboard" else "PROG_DASHBOARD")
+	if page == &"dashboard":
+		_backdrop = PremiumBackdrop.new(&"progression")
+		add_child(_backdrop)
+		move_child(_backdrop, _background.get_index() + 1)
+		_backdrop.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		refresh_cosmetic_background()
+		content.add_theme_constant_override("separation", ArenaPremiumTheme.px(4))
+		ProgressionDashboardView.header(content, handle_back)
+	else:
+		header("PROG_" + String(page).to_upper(), handle_back, "ACTION_MENU" if page == &"dashboard" else "PROG_DASHBOARD")
 	_toast = label("", DesignTokens.CAPTION, DesignTokens.REWARD)
 	_toast.hide()
 	_toast_chest = RewardChest.new()
@@ -49,6 +60,15 @@ func _ready() -> void:
 	_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_scroll.follow_focus = true
 	content.add_child(_scroll)
+	if page == &"dashboard":
+		# Inner room so the cards' neon glow is not cut by the scroll clip.
+		_glow_pad = MarginContainer.new()
+		_glow_pad.name = "GlowRoom"
+		_glow_pad.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_glow_pad.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		_scroll.add_child(_glow_pad)
+		_scroll.resized.connect(_fit_dashboard_width)
+		_scroll.resized.connect(_fit_dashboard_height)
 	ProgressionService.changed.connect(_refresh)
 	if page in [&"missions", &"weekly"]:
 		var ticker := Timer.new()
@@ -81,12 +101,13 @@ func _refresh() -> void:
 	var previous_level: int = _xp_level
 	var scroll_y: int = _scroll.scroll_vertical
 	if is_instance_valid(_body):
-		_scroll.remove_child(_body)
+		_body.get_parent().remove_child(_body)
 		_body.queue_free()
 	_body = VBoxContainer.new()
 	_body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_body.add_theme_constant_override("separation", 24)
-	_scroll.add_child(_body)
+	_body.add_theme_constant_override("separation",
+		ArenaPremiumTheme.px(7.5) if page == &"dashboard" else 24)
+	(_glow_pad if is_instance_valid(_glow_pad) else _scroll as Node).add_child(_body)
 	match page:
 		&"dashboard": _dashboard()
 		&"daily": _daily()
@@ -105,46 +126,45 @@ func _refresh() -> void:
 
 
 func _dashboard() -> void:
-	var domain: PlayerProgression = ProgressionService.progression
-	_profile_hero(domain.data["profile"])
-	var daily := PanelContainer.new()
-	var daily_style: StyleBoxFlat = _mission_panel(Color("#163A33"), Color(DesignTokens.PRIMARY, 0.7), 40)
-	daily_style.set_content_margin_all(28)
-	daily.add_theme_stylebox_override("panel", daily_style)
-	_body.add_child(daily)
-	var stack := VBoxContainer.new()
-	stack.add_theme_constant_override("separation", 20)
-	daily.add_child(stack)
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 24)
-	stack.add_child(row)
-	row.add_child(_mission_art("res://assets/home/tile_daily.svg", 120))
-	var lines := VBoxContainer.new()
-	lines.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	lines.alignment = BoxContainer.ALIGNMENT_CENTER
-	row.add_child(lines)
-	var title: Label = ProgressionWidgets.text(lines, "PROG_DAILY", 44)
-	title.add_theme_font_override("font", _bold(title))
-	ProgressionWidgets.text(lines, tr("PROG_DAILY_RULES") % DailyChallenge.ROUND_COUNT, 28) \
-		.add_theme_color_override("font_color", DesignTokens.TEXT_SECONDARY)
-	var open: Button = ProgressionWidgets.action(stack, "PROG_OPEN_DAILY", SceneRouter.progression.bind(&"daily"), true)
-	open.add_theme_font_override("font", _bold(open))
-	open.add_theme_font_size_override("font_size", 38)
+	_xp_meter = ProgressionDashboardView.build(_body)
+	_xp_level = ProgressionService.progression.level()
+	_fit_dashboard_height.call_deferred()
 
-	var missions: Array[Dictionary] = domain.daily_missions()
-	_nav_card("res://assets/home/tile_missions.svg", "PROG_DAILY_MISSIONS", _done(missions), missions.size(),
-		DesignTokens.PRIMARY, SceneRouter.progression.bind(&"missions"))
-	var weekly: Array[Dictionary] = domain.weekly_objectives()
-	_nav_card("res://assets/missions/calendar.svg", "PROG_WEEKLY", _done(weekly), weekly.size(),
-		DesignTokens.ACCENT, SceneRouter.progression.bind(&"weekly"))
-	var achievements: Array[Dictionary] = domain.achievements()
-	var unlocked: int = achievements.filter(func(item: Dictionary) -> bool: return int(item["unlocked_at"]) > 0).size()
-	_nav_card("res://assets/missions/trophy.svg", "PROG_ACHIEVEMENTS", unlocked, achievements.size(),
-		DesignTokens.REWARD, SceneRouter.progression.bind(&"achievements"))
-	_nav_card("res://assets/missions/chest.svg", "PROG_REWARDS", -1, 0, Color("#C99BFF"),
-		SceneRouter.progression.bind(&"rewards"))
-	_nav_card("res://assets/icons/profile.svg", "PROG_PROFILE", -1, 0, DesignTokens.PRIMARY,
-		SceneRouter.progression.bind(&"profile"))
+
+func _fit_dashboard_height() -> void:
+	if page != &"dashboard" or not is_instance_valid(_body) or _body.get_child_count() < 7:
+		return
+	var rows: Array = _body.get_children().slice(2)
+	ArenaPremiumTheme.fit_tall(_body, _scroll.size.y - ArenaPremiumTheme.px(10), Vector2(7.5, 12), [
+		[[_body.get_child(0)], 112, 122], [[_body.get_child(1)], 118, 130]]
+		+ rows.map(func(row: Node) -> Array: return [[row], 44, 50]))
+
+
+## Tablets keep the phone composition centered; the pad doubles as glow room.
+func _fit_dashboard_width() -> void:
+	var side: int = ArenaPremiumTheme.px(5) + int(maxf(0.0, _scroll.size.x - 1180.0) * 0.5)
+	for edge: String in ["left", "right"]:
+		_glow_pad.add_theme_constant_override("margin_" + edge, side)
+	for edge: String in ["top", "bottom"]:
+		_glow_pad.add_theme_constant_override("margin_" + edge, ArenaPremiumTheme.px(5))
+
+
+func _apply_safe_rect(safe: Rect2, bounds: Rect2) -> void:
+	super(safe, bounds)
+	if page != &"dashboard":
+		return
+	var edge: int = ArenaPremiumTheme.px(ArenaPremiumTheme.PAD_H - 5.0)
+	_margin.add_theme_constant_override("margin_left", edge + ceili(maxf(0, safe.position.x)))
+	_margin.add_theme_constant_override("margin_right", edge + ceili(maxf(0, bounds.end.x - safe.end.x)))
+	_margin.add_theme_constant_override("margin_top", ArenaPremiumTheme.px(6) + ceili(maxf(0, safe.position.y)))
+	_margin.add_theme_constant_override("margin_bottom", ArenaPremiumTheme.px(6) + ceili(maxf(0, bounds.end.y - safe.end.y)))
+
+
+func refresh_cosmetic_background() -> void:
+	super()
+	if is_instance_valid(_backdrop):
+		_backdrop.visible = not SettingsService.high_contrast
+		_backdrop.sync_motion()
 
 
 func _done(objectives: Array[Dictionary]) -> int:

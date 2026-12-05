@@ -1,0 +1,227 @@
+class_name ArenaPremiumTheme
+extends RefCounted
+
+## OS-30 premium neon language for Arena and Player Progression.
+## Sizes are written in logical phone units (390-wide design) and scaled to the 1080 canvas by `px()`.
+
+const UNIT: float = 1080.0 / 390.0
+
+const BG: Color = Color("#090C1D")
+const BG_2: Color = Color("#10132A")
+const BG_GRADIENT_END: Color = Color("#171331")
+const NAV: Color = Color("#101327")
+
+const CARD: Color = Color("#15192F")
+const CARD_ELEVATED: Color = Color("#1C2140")
+const SURFACE_PURPLE: Color = Color("#24163F")
+const SURFACE_CYAN: Color = Color("#102D36")
+const SURFACE_GREEN: Color = Color("#102D2B")
+
+const TEXT: Color = Color("#F8FAFF")
+const TEXT_SECONDARY: Color = Color("#C2C9E2")
+const TEXT_MUTED: Color = Color("#8791B2")
+
+const CYAN: Color = Color("#22E6EF")
+const MINT: Color = Color("#21F2CC")
+const PURPLE: Color = Color("#8B42FF")
+const PURPLE_LIGHT: Color = Color("#B879FF")
+const MAGENTA: Color = Color("#D946EF")
+const BLUE: Color = Color("#478BFF")
+const PINK: Color = Color("#F052C6")
+const GOLD: Color = Color("#FFD34D")
+const GOLD_HIGHLIGHT: Color = Color("#FFF2A1")
+const SILVER: Color = Color("#C5D0E8")
+const BRONZE: Color = Color("#CD8B52")
+
+const BORDER: Color = Color("#343B61")
+const BORDER_PURPLE: Color = Color("#8B42FF")
+const BORDER_CYAN: Color = Color("#27DDEB")
+const BORDER_GREEN: Color = Color("#30E8C4")
+const BORDER_GOLD: Color = Color("#E9B94A")
+
+## Logical sizes (see spec §3/§6).
+const PAD_H: float = 12.0
+const GAP: float = 11.0
+const CARD_PAD: float = 14.0
+const RADIUS_CARD: float = 15.0
+const RADIUS_HERO: float = 18.0
+const RADIUS_BUTTON: float = 26.0
+const TOUCH_MIN: float = 44.0
+const NAV_HEIGHT: float = 74.0
+
+const FONT_ARENA_TITLE: float = 32.0
+const FONT_SCREEN_TITLE: float = 24.0
+const FONT_HERO_TITLE: float = 24.0
+const FONT_PRIMARY_TITLE: float = 21.0
+const FONT_GRID_TITLE: float = 16.0
+const FONT_LIST_TITLE: float = 16.0
+const FONT_BODY: float = 12.5
+const FONT_META: float = 12.0
+const FONT_NAV: float = 11.5
+
+const ASSET_DIR: String = "res://assets/arena/"
+## Every illustration the two screens need; tests assert they all load.
+const ASSETS: Array[String] = ["season_trophy", "ranked_crown", "leaderboard_trophy", "duel_swords",
+	"friends_group", "daily_calendar", "calendar_cyan", "weekly_calendar", "local_clipboard", "laurel",
+	"helmet_avatar", "avatar_frame_octagon", "target_hero", "mission_target", "reward_chest", "profile_icon",
+	"flame", "edit", "calendar_small", "arrow_right", "chevron_right", "play_solid"]
+
+static var _fonts: Dictionary = {}
+
+
+static func px(logical: float) -> int:
+	return roundi(logical * UNIT)
+
+
+static func texture(id: String) -> Texture2D:
+	var path: String = ASSET_DIR + id + ".svg"
+	return ResourceLoader.load(path) as Texture2D if ResourceLoader.exists(path) else null
+
+
+## Cached weight/italic variations of the theme font (Turkish glyphs come from the base font).
+static func font(host: Control, weight: float = 0.6, italic: bool = false, condensed: bool = false) -> FontVariation:
+	var key: String = "%.2f:%s:%s" % [weight, italic, condensed]
+	if _fonts.has(key):
+		return _fonts[key]
+	var variation := FontVariation.new()
+	variation.base_font = host.get_theme_default_font()
+	variation.variation_embolden = weight
+	if italic:
+		variation.variation_transform = Transform2D(Vector2(1, 0), Vector2(-0.2, 1), Vector2.ZERO)
+	if condensed:
+		# Tighter tracking + slightly narrower glyphs so 2x2 tile titles fit EN/TR at the spec size.
+		variation.variation_transform = Transform2D(Vector2(0.93, 0), Vector2(0, 1), Vector2.ZERO)
+		variation.spacing_glyph = -2
+	_fonts[key] = variation
+	return variation
+
+
+static func label(host: Control, text: String, logical_size: float, color: Color = TEXT,
+		weight: float = 0.0) -> Label:
+	var item := Label.new()
+	item.text = text
+	item.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	item.add_theme_font_size_override("font_size", px(logical_size))
+	item.add_theme_color_override("font_color", color)
+	if weight > 0.0:
+		item.add_theme_font_override("font", font(host, weight))
+	return item
+
+
+static func icon(id: String, logical_edge: float, tint: Color = Color.WHITE) -> TextureRect:
+	var rect := TextureRect.new()
+	rect.name = "Icon_" + id
+	rect.texture = texture(id)
+	rect.custom_minimum_size = Vector2.ONE * px(logical_edge)
+	rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	rect.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	rect.modulate = tint
+	rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return rect
+
+
+static func reduced_motion() -> bool:
+	return SettingsService.reduced_motion
+
+
+## Connectivity shown in the Arena header. Signed-out players are not "offline" (spec §8.1).
+static func connectivity(is_configured: bool, state: int, signed_in: bool, code: String = "") -> StringName:
+	if not is_configured:
+		return &"offline"
+	match state:
+		OnlineService.State.CONNECTING, OnlineService.State.AUTHENTICATING:
+			return &"connecting"
+		OnlineService.State.ONLINE:
+			return &"online" if signed_in else &"signed_out"
+		OnlineService.State.DEGRADED:
+			return &"offline" if code in ["OFFLINE", "NETWORK_ERROR", ""] else &"unavailable"
+	return &"online" if signed_in else &"signed_out"
+
+
+## Surface presets (PremiumSurface uniforms). Radius/border/glow are logical units.
+static func hero_purple() -> Dictionary:
+	return {"radius": RADIUS_HERO, "border_width": 1.3, "fill_a": Color("#2B1858"), "fill_b": Color("#14112F"),
+		"gradient_angle": 0.35, "border_a": Color("#C79BFF"), "border_b": Color("#7B4BE0"),
+		"glow_color": Color(PURPLE, 0.45), "glow_size": 9.0, "spot_a": Color("#9C4DFF", 0.55),
+		"spot_a_geo": Vector3(0.17, 0.85, 0.55), "spot_b": Color("#4E3BB8", 0.25),
+		"spot_b_geo": Vector3(0.95, 0.1, 0.5), "rays": 0.05, "inner_glow": 0.3}
+
+
+static func ranked_teal() -> Dictionary:
+	return {"radius": RADIUS_CARD, "border_width": 1.6, "fill_a": Color("#0F2A2C"), "fill_b": Color("#0C1A22"),
+		"gradient_angle": 0.2, "border_a": Color("#3BF5CF"), "border_b": Color("#22D8C0"),
+		"glow_color": Color(MINT, 0.38), "glow_size": 9.0, "spot_a": Color("#1F7A5E", 0.45),
+		"spot_a_geo": Vector3(0.1, 0.5, 0.45), "inner_glow": 0.45}
+
+
+static func tile_card(border_a: Color, border_b: Color, glow: Color = Color.TRANSPARENT) -> Dictionary:
+	return {"radius": RADIUS_CARD, "border_width": 1.1, "fill_a": Color("#181C3A"), "fill_b": Color("#0F1329"),
+		"gradient_angle": 1.1, "border_a": border_a, "border_b": border_b,
+		"glow_color": glow, "glow_size": 5.0 if glow.a > 0.0 else 0.0, "inner_glow": 0.22,
+		"spot_a": Color(border_a, 0.10), "spot_a_geo": Vector3(0.1, 0.1, 0.6)}
+
+
+static func icon_tile(fill: Color, glow: Color) -> Dictionary:
+	return {"radius": 12.0, "border_width": 0.0, "fill_a": fill.lightened(0.08), "fill_b": fill.darkened(0.2),
+		"gradient_angle": 1.2, "border_a": Color.TRANSPARENT, "border_b": Color.TRANSPARENT,
+		"glow_color": glow, "glow_size": 6.0, "inner_glow": 0.0, "spot_a": Color(glow, 0.35),
+		"spot_a_geo": Vector3(0.5, 0.45, 0.6)}
+
+
+static func profile_hero() -> Dictionary:
+	return {"radius": RADIUS_HERO, "border_width": 1.4, "fill_a": Color("#1D2152"), "fill_b": Color("#2A1650"),
+		"gradient_angle": 0.5, "border_a": Color("#9C6BFF"), "border_b": Color("#C79BFF"),
+		"glow_color": Color(PURPLE, 0.42), "glow_size": 9.0, "spot_a": Color(CYAN, 0.16),
+		"spot_a_geo": Vector3(0.05, 1.0, 0.7), "spot_b": Color(MAGENTA, 0.20),
+		"spot_b_geo": Vector3(0.98, 0.0, 0.6), "inner_glow": 0.35}
+
+
+static func daily_hero() -> Dictionary:
+	return {"radius": RADIUS_HERO, "border_width": 1.5, "fill_a": Color("#0F3A40"), "fill_b": Color("#0E1C33"),
+		"gradient_angle": 0.45, "border_a": Color("#2FF0E0"), "border_b": Color("#27DDEB"),
+		"glow_color": Color(CYAN, 0.36), "glow_size": 9.0, "spot_a": Color("#178A86", 0.35),
+		"spot_a_geo": Vector3(0.15, 0.2, 0.6), "spot_b": Color(PURPLE, 0.18),
+		"spot_b_geo": Vector3(0.85, 0.5, 0.45), "inner_glow": 0.35}
+
+
+static func list_row(border_a: Color = Color("#3D4A8F"), border_b: Color = Color("#6A4BC4")) -> Dictionary:
+	return {"radius": 13.0, "border_width": 1.1, "fill_a": Color("#171B3B"), "fill_b": Color("#12152E"),
+		"gradient_angle": 0.0, "border_a": border_a, "border_b": border_b, "inner_glow": 0.2,
+		"glow_color": Color(border_b, 0.18), "glow_size": 3.0}
+
+
+static func purple_button() -> Dictionary:
+	return {"fill_a": Color("#9552FF"), "fill_b": Color("#6E33E6"), "gradient_angle": 0.0,
+		"border_a": Color("#D7B8FF"), "border_b": Color("#B98CFF"), "glow_color": Color(PURPLE, 0.45),
+		"glow_size": 6.0}
+
+
+static func mint_button() -> Dictionary:
+	return {"fill_a": Color("#2FF5C8"), "fill_b": Color("#1FD4C9"), "gradient_angle": 0.0,
+		"border_a": Color("#B5FFEE"), "border_b": Color("#7CF7E4"), "glow_color": Color(MINT, 0.4),
+		"glow_size": 6.0, "top_highlight": 0.25}
+
+
+## Tall phones: grow gaps and card heights toward their spec maxima instead of leaving one empty band
+## above the navigation. `growth` items are [controls: Array, base_logical, max_logical]; controls in one
+## item share a row. Short screens keep base sizes and scroll.
+static func fit_tall(body: BoxContainer, available: float, gap: Vector2, growth: Array) -> float:
+	for item: Array in growth:
+		for control: Control in item[0]:
+			if is_instance_valid(control):
+				control.custom_minimum_size.y = px(item[1])
+	body.add_theme_constant_override("separation", px(gap.x))
+	var spare: float = available - body.get_combined_minimum_size().y
+	var room: float = float(px(gap.y - gap.x) * maxi(0, body.get_child_count() - 1))
+	for item: Array in growth:
+		room += px(float(item[2]) - float(item[1]))
+	if spare <= 0.0 or room <= 0.0:
+		return 0.0
+	var t: float = clampf(spare / room, 0.0, 1.0)
+	body.add_theme_constant_override("separation", px(lerpf(gap.x, gap.y, t)))
+	for item: Array in growth:
+		for control: Control in item[0]:
+			if is_instance_valid(control):
+				control.custom_minimum_size.y = px(lerpf(float(item[1]), float(item[2]), t))
+	return t

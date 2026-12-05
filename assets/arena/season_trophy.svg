@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="480" height="480" viewBox="0 0 240 240">
+<defs>
+<radialGradient id="halo" cx="0.5" cy="0.78" r="0.5"><stop offset="0" stop-color="#C27BFF" stop-opacity="0.85"/><stop offset="0.45" stop-color="#8B42FF" stop-opacity="0.35"/><stop offset="1" stop-color="#8B42FF" stop-opacity="0"/></radialGradient>
+<radialGradient id="aura" cx="0.5" cy="0.38" r="0.5"><stop offset="0" stop-color="#FFD34D" stop-opacity="0.35"/><stop offset="1" stop-color="#FFD34D" stop-opacity="0"/></radialGradient>
+<linearGradient id="goldL" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#FFF2A1"/><stop offset="0.5" stop-color="#FFC93A"/><stop offset="1" stop-color="#C9811C"/></linearGradient>
+<linearGradient id="goldD" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#E69A22"/><stop offset="1" stop-color="#8A4A10"/></linearGradient>
+<linearGradient id="goldT" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFF6C2"/><stop offset="1" stop-color="#FFB72E"/></linearGradient>
+<linearGradient id="gem" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFF8D0"/><stop offset="0.5" stop-color="#FFC531"/><stop offset="1" stop-color="#D47A12"/></linearGradient>
+<linearGradient id="crystal" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#5B21B6"/><stop offset="0.35" stop-color="#C084FC"/><stop offset="0.6" stop-color="#A855F7"/><stop offset="1" stop-color="#3B1580"/></linearGradient>
+<linearGradient id="crystalTop" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#7C3AED"/><stop offset="0.5" stop-color="#E9D5FF"/><stop offset="1" stop-color="#7C3AED"/></linearGradient>
+<linearGradient id="base" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7B3FE4"/><stop offset="1" stop-color="#2A0F5E"/></linearGradient>
+<linearGradient id="baseTop" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#6D28D9"/><stop offset="0.5" stop-color="#D8B4FE"/><stop offset="1" stop-color="#6D28D9"/></linearGradient>
+</defs>
+<ellipse cx="120" cy="196" rx="112" ry="40" fill="url(#halo)"/>
+<circle cx="120" cy="92" r="92" fill="url(#aura)"/>
+<g transform="translate(-20,-22) scale(1.17)">
+<!-- pedestal -->
+<path d="M44 196 L58 176 H182 L196 196 L182 210 H58 Z" fill="url(#base)"/>
+<path d="M58 176 H182 L196 196 H44 Z" fill="url(#baseTop)" opacity="0.9"/>
+<path d="M44 196 H196" stroke="#F5D0FE" stroke-width="2" opacity="0.9"/>
+<path d="M58 210 H182" stroke="#C084FC" stroke-width="1.5" opacity="0.7"/>
+<path d="M70 176 L80 160 H160 L170 176 Z" fill="url(#crystal)"/>
+<path d="M80 160 H160" stroke="#F3E8FF" stroke-width="2"/>
+<!-- crystal stem -->
+<path d="M96 160 L102 118 H138 L144 160 Z" fill="url(#crystal)"/>
+<path d="M112 160 L116 118 H124 L128 160 Z" fill="#F3E8FF" opacity="0.45"/>
+<path d="M100 120 H140 L136 112 H104 Z" fill="url(#crystalTop)"/>
+<!-- gold collar -->
+<path d="M92 112 H148 L142 100 H98 Z" fill="url(#goldL)"/>
+<path d="M98 100 H142" stroke="#FFF6C2" stroke-width="1.5"/>
+<!-- cup body: faceted crown-like bowl -->
+<path d="M52 40 L74 22 L96 36 L120 14 L144 36 L166 22 L188 40 L176 74 Q160 100 120 102 Q80 100 64 74 Z" fill="url(#goldD)"/>
+<path d="M52 40 L74 22 L96 36 L120 14 L120 102 Q80 100 64 74 Z" fill="url(#goldL)"/>
+<path d="M120 14 L144 36 L166 22 L188 40 L176 74 Q160 100 120 102 Z" fill="url(#goldD)" opacity="0.92"/>
+<path d="M52 40 L64 74 Q80 100 120 102 Q160 100 176 74 L188 40 L176 58 Q156 80 120 82 Q84 80 64 58 Z" fill="#B8681A" opacity="0.55"/>
+<!-- rim highlight -->
+<path d="M52 40 L74 22 L96 36 L120 14 L144 36 L166 22 L188 40" fill="none" stroke="#FFF6C2" stroke-width="3" stroke-linejoin="round"/>
+<!-- center gem -->
+<path d="M120 34 L142 54 L120 82 L98 54 Z" fill="url(#gem)"/>
+<path d="M120 34 L142 54 L120 58 L98 54 Z" fill="#FFF8D6" opacity="0.8"/>
+<path d="M120 58 L142 54 L120 82 Z" fill="#C2700F" opacity="0.55"/>
+<path d="M120 34 L142 54 L120 82 L98 54 Z" fill="none" stroke="#FFF2A1" stroke-width="2" stroke-linejoin="round"/>
+<!-- side handles -->
+<path d="M52 44 Q30 50 36 70 Q42 84 62 80" fill="none" stroke="url(#goldL)" stroke-width="7" stroke-linecap="round"/>
+<path d="M188 44 Q210 50 204 70 Q198 84 178 80" fill="none" stroke="url(#goldD)" stroke-width="7" stroke-linecap="round"/>
+<!-- sparkles -->
+<path d="M74 28 l3 -8 l3 8 l8 3 l-8 3 l-3 8 l-3 -8 l-8 -3 z" fill="#FFFBE6" opacity="0.9"/>
+<path d="M196 112 l2 -5 l2 5 l5 2 l-5 2 l-2 5 l-2 -5 l-5 -2 z" fill="#F5D0FE" opacity="0.9"/>
+<path d="M34 128 l2 -5 l2 5 l5 2 l-5 2 l-2 5 l-2 -5 l-5 -2 z" fill="#F5D0FE" opacity="0.7"/>
+</g>
+</svg>
