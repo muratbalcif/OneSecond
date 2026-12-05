@@ -13,6 +13,8 @@ var context: MiniGameContext
 var _active: bool = false
 var _suspended: bool = false
 var observed_reaction_usec: int = -1
+## Competitive evidence in the catalog encoding: choice/swipe index in x, tap position on a 0-1000 grid.
+var evidence: Array[Dictionary] = []
 
 
 func configure(round_context: MiniGameContext) -> void:
@@ -71,6 +73,16 @@ func cancel() -> void:
 
 func cleanup() -> void:
 	pass
+
+
+func competitive() -> bool:
+	return context != null and not context.challenge.is_empty()
+
+
+func record_evidence(x: int, y: int) -> void:
+	if competitive() and _active and not _suspended and evidence.is_empty():
+		@warning_ignore("integer_division")
+		evidence.append({"x": x, "y": y, "at_ms": context.active_elapsed_usec() / 1000})
 
 
 func report_progress() -> void:

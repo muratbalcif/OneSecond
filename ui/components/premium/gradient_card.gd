@@ -8,6 +8,8 @@ signal pressed
 var surface: PremiumSurface
 var content: MarginContainer
 var hit: Button
+var press_scale: float = 0.97
+var press_seconds: float = 0.12
 var _press_tween: Tween
 
 
@@ -57,10 +59,10 @@ func _set_pressed_look(down: bool) -> void:
 	surface.modulate = Color(1.12, 1.12, 1.18) if down else Color.WHITE
 	if _press_tween != null:
 		_press_tween.kill()
-	var target := Vector2.ONE * (0.97 if down else 1.0)
+	var target := Vector2.ONE * (press_scale if down else 1.0)
 	if ArenaPremiumTheme.reduced_motion():
 		scale = Vector2.ONE
 		return
 	_press_tween = create_tween()
-	_press_tween.tween_property(self, "scale", target, 0.12 if down else 0.18) \
+	_press_tween.tween_property(self, "scale", target, press_seconds if down else 0.18) \
 		.set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)

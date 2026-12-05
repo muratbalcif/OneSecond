@@ -11,6 +11,9 @@ var duration_ms: int:
 	get: return _duration_ms
 	set(_value): pass
 var _read_elapsed: Callable
+## Competitive round (Ranked/Duel/Daily/AI Battle): the catalog challenge this scene must render
+## instead of generating its own question. Empty in Classic, Survival and Marathon.
+var challenge: Dictionary = {}
 
 
 func _init(game: MiniGameDefinition, round_number: int, level: int, round_seed: int, duration: int = 1000,
@@ -22,6 +25,11 @@ func _init(game: MiniGameDefinition, round_number: int, level: int, round_seed: 
 	_duration_ms = RoundDuration.normalize(duration)
 	modifier = challenge_modifier
 
+
+## Competitive rounds keep the catalog's exact duration (e.g. 2500 ms), which `normalize` would turn into 1000.
+func bind_challenge(round_challenge: Dictionary) -> void:
+	challenge = round_challenge
+	_duration_ms = int(round_challenge.get("duration_ms", _duration_ms))
 
 
 func bind_elapsed_clock(read_elapsed: Callable) -> void:

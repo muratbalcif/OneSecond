@@ -87,7 +87,16 @@ func discover() -> bool:
 		return false
 	features = reply.data["features"].duplicate()
 	_update(State.ONLINE if enabled(AUTH_FEATURE) and not player.is_empty() else State.OFFLINE)
+	restore_session.call_deferred()
 	return true
+
+
+## Launch: bring back the previous session (guest or username account) from the stored refresh token so the
+## player stays signed in until they sign out or clear app data. Does nothing without a stored session.
+func restore_session() -> bool:
+	if not player.is_empty() or not enabled(AUTH_FEATURE) or not _auth.has_stored_session():
+		return false
+	return await sign_in()
 
 
 func sign_in() -> bool:

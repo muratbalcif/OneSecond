@@ -113,9 +113,10 @@ func _ready() -> void:
 	_result_token = FeedbackService.reserve_token()
 	SettingsService.changed.connect(_sync_arena_contrast)
 	_sync_arena_contrast()
+	# OS-39: full-screen modal over the whole HUD, not just the arena.
 	pause_overlay = PauseOverlay.new()
 	pause_overlay.hide()
-	_host.add_child(pause_overlay)
+	add_child(pause_overlay)
 	pause_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	pause_overlay.resume_requested.connect(_toggle_pause)
 	pause_overlay.restart_requested.connect(_restart_run)
@@ -251,7 +252,9 @@ func handle_back() -> void:
 	if controller == null or not AppState.foreground:
 		return
 	if controller.session.phase == GameState.Phase.PAUSED:
-		if pause_overlay.has_confirmation():
+		if pause_overlay.is_counting():
+			pause_overlay.cancel_countdown()
+		elif pause_overlay.has_confirmation():
 			pause_overlay.cancel_confirmation()
 	else:
 		controller.pause_round()
@@ -261,6 +264,8 @@ func _toggle_pause() -> void:
 	if not AppState.foreground or _leaving:
 		return
 	if controller.session.phase == GameState.Phase.PAUSED:
+		if pause_overlay.is_counting():
+			return
 		controller.resume_round()
 	else:
 		controller.pause_round()
@@ -317,7 +322,9 @@ func _refresh() -> void:
 		controller.round.mini_game.reduced_motion = SettingsService.reduced_motion
 		controller.round.mini_game.visible = phase != GameState.Phase.PAUSED
 	if phase == GameState.Phase.PAUSED:
-		pause_overlay.present(controller.scoring.score, duration, SaveService.store.sound, SaveService.store.haptics)
+		var subtitle: String = "%s  ·  %s" % [tr(_mode_label.text), tr("CURRENT_LEVEL") % controller.current_difficulty]
+		pause_overlay.present(controller.scoring.score, duration, SaveService.store.sound, SaveService.store.haptics,
+			subtitle, tr("MODE_ZEN") if controller.configuration.mode_id == &"zen" else "")
 	else:
 		pause_overlay.hide()
 	_present_phase(phase)

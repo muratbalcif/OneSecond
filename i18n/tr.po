@@ -4860,7 +4860,7 @@ msgid "OS37_PLAY_AI_BATTLE"
 msgstr "Yapay Zekâ Düellosu Oyna"
 
 msgid "OS37_AUTO_FALLBACK"
-msgstr "15 saniyede kimse bulunamazsa yapay zekâ rakiple oyna"
+msgstr "%d saniyede kimse bulunamazsa yapay zekâ rakiple oyna"
 
 msgid "OS37_NO_OPPONENT"
 msgstr "Rakip bulunamadı"
@@ -4909,3 +4909,177 @@ msgstr "Arama başlatılamadı"
 
 msgid "OS37_SEARCH_FAILED_BODY"
 msgstr "Bir sorun oluştu. Birazdan tekrar dene."
+
+# OS-38 AI Battle gameplay
+msgid "OS38_TIMEOUT"
+msgstr "Süre doldu"
+
+msgid "OS38_TECHNICAL_ROUND"
+msgstr "Tur atlandı — sayılmadı"
+
+msgid "OS38_SECONDS"
+msgstr "%.1f sn"
+
+msgid "OS38_LEAVE_TITLE"
+msgstr "Maçtan çıkılsın mı?"
+
+msgid "OS38_LEAVE_BODY"
+msgstr "Şimdi çıkarsan maç biter ve hükmen mağlubiyet sayılır."
+
+msgid "OS38_LEAVE_AI_BODY"
+msgstr "Yapay zekâ düelloları dereceli değildir. Şimdi çıkarsan bu düello sonuçsuz biter."
+
+msgid "OS38_STAY"
+msgstr "Oynamaya Devam Et"
+
+# OS-39 Game Modes, Mode Detail and Pause redesign
+msgid "GM_GAME_PAUSED"
+msgstr "Oyun Duraklatıldı"
+
+msgid "GM_RESUME"
+msgstr "Devam Et"
+
+msgid "GM_RESTART"
+msgstr "Yeniden Başlat"
+
+msgid "GM_MAIN_MENU"
+msgstr "Ana Menü"
+
+msgid "GM_SCORE"
+msgstr "Skor"
+
+msgid "GM_DURATION"
+msgstr "Süre"
+
+msgid "GM_ROUND_DURATION"
+msgstr "Tur Süresi"
+
+msgid "GM_BEST_SCORE"
+msgstr "En İyi Skor"
+
+msgid "GM_GAMES"
+msgstr "Oyunlar"
+
+msgid "GM_AVG_SCORE"
+msgstr "Ortalama Skor"
+
+msgid "GM_RULE_LIVES"
+msgstr "%d Can"
+
+msgid "GM_RULE_ENDLESS"
+msgstr "Sonsuz"
+
+msgid "GM_RULE_HIGH_SCORE"
+msgstr "Yüksek Skor"
+
+msgid "GM_RULE_ONE_MISTAKE"
+msgstr "Tek Hata"
+
+msgid "GM_RULE_SECONDS"
+msgstr "%d Saniye"
+
+msgid "GM_RULE_ONE_SECOND"
+msgstr "1 Saniye"
+
+msgid "GM_RULE_TIMED_RUN"
+msgstr "Süreli Koşu"
+
+msgid "GM_RULE_NO_DEADLINE"
+msgstr "Süre Yok"
+
+msgid "GM_RULE_PRACTICE"
+msgstr "Pratik"
+
+msgid "GM_RULE_RELAXED"
+msgstr "Rahat"
+
+msgid "GM_RULE_LEVEL_START"
+msgstr "%d. Seviyeden"
+
+msgid "GM_RULE_SELECTED_CATEGORY"
+msgstr "Seçili Kategori"
+
+msgid "GM_RULE_MASTERY"
+msgstr "Ustalık"
+
+
+msgid "DU_FIND_OPPONENT"
+msgstr "Rakip Bul"
+
+msgid "DU_AI_FALLBACK_HINT"
+msgstr "Oyuncu bulunamazsa YZ rakip önerilir"
+
+msgid "DU_CHALLENGE_FRIEND"
+msgstr "Arkadaşına Meydan Oku"
+
+msgid "DU_CHALLENGE_FRIEND_DESC"
+msgstr "Davet gönder"
+
+msgid "DU_PLAY_AI"
+msgstr "Gogo'ya Karşı Oyna"
+
+msgid "DU_PLAY_AI_DESC"
+msgstr "Her an antrenman"
+
+msgid "DU_WIN_STREAK"
+msgstr "Galibiyet Serisi"
+
+msgid "DU_TAB_ACTIVE"
+msgstr "Aktif"
+
+msgid "DU_TAB_INVITES"
+msgstr "Davetler"
+
+msgid "DU_TAB_HISTORY"
+msgstr "Geçmiş"
+
+msgid "DU_STATUS_YOUR_TURN"
+msgstr "Sıra sende"
+
+msgid "DU_STATUS_INVITED"
+msgstr "Seni davet etti"
+
+msgid "DU_STATUS_SENT"
+msgstr "Davet gönderildi"
+
+msgid "DU_EMPTY_ACTIVE"
+msgstr "Aktif düello yok"
+
+msgid "DU_EMPTY_ACTIVE_SUB"
+msgstr "Bir rakip bul ve ilk düellonu başlat."
+
+msgid "DU_EMPTY_INVITES"
+msgstr "Davet yok"
+
+msgid "DU_EMPTY_INVITES_SUB"
+msgstr "Bir arkadaşına meydan oku; gönderdiğin ve aldığın davetler burada görünür."
+
+msgid "DU_EMPTY_HISTORY"
+msgstr "Henüz biten düello yok"
+
+msgid "DU_EMPTY_HISTORY_SUB"
+msgstr "Tamamlanan düelloların ve sonuçları burada görünür."
+
+msgid "DU_ACCEPT"
+msgstr "Kabul Et"
+
+msgid "DU_DECLINE"
+msgstr "Reddet"
+
+msgid "RR_RP_TO_NEXT"
+msgstr "{league} ligine {rp} RP"
+
+msgid "RR_ACCURACY"
+msgstr "İsabet %%%d"
+
+msgid "RR_REACTION"
+msgstr "Tepki Süresi"
+
+msgid "RR_CORRECT"
+msgstr "Doğru"
+
+msgid "RR_MISS_TIMEOUT"
+msgstr "Hata · %d Zaman Aşımı"
+
+msgid "RR_STATUS_NOTE"
+msgstr "RP değişikliği yalnızca sunucu maçı doğruladıktan sonra gösterilir."

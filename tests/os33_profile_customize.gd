@@ -218,14 +218,14 @@ func _customize_screen() -> void:
 	var problems: Array[String] = []
 	for index: int in range(1, 9):
 		screen.call("_select_category", index)
-		await _frames(2)
+		await _frames(14)
 		var cards: Array[Node] = screen.find_children("Product_*", "", true, false)
 		var expected: int = catalog.all_items().filter(func(item: CosmeticDefinition) -> bool: return item.category == index - 1).size()
 		if cards.size() != expected:
 			problems.append("%d: %d/%d" % [index, cards.size(), expected])
 	_check.call(problems.is_empty(), "each chip filters to its own category %s" % [problems])
 	screen.call("_select_category", 0)
-	await _frames(2)
+	await _frames(14)
 	_check.call(screen.find_children("Product_*", "", true, false).size() == catalog.all_items().size(), "All lists every product")
 	screen.call("_select_category", 8)
 	await _frames(4)

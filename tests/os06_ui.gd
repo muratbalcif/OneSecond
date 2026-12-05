@@ -105,6 +105,9 @@ func _routes(tree: SceneTree, check: Callable) -> void:
 	check.call(not overlay.has_confirmation() and controller.session.phase == GameState.Phase.PAUSED,
 		"cancelling restart preserves the paused run")
 	overlay.resume_button.pressed.emit()
+	check.call(controller.session.phase == GameState.Phase.PAUSED and overlay.is_counting(),
+		"resume counts down before the round continues")
+	await overlay.resume_requested
 	check.call(controller.session.phase == GameState.Phase.PLAYING, "pause overlay explicitly resumes")
 
 

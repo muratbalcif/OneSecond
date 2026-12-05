@@ -7,6 +7,8 @@ extends Control
 const DURATION: float = 0.15
 
 var on: bool = false
+## Track colour when on; the pause modal uses mint instead of the settings green.
+var on_color: Color = ArenaPremiumTheme.TOGGLE_ON
 var _t: float = 0.0
 var _tween: Tween
 
@@ -51,13 +53,13 @@ func _set_progress(value: float) -> void:
 func _draw() -> void:
 	var track := Rect2(Vector2.ZERO, size)
 	var radius: float = size.y * 0.5
-	var fill: Color = ArenaPremiumTheme.TOGGLE_OFF.lerp(ArenaPremiumTheme.TOGGLE_ON, _t)
+	var fill: Color = ArenaPremiumTheme.TOGGLE_OFF.lerp(on_color, _t)
 	var style := StyleBoxFlat.new()
 	style.bg_color = fill
 	style.set_corner_radius_all(int(radius))
 	style.anti_aliasing = true
 	if _t > 0.01:
-		style.shadow_color = Color(ArenaPremiumTheme.TOGGLE_ON, 0.35 * _t)
+		style.shadow_color = Color(on_color, 0.35 * _t)
 		style.shadow_size = ArenaPremiumTheme.px(4)
 	draw_style_box(style, track)
 	# Inner highlight along the top of the track.

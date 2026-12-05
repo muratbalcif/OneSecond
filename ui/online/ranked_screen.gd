@@ -1,9 +1,14 @@
 extends SafeScreen
 
-const CHALLENGE: PackedScene = preload("res://ui/online/ranked_challenge.tscn")
+## Competitive match screen for Ranked, Duels, Daily and AI Battle (catalog modes) plus online single-target runs.
+## Catalog rounds are rendered by the same Classic mini-game scenes; this screen only owns the match: opponent,
+## scores, round count, timing, evidence and the result.
+
+const T = preload("res://ui/design_system/arena_premium_theme.gd")
 const TARGET: PackedScene = preload("res://ui/online/ranked_target.tscn")
 const COUNTDOWN: int = 650
 const FEEDBACK: int = 350
+const TECHNICAL_PAUSE: int = 900
 
 var ticket: RankedTicket
 var _session: GameSession
@@ -19,16 +24,25 @@ var _pause_started: int
 var _pauses: Array[Dictionary] = []
 var _rounds: Array[Dictionary] = []
 var _definition: MiniGameDefinition
+## Catalog id -> Classic definition (one engine for every mode).
+var _definitions: Dictionary[String, MiniGameDefinition] = {}
 var _title: Label
 var _meta: Label
+var _seconds: Label
+var _status_icon: TextureRect
 var _timer: ProgressBar
-var _arena: AspectRatioContainer
+var _arena: PanelContainer
 var _host: Control
+var _dots: HBoxContainer
+var _confirm: Control
 var _pause_button: Button
 var _is_ladder: bool
 var _current_duration: int
 var _current_challenge: Dictionary = {}
 var _abandon_sent: bool
+var _prepared_frame: int
+## Round outcome per round id: success, failed, timeout or void (technical, counts for nobody).
+var _outcomes: Dictionary[int, String] = {}
 ## OS-37 AI Battle: the bot's whole match is fixed from the seed before round 1 and revealed round by round.
 var _bot_plan: Dictionary = {}
 var _board: GradientCard
@@ -48,27 +62,39 @@ func _ready() -> void:
 		title_key = "OS23_DUELS_TITLE"
 	elif ticket.is_ai_battle():
 		title_key = "OS37_AI_BATTLE_TITLE"
+	content.add_theme_constant_override("separation", T.px(10))
+	_header(title_key)
+	if ticket.is_ai_battle():
 		_bot_plan = AiBots.simulate(ticket.seed, ticket.difficulty, RankedCatalog.ROUND_COUNT)
 		_board = AiBattleUi.scoreboard(self, ticket.difficulty)
 		content.add_child(_board)
-	_title = label(title_key, DesignTokens.HEADING)
-	_meta = label("", DesignTokens.CAPTION, DesignTokens.TEXT_SECONDARY)
 	_current_duration = ticket.round_duration(1)
-	_timer = ProgressionWidgets.meter(content, _current_duration, _current_duration)
-	if not _is_ladder:
-		_pause_button = button("ACTION_PAUSE", _toggle_pause)
-	elif _is_ladder:
-		button("OS20_LEAVE_MATCH", _leave_match)
-	_arena = AspectRatioContainer.new()
+	_timer_row()
+	_arena = PanelContainer.new()
+	_arena.name = "Arena"
+	_arena.mouse_filter = MOUSE_FILTER_IGNORE
 	_arena.size_flags_vertical = SIZE_EXPAND_FILL
+	_set_frame(Color.TRANSPARENT)
 	content.add_child(_arena)
 	_host = Control.new()
+	_host.name = "Host"
 	_host.mouse_filter = MOUSE_FILTER_IGNORE
 	_arena.add_child(_host)
+	if ticket.uses_fixed_round_count():
+		_round_dots()
+	_meta = T.label(self, "", T.GAME_TYPE["secondary"], T.TEXT_SECONDARY)
+	_meta.name = "Meta"
+	_meta.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_meta.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_meta.hide()
+	content.add_child(_meta)
 	_definition = MiniGameDefinition.new()
-	_definition.id = &"ranked_challenge"
+	_definition.id = &"ranked_target"
 	_definition.category = &"reflex"
-	_definition.scene = CHALLENGE if _is_ladder else TARGET
+	_definition.scene = TARGET
+	for definition: MiniGameDefinition in (load("res://data/game_rules.tres") as GameRules).registry.definitions:
+		if RankedCatalog.COMPATIBILITY.has(str(definition.id)):
+			_definitions[str(definition.id)] = definition
 	_session = GameSession.new(0, RunConfiguration.new(ticket.duration))
 	_round.resolved.connect(_resolve)
 	AppState.foreground_changed.connect(_foreground)
@@ -77,6 +103,110 @@ func _ready() -> void:
 		_begin_match()
 	else:
 		_prepare()
+
+
+## Compact header: small exit icon, mode title, pause icon (or a balancing spacer where pausing is not allowed).
+func _header(title_key: String) -> void:
+	var row := HBoxContainer.new()
+	row.name = "GameHeader"
+	row.mouse_filter = MOUSE_FILTER_IGNORE
+	row.add_theme_constant_override("separation", T.px(6))
+	content.add_child(row)
+	row.add_child(ProfileView.circle_button("ExitButton", ArcadeIcons.texture(&"close"), "OS20_LEAVE_MATCH",
+		_ask_leave, 16, Color("#141933", 0.9), T.BORDER))
+	var title := T.label(self, title_key, 20.0, T.TEXT, 1.0)
+	title.name = "ModeTitle"
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title.size_flags_horizontal = SIZE_EXPAND_FILL
+	title.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	row.add_child(title)
+	if not _is_ladder:
+		_pause_button = ProfileView.circle_button("PauseButton", ArcadeIcons.texture(&"pause"), "ACTION_PAUSE",
+			_toggle_pause, 16, Color("#141933", 0.9), T.BORDER)
+		row.add_child(_pause_button)
+	else:
+		var spacer := Control.new()
+		spacer.custom_minimum_size.x = T.px(T.TOUCH_MIN)
+		spacer.mouse_filter = MOUSE_FILTER_IGNORE
+		row.add_child(spacer)
+
+
+## Status (ready / go / result) on the left, seconds on the right, the draining bar beneath.
+func _timer_row() -> void:
+	var row := HBoxContainer.new()
+	row.name = "TimerRow"
+	row.mouse_filter = MOUSE_FILTER_IGNORE
+	row.add_theme_constant_override("separation", T.px(6))
+	content.add_child(row)
+	_status_icon = TextureRect.new()
+	_status_icon.texture = ArcadeIcons.texture(&"check")
+	_status_icon.custom_minimum_size = Vector2.ONE * T.px(20)
+	_status_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_status_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	_status_icon.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_status_icon.modulate = T.GAME_CORRECT
+	_status_icon.mouse_filter = MOUSE_FILTER_IGNORE
+	_status_icon.name = "StatusIcon"
+	_status_icon.hide()
+	row.add_child(_status_icon)
+	_title = T.label(self, "", T.GAME_TYPE["timer"], T.TEXT, 0.8)
+	_title.name = "Status"
+	_title.size_flags_horizontal = SIZE_EXPAND_FILL
+	_title.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	row.add_child(_title)
+	_seconds = T.label(self, "", T.GAME_TYPE["timer"], T.CYAN, 1.0)
+	_seconds.name = "Seconds"
+	_seconds.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	row.add_child(_seconds)
+	_timer = ProgressionWidgets.meter(content, _current_duration, _current_duration)
+	_timer.name = "RoundTimer"
+	_timer.custom_minimum_size.y = T.px(8)
+
+
+func _round_dots() -> void:
+	_dots = HBoxContainer.new()
+	_dots.name = "RoundDots"
+	_dots.mouse_filter = MOUSE_FILTER_IGNORE
+	_dots.alignment = BoxContainer.ALIGNMENT_CENTER
+	_dots.add_theme_constant_override("separation", T.px(6))
+	content.add_child(_dots)
+	for index: int in range(RankedCatalog.ROUND_COUNT):
+		var dot := Panel.new()
+		dot.name = "Dot%d" % (index + 1)
+		dot.mouse_filter = MOUSE_FILTER_IGNORE
+		dot.custom_minimum_size = Vector2.ONE * T.px(12)
+		_dots.add_child(dot)
+	_paint_dots()
+
+
+func _paint_dots() -> void:
+	if _dots == null:
+		return
+	var colors: Dictionary[String, Color] = {"success": T.GAME_CORRECT, "failed": T.GAME_INCORRECT,
+		"timeout": T.GAME_TIMEOUT, "void": T.TEXT_MUTED}
+	for index: int in _dots.get_child_count():
+		var round_id: int = index + 1
+		var style := StyleBoxFlat.new()
+		style.set_corner_radius_all(T.px(6))
+		style.bg_color = colors.get(_outcomes.get(round_id, ""), T.GAME_ELEVATED)
+		if round_id == _session_round() and not _outcomes.has(round_id):
+			style.border_color = T.CYAN
+			style.set_border_width_all(maxi(2, T.px(1.5)))
+		(_dots.get_child(index) as Panel).add_theme_stylebox_override("panel", style)
+
+
+func _session_round() -> int:
+	return _session.round_id if _session != null else 0
+
+
+func _set_frame(border: Color) -> void:
+	var style := StyleBoxFlat.new()
+	style.bg_color = Color.TRANSPARENT
+	style.border_color = border
+	style.set_border_width_all(maxi(2, T.px(2)) if border.a > 0.0 else 0)
+	style.set_corner_radius_all(T.px(18))
+	style.set_content_margin_all(T.px(8))
+	_arena.add_theme_stylebox_override("panel", style)
 
 
 func _exit_tree() -> void:
@@ -100,6 +230,8 @@ func _begin_match() -> void:
 	_prepare()
 
 
+## Round start order: valid question -> mini-game built and bound -> layout -> renderer drawn ->
+## input + timer (in `_process`, never before a frame of the question has been drawn).
 func _prepare() -> void:
 	_round.dispose()
 	_session.advance(GameState.Phase.PREPARING)
@@ -107,23 +239,60 @@ func _prepare() -> void:
 	_current_duration = ticket.round_duration(_session.round_id)
 	_timer.max_value = _current_duration
 	_timer.value = _current_duration
-	var context := MiniGameContext.new(_definition, _session.round_id, 1, 0, _current_duration)
-	if not _round.prepare(context, _host):
-		_complete(false)
-		return
+	_set_frame(Color.TRANSPARENT)
+	_status_icon.hide()
 	if _is_ladder:
-		var challenge_view: RankedChallenge = _round.mini_game as RankedChallenge
-		challenge_view.challenge = _current_challenge.duplicate(true)
-		challenge_view.queue_redraw()
+		var shown: Dictionary = RankedCatalog.present(ticket.seed, _current_challenge)
+		var problem: String = RankedCatalog.validate(shown)
+		var definition: MiniGameDefinition = _definitions.get(str(shown.get("microgame_id", "")))
+		if problem.is_empty() and definition == null:
+			problem = "unsupported_game"
+		if problem.is_empty():
+			var context := MiniGameContext.new(definition, _session.round_id, 1, 0, _current_duration)
+			context.bind_challenge(shown)
+			if not _round.prepare(context, _host):
+				problem = "invalid_visual"
+		if not problem.is_empty():
+			_technical_round(problem)
+			return
 	else:
+		var context := MiniGameContext.new(_definition, _session.round_id, 1, 0, _current_duration)
+		if not _round.prepare(context, _host):
+			_complete(false)
+			return
 		var target: RankedTarget = _round.mini_game as RankedTarget
 		target.manifest = ticket.manifest(_session.round_id)
+	_prepared_frame = Engine.get_process_frames()
 	_pauses = []
 	_phase.start(COUNTDOWN)
 	_session.advance(GameState.Phase.COUNTDOWN)
 	var ready_key: String = "OS20_GET_READY" if _is_ladder else "OS10_RANKED_READY"
 	_update_hud(ready_key)
 	_update_board(_session.round_id)
+	_paint_dots()
+
+
+## A question that fails validation is never shown and never scored against the player. AI Battle voids the
+## round for both sides; server-graded matches end as a technical error (network grace, no RP loss).
+func _technical_round(problem: String) -> void:
+	_round.dispose()
+	push_warning("Competitive round %d rejected: %s" % [_session.round_id, problem])
+	if not ticket.is_ai_battle():
+		_complete(false)
+		return
+	var id: int = _session.round_id
+	_outcomes[id] = "void"
+	_session.advance(GameState.Phase.COUNTDOWN)
+	_session.advance(GameState.Phase.PLAYING)
+	_session.advance(GameState.Phase.ROUND_FAILED)
+	_title.text = tr("OS38_TECHNICAL_ROUND")
+	_title.add_theme_color_override("font_color", T.TEXT_SECONDARY)
+	_paint_dots()
+	_update_board(id)
+	if id >= RankedCatalog.ROUND_COUNT:
+		_complete(true)
+	else:
+		_phase.start(TECHNICAL_PAUSE)
 
 
 func _process(_delta: float) -> void:
@@ -134,7 +303,7 @@ func _process(_delta: float) -> void:
 		return
 	match _session.phase:
 		GameState.Phase.COUNTDOWN:
-			if _phase.expired():
+			if _phase.expired() and _renderer_ready():
 				Input.flush_buffered_events()
 				if _session.phase == GameState.Phase.COUNTDOWN:
 					_round.start()
@@ -143,12 +312,22 @@ func _process(_delta: float) -> void:
 		GameState.Phase.PLAYING:
 			_round.poll()
 			_timer.value = _round.timer.remaining_ms()
+			_seconds.text = tr("OS38_SECONDS") % (_round.timer.remaining_ms() / 1000.0)
 		GameState.Phase.ROUND_SUCCESS, GameState.Phase.ROUND_FAILED:
 			if _phase.expired():
 				_prepare()
 
 
+## The question has been laid out and a frame has passed since it was mounted (so it has been drawn).
+func _renderer_ready() -> bool:
+	var game: BaseMiniGame = _round.mini_game
+	return game != null and game.is_visible_in_tree() and game.size.x > 0.0 and game.size.y > 0.0 \
+		and Engine.get_process_frames() > _prepared_frame
+
+
 func _input(event: InputEvent) -> void:
+	if _confirm != null and _confirm.visible:
+		return
 	if _session != null and _session.phase == GameState.Phase.PLAYING and AppState.foreground:
 		if TouchTarget.press(_host, event).is_finite() or event is InputEventScreenTouch \
 				or event is InputEventMouseButton:
@@ -162,10 +341,9 @@ func _resolve(id: int, success: bool, _reason: StringName) -> void:
 	var digest: String = ""
 	var input: Array[Dictionary] = []
 	if _is_ladder:
-		var view := _round.mini_game as RankedChallenge
 		microgame_id = str(_current_challenge.get("microgame_id", "tap_target"))
 		digest = str(_current_challenge.get("challenge_digest", ""))
-		input = view.evidence
+		input = _round.mini_game.evidence
 	else:
 		var target := _round.mini_game as RankedTarget
 		digest = str(target.manifest["digest"])
@@ -178,7 +356,7 @@ func _resolve(id: int, success: bool, _reason: StringName) -> void:
 		_score.award(id)
 		_correct += 1
 		_session.advance(GameState.Phase.ROUND_SUCCESS)
-		_title.text = tr("OS20_CORRECT")
+		_feedback("success")
 	else:
 		_failure_count += 1
 		if input.is_empty():
@@ -186,7 +364,7 @@ func _resolve(id: int, success: bool, _reason: StringName) -> void:
 		else:
 			_incorrect += 1
 		_session.advance(GameState.Phase.ROUND_FAILED)
-		_title.text = tr("OS20_INCORRECT")
+		_feedback("timeout" if input.is_empty() else "failed")
 	_update_board(id)
 	var finished: bool = id == 10 if ticket.uses_fixed_round_count() else _failure_count >= (3 if ticket.mode == "survival" else 1)
 	if finished or id >= RankedTicket.MAX_ROUNDS:
@@ -196,6 +374,23 @@ func _resolve(id: int, success: bool, _reason: StringName) -> void:
 		_update_hud("")
 
 
+## Mint for correct (with check), pink for a wrong answer, amber for a timeout; a short pulse on the arena.
+func _feedback(kind: String) -> void:
+	_outcomes[_session.round_id] = kind
+	var color: Color = {"success": T.GAME_CORRECT, "failed": T.GAME_INCORRECT, "timeout": T.GAME_TIMEOUT}[kind]
+	_set_frame(color)
+	_title.text = tr({"success": "OS20_CORRECT", "failed": "OS20_INCORRECT", "timeout": "OS38_TIMEOUT"}[kind])
+	_title.add_theme_color_override("font_color", color)
+	_status_icon.visible = kind == "success"
+	_seconds.text = ""
+	_paint_dots()
+	if not SettingsService.reduced_motion:
+		_arena.pivot_offset = _arena.size * 0.5
+		var pulse := create_tween()
+		pulse.tween_property(_arena, "scale", Vector2.ONE * (1.02 if kind == "success" else 0.985), 0.08)
+		pulse.tween_property(_arena, "scale", Vector2.ONE, 0.12)
+
+
 func _complete(eligible: bool) -> void:
 	_round.dispose()
 	if _session.phase == GameState.Phase.PAUSED:
@@ -203,8 +398,12 @@ func _complete(eligible: bool) -> void:
 	_session.advance(GameState.Phase.GAME_OVER)
 	if _pause_button != null:
 		_pause_button.hide()
+	if _confirm != null:
+		_confirm.hide()
 	_arena.hide()
 	_timer.hide()
+	_seconds.text = ""
+	_meta.show()
 	if not eligible:
 		_title.text = tr("OS10_TICKET_INVALID")
 		ProgressionWidgets.action(content, "OS19_COMPETITION", SceneRouter.competition, true)
@@ -241,9 +440,13 @@ func _submission_status() -> void:
 	_result_opened = true
 	if OnlineService.changed.is_connected(_submission_status):
 		OnlineService.changed.disconnect(_submission_status)
-	var receipt: Dictionary = OnlineService.ranked_receipt(ticket.id)
+	var receipt: Dictionary = OnlineService.ranked_receipt(ticket.id).duplicate(true)
 	if receipt.is_empty():
 		receipt = {"status": status, "score": _score.score}
+	# This device's own round outcomes (the evidence it submitted), for the result timeline.
+	var keys: Array = _outcomes.keys()
+	keys.sort()
+	receipt["round_outcomes"] = keys.map(func(round_id: int) -> String: return _outcomes[round_id])
 	if ticket.mode == "daily":
 		SceneRouter.daily_result(receipt)
 	elif ticket.mode == "duel":
@@ -256,10 +459,84 @@ func _submission_status() -> void:
 		SceneRouter.ranked_result(receipt)
 
 
+## Android back and the exit icon both ask first; the match is held while the question is open.
+func handle_back() -> void:
+	_ask_leave()
+
+
+func _ask_leave() -> void:
+	if _session == null or _session.phase == GameState.Phase.GAME_OVER:
+		SceneRouter.competition()
+		return
+	if _confirm == null:
+		_confirm = _leave_dialog()
+	if _confirm.visible:
+		return
+	if _session.phase != GameState.Phase.PAUSED:
+		if _is_ladder:
+			_auto_suspend()
+		else:
+			_toggle_pause()
+	_confirm.show()
+
+
+func _stay() -> void:
+	_confirm.hide()
+	if _session.phase == GameState.Phase.PAUSED:
+		_toggle_pause()
+
+
+func _leave_dialog() -> Control:
+	var veil := ColorRect.new()
+	veil.name = "LeaveConfirm"
+	veil.color = Color(T.GAME_BG, 0.82)
+	veil.mouse_filter = MOUSE_FILTER_STOP
+	veil.visible = false
+	add_child(veil)
+	veil.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+	var center := CenterContainer.new()
+	center.mouse_filter = MOUSE_FILTER_IGNORE
+	veil.add_child(center)
+	center.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+	var card := PanelContainer.new()
+	card.add_theme_stylebox_override("panel", T.answer_style(T.BORDER, T.GAME_ELEVATED))
+	card.custom_minimum_size.x = T.px(320)
+	center.add_child(card)
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", T.px(12))
+	card.add_child(box)
+	var heading := T.label(self, "OS38_LEAVE_TITLE", T.GAME_TYPE["question"] - 4.0, T.TEXT, 1.0)
+	heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	box.add_child(heading)
+	var body := T.label(self, "OS38_LEAVE_AI_BODY" if ticket.is_ai_battle() else "OS38_LEAVE_BODY",
+		T.GAME_TYPE["secondary"], T.TEXT_SECONDARY)
+	body.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	box.add_child(body)
+	var stay := Button.new()
+	stay.name = "Stay"
+	stay.text = "OS38_STAY"
+	stay.custom_minimum_size.y = T.px(52)
+	stay.add_theme_font_size_override("font_size", T.game_font("instruction"))
+	stay.pressed.connect(_stay)
+	box.add_child(stay)
+	var leave := Button.new()
+	leave.name = "Leave"
+	leave.text = "OS20_LEAVE_MATCH"
+	leave.custom_minimum_size.y = T.px(52)
+	leave.add_theme_font_size_override("font_size", T.game_font("instruction"))
+	leave.add_theme_color_override("font_color", T.GAME_INCORRECT)
+	leave.pressed.connect(_leave_match)
+	box.add_child(leave)
+	return veil
+
+
 func _leave_match() -> void:
 	if _abandon_sent or ticket == null:
 		return
 	_abandon_sent = true
+	if _confirm != null:
+		_confirm.hide()
 	if ticket.is_ai_battle():
 		# Leaving a bot match counts nothing; the server session (if any) is cancelled.
 		_round.dispose()
@@ -269,8 +546,12 @@ func _leave_match() -> void:
 		SceneRouter.ai_battle()
 		return
 	_round.dispose()
+	if _session.phase == GameState.Phase.PAUSED:
+		_session.advance(_session.suspended)
 	_session.advance(GameState.Phase.GAME_OVER)
-	await OnlineService.abandon_ranked(ticket, "player_exit" if ticket.begun else "player_exit")
+	_arena.hide()
+	_timer.hide()
+	await OnlineService.abandon_ranked(ticket, "player_exit")
 	_title.text = tr("OS20_MATCH_ABANDONED")
 	ProgressionWidgets.action(content, "OS19_COMPETITION", SceneRouter.competition, true)
 
@@ -278,11 +559,9 @@ func _leave_match() -> void:
 func _update_hud(title_key: String) -> void:
 	if not title_key.is_empty():
 		_title.text = tr(title_key) % _score.score if title_key.begins_with("OS10_") else tr(title_key)
-	if _is_ladder and not _current_challenge.is_empty():
-		_meta.text = tr(str(_current_challenge.get("prompt_key", "OS20_RANKED_TITLE")))
-		_meta.text += " · " + tr("OS20_ROUND_PROGRESS") % [_session.round_id, 10]
-	else:
-		_meta.text = tr("OS20_ROUND_PROGRESS") % [_session.round_id, 10 if ticket.uses_fixed_round_count() else maxi(1, _session.round_id)]
+		_title.add_theme_color_override("font_color", T.TEXT)
+		_seconds.text = tr("OS38_SECONDS") % (_current_duration / 1000.0)
+	_meta.text = tr("OS20_ROUND_PROGRESS") % [_session.round_id, 10 if ticket.uses_fixed_round_count() else maxi(1, _session.round_id)]
 	_meta.text += " · " + tr("OS20_ROUND_META") % [_correct, _incorrect, _timeouts]
 
 
@@ -293,7 +572,7 @@ func _foreground(active: bool) -> void:
 			_auto_suspend()
 		else:
 			_toggle_pause()
-	elif active and _is_ladder and _session.phase == GameState.Phase.PAUSED:
+	elif active and _is_ladder and _session.phase == GameState.Phase.PAUSED and (_confirm == null or not _confirm.visible):
 		_toggle_pause()
 
 
@@ -330,7 +609,7 @@ func _toggle_pause() -> void:
 		else:
 			_phase.resume()
 		if _pause_button != null:
-			_pause_button.text = "ACTION_PAUSE"
+			_pause_button.icon = ArcadeIcons.texture(&"pause")
 		return
 	if _session.phase == GameState.Phase.PLAYING:
 		@warning_ignore("integer_division")
@@ -340,16 +619,20 @@ func _toggle_pause() -> void:
 		_phase.pause()
 	_session.advance(GameState.Phase.PAUSED)
 	if _pause_button != null:
-		_pause_button.text = "ACTION_RESUME"
+		_pause_button.icon = ArcadeIcons.texture(&"play")
 
 
-## Bot score shown only up to the round just resolved; the plan never changes after round 1.
+## Bot score shown only up to the round just resolved; the plan never changes after round 1. Void rounds count
+## for neither side.
 func _update_board(round_id: int) -> void:
 	if _board == null:
 		return
 	var bot_score: int = 0
 	for row: Dictionary in _bot_plan.get("rounds", []):
-		if int(row["round_id"]) < round_id or (int(row["round_id"]) == round_id \
+		var id: int = int(row["round_id"])
+		if _outcomes.get(id, "") == "void":
+			continue
+		if id < round_id or (id == round_id \
 				and _session.phase in [GameState.Phase.ROUND_SUCCESS, GameState.Phase.ROUND_FAILED]):
 			bot_score += 1 if bool(row["success"]) else 0
 	AiBattleUi.set_scores(_board, _score.score, bot_score, round_id, RankedCatalog.ROUND_COUNT)
@@ -366,7 +649,16 @@ func ai_result() -> Dictionary:
 	var player: Dictionary = {"score": _score.score, "correct": _correct, "incorrect": _incorrect,
 		"timeouts": _timeouts, "average_reaction_ms": roundi(float(reaction_sum) / reaction_count) if reaction_count > 0 else -1}
 	var bot: Dictionary = _bot_plan.duplicate(true)
+	var voided: int = 0
+	for row: Dictionary in _bot_plan.get("rounds", []):
+		if _outcomes.get(int(row["round_id"]), "") == "void":
+			voided += 1
+			if bool(row["success"]):
+				bot["score"] = int(bot["score"]) - 1
+				bot["correct"] = int(bot["correct"]) - 1
+			else:
+				bot["incorrect"] = int(bot["incorrect"]) - 1
 	bot.erase("rounds")
 	return {"battle_id": ticket.id, "session_id": ticket.session_id, "seed": ticket.seed,
 		"difficulty": ticket.difficulty, "player": player, "bot": bot, "outcome": AiBots.outcome(player, bot),
-		"rounds": RankedCatalog.ROUND_COUNT}
+		"rounds": RankedCatalog.ROUND_COUNT - voided}

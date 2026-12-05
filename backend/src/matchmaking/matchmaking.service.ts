@@ -471,6 +471,7 @@ export class MatchmakingService {
       fallback_offered: ticket.state === 'SEARCHING' && elapsed >= this.timeoutMs && !keepSearching
         && this.config.enabled('FEATURE_AI_BATTLE'),
       timeout_seconds: this.config.matchmakingTimeoutSeconds,
+      bot_fallback_seconds: this.config.matchmakingBotFallbackSeconds,
     };
   }
 

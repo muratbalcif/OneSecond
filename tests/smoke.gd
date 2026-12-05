@@ -65,6 +65,18 @@ func _run() -> void:
 		await preload("res://tests/os33_profile_customize.gd").new().run(self, check, directory)
 	elif arguments[0] == "os37":
 		await preload("res://tests/os37_ai_battle.gd").new().run(self, check, directory)
+	elif arguments[0] == "os38":
+		await preload("res://tests/os38_ai_gameplay.gd").new().run(self, check, directory)
+	elif arguments[0] == "os39":
+		await preload("res://tests/os39_game_modes.gd").new().run(self, check, directory)
+	elif arguments[0] == "os40":
+		await preload("res://tests/os40_statistics.gd").new().run(self, check, directory)
+	elif arguments[0] == "os41":
+		await preload("res://tests/os41_duels.gd").new().run(self, check, directory)
+	elif arguments[0] == "os42":
+		await preload("res://tests/os42_shop_performance.gd").new().run(self, check, directory)
+	elif arguments[0] == "os43":
+		await preload("res://tests/os43_results.gd").new().run(self, check, directory)
 	elif arguments[0] == "os36":
 		await preload("res://tests/os36_challenges.gd").new().run(self, check, directory)
 	elif arguments[0] == "os35":
@@ -282,7 +294,8 @@ func _test_scene_flow(profile_path: String) -> void:
 	app.notification(Node.NOTIFICATION_APPLICATION_RESUMED)
 	check(controller.session.phase == GameState.Phase.PAUSED and controller.scoring.score == 0
 		and remaining == controller.round.timer.remaining_ms(), "foreground waits for explicit resume")
-	_press("ACTION_RESUME")
+	_press("GM_RESUME")  # OS-39: resume counts 3-2-1 first, the round stays paused until it ends
+	await (get_tree().current_scene.get("pause_overlay") as PauseOverlay).resume_requested
 	var first: BaseMiniGame = controller.round.mini_game
 	var target := first.get_node("Center/Target") as Control
 	var event := InputEventScreenTouch.new()

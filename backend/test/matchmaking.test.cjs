@@ -93,7 +93,7 @@ test('OS-37 flags exist and AI ranked matches cannot be enabled', () => {
     process.env.FEATURE_AI_RANKED_MATCHES = 'false';
     const config = new Config();
     assert.equal(config.matchmakingTimeoutSeconds, 15);
-    assert.equal(config.matchmakingBotFallbackSeconds, 15);
+    assert.equal(config.matchmakingBotFallbackSeconds, 10);
     assert.equal(config.aiBattleRoundCount, 10);
     assert.equal(config.enabled('FEATURE_QUICK_MATCH'), false, 'off unless the server enables it');
   } finally {

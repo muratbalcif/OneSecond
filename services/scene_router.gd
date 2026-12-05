@@ -29,6 +29,9 @@ var _secondary_profile: bool = false
 var _customize_from_profile: bool = false
 
 var _pending: bool = false
+## Bottom-navigation destinations, loaded on a worker thread once a screen is idle so a tab tap only instantiates.
+const TAB_SCENES: PackedStringArray = ["res://scenes/main_menu.tscn", COMPETITION_PATH, SHOP_PATH, PROGRESSION_PATH]
+var _prefetched: Dictionary = {}
 
 
 func menu() -> void:
@@ -207,7 +210,8 @@ func _request(path: String, score: int = 0, reason: StringName = &"",
 
 func _change(path: String, score: int, reason: StringName, configuration: RunConfiguration,
 		performance: RunPerformance, previous_best: int, result_token: int, ticket: RankedTicket) -> void:
-	var packed := load(path) as PackedScene
+	var started: int = Time.get_ticks_usec()
+	var packed := _packed(path)
 	if packed == null:
 		_pending = false
 		push_error("Could not load scene %s" % path)
@@ -253,6 +257,8 @@ func _change(path: String, score: int, reason: StringName, configuration: RunCon
 		scene.set("mode_id", reason)
 	if scene is Control:
 		scene.ready.connect(_present_scene.bind(scene, path), CONNECT_ONE_SHOT)
+		if OS.is_debug_build():
+			scene.ready.connect(_log_timing.bind(path, started), CONNECT_ONE_SHOT)
 	var previous := get_tree().current_scene as Control
 	if previous != null:
 		TransitionController.cancel(previous)
@@ -262,6 +268,33 @@ func _change(path: String, score: int, reason: StringName, configuration: RunCon
 		scene.free()
 		push_error("Could not open scene %s: %s" % [path, error_string(error)])
 	_pending = false
+
+
+func _packed(path: String) -> PackedScene:
+	if _prefetched.has(path):
+		_prefetched.erase(path)
+		# Finished: returns at once; still loading: waits for the worker instead of loading a second time.
+		var threaded := ResourceLoader.load_threaded_get(path) as PackedScene
+		if threaded != null:
+			return threaded
+	return load(path) as PackedScene
+
+
+## Starts threaded loads of the navigation tabs not yet in the resource cache (no main-thread work).
+func prefetch_tabs() -> void:
+	for path: String in TAB_SCENES:
+		if _prefetched.has(path) or ResourceLoader.has_cached(path):
+			continue
+		if ResourceLoader.load_threaded_request(path, "PackedScene") == OK:
+			_prefetched[path] = true
+
+
+## Debug builds: "SCENE_TIMING <scene> ready=<ms> first_frame=<ms>" in the log, for on-device profiling.
+func _log_timing(path: String, started: int) -> void:
+	var ready_ms: float = (Time.get_ticks_usec() - started) / 1000.0
+	await RenderingServer.frame_post_draw
+	print("SCENE_TIMING %s ready=%.1fms first_frame=%.1fms" % [path.get_file(), ready_ms,
+		(Time.get_ticks_usec() - started) / 1000.0])
 
 
 func _present_scene(screen: Control, path: String) -> void:

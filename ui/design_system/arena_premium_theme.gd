@@ -90,6 +90,102 @@ const SETTINGS_ASSETS: Array[String] = ["gear_hero", "shield_hero", "gear", "gam
 	"tutorial", "privacy", "terms", "choices", "name_tag", "eye", "eye_off", "copy", "sync", "check_badge",
 	"back", "chevron", "avatar_guest"]
 
+## Gameplay typography (logical px on the 390-wide reference). The only place these sizes live:
+## mini-games and the competitive HUD read them through `game_font()`, which scales once by UNIT.
+const GAME_TYPE: Dictionary[String, float] = {
+	"question": 26.0, "expression": 44.0, "sequence": 36.0, "answer": 30.0, "score": 34.0, "versus": 26.0,
+	"name": 16.0, "round": 15.0, "timer": 19.0, "instruction": 19.0, "ai_badge": 13.0, "secondary": 14.0,
+}
+## Answer buttons: logical height, radius and grid gap.
+const ANSWER_HEIGHT: float = 82.0
+const ANSWER_RADIUS: float = 16.0
+const ANSWER_GAP: float = 12.0
+const GAME_BG: Color = Color("#0C1020")
+const GAME_SURFACE: Color = Color("#191F33")
+const GAME_ELEVATED: Color = Color("#20263D")
+const GAME_CORRECT: Color = Color("#5EE8B1")
+const GAME_INCORRECT: Color = Color("#F05276")
+const GAME_TIMEOUT: Color = Color("#FCD34D")
+const QUESTION_HIGHLIGHT: Color = Color("#B49AFF")
+
+## Game Modes, Mode Detail and Pause redesign (OS-39). One palette and type scale for the three screens.
+const GM_BG: Color = Color("#080C1C")
+const GM_BG_2: Color = Color("#101429")
+const GM_SURFACE: Color = Color("#151A30")
+const GM_ELEVATED: Color = Color("#1C223B")
+const GM_BORDER: Color = Color("#303955")
+const GM_MINT: Color = Color("#25E8B5")
+const GM_MINT_LIGHT: Color = Color("#64F5D0")
+const GM_CYAN: Color = Color("#22E6EF")
+const GM_PURPLE: Color = Color("#7954E8")
+const GM_NEON_PURPLE: Color = Color("#A855F7")
+const GM_PINK: Color = Color("#F43FC1")
+const GM_TEXT: Color = Color("#F8FAFF")
+const GM_TEXT_SECONDARY: Color = Color("#B8C0D9")
+const GM_TEXT_MUTED: Color = Color("#7D88A8")
+const GM_GOLD: Color = Color("#FCD34D")
+const GM_ERROR: Color = Color("#F05276")
+const GM_INK: Color = Color("#06231C")
+## Logical px at 390 wide, scaled once by `px()`.
+const GM_TYPE: Dictionary[String, float] = {
+	"screen_title": 28.0, "hero_title": 36.0, "modal_title": 28.0, "card_title": 22.0, "description": 14.5,
+	"hero_description": 15.5, "primary_button": 22.0, "secondary_button": 17.0, "stat_value": 24.0,
+	"stat_label": 13.0, "duration": 18.0, "section": 18.0, "secondary": 14.0, "rule": 15.0,
+}
+const GM_PAD_H: float = 20.0
+const GM_SECTION_GAP: float = 22.0
+const GM_CARD_GAP: float = 12.0
+const GM_CARD_PAD: float = 16.0
+const GM_CARD_RADIUS: float = 20.0
+const GM_MODAL_RADIUS: float = 26.0
+const GM_PRIMARY_RADIUS: float = 30.0
+const GM_PRIMARY_HEIGHT: float = 62.0
+const GM_SECONDARY_HEIGHT: float = 50.0
+const GAME_MODES_ASSET_DIR: String = "res://assets/game_modes/"
+## Per-mode accent pairs (spec §4); icon_<id> and hero_<id> art lives in GAME_MODES_ASSET_DIR.
+const GM_MODE_ACCENTS: Dictionary[StringName, Array] = {
+	&"classic": [Color("#22E6EF"), Color("#7954E8")],
+	&"survival": [Color("#F43F88"), Color("#F43FC1")],
+	&"marathon": [Color("#329DFF"), Color("#22E6EF")],
+	&"zen": [Color("#25E8B5"), Color("#00C9A7")],
+	&"extreme": [Color("#FCD34D"), Color("#FF9F43")],
+	&"category_master": [Color("#A855F7"), Color("#F43FC1")],
+}
+
+
+static func gm_font(role: String) -> int:
+	return px(GM_TYPE[role])
+
+
+static func gm_accents(mode: StringName) -> Array:
+	return GM_MODE_ACCENTS.get(mode, [GM_CYAN, GM_PURPLE])
+
+
+## Art from assets/game_modes (mode icons/heroes, rule glyphs, background); null when missing.
+static func gm_texture(id: String) -> Texture2D:
+	var path: String = GAME_MODES_ASSET_DIR + id + ".svg"
+	return ResourceLoader.load(path) as Texture2D if ResourceLoader.exists(path) else null
+
+
+## Dark card with a two-tone neon border: the shared surface of mode cards, rule cards and stat panels.
+static func gm_card(accent: Color, secondary: Color, glow: float = 0.25, radius: float = GM_CARD_RADIUS) -> Dictionary:
+	return {"radius": radius, "border_width": 1.2, "fill_a": Color("#171D36"), "fill_b": Color("#10142A"),
+		"gradient_angle": 0.9, "border_a": accent, "border_b": secondary, "glow_color": Color(accent, glow),
+		"glow_size": 6.0 if glow > 0.0 else 0.0, "inner_glow": 0.2, "spot_a": Color(accent, 0.12),
+		"spot_a_geo": Vector3(0.08, 0.5, 0.5)}
+
+
+static func gm_mint_button() -> Dictionary:
+	return {"radius": GM_PRIMARY_RADIUS, "fill_a": Color("#3BF5C4"), "fill_b": Color("#1FD8B0"), "gradient_angle": 0.0,
+		"border_a": Color("#B9FFEC"), "border_b": Color("#7CF7DA"), "glow_color": Color(GM_MINT, 0.45),
+		"glow_size": 8.0, "top_highlight": 0.28}
+
+
+static func gm_secondary_button() -> Dictionary:
+	return {"radius": 18.0, "fill_a": GM_ELEVATED, "fill_b": GM_SURFACE, "gradient_angle": 0.0,
+		"border_a": GM_BORDER, "border_b": GM_BORDER.lightened(0.1), "glow_color": Color.TRANSPARENT,
+		"glow_size": 0.0, "top_highlight": 0.06, "inner_glow": 0.1}
+
 ## Logical sizes (see spec §3/§6).
 const PAD_H: float = 12.0
 const GAP: float = 11.0
@@ -122,6 +218,21 @@ static var _fonts: Dictionary = {}
 
 static func px(logical: float) -> int:
 	return roundi(logical * UNIT)
+
+
+static func game_font(role: String) -> int:
+	return px(GAME_TYPE[role])
+
+
+## Premium answer surface used by every choice mini-game (never the default Godot button look).
+static func answer_style(border: Color = BORDER, fill: Color = GAME_SURFACE) -> StyleBoxFlat:
+	var box := StyleBoxFlat.new()
+	box.bg_color = fill
+	box.border_color = border
+	box.set_border_width_all(maxi(2, px(1.5)))
+	box.set_corner_radius_all(px(ANSWER_RADIUS))
+	box.anti_aliasing = true
+	return box
 
 
 static func texture(id: String) -> Texture2D:

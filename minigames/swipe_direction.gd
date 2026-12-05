@@ -14,6 +14,10 @@ func prepare() -> bool:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = context.seed_value
 	var index: int = rng.randi_range(0, DIRECTIONS.size() - 1)
+	if competitive():
+		index = int(context.challenge.get("expected", -1))
+		if index < 0 or index >= DIRECTIONS.size():
+			return false
 	shown_direction = DIRECTIONS[index]
 	reverse = context.definition.id == &"reverse_swipe" or (
 		context.modifier != null and context.modifier.kind == ChallengeModifierDefinition.Kind.REVERSE_RULE)
@@ -23,7 +27,7 @@ func prepare() -> bool:
 	_caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_caption.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_caption.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_caption.add_theme_font_size_override("font_size", 54)
+	_caption.add_theme_font_size_override("font_size", ArenaPremiumTheme.game_font("instruction"))
 	add_child(_caption)
 	_caption.anchor_top = 0.76
 	_caption.anchor_right = 1.0
@@ -52,6 +56,7 @@ func submit_input(input: InputEvent) -> void:
 	if direction == Vector2i.ZERO:
 		return
 	var expected: Vector2i = -shown_direction if reverse else shown_direction
+	record_evidence(DIRECTIONS.find(direction), 0)
 	if direction == expected:
 		note_reaction(_recognizer.accepted_start_usec)
 		finish()

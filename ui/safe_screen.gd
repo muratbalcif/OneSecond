@@ -38,6 +38,8 @@ func _ready() -> void:
 		_navigation = ArcadeBottomNavigation.new()
 		_navigation.active_destination = _active_destination()
 		_shell.add_child(_navigation)
+		# Once this screen has settled, load the other tabs' scenes on a worker thread.
+		get_tree().create_timer(0.6).timeout.connect(SceneRouter.prefetch_tabs)
 	_banner_slot = Control.new()
 	_banner_slot.name = "BannerSlot"
 	_banner_slot.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -230,25 +232,28 @@ func header(title_key: String, back: Callable, back_key: String = "ACTION_MENU")
 
 func _shows_bottom_navigation() -> bool:
 	# Settings is a secondary screen reached from Profile; it returns with its own back button.
+	# Active competitive matches (ranked.tscn) hide navigation like Classic gameplay.
+	# OS-39: Mode Detail is a pre-game step with its own back button and Play CTA.
 	return not scene_file_path in ["res://scenes/gameplay.tscn", "res://scenes/tutorial.tscn", "res://scenes/ranked_gameplay.tscn",
-		"res://scenes/settings.tscn"]
+		"res://scenes/ranked.tscn", "res://scenes/settings.tscn", "res://scenes/mode_configuration.tscn"]
 
 
 func _active_destination() -> int:
 	match scene_file_path:
-		"res://scenes/main_menu.tscn", "res://scenes/game_over.tscn":
+		"res://scenes/main_menu.tscn", "res://scenes/game_over.tscn", "res://scenes/mode_selection.tscn":
 			return 0
 		"res://scenes/cosmetic_shop.tscn":
 			return 2
 		"res://scenes/progression.tscn":
 			return 3 if get("page") in [&"profile", &"dashboard", &"edit_profile"] else -1
+		"res://scenes/statistics.tscn":
+			return 3 # Statistics belongs to the Profile section.
 		"res://scenes/competition.tscn", "res://scenes/competition_leaderboards.tscn", \
 		"res://scenes/ranked_dashboard.tscn", "res://scenes/ranked_result.tscn", \
 		"res://scenes/daily_dashboard.tscn", "res://scenes/daily_result.tscn", \
 		"res://scenes/online.tscn", "res://scenes/ranked.tscn", "res://scenes/season_dashboard.tscn", \
-		"res://scenes/ai_battle.tscn", "res://scenes/matchmaking.tscn", "res://scenes/ai_battle_result.tscn":
+		"res://scenes/ai_battle.tscn", "res://scenes/matchmaking.tscn", "res://scenes/ai_battle_result.tscn", \
+		"res://scenes/duels_dashboard.tscn", "res://scenes/duel_result.tscn":
 			return 1
-		"res://scenes/mode_selection.tscn", "res://scenes/mode_configuration.tscn", "res://scenes/statistics.tscn":
-			return -1
 		_:
 			return -1

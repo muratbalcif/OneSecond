@@ -24,6 +24,10 @@ func prepare() -> bool:
 	correct_index = rng.randi_range(0, 3)
 	_color = rng.randi_range(0, 3)
 	_kind = context.definition.id
+	if competitive():
+		# The catalog fixes the graded answer; Classic's own generator is not used for it.
+		correct_index = int(context.challenge.get("expected", -1))
+		_color = int(context.challenge.get("tint", 0))
 	var key: String
 	match _kind:
 		&"color_choice":
@@ -124,13 +128,21 @@ func _refresh_prompt() -> void:
 			]
 
 
+## Instruction on top, then a 2×2 grid of square answer tiles directly beneath it, centred as one block.
 func _layout() -> void:
 	cells.clear()
-	var side: float = minf(size.x * 0.43, size.y * 0.34)
+	var gap: float = ArenaPremiumTheme.px(ArenaPremiumTheme.ANSWER_GAP)
+	var prompt_height: float = ArenaPremiumTheme.px(72.0)
+	var side: float = maxf(0.0, minf(minf((size.x - gap) * 0.5, ArenaPremiumTheme.px(168.0)),
+		(size.y - prompt_height - gap * 3.0) * 0.5))
+	var top: float = maxf(0.0, (size.y - prompt_height - gap * 2.0 - side * 2.0) * 0.4)
+	if is_instance_valid(_prompt) and _recall.reference == null:
+		place_band(_prompt, top, prompt_height)
+	var origin := Vector2((size.x - side * 2.0 - gap) * 0.5, top + prompt_height + gap * 2.0)
 	for i: int in range(4):
-		var left: bool = (i % 2 == 0) != _mirrored
-		var center := Vector2(size.x * (0.25 if left else 0.75), size.y * (0.43 if i < 2 else 0.79))
-		cells.append(Rect2(center - Vector2.ONE * side / 2.0, Vector2.ONE * side))
+		var column: int = (i % 2) if not _mirrored else 1 - (i % 2)
+		@warning_ignore("integer_division")
+		cells.append(Rect2(origin + Vector2(column, i / 2) * (side + gap), Vector2.ONE * side))
 	queue_redraw()
 
 
@@ -157,13 +169,17 @@ func draw_choice(index: int, cell: Rect2) -> void:
 		else:
 			ProceduralShapeRenderer.draw_mark(self, _choice_shapes[index], center, radius, color)
 		return
+	draw_card(cell)
+	if _kind == &"color_choice":
+		center.y -= cell.size.y * 0.1
+		radius = cell.size.x * 0.24
 	if _kind == &"odd_shape" and index == correct_index:
 		draw_rect(Rect2(center - Vector2.ONE * radius, Vector2.ONE * radius * 2.0), color)
 	else:
 		draw_circle(center, radius, color, true, -1.0, true)
 	if _kind == &"color_choice":
-		draw_label(tr(COLOR_KEYS[index]), center + Vector2(0, radius + cell.size.x * 0.08),
-			maxi(28, int(cell.size.x * 0.13)))
+		draw_label(tr(COLOR_KEYS[index]), center + Vector2(0, radius + cell.size.x * 0.12),
+			ArenaPremiumTheme.game_font("secondary") + ArenaPremiumTheme.px(2.0))
 
 
 func draw_label(text: String, center: Vector2, font_size: int) -> void:
@@ -185,6 +201,7 @@ func submit_input(input: InputEvent) -> void:
 	var index: int = choice_index(TouchTarget.press(self, input))
 	if index < 0:
 		return
+	record_evidence(index, 0)
 	if index == correct_index:
 		finish()
 	else:
@@ -216,9 +233,38 @@ func mount_reference(top: float, bottom: float, font_size: int) -> Label:
 	return reference
 
 
-func draw_card(cell: Rect2, border: Color = DesignTokens.ACCENT) -> void:
-	draw_rect(cell, SURFACE)
-	draw_rect(cell, border, false, 4.0)
+func draw_card(cell: Rect2, border: Color = ArenaPremiumTheme.BORDER) -> void:
+	ArenaPremiumTheme.answer_style(border).draw(get_canvas_item(), cell)
+
+
+## Full-width horizontal band at a fixed position (anchors and offsets, so no size override warnings).
+func place_band(item: Control, top: float, height: float) -> void:
+	item.anchor_left = 0.0
+	item.anchor_right = 1.0
+	item.anchor_top = 0.0
+	item.anchor_bottom = 0.0
+	item.offset_left = 0.0
+	item.offset_right = 0.0
+	item.offset_top = top
+	item.offset_bottom = top + height
+
+
+## 2×2 answer buttons (logical 82 px tall, 12 px gap) laid out from `top` downward, full width.
+func layout_answer_buttons(top: float, count: int = 4) -> void:
+	cells.clear()
+	var gap: float = ArenaPremiumTheme.px(ArenaPremiumTheme.ANSWER_GAP)
+	var height: float = minf(ArenaPremiumTheme.px(ArenaPremiumTheme.ANSWER_HEIGHT), (size.y - top - gap) * 0.5)
+	var width: float = (size.x - gap) * 0.5
+	for index: int in range(count):
+		@warning_ignore("integer_division")
+		cells.append(Rect2(Vector2((index % 2) * (width + gap), top + (index / 2) * (height + gap)),
+			Vector2(width, height)))
+	queue_redraw()
+
+
+func draw_answer(text: String, cell: Rect2) -> void:
+	draw_card(cell)
+	draw_label(text, cell.get_center(), ArenaPremiumTheme.game_font("answer"))
 
 
 func draw_color_choice(color_index: int, cell: Rect2) -> void:

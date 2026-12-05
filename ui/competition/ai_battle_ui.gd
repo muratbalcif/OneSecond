@@ -9,12 +9,12 @@ const T = preload("res://ui/design_system/arena_premium_theme.gd")
 const BG: Color = Color("#0C1020")
 const SURFACE: Color = Color("#191F33")
 const SURFACE_2: Color = Color("#20263D")
-const BORDER: Color = Color("#2A3249")
-const CYAN: Color = Color("#22D3EE")
+const BORDER: Color = Color("#343B61")
+const CYAN: Color = Color("#22E6EF")
 const MINT: Color = Color("#5EE8B1")
 const PURPLE: Color = Color("#7954E8")
 const TEXT: Color = Color("#FFFFFF")
-const TEXT_2: Color = Color("#A3ACC2")
+const TEXT_2: Color = Color("#C2C9E2")
 
 const ART: Dictionary = {"easy": "bot_pixel", "normal": "bot_nova", "hard": "bot_cyber", "expert": "bot_phantom",
 	"legendary": "bot_omega"}
@@ -93,7 +93,7 @@ static func bot_avatar(difficulty: String, logical_edge: float) -> PanelContaine
 
 ## Small "AI" tag so a bot opponent can never be mistaken for a person.
 static func ai_tag(host: Control) -> PanelContainer:
-	var pill := StatusPill.new("OS37_AI_TAG", Color(CYAN, 0.18), CYAN, CYAN, 10.5)
+	var pill := StatusPill.new("OS37_AI_TAG", Color(CYAN, 0.18), CYAN, CYAN, T.GAME_TYPE["ai_badge"])
 	pill.name = "AiTag"
 	pill.label.add_theme_font_override("font", T.font(host, 1.0))
 	return pill
@@ -117,12 +117,12 @@ static func scoreboard(host: Control, difficulty: String) -> GradientCard:
 	middle.alignment = BoxContainer.ALIGNMENT_CENTER
 	middle.add_theme_constant_override("separation", T.px(2))
 	row.add_child(middle)
-	var vs := T.label(host, "OS37_VS", 22.0, TEXT, 1.0)
+	var vs := T.label(host, "OS37_VS", T.GAME_TYPE["versus"], TEXT, 1.0)
 	vs.name = "Versus"
 	vs.add_theme_font_override("font", T.font(host, 1.0, true))
 	vs.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	middle.add_child(vs)
-	var round_label := T.label(host, "", 11.5, TEXT_2, 0.6)
+	var round_label := T.label(host, "", T.GAME_TYPE["round"], TEXT_2, 0.6)
 	round_label.name = "RoundLabel"
 	round_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	middle.add_child(round_label)
@@ -131,43 +131,47 @@ static func scoreboard(host: Control, difficulty: String) -> GradientCard:
 	return card
 
 
+## One side of the top panel: avatar and large score on top, the full-width name (and AI tag) beneath, so names
+## get the whole side width and long ones end in an ellipsis instead of pushing the layout.
 static func _side(host: Control, node_name: String, texture: Texture2D, display: String, ring: Color,
-		is_bot: bool) -> HBoxContainer:
-	var side := HBoxContainer.new()
+		is_bot: bool) -> VBoxContainer:
+	var side := VBoxContainer.new()
 	side.name = node_name
 	side.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	side.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	side.add_theme_constant_override("separation", T.px(6))
-	side.alignment = BoxContainer.ALIGNMENT_END if is_bot else BoxContainer.ALIGNMENT_BEGIN
-	var face := avatar(texture, 42, ring)
-	var text := VBoxContainer.new()
-	text.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	text.alignment = BoxContainer.ALIGNMENT_CENTER
-	text.add_theme_constant_override("separation", 0)
-	var name_label := T.label(host, display, 12.0, TEXT_2, 0.5)
+	side.size_flags_stretch_ratio = 1.0
+	side.add_theme_constant_override("separation", T.px(2))
+	var align: BoxContainer.AlignmentMode = BoxContainer.ALIGNMENT_END if is_bot else BoxContainer.ALIGNMENT_BEGIN
+	var top := HBoxContainer.new()
+	top.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	top.alignment = align
+	top.add_theme_constant_override("separation", T.px(8))
+	var face := avatar(texture, 38, ring)
+	var score := T.label(host, "0", T.GAME_TYPE["score"], ring, 1.2)
+	score.name = "Score"
+	score.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	if is_bot:
+		top.add_child(score)
+		top.add_child(face)
+	else:
+		top.add_child(face)
+		top.add_child(score)
+	side.add_child(top)
+	var name_row := HBoxContainer.new()
+	name_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	name_row.alignment = align
+	name_row.add_theme_constant_override("separation", T.px(4))
+	var name_label := T.label(host, display, T.GAME_TYPE["name"], TEXT_2, 0.5)
 	name_label.name = "Name"
 	name_label.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	name_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	name_label.clip_text = true
+	name_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT if is_bot else HORIZONTAL_ALIGNMENT_LEFT
-	var score := T.label(host, "0", 24.0, ring, 1.0)
-	score.name = "Score"
-	score.horizontal_alignment = name_label.horizontal_alignment
-	text.add_child(name_label)
 	if is_bot:
-		var tag_row := HBoxContainer.new()
-		tag_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		tag_row.alignment = BoxContainer.ALIGNMENT_END
-		tag_row.add_theme_constant_override("separation", T.px(4))
-		tag_row.add_child(ai_tag(host))
-		tag_row.add_child(score)
-		text.add_child(tag_row)
-		side.add_child(text)
-		side.add_child(face)
-	else:
-		text.add_child(score)
-		side.add_child(face)
-		side.add_child(text)
+		name_row.add_child(ai_tag(host))
+	name_row.add_child(name_label)
+	side.add_child(name_row)
 	return side
 
 
