@@ -4860,7 +4860,7 @@ msgid "OS37_PLAY_AI_BATTLE"
 msgstr "Play AI Battle"
 
 msgid "OS37_AUTO_FALLBACK"
-msgstr "Play an AI opponent if no one is found in 15 seconds"
+msgstr "Play an AI opponent if no one is found in %d seconds"
 
 msgid "OS37_NO_OPPONENT"
 msgstr "No opponent found"
@@ -4909,3 +4909,177 @@ msgstr "Couldn't start the search"
 
 msgid "OS37_SEARCH_FAILED_BODY"
 msgstr "Something went wrong. Try again in a moment."
+
+# OS-38 AI Battle gameplay
+msgid "OS38_TIMEOUT"
+msgstr "Time's up"
+
+msgid "OS38_TECHNICAL_ROUND"
+msgstr "Round skipped — not counted"
+
+msgid "OS38_SECONDS"
+msgstr "%.1fs"
+
+msgid "OS38_LEAVE_TITLE"
+msgstr "Leave this match?"
+
+msgid "OS38_LEAVE_BODY"
+msgstr "Leaving now ends the match and counts as a forfeit."
+
+msgid "OS38_LEAVE_AI_BODY"
+msgstr "AI battles are not ranked. Leaving now ends this battle without a result."
+
+msgid "OS38_STAY"
+msgstr "Keep Playing"
+
+# OS-39 Game Modes, Mode Detail and Pause redesign
+msgid "GM_GAME_PAUSED"
+msgstr "Game Paused"
+
+msgid "GM_RESUME"
+msgstr "Resume"
+
+msgid "GM_RESTART"
+msgstr "Restart"
+
+msgid "GM_MAIN_MENU"
+msgstr "Main Menu"
+
+msgid "GM_SCORE"
+msgstr "Score"
+
+msgid "GM_DURATION"
+msgstr "Duration"
+
+msgid "GM_ROUND_DURATION"
+msgstr "Round Duration"
+
+msgid "GM_BEST_SCORE"
+msgstr "Best Score"
+
+msgid "GM_GAMES"
+msgstr "Games"
+
+msgid "GM_AVG_SCORE"
+msgstr "Avg. Score"
+
+msgid "GM_RULE_LIVES"
+msgstr "%d Lives"
+
+msgid "GM_RULE_ENDLESS"
+msgstr "Endless"
+
+msgid "GM_RULE_HIGH_SCORE"
+msgstr "High Score"
+
+msgid "GM_RULE_ONE_MISTAKE"
+msgstr "One Mistake"
+
+msgid "GM_RULE_SECONDS"
+msgstr "%d Seconds"
+
+msgid "GM_RULE_ONE_SECOND"
+msgstr "1 Second"
+
+msgid "GM_RULE_TIMED_RUN"
+msgstr "Timed Run"
+
+msgid "GM_RULE_NO_DEADLINE"
+msgstr "No Deadline"
+
+msgid "GM_RULE_PRACTICE"
+msgstr "Practice"
+
+msgid "GM_RULE_RELAXED"
+msgstr "Relaxed"
+
+msgid "GM_RULE_LEVEL_START"
+msgstr "Level %d Start"
+
+msgid "GM_RULE_SELECTED_CATEGORY"
+msgstr "Selected Category"
+
+msgid "GM_RULE_MASTERY"
+msgstr "Mastery"
+
+
+msgid "DU_FIND_OPPONENT"
+msgstr "Find Opponent"
+
+msgid "DU_AI_FALLBACK_HINT"
+msgstr "AI opponent offered if no player is found"
+
+msgid "DU_CHALLENGE_FRIEND"
+msgstr "Challenge Friend"
+
+msgid "DU_CHALLENGE_FRIEND_DESC"
+msgstr "Send an invite"
+
+msgid "DU_PLAY_AI"
+msgstr "Play vs Gogo"
+
+msgid "DU_PLAY_AI_DESC"
+msgstr "Practice anytime"
+
+msgid "DU_WIN_STREAK"
+msgstr "Win Streak"
+
+msgid "DU_TAB_ACTIVE"
+msgstr "Active"
+
+msgid "DU_TAB_INVITES"
+msgstr "Invitations"
+
+msgid "DU_TAB_HISTORY"
+msgstr "History"
+
+msgid "DU_STATUS_YOUR_TURN"
+msgstr "Your turn"
+
+msgid "DU_STATUS_INVITED"
+msgstr "Invited you"
+
+msgid "DU_STATUS_SENT"
+msgstr "Invite sent"
+
+msgid "DU_EMPTY_ACTIVE"
+msgstr "No active duels"
+
+msgid "DU_EMPTY_ACTIVE_SUB"
+msgstr "Find an opponent and start your first duel."
+
+msgid "DU_EMPTY_INVITES"
+msgstr "No invitations"
+
+msgid "DU_EMPTY_INVITES_SUB"
+msgstr "Challenge a friend; invitations you send or receive appear here."
+
+msgid "DU_EMPTY_HISTORY"
+msgstr "No finished duels yet"
+
+msgid "DU_EMPTY_HISTORY_SUB"
+msgstr "Your completed duels and results appear here."
+
+msgid "DU_ACCEPT"
+msgstr "Accept"
+
+msgid "DU_DECLINE"
+msgstr "Decline"
+
+msgid "RR_RP_TO_NEXT"
+msgstr "{rp} RP to {league}"
+
+msgid "RR_ACCURACY"
+msgstr "Accuracy %d%%"
+
+msgid "RR_REACTION"
+msgstr "Reaction Time"
+
+msgid "RR_CORRECT"
+msgstr "Correct"
+
+msgid "RR_MISS_TIMEOUT"
+msgstr "Miss · %d Timeout"
+
+msgid "RR_STATUS_NOTE"
+msgstr "RP changes are shown only after the server verifies the match."

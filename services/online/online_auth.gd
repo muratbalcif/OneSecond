@@ -38,6 +38,12 @@ func anonymous() -> bool:
 	return _take(reply, generation)
 
 
+## A session from an earlier launch exists (refresh token in memory or on disk). Restoring it never signs up
+## a new anonymous player; only sign_out() or clearing app data removes it.
+func has_stored_session() -> bool:
+	return not _refresh_token.is_empty() or not storage.read_refresh_token().is_empty()
+
+
 func sign_in_with_custom_token(custom_token: String) -> bool:
 	if api_key.is_empty():
 		error_code = "AUTH_CONFIG_MISSING"

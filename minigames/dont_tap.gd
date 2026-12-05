@@ -29,4 +29,5 @@ func _draw() -> void:
 
 func submit_input(input: InputEvent) -> void:
 	if Rect2(Vector2.ZERO, size).has_point(TouchTarget.press(self, input)):
+		record_evidence(0, 0)
 		fail(&"ROUND_FORBIDDEN_TAP")

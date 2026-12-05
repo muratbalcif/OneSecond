@@ -56,7 +56,7 @@ export class Config {
   readonly botScoreUpdateIntervalMinutes = envInt('BOT_SCORE_UPDATE_INTERVAL_MINUTES', 30, 1, 1440);
   /** OS-37 matchmaking tuning (seconds / rounds). */
   readonly matchmakingTimeoutSeconds = envInt('MATCHMAKING_TIMEOUT_SECONDS', 15, 5, 120);
-  readonly matchmakingBotFallbackSeconds = envInt('MATCHMAKING_BOT_FALLBACK_SECONDS', 15, 5, 120);
+  readonly matchmakingBotFallbackSeconds = envInt('MATCHMAKING_BOT_FALLBACK_SECONDS', 10, 5, 120);
   readonly aiBattleRoundCount = envInt('AI_BATTLE_ROUND_COUNT', 10, 10, 10);
   readonly ticketSigningKey: Buffer;
 

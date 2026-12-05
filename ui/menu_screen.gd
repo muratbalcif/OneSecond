@@ -206,14 +206,23 @@ func _build_game_over() -> void:
 	var best_text: String = ""
 	if _result_session.previous_best >= 0:
 		best_text = tr("OS27_BEST_LINE") % [duration_key, maxi(_result_session.previous_best, _result_session.raw_score)]
+	GameModesKit.neon_background(self)
+	var page_margin := MarginContainer.new()
+	page_margin.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	page_margin.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	var side: int = maxi(0, ArenaPremiumTheme.px(16) - INSET)
+	page_margin.add_theme_constant_override("margin_left", side)
+	page_margin.add_theme_constant_override("margin_right", side)
+	content.add_child(page_margin)
 	var scroll := ScrollContainer.new()
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	scroll.follow_focus = true
-	content.add_child(scroll)
+	page_margin.add_child(scroll)
 	var details := VBoxContainer.new()
+	details.name = "ResultBody"
 	details.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	details.add_theme_constant_override("separation", 14)
+	details.add_theme_constant_override("separation", ArenaPremiumTheme.px(GameResultLayout.GAP))
 	scroll.add_child(details)
 	_score_label = GameResultLayout.hero(details, record, display_score, failure_reason, mode_key, duration_key, best_text)
 	_mode_chips = HBoxContainer.new()
@@ -221,18 +230,18 @@ func _build_game_over() -> void:
 	_reward_row = HBoxContainer.new()
 	var stats: Array[Dictionary] = []
 	if run_performance != null:
-		stats.append({"icon": &"statistics", "value": run_performance.highest_difficulty, "label": "OS27_HIGHEST_LEVEL", "tone": DesignTokens.REWARD})
-		stats.append({"icon": &"challenges", "value": run_performance.longest_streak, "label": "OS27_LONGEST_STREAK", "tone": DesignTokens.REWARD})
+		stats.append({"icon": "st_bars", "value": run_performance.highest_difficulty, "label": "OS27_HIGHEST_LEVEL", "tone": ArenaPremiumTheme.GM_CYAN})
+		stats.append({"icon": "st_flame", "value": run_performance.longest_streak, "label": "OS27_LONGEST_STREAK", "tone": ArenaPremiumTheme.GM_CYAN})
 		var reaction: String = "—" if run_performance.average_reaction_ms < 0 else tr("OS27_REACTION_MS") % run_performance.average_reaction_ms
-		stats.append({"icon": &"timer", "value": reaction, "label": "OS27_AVG_REACTION", "tone": DesignTokens.PRIMARY})
+		stats.append({"icon": "st_stopwatch", "value": reaction, "label": "OS27_AVG_REACTION", "tone": ArenaPremiumTheme.GM_CYAN})
 		GameResultLayout.stats_row(details, stats)
 		var rewards: Array[Dictionary] = []
 		if run_performance.progression_xp > 0:
-			rewards.append({"icon": &"play", "value": "+%d XP" % run_performance.progression_xp, "label": "OS27_XP_EARNED", "tone": DesignTokens.PRIMARY, "ratio": 1.4})
+			rewards.append({"icon": "st_play", "value": "+%d XP" % run_performance.progression_xp, "label": "OS27_XP_EARNED", "tone": ArenaPremiumTheme.GM_MINT, "ratio": 1.2})
 		if run_performance.progression_missions > 0:
-			rewards.append({"icon": &"check", "value": str(run_performance.progression_missions), "label": "OS27_MISSIONS_DONE", "tone": DesignTokens.PRIMARY})
+			rewards.append({"icon": "st_check", "value": str(run_performance.progression_missions), "label": "OS27_MISSIONS_DONE", "tone": ArenaPremiumTheme.GM_MINT})
 		if not run_performance.progression_achievements.is_empty():
-			rewards.append({"icon": &"trophy", "value": str(run_performance.progression_achievements.size()), "label": "OS27_ACHIEVEMENTS_DONE", "tone": DesignTokens.REWARD})
+			rewards.append({"icon": "st_star", "value": str(run_performance.progression_achievements.size()), "label": "OS27_ACHIEVEMENTS_DONE", "tone": ArenaPremiumTheme.GM_GOLD})
 		GameResultLayout.rewards_row(details, rewards)
 		if _result_session.double_score_used:
 			var breakdown := Label.new()
@@ -240,21 +249,13 @@ func _build_game_over() -> void:
 				_result_session.raw_score, _result_session.bonus_score(), _result_session.display_score(),
 			]
 			breakdown.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-			breakdown.add_theme_font_size_override("font_size", GameResultLayout.BODY)
-			breakdown.add_theme_color_override("font_color", DesignTokens.REWARD)
+			breakdown.add_theme_font_size_override("font_size", ArenaPremiumTheme.px(14))
+			breakdown.add_theme_color_override("font_color", ArenaPremiumTheme.GM_GOLD)
 			details.add_child(breakdown)
 	_build_rewarded_actions(details)
-	var again := ArcadeButton.new()
-	again.text = "OS27_PLAY_AGAIN"
-	again.primary = true
-	again.pressed.connect(_restart)
-	details.add_child(again)
-	_style_play(again, &"restart", 168, 58)
-	var navigation := HBoxContainer.new()
-	navigation.add_theme_constant_override("separation", 16)
-	details.add_child(navigation)
-	_action(navigation, "OS27_CHANGE_MODE", &"settings", _leave_to_modes)
-	_action(navigation, "OS27_MAIN_MENU", &"home", _leave_to_menu)
+	GameResultLayout.play_again(details, "OS27_PLAY_AGAIN", &"restart", _restart)
+	GameResultLayout.secondary_pair(details, ["OS27_CHANGE_MODE", &"settings", _leave_to_modes],
+		["OS27_MAIN_MENU", &"home", _leave_to_menu])
 	MonetizationService.preload_game_over_rewarded()
 	var first_presentation: bool = FeedbackService.results(result_token, record, failure_reason)
 	if first_presentation and run_configuration != null and (_result_session == null or _result_session.finalized):
@@ -280,12 +281,12 @@ func _build_rewarded_actions(parent: Container) -> void:
 	if continue_ok:
 		var continue_ready: bool = MonetizationService.game_over_rewarded_ready(MonetizationService.PLACEMENT_GAME_OVER_CONTINUE)
 		GameResultLayout.rewarded_action(parent, "OS27_WATCH_CONTINUE",
-			tr("OS27_CONTINUE_BODY") % _result_session.raw_score, Color("#8B5CF6"),
+			tr("OS27_CONTINUE_BODY") % _result_session.raw_score, ArenaPremiumTheme.GM_NEON_PURPLE,
 			_on_continue_ad, continue_ready, false)
 	if double_ok:
 		var double_ready: bool = MonetizationService.game_over_rewarded_ready(MonetizationService.PLACEMENT_GAME_OVER_DOUBLE_SCORE)
 		GameResultLayout.rewarded_action(parent, "OS27_WATCH_DOUBLE",
-			tr("OS27_DOUBLE_BODY") % [_result_session.raw_score, _result_session.raw_score * 2], Color("#FBBF24"),
+			tr("OS27_DOUBLE_BODY") % [_result_session.raw_score, _result_session.raw_score * 2], Color("#F5B70A"),
 			_on_double_ad, double_ready, false)
 
 

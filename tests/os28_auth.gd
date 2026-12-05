@@ -5,6 +5,20 @@ class NullStorage extends OnlineSecureStorage:
 		pass
 
 
+## In-memory stand-in for the on-disk refresh token (survives "restarts" of OnlineAuth).
+class MemoryStorage extends OnlineSecureStorage:
+	var saved: String = ""
+
+	func read_refresh_token() -> String:
+		return saved
+
+	func write_refresh_token(token: String) -> void:
+		saved = token
+
+	func clear_refresh_token() -> void:
+		saved = ""
+
+
 var _checks: int = 0
 var _failures: int = 0
 
@@ -86,3 +100,23 @@ func _custom_token_reply() -> void:
 	_check(auth.call("_take", reply, 0) and auth.uid == "uid-42",
 		"custom token exchange without localId signs in %s" % auth.error_code)
 	auth.free()
+	_session_restore(reply)
+
+
+## The login must survive an app restart: the refresh token stays stored until sign-out.
+func _session_restore(reply: OnlineHttp.Reply) -> void:
+	var disk := MemoryStorage.new()
+	var first := OnlineAuth.new()
+	first.storage = disk
+	_check(not first.has_stored_session(), "a fresh install has no stored session to restore")
+	first.call("_take", reply, 0)
+	first.free()
+	var relaunched := OnlineAuth.new()
+	relaunched.storage = disk
+	_check(relaunched.has_stored_session(), "after a restart the stored session is found")
+	relaunched.sign_out()
+	_check(not relaunched.has_stored_session() and disk.saved.is_empty(), "sign out removes the stored session")
+	relaunched.free()
+	var service: String = FileAccess.get_file_as_string("res://services/online/online_service.gd")
+	_check(service.contains("restore_session.call_deferred()") and service.contains("_auth.has_stored_session()"),
+		"launch restores the stored session after config discovery")

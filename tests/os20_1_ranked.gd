@@ -13,7 +13,7 @@ func _run() -> void:
 	_check(RankedCatalog.GAMES.size() == 10, "ranked catalog has ten games")
 	_check(RankedCatalog.SESSION_DURATION_MS == 3000, "session envelope is 3000ms")
 	_check(RankedCatalog.ABANDON_PENALTY_RP == 15, "abandon penalty is 15 RP")
-	_check(ResourceLoader.exists("res://ui/online/ranked_challenge.tscn"), "ranked challenge scene exists")
+	_check(RankedCatalog.COMPATIBILITY.size() == RankedCatalog.GAMES.size(), "every catalog game has a Classic scene entry")
 	_check(ResourceLoader.exists("res://core/online/ranked_catalog.gd"), "ranked catalog script exists")
 
 	var seed := "0123456789abcdef0123456789abcdef"

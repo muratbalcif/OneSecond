@@ -25,6 +25,8 @@ var _elapsed_at_usec: int
 var _busy: bool
 var _left: bool
 var _anim: Tween
+## Seconds before the server starts the AI match; the ticket reports the live value.
+var fallback_seconds: int = 10
 
 
 func _ready() -> void:
@@ -121,6 +123,7 @@ func begin() -> void:
 ## Server state -> screen. Safe to call with the same state repeatedly.
 func apply_ticket(data: Dictionary) -> void:
 	ticket = data.duplicate(true)
+	fallback_seconds = int(ticket.get("bot_fallback_seconds", fallback_seconds))
 	match str(ticket.get("state", "")):
 		"SEARCHING":
 			if bool(ticket.get("fallback_offered", false)):
@@ -345,7 +348,7 @@ func _auto_toggle(parent: Container) -> void:
 	inner.add_theme_constant_override("separation", T.px(8))
 	row.content.add_child(inner)
 	inner.add_child(T.icon("ic_robot", 22))
-	var caption := T.label(row, "OS37_AUTO_FALLBACK", 12.5, UI.TEXT)
+	var caption := T.label(row, tr("OS37_AUTO_FALLBACK") % fallback_seconds, 12.5, UI.TEXT)
 	caption.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	caption.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	inner.add_child(caption)

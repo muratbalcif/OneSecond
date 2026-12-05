@@ -34,6 +34,10 @@ var _preview_dialog: ProductPreviewDialog
 var _backdrop: PremiumBackdrop
 var _wallet_pill: PremiumWalletPill
 var _tab_strip: ScrollContainer
+## Product cards by cosmetic id, reused across category switches while owned/equipped state is unchanged.
+var _card_cache: Dictionary = {}
+var _fill_queue: Array[CosmeticDefinition] = []
+var _last_flow: String = ""
 
 const CATEGORY_NAMES: Array[String] = ["COS_CATEGORY_FEATURED", "COS_CATEGORY_THEMES", "COS_CATEGORY_SHAPES",
 	"COS_CATEGORY_EFFECTS", "COS_CATEGORY_SOUNDS", "COS_CATEGORY_AVATARS", "COS_CATEGORY_FRAMES",
@@ -45,6 +49,9 @@ const BUNDLES_TAB: int = 9
 const SC_TAB: int = 10
 const SC_PACKS: PackedStringArray = ["onesecond_coins_500", "onesecond_coins_1500", "onesecond_coins_4000", "onesecond_coins_10000"]
 const PREMIUM_PACKS: PackedStringArray = ["onesecond_remove_ads", "onesecond_premium_themes", "onesecond_premium_cosmetics", "onesecond_supporter_pack"]
+## Cards built in the same frame as navigation (covers the first screen); the rest are added per frame.
+const FIRST_BATCH: int = 6
+const BATCH: int = 12
 
 
 func _ready() -> void:
@@ -584,6 +591,10 @@ func _open_sc_packs() -> void:
 
 
 func _on_purchase_flow(state: String, _product_id: String) -> void:
+	# The service re-emits its current state on every online update: only a real change re-renders.
+	if state == _last_flow:
+		return
+	_last_flow = state
 	_rebuild_iap()
 	if state == "COMPLETED" and _return_after_sc and not _dialog.return_offer().is_empty():
 		_return_after_sc = false
@@ -642,9 +653,11 @@ func _refresh() -> void:
 		_wallet_pill.set_balance(CosmeticService.wallet_balance())
 	else:
 		_wallet.text = tr("HOME_WALLET") % WalletChip.grouped(CosmeticService.wallet_balance())
+	_fill_queue.clear()
 	for child: Node in _content_list.get_children():
 		_content_list.remove_child(child)
-		child.queue_free()
+		if not child.has_meta("state_key"):
+			child.queue_free()
 	var sc_view: bool = category == SC_TAB and not customization
 	var featured: bool = category == 0 and not customization
 	if is_instance_valid(_sc_page):
@@ -667,12 +680,17 @@ func _refresh() -> void:
 			_content_list.add_child(_bundle_banner(bundle))
 		_prepare_scrolling.call_deferred(_page_scroll)
 		return
+	var items: Array[CosmeticDefinition] = []
 	for item: CosmeticDefinition in CosmeticService.catalog.all_items():
 		if category >= 1 and item.category != category - 1:
 			continue
 		if featured and item.unlock_policy != CosmeticDefinition.UnlockPolicy.COIN_PURCHASE:
 			continue
-		_add_item(item)
+		items.append(item)
+	for index: int in mini(FIRST_BATCH, items.size()):
+		_add_item(items[index])
+	_fill_queue = items.slice(FIRST_BATCH)
+	set_process(not _fill_queue.is_empty())
 	_prepare_scrolling.call_deferred(_page_scroll)
 	if is_instance_valid(_tab_strip):
 		_reveal_selected_chip.call_deferred()
@@ -964,10 +982,39 @@ func _price_pill(price: int, owned: bool) -> Button:
 	return buy
 
 
+## Adds the cards below the first screen a batch per frame (driven by _process, so nothing resumes after the
+## screen is freed); a newer refresh replaces the queue.
+func _process(_delta: float) -> void:
+	if _fill_queue.is_empty() or not is_instance_valid(_content_list):
+		_fill_queue.clear()
+		set_process(false)
+		return
+	for item: CosmeticDefinition in _fill_queue.slice(0, BATCH):
+		_add_item(item)
+	_fill_queue = _fill_queue.slice(BATCH)
+
+
 func _add_item(item: CosmeticDefinition) -> void:
 	var owned: bool = CosmeticService.owned(item.cosmetic_id)
 	var equipped: bool = _is_equipped(item.cosmetic_id)
 	var purchasable: bool = item.unlock_policy == CosmeticDefinition.UnlockPolicy.COIN_PURCHASE
+	var state_key: String = "%s|%s|%s" % [owned, equipped, TranslationServer.get_locale()]
+	var cached: Control = _card_cache.get(item.cosmetic_id) as Control
+	if is_instance_valid(cached) and cached.get_meta("state_key", "") == state_key:
+		_content_list.add_child(cached)
+		return
+	if is_instance_valid(cached) and not cached.is_inside_tree():
+		# Deferred: this refresh may run inside the card's own signal (equip / buy).
+		cached.queue_free()
+	var before: int = _content_list.get_child_count()
+	_build_item(item, owned, equipped, purchasable)
+	if _content_list.get_child_count() > before:
+		var card: Control = _content_list.get_child(before) as Control
+		card.set_meta("state_key", state_key)
+		_card_cache[item.cosmetic_id] = card
+
+
+func _build_item(item: CosmeticDefinition, owned: bool, equipped: bool, purchasable: bool) -> void:
 	if page == &"customization":
 		var product := CosmeticProductCard.new(item, owned, equipped)
 		product.preview_requested.connect(func() -> void:
@@ -1065,6 +1112,12 @@ func _purchase_result(_result: Dictionary) -> void:
 
 
 func _exit_tree() -> void:
+	_fill_queue.clear()
+	# Cached cards outside the grid are orphans: free them with the screen.
+	for card: Variant in _card_cache.values():
+		if is_instance_valid(card) and not (card as Node).is_inside_tree():
+			(card as Node).queue_free()
+	_card_cache.clear()
 	if is_instance_valid(_preview_dialog):
 		_preview_dialog.close()
 	AudioService.stop_pack_preview()

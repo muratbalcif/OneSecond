@@ -2,7 +2,6 @@ class_name RankedTarget
 extends BaseMiniGame
 
 var manifest: Dictionary
-var evidence: Array[Dictionary] = []
 
 
 func _ready() -> void:
