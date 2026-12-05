@@ -105,8 +105,10 @@ Uç noktalar ve kurallar: `OS37_MATCHMAKING_API_CONTRACT.md`.
 beş renkli satır (ikon, renkli zorluk adı, bot adı, bot çizimi, tepki ve isabet aralığı), seçili satırda camgöbeği
 çerçeve + parıltı + onay işareti, parlak camgöbeği "Start Battle" ve Competition etkin alt gezinme. Farklar:
 satır yüksekliği referanstan biraz kısa (360×640'ta kaydırmasız sığması için), bot çizimleri bizim özgün
-karakterlerimiz (referanstaki görseller kopyalanmadı). İlk yakalamada başlık metni daraltılmış kapsayıcıda
-görünmüyordu ve TR başlık dar ekranda taşıyordu; ikisi düzeltildi (TR başlık "YZ DÜELLOSU").
+karakterlerimiz (referanstaki görseller kopyalanmadı). İlk yakalamalarda (a) TR başlık dar ekranda taşıyordu ve (b) aynı süreçte dil
+değiştikten sonra açılan ekranlarda özel başlık metni çizilmiyordu. İkisi de düzeltildi: TR başlık "YZ DÜELLOSU",
+başlık artık diğer ekranların kullandığı `CompetitionPremium.header` ile kuruluyor. Fark: robot ikonu referansta
+başlığın hemen solunda, bizde geri düğmesinin yanında; başlık ortalı.
 
 Diğer görüntüler: `ai_battle_tr`, `ai_battle_legendary_selected`, `matchmaking_searching`, `matchmaking_timeout(_tr)`,
 `matchmaking_offline`, `battle_hud`, `result_victory`, `result_defeat_tr`, `arena_hub`.

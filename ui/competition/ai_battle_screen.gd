@@ -94,28 +94,13 @@ func refresh_cosmetic_background() -> void:
 
 
 func _header() -> void:
-	var row := HBoxContainer.new()
-	row.name = "PageHeader"
-	row.custom_minimum_size.y = T.px(48)
-	row.add_theme_constant_override("separation", T.px(6))
-	content.add_child(row)
-	row.add_child(ProfileView.circle_button("Back", ArcadeIcons.texture(&"back"), "ACTION_BACK", handle_back, 17,
-		Color("#141933", 0.9), Color("#4F7BFF")))
-	var center := HBoxContainer.new()
-	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	center.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	center.alignment = BoxContainer.ALIGNMENT_CENTER
-	center.add_theme_constant_override("separation", T.px(6))
-	row.add_child(center)
-	center.add_child(IllustratedIcon.new("hero_robot", 34, {}, 1.2))
-	var title := T.label(row, "OS37_AI_BATTLE_TITLE", 23.0, UI.TEXT, 1.0)
-	title.name = "Title"
+	var row: HBoxContainer = CompetitionPremium.header(content, "OS37_AI_BATTLE_TITLE", handle_back)
+	var title := row.get_node("Title") as Label
 	title.add_theme_font_override("font", T.font(row, 1.0, true))
-	center.add_child(title)
-	var spacer := Control.new()
-	spacer.custom_minimum_size.x = T.px(T.TOUCH_MIN)
-	spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	row.add_child(spacer)
+	title.add_theme_font_size_override("font_size", T.px(23))
+	var icon := IllustratedIcon.new("hero_robot", 34, {}, 1.2)
+	row.add_child(icon)
+	row.move_child(icon, title.get_index())
 
 
 func _build() -> void:

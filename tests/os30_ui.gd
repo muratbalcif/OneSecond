@@ -140,7 +140,7 @@ func _arena_layout() -> void:
 		var body := screen.find_child("ArenaBody", true, false)
 		for child: Node in body.get_children():
 			order.append(String(child.name))
-		_check.call(order == ["SeasonHeroCard", "RankedPlayCard", "ModuleGrid", "LocalTasks"],
+		_check.call(order == ["SeasonHeroCard", "RankedPlayCard", "MatchGrid", "ModuleGrid", "LocalTasks"],
 			"%s Arena section order %s" % [label, order])
 		_check.call(_stacked(body), "%s Arena sections do not overlap" % label)
 		if viewport_size.y > 2000:

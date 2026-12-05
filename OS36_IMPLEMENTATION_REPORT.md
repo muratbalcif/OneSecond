@@ -230,3 +230,17 @@ Benzerlik yüzdesi verilmiyor ve "piksel-mükemmel" iddia edilmiyor.
 - Hesap değişimi ve bulut senkronizasyonu için ayrı bir senaryo koşturulmadı. Ekran her açılışta ve
   `ProgressionService.changed` ile güncel veriyi okur.
 - Doğrulanmış çevrimiçi Daily ekranı bu işte yeniden tasarlanmadı (§10).
+
+## Regresyon Sonucu
+Tüm `./tests/run.sh` paketleri, ilk hatada durmadan sırayla koşturuldu: 1432 PASS, 9 FAIL.
+- **Geçenler:** `os36` (38/38), `ui_redesign`, `os30`, `os31`, `os33`, `os34`, `os35`, `matrix`, `feedback`,
+  `sessions`, ayrıca `smoke` içindeki `os09_ui` (günlük ekran, süre seçici, sabitlenmiş koşu) ve diğer `--script`
+  testlerinin geneli.
+- **Hatalar OS-36 öncesiyle aynı ve bu işten bağımsız:**
+  - `smoke`: bilinen 7 oyun sonu (Play Again / game over) kontrolü.
+  - `reload`: 1 süreç yeniden başlatma kontrolü.
+  - `os09_daily`: "midnight" kontrolü.
+  - `os17_purchases`, `os19_competition`, `os20_ranked`, `os21_daily`, `os29_shop_preview`: `--script` modunda
+    autoload tanımlayıcıları derlenmiyor. `os29_shop_preview` ayrıca kapanmadan takılı kaldığı için elle durduruldu.
+- **Android:** debug APK derlendi ve Samsung A53'e kuruldu (lastUpdateTime 2026-12-05 18:23:57). Ekran üzerinde elle
+  doğrulama yapılmadı: NOT RUN.
