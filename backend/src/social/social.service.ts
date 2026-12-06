@@ -5,22 +5,12 @@ import { PrismaService } from '../common/prisma.service';
 import { Config } from '../config/config';
 import { ApiError } from '../common/http';
 import { RedisService } from '../common/redis.service';
-import { LeaderboardService, levelFor } from '../leaderboards/leaderboards.service';
+import { LeaderboardService } from '../leaderboards/leaderboards.service';
+import {
+  normalizeFriendCode, parseSearchQuery, presentPlayer, PUBLIC_PLAYER_SELECT as publicPlayer, type PublicPlayer,
+} from './player-identity';
 import { PresenceService } from './presence.service';
 import { FRIEND_LIMITS } from './social-limits';
-
-const publicPlayer = {
-  id: true, publicCode: true,
-  profile: {
-    select: {
-      displayName: true, avatarId: true, country: true, publicProfile: true,
-      showOnlineStatus: true, showCountry: true, showPublicStats: true,
-    },
-  },
-  progression: { select: { snapshot: true } },
-  rankedRating: { select: { ratingPoints: true, league: true, highestLeague: true, totalMatches: true, bestScore: true, totalCorrectAnswers: true, totalIncorrectAnswers: true, totalTimeouts: true } },
-} satisfies Prisma.PlayerSelect;
-type PublicPlayer = Prisma.PlayerGetPayload<{ select: typeof publicPlayer }>;
 
 function pair(a: string, b: string) {
   return a < b ? { lowId: a, highId: b } : { lowId: b, highId: a };
@@ -38,12 +28,6 @@ function input(value: unknown): Record<string, unknown> {
     throw new ApiError(400, 'INVALID_INPUT', 'The requested social action is unavailable.');
   }
   return value as Record<string, unknown>;
-}
-
-function xpFrom(snapshot: unknown): number {
-  if (!snapshot || typeof snapshot !== 'object' || Array.isArray(snapshot)) return 0;
-  const profile = (snapshot as { profile?: { total_xp?: unknown } }).profile;
-  return typeof profile?.total_xp === 'number' ? profile.total_xp : 0;
 }
 
 @Injectable()
@@ -76,13 +60,20 @@ export class SocialService {
     }
   }
 
-  private async target(db: Prisma.TransactionClient, owner: string, code: unknown, forDuel = false) {
-    if (typeof code !== 'string' || !/^OS-[A-Z0-9]{6}$/i.test(code)) {
-      throw new ApiError(400, 'INVALID_PLAYER_CODE', 'The requested social action is unavailable.');
-    }
-    const target = await db.player.findUnique({
-      where: { publicCode: code.toUpperCase() }, include: { profile: true },
-    });
+  /**
+   * Resolves the other player of a social mutation. OS-44 clients send the canonical `player_id`;
+   * `publicCode` (any accepted spelling) and `username` stay supported for older releases.
+   */
+  private async target(db: Prisma.TransactionClient, owner: string, raw: Record<string, unknown>, forDuel = false) {
+    const id = raw.player_id ?? raw.playerId;
+    const code = normalizeFriendCode(raw.publicCode ?? raw.public_code);
+    const username = typeof raw.username === 'string' ? raw.username.trim().replace(/^@/, '').toLowerCase() : '';
+    let where: Prisma.PlayerWhereInput;
+    if (typeof id === 'string' && id) where = { id: safeId(id) };
+    else if (code) where = { publicCode: code };
+    else if (/^[a-z0-9_]{3,20}$/.test(username)) where = { credential: { normalizedUsername: username } };
+    else throw new ApiError(400, 'INVALID_PLAYER_CODE', 'The requested social action is unavailable.');
+    const target = await db.player.findFirst({ where, include: { profile: true } });
     if (!target || target.deletingAt || target.id === owner || !target.profile
       || (!forDuel && !target.profile.publicProfile)) {
       throw new ApiError(404, 'PLAYER_UNAVAILABLE', 'The requested social action is unavailable.');
@@ -94,35 +85,20 @@ export class SocialService {
     return target.id;
   }
 
-  present(player: PublicPlayer, presence = 'OFFLINE', friendshipStatus = 'NONE') {
-    const showCountry = player.profile?.showCountry !== false;
-    const showStats = player.profile?.showPublicStats !== false;
-    return {
-      id: player.id,
-      public_code: player.publicCode,
-      publicCode: player.publicCode,
-      display_name: player.profile?.displayName ?? null,
-      displayName: player.profile?.displayName ?? null,
-      avatar_id: player.profile?.avatarId ?? 'avatar_default',
-      avatarId: player.profile?.avatarId ?? 'avatar_default',
-      country: showCountry ? (player.profile?.country ?? null) : null,
-      level: levelFor(xpFrom(player.progression?.snapshot)),
-      league: showStats ? (player.rankedRating?.league ?? 'bronze') : null,
-      rating_points: showStats ? (player.rankedRating?.ratingPoints ?? 0) : null,
-      presence,
-      friendship_status: friendshipStatus,
-    };
+  present(player: PublicPlayer, presence = 'OFFLINE', friendshipStatus = 'NONE', requestId: string | null = null) {
+    return { ...presentPlayer(player), presence, friendship_status: friendshipStatus, request_id: requestId };
   }
 
   async myCode(playerId: string) {
     this.config.require('FEATURE_FRIENDS');
     const player = await this.db.player.findFirst({
-      where: { id: playerId, deletingAt: null }, select: { publicCode: true },
+      where: { id: playerId, deletingAt: null }, select: { publicCode: true, credential: { select: { username: true } } },
     });
     if (!player) throw new ApiError(404, 'PLAYER_UNAVAILABLE', 'The requested social action is unavailable.');
     return {
       public_code: player.publicCode,
       publicCode: player.publicCode,
+      username: player.credential?.username ?? null,
       format: 'OS-XXXXXX',
       share_text: `Add me on Reflex Rush: ${player.publicCode}`,
     };
@@ -187,51 +163,62 @@ export class SocialService {
     });
     const ids = rows.map((row) => (incoming ? row.senderId : row.recipientId));
     const accounts = new Map((await this.db.player.findMany({
-      where: { id: { in: ids } }, select: publicPlayer,
-    })).map((player) => [player.id, this.present(player, 'UNKNOWN', incoming ? 'PENDING_INCOMING' : 'PENDING_OUTGOING')]));
-    return {
-      items: rows.map((row) => ({
-        id: row.id,
-        state: row.state,
-        player: accounts.get(incoming ? row.senderId : row.recipientId),
-      })),
-    };
+      where: { id: { in: ids }, deletingAt: null }, select: publicPlayer,
+    })).map((player) => [player.id, player]));
+    const items = [];
+    for (const row of rows) {
+      const other = accounts.get(incoming ? row.senderId : row.recipientId);
+      // A deleted account's request is not actionable; hiding it avoids a nameless row.
+      if (!other) continue;
+      items.push({
+        id: row.id, request_id: row.id, state: row.state, direction: incoming ? 'INCOMING' : 'OUTGOING',
+        created_at: row.createdAt, expires_at: row.expiresAt,
+        player: this.present(other, 'UNKNOWN', incoming ? 'PENDING_INCOMING' : 'PENDING_OUTGOING', row.id),
+      });
+    }
+    return { items };
   }
 
+  /** OS-44: one field for username (case-insensitive exact) or friend code (any accepted spelling). */
   async search(playerId: string, query: string) {
     this.config.require('FEATURE_FRIENDS');
     await this.redis.rate('friend-search', playerId, 20);
-    const trimmed = query.trim();
-    if (trimmed.length < 3) {
+    const { code, username, text } = parseSearchQuery(String(query ?? ''));
+    if (text.length < 3) {
       throw new ApiError(400, 'SEARCH_TOO_SHORT', 'Search query is too short.');
     }
-    const upper = trimmed.toUpperCase();
-    let player: PublicPlayer | null = null;
-    if (/^OS-[A-Z0-9]{6}$/i.test(upper)) {
-      player = await this.db.player.findFirst({
-        where: {
-          publicCode: upper, deletingAt: null, profile: { publicProfile: true },
-          issuedBlocks: { none: { blockedId: playerId } },
-          receivedBlocks: { none: { blockerId: playerId } },
-        },
-        select: publicPlayer,
-      });
-    } else if (trimmed.length >= 3) {
-      player = await this.db.player.findFirst({
-        where: {
-          deletingAt: null,
-          profile: { publicProfile: true, displayName: { equals: trimmed, mode: 'insensitive' } },
-          issuedBlocks: { none: { blockedId: playerId } },
-          receivedBlocks: { none: { blockerId: playerId } },
-        },
-        select: publicPlayer,
-      });
+    const visible: Prisma.PlayerWhereInput = {
+      deletingAt: null, id: { not: playerId }, profile: { publicProfile: true },
+      issuedBlocks: { none: { blockedId: playerId } },
+      receivedBlocks: { none: { blockerId: playerId } },
+    };
+    const match: Prisma.PlayerWhereInput[] = [];
+    if (code) match.push({ publicCode: code });
+    if (username) match.push({ credential: { normalizedUsername: username } });
+    if (text.length <= 24) match.push({ profile: { displayName: { equals: text, mode: 'insensitive' } } });
+    const players = await this.db.player.findMany({
+      where: { AND: [visible, { OR: match }] }, select: publicPlayer, take: 5,
+    });
+    // Exact code first, then exact username, then nickname matches.
+    const rank = (p: PublicPlayer) => (p.publicCode === code ? 0 : p.credential?.username.toLowerCase() === username ? 1 : 2);
+    players.sort((a, b) => rank(a) - rank(b));
+    const items = [];
+    for (const player of players) {
+      const relation = await this.relation(playerId, player.id);
+      items.push(this.present(player, 'UNKNOWN', relation.status, relation.requestId));
     }
-    if (!player || player.id === playerId) {
-      return { items: [], not_found: true };
-    }
-    const status = await this.friendshipStatus(playerId, player.id);
-    return { items: [this.present(player, 'UNKNOWN', status)], not_found: false };
+    const self = Boolean(code && code === (await this.db.player.findUnique({ where: { id: playerId }, select: { publicCode: true } }))?.publicCode);
+    return { items, not_found: items.length === 0, self, query_kind: code ? 'friend_code' : 'username' };
+  }
+
+  private async relation(viewerId: string, otherId: string): Promise<{ status: string; requestId: string | null }> {
+    const status = await this.friendshipStatus(viewerId, otherId);
+    if (status !== 'PENDING_INCOMING' && status !== 'PENDING_OUTGOING') return { status, requestId: null };
+    const canonical = pair(viewerId, otherId);
+    const row = await this.db.friendRequest.findFirst({
+      where: { pairKey: `${canonical.lowId}:${canonical.highId}`, state: 'PENDING' }, select: { id: true },
+    });
+    return { status, requestId: row?.id ?? null };
   }
 
   private async friendshipStatus(viewerId: string, otherId: string): Promise<string> {
@@ -266,10 +253,10 @@ export class SocialService {
       select: publicPlayer,
     });
     if (!player) throw new ApiError(404, 'PLAYER_UNAVAILABLE', 'The requested social action is unavailable.');
-    const status = await this.friendshipStatus(viewerId, id);
+    const { status, requestId } = await this.relation(viewerId, id);
     const showPresence = player.profile?.showOnlineStatus !== false && status === 'FRIENDS';
     const presence = await this.presence.statusFor(id, showPresence);
-    const base = this.present(player, presence, status);
+    const base = this.present(player, presence, status, requestId);
     const showStats = player.profile?.showPublicStats !== false;
     const rating = player.rankedRating;
     const totalAnswers = (rating?.totalCorrectAnswers ?? 0) + (rating?.totalIncorrectAnswers ?? 0) + (rating?.totalTimeouts ?? 0);
@@ -288,23 +275,24 @@ export class SocialService {
 
   inviteFriend(senderId: string, raw: unknown) {
     this.config.require('FEATURE_FRIENDS');
-    const code = input(raw).publicCode;
+    const body = input(raw);
     return this.serial(async (tx) => {
-      const recipientId = await this.target(tx, senderId, code);
+      const recipientId = await this.target(tx, senderId, body);
       const canonical = pair(senderId, recipientId);
       const pairKey = `${canonical.lowId}:${canonical.highId}`;
       const now = new Date();
       const expiresAt = new Date(now.getTime() + FRIEND_LIMITS.requestTtlDays * 86400_000);
       const declined = await tx.friendRequest.findFirst({
         where: {
-          pairKey, state: 'DECLINED',
+          // Only the player who was declined waits; the one who declined may still send a request.
+          pairKey, state: 'DECLINED', senderId,
           updatedAt: { gt: new Date(now.getTime() - FRIEND_LIMITS.declineCooldownHours * 3600_000) },
         },
       });
       if (declined) throw new ApiError(429, 'FRIEND_REQUEST_COOLDOWN', 'The requested social action is unavailable.');
       const existing = await tx.friendRequest.findUnique({ where: { pairKey } });
       if (existing?.state === 'PENDING' && existing.expiresAt > now) {
-        if (existing.senderId === senderId) return { id: existing.id, state: existing.state };
+        if (existing.senderId === senderId) return { id: existing.id, state: existing.state, duplicate: true };
         return this.accept(tx, existing.id, senderId, recipientId);
       }
       if (await tx.friendship.findUnique({ where: { lowId_highId: canonical } })) {
@@ -322,10 +310,11 @@ export class SocialService {
         create: { senderId, recipientId, pairKey, expiresAt, state: 'PENDING' },
         update: { id: randomUUID(), senderId, recipientId, state: 'PENDING', expiresAt },
       });
+      const sender = await tx.player.findUnique({ where: { id: senderId }, select: { publicCode: true } });
       await this.notify(tx, recipientId, 'friend_request', row.id, {
-        request_id: row.id, from_player_id: senderId,
+        request_id: row.id, from_player_id: senderId, from_public_code: sender?.publicCode ?? null,
       });
-      return { id: row.id, state: row.state };
+      return { id: row.id, state: row.state, player_id: recipientId };
     }).then(async (result) => {
       await this.invalidateFriendsBoards(senderId);
       return result;
@@ -358,10 +347,12 @@ export class SocialService {
     const canonical = pair(actor, other);
     await tx.friendship.upsert({ where: { lowId_highId: canonical }, create: canonical, update: {} });
     await tx.friendRequest.update({ where: { id }, data: { state: 'ACCEPTED' } });
+    const accepter = await tx.player.findUnique({ where: { id: actor }, select: { publicCode: true } });
+    // FRIEND_REQUEST_ACCEPTED deep-links to the new friend's profile by public_code.
     await this.notify(tx, other, 'friend_accepted', id, {
-      request_id: id, from_player_id: actor,
+      request_id: id, from_player_id: actor, public_code: accepter?.publicCode ?? null,
     });
-    return { id, state: 'ACCEPTED' };
+    return { id, state: 'ACCEPTED', player_id: other };
   }
 
   private async notify(

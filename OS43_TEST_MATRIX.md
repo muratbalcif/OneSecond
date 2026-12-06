@@ -59,4 +59,6 @@ node --test test/os43-admin.test.cjs                                        # ya
 | — `os40-notifications.e2e` inbox | ✗ bir kez, sonra 2/2 ✓ | Aynı transaction'da üretilen 23 satır aynı `createdAt` değerini alıyor; UUID sırasına bağlı kararsız test. Tekrar koşumlarında geçti. |
 | — `os43-admin.e2e` + `os40-notifications.e2e` | **22/22 ✓ (iki kez)** | |
 | Godot `./tests/run.sh` smoke | 718 ✓ / 7 ✗ | Önceki baz çizgiyle birebir aynı (718/7, 104 lambda hatası). `run.sh` ilk hatada durduğu için kalan paketler ayrı koşuldu. |
-| Godot kalan paketler | GODOT_REST | |
+| Godot kalan paketler (63) | 54 ✓ / 9 ✗ | ✗: `os37`, `reload` (önceki baz çizgide de düşüyordu); `os09_daily`, `os11_ui`, `os17_purchases`, `os19_competition`, `os20_ranked`, `os21_daily` (temiz HEAD worktree'sinde aynı FAIL veya `ERROR:` satırlarıyla tekrarlandı, önceden var); `os29_shop_preview` 3+ saat takıldı ve durduruldu; temiz HEAD worktree'sinde de 120 sn içinde bitmedi (önceden var). |
+
+OS-43'ün Godot tarafındaki değişikliği yalnız iki hata eşleme satırı (`auth_screen.gd`, `settings_screen.gd`) ve 12 `.po` satırıdır. Bunlarla ilgili `os28_auth` paketi ✓.

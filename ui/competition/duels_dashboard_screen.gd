@@ -585,7 +585,7 @@ func render_friends(items: Array) -> void:
 	for item: Variant in items:
 		if not item is Dictionary:
 			continue
-		var code: String = str(item.get("public_code", item.get("publicCode", "")))
+		var player_id: String = PlayerIdentity.clean(item.get("id", item.get("player_id")))
 		var card := GradientCard.new(T.gm_card(Color(T.GM_NEON_PURPLE, 0.7), T.GM_BORDER, 0.1, 18.0), Vector4(12, 10, 12, 10))
 		card.name = "FriendCard"
 		_state.add_child(card)
@@ -605,17 +605,17 @@ func render_friends(items: Array) -> void:
 		friend_name.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		lines.add_child(friend_name)
 		lines.add_child(T.label(card, tr("OS22_LEVEL") % int(item.get("level", 1)), 12.0, T.GM_TEXT_SECONDARY))
-		if not code.is_empty():
-			_small(row, "OS23_CHALLENGE", true, _invite.bind(code))
+		if not player_id.is_empty():
+			_small(row, "OS23_CHALLENGE", true, _invite.bind(player_id))
 		shown += 1
 	if shown == 0:
 		_notice("OS22_EMPTY_FRIENDS", "", Callable())
 
 
-func _invite(code: String) -> void:
+func _invite(player_id: String) -> void:
 	var generation: int = _generation
 	var reply: OnlineHttp.Reply = await OnlineService.call_api("/duels/invite", HTTPClient.METHOD_POST, {
-		"publicCode": code,
+		"player_id": player_id,
 	})
 	if generation != _generation:
 		return
@@ -682,8 +682,7 @@ func _art(id: String) -> Texture2D:
 
 
 func _name(item: Dictionary) -> String:
-	var value: Variant = item.get("display_name", item.get("displayName", ""))
-	return value if value is String and not value.is_empty() else tr("OS10_ANONYMOUS")
+	return PlayerIdentity.display_name(item)
 
 
 func _remain(iso: String) -> String:

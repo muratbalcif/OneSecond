@@ -80,6 +80,12 @@ export class PlayersService implements OnModuleInit, OnApplicationShutdown {
           where: { playerId: existing.player.id, ...activeSuspension() }, select: { endsAt: true },
         });
         if (suspension) throw suspendedError(suspension.endsAt);
+        if (!existing.player.profile) {
+          // OS-44: pre-profile accounts get the default public profile so friends and duels can resolve them.
+          existing.player.profile = await this.prisma.playerProfile.upsert({
+            where: { playerId: existing.player.id }, create: { playerId: existing.player.id }, update: {}, select: privateProfile,
+          });
+        }
         return this.format(existing.player, token.firebase.sign_in_provider === 'anonymous' ? 'anonymous' : 'linked');
       }
       try {

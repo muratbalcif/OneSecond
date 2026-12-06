@@ -521,7 +521,7 @@ func _leaderboard_page() -> void:
 		badge.league_id = str(entry.get("league", "bronze"))
 		badge.custom_minimum_size = Vector2.ONE * T.px(30)
 		row.add_child(badge)
-		var name_label := CP.line(row, panel[0], str(entry.get("display_name", entry.get("public_code", ""))), 13.5, T.TEXT, 0.8, false)
+		var name_label := CP.line(row, panel[0], PlayerIdentity.display_name(entry), 13.5, T.TEXT, 0.8, false)
 		name_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		CP.line(row, panel[0], tr("OS20_RP_VALUE") % int(entry.get("rating_points", entry.get("score", 0))), 13.0, T.GOLD, 0.9, false)
 

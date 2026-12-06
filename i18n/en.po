@@ -2981,7 +2981,7 @@ msgid "OS22_PRESENCE_UNKNOWN"
 msgstr "Unknown"
 
 msgid "OS22_SEARCH_PLACEHOLDER"
-msgstr "Find friends by player code"
+msgstr "Username or friend code"
 
 msgid "OS22_SEARCH_TOO_SHORT"
 msgstr "Enter at least 3 characters"
@@ -5363,3 +5363,18 @@ msgstr "This account is suspended. Contact support if you think this is a mistak
 
 msgid "NOTIF_SUPPORT_MESSAGE"
 msgstr "A message from the Reflex Rush team."
+
+msgid "OS44_YOUR_USERNAME"
+msgstr "Username: %s"
+
+msgid "OS44_SEARCH_HINT"
+msgstr "Enter an exact username or a friend code like OS-ABC234."
+
+msgid "OS44_SEARCH_SELF"
+msgstr "That's you! Share your code with friends instead."
+
+msgid "OS44_ALREADY_FRIENDS"
+msgstr "You're already friends."
+
+msgid "OS44_DUEL_ALREADY_ACTIVE"
+msgstr "You already have an active duel with this player."

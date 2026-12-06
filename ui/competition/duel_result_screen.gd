@@ -124,5 +124,4 @@ func _rematch() -> void:
 
 
 func _name(item: Dictionary) -> String:
-	var value: Variant = item.get("display_name", item.get("displayName", ""))
-	return value if value is String and not value.is_empty() else tr("OS10_ANONYMOUS")
+	return PlayerIdentity.display_name(item)
