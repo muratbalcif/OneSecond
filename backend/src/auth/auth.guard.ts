@@ -5,6 +5,7 @@ import { PrismaService } from '../common/prisma.service';
 import { RedisService } from '../common/redis.service';
 import { Config } from '../config/config';
 import { FirebaseService } from './firebase.service';
+import { activeSuspension, suspendedError } from './suspension';
 
 export interface AuthenticatedPlayer {
   id: string;
@@ -44,6 +45,7 @@ export class AuthGuard implements CanActivate {
           select: {
             deletingAt: true,
             credential: { select: { tokenVersion: true } },
+            suspensions: { where: activeSuspension(), select: { endsAt: true }, take: 1 },
           },
         },
       },
@@ -51,6 +53,8 @@ export class AuthGuard implements CanActivate {
     if (!identity || identity.player.deletingAt) {
       throw new ApiError(403, 'PLAYER_UNAVAILABLE', 'The online player is unavailable.');
     }
+    const suspension = identity.player.suspensions[0];
+    if (suspension) throw suspendedError(suspension.endsAt);
     const credential = identity.player.credential;
     if (credential && typeof token.tv === 'number' && token.tv !== credential.tokenVersion) {
       throw new ApiError(401, 'SESSION_REVOKED', 'Sign in again to continue.');

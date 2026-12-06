@@ -1,0 +1,119 @@
+/// OS-43A administrative API. Append-only through the application (UPDATE/DELETE blocked by a trigger).
+model AdminAuditLog {
+  id            String   @id @default(uuid()) @db.Uuid
+  actorId       String   @db.VarChar(64)
+  actorRole     String   @db.VarChar(32)
+  keyId         String   @db.VarChar(32)
+  action        String   @db.VarChar(64)
+  targetType    String?  @db.VarChar(32)
+  targetId      String?  @db.VarChar(128)
+  previousState Json?
+  newState      Json?
+  reason        String?  @db.VarChar(500)
+  requestId     String?  @db.VarChar(64)
+  outcome       String   @db.VarChar(16)
+  createdAt     DateTime @default(now())
+
+  @@index([createdAt])
+  @@index([targetType, targetId, createdAt])
+  @@index([actorId, createdAt])
+  @@index([action, createdAt])
+}
+
+/// Replay protection: a (key, nonce) pair is accepted once. Rows older than the clock-skew window are pruned.
+model AdminRequestNonce {
+  keyId     String   @db.VarChar(32)
+  nonce     String   @db.VarChar(64)
+  createdAt DateTime @default(now())
+
+  @@id([keyId, nonce])
+  @@index([createdAt])
+}
+
+model AdminIdempotencyKey {
+  keyId          String   @db.VarChar(32)
+  idempotencyKey String   @db.VarChar(96)
+  actorId        String   @db.VarChar(64)
+  method         String   @db.VarChar(8)
+  path           String   @db.VarChar(256)
+  requestHash    String   @db.Char(64)
+  status         String   @db.VarChar(16)
+  statusCode     Int?
+  response       Json?
+  createdAt      DateTime @default(now())
+
+  @@id([keyId, idempotencyKey])
+  @@index([createdAt])
+}
+
+model PlayerSuspension {
+  id               String    @id @default(uuid()) @db.Uuid
+  playerId         String    @db.Uuid
+  player           Player    @relation(fields: [playerId], references: [id], onDelete: Cascade)
+  kind             String    @db.VarChar(16)
+  reason           String    @db.VarChar(500)
+  actorId          String    @db.VarChar(64)
+  startsAt         DateTime  @default(now())
+  endsAt           DateTime?
+  liftedAt         DateTime?
+  liftedBy         String?   @db.VarChar(64)
+  liftReason       String?   @db.VarChar(500)
+  appealStatus     String?   @db.VarChar(16)
+  appealNote       String?   @db.VarChar(1000)
+  appealReviewedBy String?   @db.VarChar(64)
+  appealReviewedAt DateTime?
+  createdAt        DateTime  @default(now())
+
+  @@index([playerId, liftedAt])
+  @@index([appealStatus])
+}
+
+model AdminNote {
+  id         String   @id @default(uuid()) @db.Uuid
+  targetType String   @db.VarChar(16)
+  targetId   String   @db.VarChar(64)
+  body       String   @db.VarChar(2000)
+  actorId    String   @db.VarChar(64)
+  createdAt  DateTime @default(now())
+
+  @@index([targetType, targetId, createdAt])
+}
+
+/// Versioned runtime-safe configuration (draft → validate → publish → rollback). Rows are never edited once published.
+model LiveConfigVersion {
+  id               String    @id @default(uuid()) @db.Uuid
+  domain           String    @db.VarChar(32)
+  version          Int
+  status           String    @db.VarChar(16)
+  payload          Json
+  minClientVersion String?   @db.VarChar(16)
+  note             String?   @db.VarChar(500)
+  basedOn          Int?
+  createdBy        String    @db.VarChar(64)
+  createdAt        DateTime  @default(now())
+  publishedBy      String?   @db.VarChar(64)
+  publishedAt      DateTime?
+
+  @@unique([domain, version])
+  @@index([domain, status])
+}
+
+/// RP changes that are not a match result. RankedRating is never overwritten without one of these rows.
+model RankedRatingCorrection {
+  id               String   @id @default(uuid()) @db.Uuid
+  playerId         String   @db.Uuid
+  player           Player   @relation(fields: [playerId], references: [id], onDelete: Cascade)
+  seasonId         String?  @db.Uuid
+  competitiveRunId String?  @unique @db.Uuid
+  kind             String   @db.VarChar(24)
+  previousRating   Int
+  delta            Int
+  newRating        Int
+  previousLeague   String   @db.VarChar(16)
+  newLeague        String   @db.VarChar(16)
+  reason           String   @db.VarChar(500)
+  actorId          String   @db.VarChar(64)
+  createdAt        DateTime @default(now())
+
+  @@index([playerId, createdAt])
+}

@@ -27,6 +27,7 @@ test('canonical migration order matches production purchase_grant timestamp', ()
     '20261204230000_username_auth_os28',
     '20261205100000_matchmaking_os37',
     '20261206120000_os40_notifications',
+    '20261207120000_os43_admin',
   ]);
   assert.ok(!entries.includes('20260304080000_purchase_grant_products'));
   const purchase = fs.readFileSync(

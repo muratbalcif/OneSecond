@@ -20,6 +20,7 @@ model CurrencyTransaction {
 
   @@id([playerId, id])
   @@index([playerId, createdAt])
+  @@index([createdAt])
 }
 
 model CosmeticCatalogItem {

@@ -5357,3 +5357,9 @@ msgstr "Yeni meydan okuman seni bekliyor."
 
 msgid "NOTIF_RETENTION_DAY_30"
 msgstr "Reflex Rush'ı yeniden keşfetmeye hazır mısın?"
+
+msgid "OS43_ERR_ACCOUNT_SUSPENDED"
+msgstr "Bu hesap askıya alındı. Bir hata olduğunu düşünüyorsan destek ekibine yaz."
+
+msgid "NOTIF_SUPPORT_MESSAGE"
+msgstr "Reflex Rush ekibinden bir mesaj."

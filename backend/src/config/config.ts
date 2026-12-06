@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { readFileSync } from 'node:fs';
 import { ApiError } from '../common/http';
 import { FEATURES, type Feature } from '../common/features';
+import { parseAdminKeys } from '../admin/admin-auth';
 
 function envBoolean(name: string, fallback = false): boolean {
   const value = process.env[name];
@@ -57,6 +58,20 @@ export class Config {
   readonly firebaseServiceAccountPath = process.env.FIREBASE_SERVICE_ACCOUNT_PATH?.trim() ?? '';
   /** Shared HMAC secret with MZG Studio purchase grant dispatcher. */
   readonly purchaseGrantSecret = process.env.PURCHASE_GRANT_SECRET?.trim() ?? '';
+  /** OS-43A admin gateway keys (never PURCHASE_GRANT_SECRET). Several ids may be active during rotation. */
+  readonly adminKeys = parseAdminKeys(process.env.ADMIN_API_KEYS);
+  readonly adminRateLimitPerMinute = envInt('ADMIN_RATE_LIMIT_PER_MINUTE', 300, 10, 10_000);
+  /** Grants above this need economy.grant.large; above the max they are refused. */
+  readonly adminLargeGrantSc = envInt('ADMIN_LARGE_GRANT_SC', 5000, 1, 1_000_000);
+  readonly adminMaxGrantSc = envInt('ADMIN_MAX_GRANT_SC', 100_000, 1, 10_000_000);
+  /** Players that may receive admin test notifications (QA accounts). Empty = test sends refused. */
+  readonly adminTestPlayerIds: readonly string[] = (process.env.ADMIN_TEST_PLAYER_IDS ?? '').split(',').map((v) => v.trim()).filter(Boolean)
+    .map((v) => {
+      if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v)) throw new Error('ADMIN_TEST_PLAYER_IDS must be player UUIDs');
+      return v.toLowerCase();
+    });
+  /** Runtime kill switches published through live config (can only turn an env-enabled feature off). */
+  private runtimeDisabled: ReadonlySet<Feature> = new Set();
   /** Optional allow-list for AdMob SSV callbacks (ad unit numeric ids, comma separated). Empty = any unit. */
   readonly adMobRewardedAdUnits = (process.env.ADMOB_SSV_AD_UNITS ?? '').split(',').map((v) => v.trim()).filter(Boolean);
   readonly publicApiBaseUrl = envUrl('PUBLIC_API_BASE_URL', this.production ? ['https:'] : ['https:', 'http:'], this.production);
@@ -134,7 +149,18 @@ export class Config {
   }
 
   enabled(feature: Feature): boolean {
-    return this.flags[feature];
+    return this.flags[feature] && !this.runtimeDisabled.has(feature);
+  }
+
+  /** Env flags after runtime kill switches; what clients see in GET /config. */
+  effectiveFlags(): Record<Feature, boolean> {
+    const out = {} as Record<Feature, boolean>;
+    for (const feature of FEATURES) out[feature] = this.enabled(feature);
+    return out;
+  }
+
+  setRuntimeDisabled(features: Iterable<Feature>): void {
+    this.runtimeDisabled = new Set(features);
   }
 
   require(feature: Feature): void {

@@ -5357,3 +5357,9 @@ msgstr "Your next challenge is waiting."
 
 msgid "NOTIF_RETENTION_DAY_30"
 msgstr "Ready to rediscover Reflex Rush?"
+
+msgid "OS43_ERR_ACCOUNT_SUSPENDED"
+msgstr "This account is suspended. Contact support if you think this is a mistake."
+
+msgid "NOTIF_SUPPORT_MESSAGE"
+msgstr "A message from the Reflex Rush team."

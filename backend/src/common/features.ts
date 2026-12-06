@@ -50,6 +50,8 @@ export const FEATURES = [
   'FEATURE_NOTIFICATION_CAMPAIGNS',
   'FEATURE_NOTIFICATION_ANALYTICS',
   'FEATURE_NOTIFICATION_ADMIN',
+  /** OS-43A gateway-signed administrative API (default false). */
+  'FEATURE_ADMIN_API',
   /** Must stay false: AI and fallback matches never touch ranked RP (OS-37 §protection). */
   'FEATURE_AI_RANKED_MATCHES',
 ] as const;

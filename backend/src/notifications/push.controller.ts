@@ -1,9 +1,7 @@
 import { Body, Controller, Delete, Get, Param, Patch, Post, Put, Query, UseGuards } from '@nestjs/common';
-import { IsBoolean, IsIn, IsInt, IsObject, IsOptional, IsString, Matches, Max, MaxLength, Min } from 'class-validator';
+import { IsBoolean, IsIn, IsInt, IsOptional, IsString, Matches, Max, MaxLength, Min } from 'class-validator';
 import { AuthGuard, AuthenticatedPlayer, CurrentPlayer } from '../auth/auth.guard';
-import { ApiError } from '../common/http';
 import { Config } from '../config/config';
-import { CampaignService, type CampaignInput } from './campaign.service';
 import { CATEGORIES } from './catalog';
 import { ACTIVITY_KINDS, EngagementService } from './engagement.service';
 import { InboxService } from './inbox.service';
@@ -82,7 +80,6 @@ class ActivityDto {
   @IsOptional() @IsString() @MaxLength(16) locale?: string;
 }
 
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /** Player-scoped endpoints: the player always comes from the verified Firebase token, never from the body. */
 @Controller('notifications')
@@ -175,77 +172,4 @@ export class PushController {
   }
 }
 
-class CampaignDto {
-  @IsString() @MaxLength(80) name!: string;
-  @IsString() @MaxLength(80) title_en!: string;
-  @IsString() @MaxLength(240) body_en!: string;
-  @IsString() @MaxLength(80) title_tr!: string;
-  @IsString() @MaxLength(240) body_tr!: string;
-  @IsOptional() @IsString() @MaxLength(32) destination?: string;
-  @IsOptional() @IsObject() audience?: Record<string, unknown>;
-  @IsOptional() @IsString() @MaxLength(40) scheduled_at?: string;
-}
-
-class TransitionDto {
-  @IsIn(['SCHEDULED', 'ACTIVE', 'PAUSED', 'CANCELLED']) status!: string;
-  @IsOptional() @IsString() @MaxLength(80) confirm?: string;
-}
-
-class MetricsQuery {
-  @IsOptional() @Matches(/^\d{1,3}$/) days?: string;
-}
-
-/** Admin-only (Firebase `admin` custom claim + FEATURE_NOTIFICATION_ADMIN). */
-@Controller('admin/notifications')
-@UseGuards(AuthGuard)
-export class NotificationAdminController {
-  constructor(private readonly campaigns: CampaignService, private readonly config: Config) {}
-
-  private guard(player: AuthenticatedPlayer) {
-    this.config.require('FEATURE_NOTIFICATION_ADMIN');
-    if (!player.admin) throw new ApiError(403, 'FORBIDDEN', 'This operation is forbidden.');
-  }
-
-  private id(value: string) {
-    if (!UUID.test(value)) throw new ApiError(400, 'INVALID_CAMPAIGN', 'Campaign id is invalid.');
-    return value;
-  }
-
-  @Get('campaigns')
-  list(@CurrentPlayer() player: AuthenticatedPlayer) {
-    this.guard(player);
-    return this.campaigns.list();
-  }
-
-  @Post('campaigns')
-  create(@CurrentPlayer() player: AuthenticatedPlayer, @Body() body: CampaignDto) {
-    this.guard(player);
-    return this.campaigns.create(body as CampaignInput, player.id);
-  }
-
-  @Get('campaigns/:id/preview')
-  preview(@CurrentPlayer() player: AuthenticatedPlayer, @Param('id') id: string) {
-    this.guard(player);
-    return this.campaigns.preview(this.id(id));
-  }
-
-  @Post('campaigns/:id/test')
-  test(@CurrentPlayer() player: AuthenticatedPlayer, @Param('id') id: string) {
-    this.guard(player);
-    return this.campaigns.test(this.id(id), player.id);
-  }
-
-  @Post('campaigns/:id/status')
-  transition(@CurrentPlayer() player: AuthenticatedPlayer, @Param('id') id: string, @Body() body: TransitionDto) {
-    this.guard(player);
-    return this.campaigns.transition(this.id(id), body.status, body.confirm);
-  }
-
-  @Get('metrics')
-  metrics(@CurrentPlayer() player: AuthenticatedPlayer, @Query() query: MetricsQuery) {
-    this.guard(player);
-    this.config.require('FEATURE_NOTIFICATION_ANALYTICS');
-    const days = Math.min(90, Math.max(1, Number(query.days) || 7));
-    return this.campaigns.metrics(new Date(Date.now() - days * 86_400_000));
-  }
-}
+// OS-43: campaign administration moved to /api/v1/admin/notifications/* (HMAC + RBAC, src/admin).

@@ -48,7 +48,7 @@ Her adımdan sonra 24 saat izleyin (`OS40_ADMIN_OPERATIONS.md` → sağlık kont
 | c | `FEATURE_NOTIFICATION_LOCAL_REMINDERS=true` | Misafirler için yerel hatırlatma. |
 | d | `FEATURE_NOTIFICATION_CHALLENGES=true`, `FEATURE_NOTIFICATION_REWARDS=true` | Saat dilimine göre günlük/haftalık hatırlatmalar. |
 | e | `FEATURE_NOTIFICATION_RETENTION=true` | 2/5/10/30 gün geri çağırma. |
-| f | `FEATURE_NOTIFICATION_ADMIN=true`, `FEATURE_NOTIFICATION_ANALYTICS=true` | Yönetim uçları ve metrikler. |
+| f | `FEATURE_ADMIN_API=true` (OS-43A, HMAC anahtarlarıyla), `FEATURE_NOTIFICATION_ANALYTICS=true` | Yönetim uçları ve metrikler. `FEATURE_NOTIFICATION_ADMIN` artık kullanılmıyor. |
 | g | `FEATURE_NOTIFICATION_CAMPAIGNS=true` | Kampanyalar mümkün olur. Yine de her kampanya ayrıca `activate --confirm` ister. |
 
 Bayrak değiştirmek için `.env` düzenlenir, ardından:

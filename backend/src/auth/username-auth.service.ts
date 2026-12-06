@@ -1,3 +1,4 @@
+import { activeSuspension, suspendedError } from './suspension';
 import { Injectable, Logger } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { randomInt } from 'node:crypto';
@@ -126,12 +127,16 @@ export class UsernameAuthService {
           select: {
             id: true, deletingAt: true, publicCode: true, profile: { select: privateProfile },
             identity: { select: { firebaseUid: true } },
+            suspensions: { where: activeSuspension(), select: { endsAt: true }, take: 1 },
           },
         },
       },
     });
     if (!credential?.player.identity || credential.player.deletingAt) invalidCredentials();
     if (!await verifyPassword(credential.passwordHash, password)) invalidCredentials();
+    // Checked after the password so suspension status is not disclosed to someone without the credentials.
+    const suspension = credential.player.suspensions[0];
+    if (suspension) throw suspendedError(suspension.endsAt);
     await this.db.playerCredential.update({
       where: { id: credential.id },
       data: { lastLoginAt: new Date() },

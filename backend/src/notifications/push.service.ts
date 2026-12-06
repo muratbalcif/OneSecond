@@ -6,7 +6,7 @@ import type { Feature } from '../common/features';
 import { PrismaService } from '../common/prisma.service';
 import { Config } from '../config/config';
 import {
-  CATALOG, catalogType, deepLink, leagueName, normalizeLocale, render, type Category, type NotificationType,
+  CATALOG, catalogType, deepLink, leagueName, localizedParams, normalizeLocale, render, type Category, type NotificationType,
 } from './catalog';
 import { FirebaseMessagingProvider, isDeadToken, isRetryable, type PushProvider } from './fcm';
 import { applyPrefsPatch, backoffMs, decide, normalizePrefs, validTimezone, type NotificationPrefs } from './policy';
@@ -393,10 +393,7 @@ export class PushService implements OnModuleInit, OnModuleDestroy {
     });
     const params: Record<string, unknown> = { ...payload };
     if (type === 'RANK_PROMOTION' && typeof payload.league_id === 'string') params.league = leagueName(payload.league_id, verdict.locale);
-    if (type === 'CAMPAIGN_ANNOUNCEMENT') {
-      params.title = payload[`title_${verdict.locale}`];
-      params.body = payload[`body_${verdict.locale}`];
-    }
+    Object.assign(params, localizedParams(type, verdict.locale, payload));
     const text = render(type, verdict.locale, params);
     const unread = await this.db.socialNotification.count({ where: { playerId: row.playerId, readAt: null, deletedAt: null } });
     const tokens = devices.map((d) => d.pushToken!);

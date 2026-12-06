@@ -2,7 +2,7 @@
 
 İki yol vardır:
 
-- HTTP: `admin/notifications/*`. Firebase `admin` claim'i ve `FEATURE_NOTIFICATION_ADMIN` gerekir.
+- HTTP: `/api/v1/admin/notifications/*`. **OS-43A'dan beri** MZG Studio gateway'inin HMAC imzası ve RBAC gerekir (`FEATURE_ADMIN_API`); Firebase `admin` claim'li eski uç kaldırıldı. Bkz. `OS43_ADMIN_API_CONTRACT.md`.
 - CLI: `npm run notifications -- <komut>` (API konteynerinde).
 
 CLI kendi içinde worker'ı **çalıştırmaz** (`NOTIFICATION_WORKER_ENABLED=false` zorlanır). Kuyruğa aldığı satırları çalışan API worker'ı gönderir.

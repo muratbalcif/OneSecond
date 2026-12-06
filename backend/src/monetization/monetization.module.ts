@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Headers, Injectable, Module, Param, Post, Req, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, Headers, Injectable, Module, Optional, Param, Post, Req, UseGuards } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import type { Request } from 'express';
 import { IsIn, IsInt, IsOptional, IsString, Length, Matches, MaxLength, Min } from 'class-validator';
@@ -10,6 +10,7 @@ import {
   AD_REWARD_RULES, AdMobKeyCache, CURRENCY_REWARDS_PER_DAY, SSV_MAX_AGE_MS, parseRewardCustomData, parseSsvQuery,
   utcDayStart, verifySsvSignature,
 } from './admob-ssv';
+import { LiveConfigService } from '../admin/live-config.service';
 import { MzgGrantDto, MzgRevokeDto, PurchaseGrantService } from './purchase-grant.service';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -33,7 +34,7 @@ export class RewardStartDto {
 export class MonetizationService {
   readonly adMobKeys = new AdMobKeyCache();
 
-  constructor(private readonly db: PrismaService, private readonly config: Config) {}
+  constructor(private readonly db: PrismaService, private readonly config: Config, @Optional() private readonly live?: LiveConfigService) {}
 
   async products(platform?: string) {
     this.config.require('FEATURE_MONETIZATION_PRODUCTS');
@@ -125,7 +126,10 @@ export class MonetizationService {
         });
         const sameType = today.find((row) => row.rewardType === rewardType)?._count._all ?? 0;
         const combined = today.reduce((sum, row) => sum + row._count._all, 0);
-        const refused = sameType >= rule.perDay || combined >= CURRENCY_REWARDS_PER_DAY;
+        // OS-43A: a published ads policy may lower (never raise) the per-type daily limit.
+        const limits = this.live?.current('ads').payload.rewarded_daily_limits as Record<string, number> | undefined;
+        const perDay = Math.min(rule.perDay, typeof limits?.[rewardType] === 'number' ? limits[rewardType] : rule.perDay);
+        const refused = sameType >= perDay || combined >= CURRENCY_REWARDS_PER_DAY;
         await tx.rewardedAdGrant.create({
           data: {
             playerId, requestId, placementId: placementId.slice(0, 64), rewardType, rewardAmount: refused ? 0 : rule.amount,
