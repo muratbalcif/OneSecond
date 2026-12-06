@@ -108,8 +108,16 @@ func _can_show() -> bool:
 	return _placement != null and _placement.allows_banner(_active_scene, _active_page)
 
 
+## Reserved layout height in viewport units: the native adaptive height (+ nav-bar inset) when the bridge reports
+## it, otherwise the configured fallback.
 func _banner_height() -> int:
-	return maxi(1, int(_config.get("banner_reserved_height")) if _config != null else 100)
+	var fallback: int = maxi(1, int(_config.get("banner_reserved_height")) if _config != null else 100)
+	var native_px: int = _provider.banner_height_px() if _provider != null else 0
+	var window_height: int = DisplayServer.window_get_size().y
+	var tree := Engine.get_main_loop() as SceneTree
+	if native_px <= 0 or window_height <= 0 or tree == null:
+		return fallback
+	return maxi(fallback, ceili(float(native_px) * tree.root.get_visible_rect().size.y / float(window_height)))
 
 
 func _set_reserved(height: int) -> void:

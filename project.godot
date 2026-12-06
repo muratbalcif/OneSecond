@@ -39,6 +39,7 @@ OnlineService="*res://services/online/online_service.gd"
 MonetizationService="*res://services/monetization/monetization_service.gd"
 ResultSessionService="*res://services/result_session_service.gd"
 ShareService="*res://services/share_service.gd"
+NotificationService="*res://services/notifications/notification_service.gd"
 
 [display]
 

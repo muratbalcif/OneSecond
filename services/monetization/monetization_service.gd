@@ -5,6 +5,8 @@ signal availability_changed
 signal reward_finished(reward_type: String, granted: bool)
 signal banner_reservation_changed(height: int)
 signal purchase_flow_changed(state: String, product_id: String)
+## An online currency reward was earned and now waits for the server's AdMob SSV grant.
+signal reward_pending(reward_type: String)
 
 enum Flow {
 	DISABLED,
@@ -53,6 +55,9 @@ var _pending_verifications: Array[Dictionary] = []
 var _active_product_id: String = ""
 var _catalog: MonetizationProductCatalog
 var _ranked_session_active: bool = false
+var ad_analytics := AdAnalytics.new()
+var _ssv_polling: Dictionary = {} # request_id -> true while a status poll runs
+var _last_iap_reason: String = "-"
 
 
 func set_ranked_session_active(active: bool) -> void:
@@ -85,13 +90,16 @@ func _ready() -> void:
 	else:
 		ad_provider = DisabledAdProvider.new()
 		ad_provider.initialize(_ad_config)
+	var has_singleton: bool = Engine.has_singleton(AndroidPurchaseProvider.SINGLETON)
 	if AndroidPurchaseProvider.available():
 		purchase_provider = AndroidPurchaseProvider.new()
 		_set_flow(Flow.CONNECTING)
 	else:
 		purchase_provider = DisabledPurchaseProvider.new()
+		purchase_provider.last_error = "NO_STORE"
 		_set_flow(Flow.DISABLED)
-	purchase_provider.initialize()
+	_log_iap("platform=%s singleton=%s provider=%s" % [OS.get_name(), has_singleton,
+		"android" if purchase_provider is AndroidPurchaseProvider else "disabled"])
 	consent = ConsentService.new(admob)
 	if admob != null:
 		admob.consent_result.connect(consent.apply_refresh)
@@ -109,6 +117,7 @@ func _ready() -> void:
 		_grant_rewarded_transaction, reward_config,
 		CosmeticService.persist_ad_frequency, fullscreen, _reward_request_allowed)
 	rewarded_ads.recover_pending()
+	ad_provider.ad_event.connect(ad_analytics.on_ad_event)
 	var raw_entitlements: Variant = saved.get("purchase_entitlements", {})
 	entitlements = EntitlementService.new(raw_entitlements if raw_entitlements is Dictionary else {}, CosmeticService.persist_purchase_entitlements)
 	purchases = PurchaseService.new(purchase_provider, _catalog, entitlements, _verify_purchase, _refresh_verified_entitlements)
@@ -131,9 +140,10 @@ func _ready() -> void:
 	purchases.purchase_state_changed.connect(_on_purchase_state_changed)
 	purchases.entitlement_refresh_requested.connect(_on_entitlements_changed)
 	purchases.catalog_changed.connect(_on_catalog_changed)
-	if purchase_provider.supports_store():
-		purchase_provider.products_loaded.connect(_on_catalog_changed)
-		purchases.query_catalog()
+	purchase_provider.readiness_changed.connect(_on_store_readiness_changed)
+	# Every listener is connected and the catalog ids are handed over before billing starts connecting.
+	purchases.query_catalog()
+	purchase_provider.initialize()
 	if admob != null:
 		consent.refresh.call_deferred()
 	_recover_pending.call_deferred()
@@ -201,6 +211,63 @@ func product_purchase_available() -> bool:
 	return purchases_enabled and purchase_provider != null and purchase_provider.is_available() \
 		and purchase_provider.are_products_ready() and flow_state == Flow.READY \
 		and not OnlineService.player.is_empty()
+
+
+## Why purchases are off, or "" when they are available. Codes: NO_STORE, CONNECTING, LOADING_PRODUCTS,
+## SIGNED_OUT, BUSY, or the store's own failure (BILLING_UNAVAILABLE, NO_PRODUCTS, NETWORK_ERROR, ...).
+func purchase_unavailable_reason() -> String:
+	if product_purchase_available():
+		return ""
+	if purchase_provider == null or not purchase_provider.supports_store():
+		return "NO_STORE"
+	if not purchase_provider.is_store_ready():
+		return purchase_provider.last_error if not purchase_provider.last_error.is_empty() else "CONNECTING"
+	if not purchase_provider.are_products_ready():
+		return purchase_provider.last_error if not purchase_provider.last_error.is_empty() else "LOADING_PRODUCTS"
+	if OnlineService.player.is_empty() or str(OnlineService.player.get("id", "")).is_empty():
+		return "SIGNED_OUT"
+	return "BUSY"
+
+
+## Localized message key for the current unavailable reason ("" when purchases are available).
+func store_status_key() -> String:
+	var reason: String = purchase_unavailable_reason()
+	match reason:
+		"":
+			return ""
+		"CONNECTING", "LOADING_PRODUCTS":
+			return "MONETIZATION_LOADING_PRODUCTS"
+		"NO_STORE":
+			return "IAP_ERR_NO_STORE"
+		"SIGNED_OUT":
+			return "IAP_ERR_SIGNED_OUT"
+		"BILLING_UNAVAILABLE":
+			return "IAP_ERR_BILLING_UNAVAILABLE"
+		"NO_PRODUCTS", "ITEM_UNAVAILABLE":
+			return "IAP_ERR_NO_PRODUCTS"
+		"DEVELOPER_ERROR":
+			return "IAP_ERR_CONFIG"
+		"NETWORK_ERROR", "SERVICE_UNAVAILABLE", "BILLING_DISCONNECTED", "SERVICE_DISCONNECTED", "NOT_CONNECTED", "ERROR":
+			return "IAP_ERR_NETWORK"
+		"BUSY":
+			return "MONETIZATION_PROCESSING"
+	return "MONETIZATION_STORE_UNAVAILABLE"
+
+
+## A manual retry makes sense: the store exists but its connection or catalog failed.
+func store_retryable() -> bool:
+	var reason: String = purchase_unavailable_reason()
+	return not reason in ["", "NO_STORE", "SIGNED_OUT", "BUSY", "CONNECTING", "LOADING_PRODUCTS"]
+
+
+func retry_store() -> void:
+	if purchase_provider == null or not purchase_provider.supports_store():
+		return
+	_log_iap("manual retry (reason=%s)" % purchase_unavailable_reason())
+	purchase_provider.last_error = ""
+	purchases.query_catalog()
+	purchase_provider.refresh()
+	_on_store_readiness_changed()
 
 
 func store_product(product_id: String) -> PurchaseResult:
@@ -413,7 +480,11 @@ func _update_active_profile() -> void:
 	var id: Variant = OnlineService.player.get("id")
 	purchases.set_current_profile(str(id) if id is String else "")
 	if rewarded_ads != null:
-		rewarded_ads.set_current_profile("" if not OnlineService.player.is_empty() else "local-profile")
+		# Same id the reward requests carry (player id online, "local-profile" offline); a mismatch blocked every
+		# rewarded ad for signed-in players.
+		rewarded_ads.set_current_profile(_active_profile_id())
+		if not OnlineService.player.is_empty():
+			_poll_ssv_pending.call_deferred()
 	_refresh_purchase_readiness()
 	_on_entitlements_changed()
 
@@ -496,6 +567,8 @@ func show_game_over_interstitial(game_mode: String, natural: bool) -> bool:
 	context.fullscreen_active = fullscreen.is_active()
 	context.round_active = false
 	var request_id: String = interstitial_ads.try_show(context, _utc_day(), Time.get_ticks_msec())
+	ad_analytics.record("request" if not request_id.is_empty() else "blocked", "interstitial", PLACEMENT_GAME_OVER,
+		game_mode if not request_id.is_empty() else "FREQUENCY_OR_COOLDOWN")
 	return not request_id.is_empty()
 
 
@@ -524,7 +597,12 @@ func show_game_over_double_score_ad(session_id: String, game_mode: String, _raw_
 
 
 func _show_game_over_rewarded(placement_id: String, reward_type: String, session_id: String, game_mode: String) -> bool:
+	ad_analytics.record("request", "rewarded", placement_id, game_mode)
 	if rewarded_ads == null or session_id.is_empty():
+		return false
+	# Revives and score multipliers exist only for local casual modes, never competitive ones.
+	if not StringName(game_mode) in ResultSession.CONTINUE_MODES:
+		ad_analytics.record("blocked", "rewarded", placement_id, "COMPETITIVE_MODE")
 		return false
 	if reward_type == RewardedAdService.GAME_OVER_CONTINUE and not feature_rewarded_continue():
 		return false
@@ -533,7 +611,7 @@ func _show_game_over_rewarded(placement_id: String, reward_type: String, session
 	if not game_over_rewarded_ready(placement_id):
 		preload_game_over_rewarded()
 		return false
-	var context := AdRequestContext.create(placement_id, "local-profile", session_id, game_mode)
+	var context := AdRequestContext.create(placement_id, _active_profile_id(), session_id, game_mode)
 	context.foreground = AppState.foreground
 	context.consent_permits_ads = consent.ads_may_be_requested()
 	context.ad_ready = true
@@ -546,8 +624,58 @@ func _grant_rewarded_transaction(transaction: Dictionary) -> bool:
 	var reward_type: String = str(transaction.get("reward_type", ""))
 	if reward_type in [RewardedAdService.GAME_OVER_CONTINUE, RewardedAdService.GAME_OVER_DOUBLE_SCORE]:
 		# Score / continue grants are applied by ResultSessionService after reward_finished.
+		ad_analytics.record("reward_granted", "rewarded", str(transaction.get("placement_id", "")), reward_type)
 		return true
-	return CosmeticService.grant_monetization_reward(transaction)
+	if str(transaction.get("local_profile_id", "")) != "local-profile":
+		# Online wallet: the server credits SC from Google's signed SSV callback; never grant locally.
+		var request_id: String = str(transaction.get("request_id", ""))
+		_mark_ssv_pending.call_deferred(request_id)
+		return false
+	var granted: bool = CosmeticService.grant_monetization_reward(transaction)
+	ad_analytics.record("reward_granted" if granted else "reward_refused", "rewarded",
+		str(transaction.get("placement_id", "")), reward_type)
+	return granted
+
+
+func _mark_ssv_pending(request_id: String) -> void:
+	if rewarded_ads != null and rewarded_ads.mark_ssv_pending(request_id):
+		var row: Dictionary = rewarded_ads.transaction(request_id)
+		ad_analytics.record("reward_pending", "rewarded", str(row.get("placement_id", "")), str(row.get("reward_type", "")))
+		_poll_ssv_reward(request_id)
+
+
+## Polls the server for an SSV-pending reward (~20 s). Unfinished ones are retried on resume / sign-in.
+func _poll_ssv_reward(request_id: String, attempts: int = 10) -> void:
+	if _ssv_polling.has(request_id) or OnlineService.player.is_empty():
+		return
+	_ssv_polling[request_id] = true
+	for attempt: int in attempts:
+		if attempt > 0:
+			await get_tree().create_timer(2.0).timeout
+		var reply: OnlineHttp.Reply = await OnlineService.call_api("/monetization/rewards/" + request_id.uri_encode())
+		if not reply.ok() or not reply.data is Dictionary:
+			continue
+		var status: String = str(reply.data.get("status", "PENDING"))
+		if status == "PENDING":
+			continue
+		var row: Dictionary = rewarded_ads.transaction(request_id) if rewarded_ads != null else {}
+		var granted: bool = status == "GRANTED"
+		if rewarded_ads != null and rewarded_ads.complete_server_grant(request_id, granted):
+			ad_analytics.record("reward_granted" if granted else "reward_refused", "rewarded",
+				str(row.get("placement_id", "")), status)
+			if granted:
+				await _refresh_wallet()
+			reward_finished.emit(str(row.get("reward_type", "")), granted)
+		break
+	_ssv_polling.erase(request_id)
+
+
+func _poll_ssv_pending() -> void:
+	if rewarded_ads == null or OnlineService.player.is_empty():
+		return
+	for row: Dictionary in rewarded_ads.ssv_pending():
+		if str(row.get("local_profile_id", "")) == _active_profile_id():
+			_poll_ssv_reward(str(row.get("request_id", "")), 1)
 
 
 func rewarded_ready() -> bool:
@@ -558,20 +686,76 @@ func shop_bonus_remaining() -> int:
 	if rewarded_ads == null:
 		return 0
 	var used: int = rewarded_ads.reward_count_today(RewardedAdService.SHOP_BONUS, _utc_day())
-	return maxi(0, int(load(REWARD_CONFIG_PATH).get("shop_bonus_daily_limit")) - used)
+	var own: int = maxi(0, int(load(REWARD_CONFIG_PATH).get("shop_bonus_daily_limit")) - used)
+	return mini(own, currency_rewards_remaining())
+
+
+## Shop + daily bonus share one daily cap (5); the server enforces the same rule on SSV grants.
+func currency_rewards_remaining() -> int:
+	if rewarded_ads == null:
+		return 0
+	var limit: Variant = load(REWARD_CONFIG_PATH).get("currency_reward_daily_limit")
+	return maxi(0, (int(limit) if limit != null else 5) - rewarded_ads.currency_rewards_today(_utc_day()))
+
+
+func daily_bonus_available() -> bool:
+	return rewarded_ads != null and currency_rewards_remaining() > 0 \
+		and rewarded_ads.reward_count_today(RewardedAdService.DAILY_BONUS, _utc_day()) == 0
 
 
 func show_shop_bonus_ad() -> bool:
-	if rewarded_ads == null or not rewarded_ready():
+	return _show_currency_reward(PLACEMENT_SHOP_BONUS, RewardedAdService.SHOP_BONUS,
+		int(load(REWARD_CONFIG_PATH).get("shop_bonus_sc")))
+
+
+func show_daily_bonus_ad() -> bool:
+	if not daily_bonus_available():
+		ad_analytics.record("blocked", "rewarded", PLACEMENT_DAILY_BONUS, "DAILY_LIMIT")
 		return false
-	var context := AdRequestContext.create(PLACEMENT_SHOP_BONUS, "local-profile")
+	return _show_currency_reward(PLACEMENT_DAILY_BONUS, RewardedAdService.DAILY_BONUS,
+		int(load(REWARD_CONFIG_PATH).get("daily_bonus_sc")))
+
+
+## "ready", "loading" or "unavailable" for a rewarded placement (drives the localized button states).
+func rewarded_state(placement_id: String) -> String:
+	if ad_provider == null or not can_request_ads() or not _ad_config.rewarded_enabled:
+		return "unavailable"
+	if ad_provider.is_rewarded_ready(placement_id):
+		return "ready"
+	return "loading" if ad_provider.is_initialized() else "unavailable"
+
+
+func retry_rewarded(placement_id: String) -> void:
+	if ad_provider != null and can_request_ads():
+		ad_analytics.record("request", "rewarded", placement_id, "RETRY")
+		ad_provider.resume()
+
+
+func _show_currency_reward(placement_id: String, reward_type: String, amount: int) -> bool:
+	ad_analytics.record("request", "rewarded", placement_id)
+	if rewarded_ads == null or not can_request_ads() or not _ad_config.rewarded_enabled \
+			or not ad_provider.is_rewarded_ready(placement_id):
+		ad_analytics.record("blocked", "rewarded", placement_id, "NOT_READY")
+		if ad_provider != null and can_request_ads():
+			ad_provider.load_rewarded(placement_id)
+		return false
+	var online: bool = not OnlineService.player.is_empty()
+	if online and not ad_provider.supports_ssv():
+		# Without SSV the server cannot verify the reward, so an online wallet would never be credited.
+		ad_analytics.record("blocked", "rewarded", placement_id, "SSV_UNSUPPORTED")
+		return false
+	var context := AdRequestContext.create(placement_id, _active_profile_id())
 	context.foreground = AppState.foreground
 	context.consent_permits_ads = consent.ads_may_be_requested()
 	context.ad_ready = true
 	context.fullscreen_active = fullscreen.is_active()
-	var amount: int = int(load(REWARD_CONFIG_PATH).get("shop_bonus_sc"))
-	return not rewarded_ads.request_reward(context, RewardedAdService.SHOP_BONUS, amount, _utc_day(),
+	if online:
+		ad_provider.prepare_ssv(context.request_id, _active_profile_id(), "v1|%s|%s" % [reward_type, context.request_id])
+	var started: bool = not rewarded_ads.request_reward(context, reward_type, amount, _utc_day(),
 		Time.get_ticks_msec()).is_empty()
+	if not started:
+		ad_analytics.record("blocked", "rewarded", placement_id, "LIMIT_OR_COOLDOWN")
+	return started
 
 
 func _on_presentation_started(kind: String, _request_id: String) -> void:
@@ -590,6 +774,9 @@ func _on_presentation_finished(kind: String, request_id: String) -> void:
 	if kind != "rewarded" or rewarded_ads == null:
 		return
 	var transaction: Dictionary = rewarded_ads.transaction(request_id)
+	if transaction.get("state") == "REWARD_PENDING" and transaction.get("local_profile_id") != "local-profile":
+		reward_pending.emit(str(transaction.get("reward_type", "")))
+		return
 	reward_finished.emit(str(transaction.get("reward_type", "")), transaction.get("grant_status") == "GRANTED")
 
 
@@ -607,16 +794,28 @@ func _on_purchase_state_changed(_request_id: String, status: String) -> void:
 
 
 func _on_catalog_changed(products: Array = []) -> void:
-	if products.is_empty() and purchase_provider != null:
-		return
+	# An empty answer clears stale prices too; the provider keeps retrying and reports NO_PRODUCTS.
 	store_products.clear()
 	for row: Variant in products:
 		if row is PurchaseResult and not row.product_id.is_empty():
 			store_products[row.product_id] = row
-	if purchase_provider != null and purchase_provider.is_store_ready():
-		_set_flow(Flow.LOADING_PRODUCTS if not purchase_provider.are_products_ready() else Flow.READY)
+	_on_store_readiness_changed()
+
+
+## Recomputes the idle flow state from the provider; never interrupts a purchase in progress.
+func _on_store_readiness_changed() -> void:
+	if purchase_provider == null:
+		return
+	if flow_state in [Flow.DISABLED, Flow.CONNECTING, Flow.LOADING_PRODUCTS, Flow.READY, Flow.FAILED, Flow.COMPLETED]:
+		if not purchase_provider.supports_store():
+			_set_flow(Flow.DISABLED)
+		elif not purchase_provider.is_store_ready():
+			_set_flow(Flow.CONNECTING)
+		elif not purchase_provider.are_products_ready():
+			_set_flow(Flow.LOADING_PRODUCTS)
+		else:
+			_set_flow(Flow.READY)
 	_refresh_purchase_readiness()
-	availability_changed.emit()
 
 
 func _refresh_purchase_readiness() -> void:
@@ -625,9 +824,19 @@ func _refresh_purchase_readiness() -> void:
 		and not OnlineService.player.is_empty()
 	if purchases_enabled and flow_state in [Flow.CONNECTING, Flow.LOADING_PRODUCTS, Flow.DISABLED]:
 		_set_flow(Flow.READY)
-	elif not purchase_provider.supports_store():
+	elif purchase_provider != null and not purchase_provider.supports_store():
 		_set_flow(Flow.DISABLED)
+	var reason: String = purchase_unavailable_reason() if purchase_provider != null else "NO_STORE"
+	if reason != _last_iap_reason:
+		_log_iap("readiness: enabled=%s store=%s products=%d auth=%s reason=%s" % [purchases_enabled,
+			purchase_provider != null and purchase_provider.is_store_ready(), store_products.size(),
+			not OnlineService.player.is_empty(), reason if not reason.is_empty() else "READY"])
+		_last_iap_reason = reason
 	availability_changed.emit()
+
+
+func _log_iap(message: String) -> void:
+	print("[IAP] ", message)
 
 
 func _set_flow(state: Flow, product_id: String = "") -> void:
@@ -670,6 +879,11 @@ func _on_foreground_changed(active: bool) -> void:
 		banner_ads.on_foreground(active)
 	if active:
 		_recover_pending()
+		if purchase_provider != null and not product_purchase_available():
+			purchase_provider.refresh()
+		if ad_provider != null and can_request_ads():
+			ad_provider.resume()
+		_poll_ssv_pending()
 	if active or ad_provider != null and ad_provider.is_presenting():
 		return
 	if rewarded_ads != null:

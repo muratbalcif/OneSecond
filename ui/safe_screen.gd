@@ -245,7 +245,7 @@ func _active_destination() -> int:
 		"res://scenes/cosmetic_shop.tscn":
 			return 2
 		"res://scenes/progression.tscn":
-			return 3 if get("page") in [&"profile", &"dashboard", &"edit_profile"] else -1
+			return 3 if get("page") in [&"profile", &"dashboard", &"edit_profile", &"achievements"] else -1
 		"res://scenes/statistics.tscn":
 			return 3 # Statistics belongs to the Profile section.
 		"res://scenes/competition.tscn", "res://scenes/competition_leaderboards.tscn", \

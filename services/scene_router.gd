@@ -20,6 +20,7 @@ const SETTINGS_PATH: String = "res://scenes/settings.tscn"
 const AI_BATTLE_PATH: String = "res://scenes/ai_battle.tscn"
 const MATCHMAKING_PATH: String = "res://scenes/matchmaking.tscn"
 const AI_BATTLE_RESULT_PATH: String = "res://scenes/ai_battle_result.tscn"
+const NOTIFICATION_CENTER_PATH: String = "res://scenes/notification_center.tscn"
 
 var _ranked_result: Dictionary = {}
 var _daily_result: Dictionary = {}
@@ -173,6 +174,11 @@ func ai_battle_result(data: Dictionary) -> void:
 	_request(AI_BATTLE_RESULT_PATH)
 
 
+## OS-40 Notification Center (inbox).
+func notification_center() -> void:
+	_request(NOTIFICATION_CENTER_PATH)
+
+
 func tutorial() -> void:
 	_request("res://scenes/tutorial.tscn")
 
@@ -247,7 +253,7 @@ func _change(path: String, score: int, reason: StringName, configuration: RunCon
 		scene.set("duel_id", _duel_id)
 		_duel_id = ""
 	elif path in [COMPETITION_PATH, COMPETITION_LEADERBOARDS_PATH, RANKED_DASHBOARD_PATH,
-			DAILY_DASHBOARD_PATH, FRIENDS_DASHBOARD_PATH, DUELS_DASHBOARD_PATH]:
+			DAILY_DASHBOARD_PATH, FRIENDS_DASHBOARD_PATH, DUELS_DASHBOARD_PATH, NOTIFICATION_CENTER_PATH]:
 		pass
 	elif path == SHOP_PATH:
 		scene.set("page", reason)

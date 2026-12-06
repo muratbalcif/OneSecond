@@ -28,7 +28,11 @@ func _run() -> void:
 			_check(coin_product.coin_amount == 1500, "consumable contents are stable")
 		_check(not bool(catalog.get("mock_prices_enabled")), "catalog never exposes mock prices")
 	if ad_config != null:
-		_check(ad_config.get("production_ads_enabled") == false, "production ads default disabled")
+		# Release ships real units; debug builds still get Google test units (AdmobAdProvider).
+		_check(ad_config.get("production_ads_enabled") == true and ad_config.get("test_ads_enabled") == false,
+			"release builds use production ad units")
+		for key: String in ["android_admob_app_id", "android_rewarded_ad_unit_id", "android_interstitial_ad_unit_id", "android_banner_ad_unit_id"]:
+			_check(String(ad_config.get(key)).begins_with("ca-app-pub-9057596586284356"), key + " is the Reflex Rush AdMob id")
 		_check(int(ad_config.get("interstitial_min_completed_runs")) == 3, "interstitial wait requires three completed runs")
 		_check(int(ad_config.get("interstitial_every_n_completed_runs")) == 3, "interstitial shows every three eligible runs")
 		_check(int(ad_config.get("interstitial_min_interval_seconds")) == 120, "interstitial cooldown is 120 seconds")

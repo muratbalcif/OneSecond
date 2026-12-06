@@ -21,6 +21,10 @@ var _banner_index: int = 0
 var _swipe_from: float = -1.0
 var _ad_button: Button
 var _ad_status: Label
+var _daily_button: Button
+var _daily_status: Label
+## Reward types whose SC is waiting for the server's AdMob SSV grant.
+var _verifying: Dictionary = {}
 var _sc_packs: Container
 var _sc_page: VBoxContainer
 var _premium: Container
@@ -64,6 +68,7 @@ func _ready() -> void:
 	MonetizationService.purchase_flow_changed.connect(_on_purchase_flow)
 	MonetizationService.ad_provider.ad_event.connect(_on_ad_event)
 	MonetizationService.reward_finished.connect(_on_reward_finished)
+	MonetizationService.reward_pending.connect(_on_reward_pending)
 	_refresh()
 	if page == &"sc":
 		_open_sc_packs.call_deferred()
@@ -223,6 +228,7 @@ func _build_sc_store() -> void:
 	_page_body.add_theme_constant_override("separation", ArenaPremiumTheme.px(10))
 	room.add_child(_page_body)
 	_page_body.add_child(_premium_ad_offer())
+	_page_body.add_child(_premium_ad_offer(true))
 	_sc_status = ArenaPremiumTheme.label(_page_body, "", 12.0, ArenaPremiumTheme.TEXT_MUTED, 0.6)
 	_sc_status.name = "StoreStatus"
 	_sc_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -255,11 +261,11 @@ func _store_grid(node_name: String) -> GridContainer:
 
 
 ## Rewarded-ad SC bonus as a premium card; limits and readiness still come from MonetizationService.
-func _premium_ad_offer() -> GradientCard:
+func _premium_ad_offer(daily: bool = false) -> GradientCard:
 	var card := GradientCard.new({"radius": 15.0, "border_width": 1.4, "fill_a": Color("#0F3236"), "fill_b": Color("#0E1A2C"),
 		"gradient_angle": 1.1, "border_a": Color("#3BF5CF"), "border_b": Color("#22E6EF"),
 		"glow_color": Color(ArenaPremiumTheme.MINT, 0.30), "glow_size": 5.0, "inner_glow": 0.3}, Vector4(10, 9, 10, 9))
-	card.name = "AdOffer"
+	card.name = "DailyBonusOffer" if daily else "AdOffer"
 	var row := HBoxContainer.new()
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.add_theme_constant_override("separation", ArenaPremiumTheme.px(9))
@@ -270,22 +276,28 @@ func _premium_ad_offer() -> GradientCard:
 	lines.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	lines.alignment = BoxContainer.ALIGNMENT_CENTER
 	row.add_child(lines)
-	lines.add_child(ArenaPremiumTheme.label(card, "AD_FREE_SC", 15.0, ArenaPremiumTheme.TEXT, 1.0))
-	_ad_status = ArenaPremiumTheme.label(card, "", 11.5, ArenaPremiumTheme.TEXT_SECONDARY)
-	_ad_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	lines.add_child(_ad_status)
+	lines.add_child(ArenaPremiumTheme.label(card, "ADS_DAILY_BONUS" if daily else "AD_FREE_SC", 15.0, ArenaPremiumTheme.TEXT, 1.0))
+	var status: Label = ArenaPremiumTheme.label(card, "", 11.5, ArenaPremiumTheme.TEXT_SECONDARY)
+	status.name = "AdStatus"
+	status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	lines.add_child(status)
 	var button := NeonButton.new("", {"radius": 12.0, "fill_a": Color("#2BF5C8"), "fill_b": Color("#1ECFE0"),
 		"border_a": Color("#9AFFE8"), "border_b": Color("#22E6EF"), "glow_color": Color(ArenaPremiumTheme.MINT, 0.35),
 		"glow_size": 4.0, "top_highlight": 0.25}, 44)
-	button.name = "WatchAd"
+	button.name = "WatchDailyAd" if daily else "WatchAd"
 	button.icon = ArenaPremiumTheme.texture("play_dark")
 	button.add_theme_constant_override("icon_max_width", ArenaPremiumTheme.px(13))
 	button.custom_minimum_size.x = ArenaPremiumTheme.px(96)
 	button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	button.ready.connect(func() -> void: button.set_ink(Color("#0B1F1A")), CONNECT_ONE_SHOT)
-	button.pressed.connect(_watch_ad)
+	button.pressed.connect(_watch_daily_ad if daily else _watch_ad)
 	row.add_child(button)
-	_ad_button = button
+	if daily:
+		_daily_button = button
+		_daily_status = status
+	else:
+		_ad_button = button
+		_ad_status = status
 	return card
 
 
@@ -421,6 +433,7 @@ func _build_store() -> void:
 	restore.pressed.connect(MonetizationService.restore_store_purchases)
 	restore.disabled = not MonetizationService.product_purchase_available()
 	restore.set_meta("iap_restore", true)
+	_store.add_child(_iap_retry_button())
 	_store.add_child(restore)
 	_rebuild_iap()
 
@@ -452,8 +465,21 @@ func _build_sc_page() -> void:
 	restore.pressed.connect(MonetizationService.restore_store_purchases)
 	restore.disabled = not MonetizationService.product_purchase_available()
 	restore.set_meta("iap_restore", true)
+	_sc_page.add_child(_iap_retry_button())
 	_sc_page.add_child(restore)
 	_rebuild_iap()
+
+
+func _iap_retry_button() -> Button:
+	var retry := ArcadeButton.new()
+	retry.name = "IapRetry"
+	retry.text = tr("IAP_RETRY")
+	retry.custom_minimum_size.y = DesignTokens.TOUCH
+	retry.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	retry.pressed.connect(MonetizationService.retry_store)
+	retry.set_meta("iap_retry", true)
+	retry.visible = MonetizationService.store_retryable()
+	return retry
 
 
 func _fit_page_width() -> void:
@@ -508,14 +534,10 @@ func _rebuild_iap(_arg: Variant = null) -> void:
 			_premium.add_child(premium_title)
 		for product_id: String in PREMIUM_PACKS:
 			_premium.add_child(_iap_row(product_id, false))
-	var status_text := ""
-	var flow: String = MonetizationService.flow_name()
-	if flow in ["LOADING_PRODUCTS", "CONNECTING"]:
-		status_text = tr("MONETIZATION_LOADING_PRODUCTS")
-	elif not MonetizationService.product_purchase_available():
-		status_text = tr("MONETIZATION_STORE_UNAVAILABLE")
-	elif flow == "GRANT_PENDING":
-		status_text = tr("MONETIZATION_PROCESSING")
+	var status_key: String = MonetizationService.store_status_key()
+	if status_key.is_empty() and MonetizationService.flow_name() == "GRANT_PENDING":
+		status_key = "MONETIZATION_PROCESSING"
+	var status_text: String = tr(status_key) if not status_key.is_empty() else ""
 	if _store_status != null:
 		_store_status.text = status_text
 	if _sc_status != null:
@@ -526,6 +548,8 @@ func _rebuild_iap(_arg: Variant = null) -> void:
 		for child: Node in root.get_children():
 			if child is Button and child.has_meta("iap_restore"):
 				(child as Button).disabled = not MonetizationService.product_purchase_available()
+			elif child is Button and child.has_meta("iap_retry"):
+				(child as Button).visible = MonetizationService.store_retryable()
 	_prepare_scrolling.call_deferred(_page_scroll)
 
 func _iap_row(product_id: String, best_value: bool) -> Control:
@@ -768,23 +792,55 @@ func _ad_offer() -> PanelContainer:
 
 
 func _update_ad_offer() -> void:
-	if not is_instance_valid(_ad_button):
-		return
-	var amount: int = int(load(MonetizationService.REWARD_CONFIG_PATH).get("shop_bonus_sc"))
-	var remaining: int = MonetizationService.shop_bonus_remaining()
-	var ready: bool = MonetizationService.rewarded_ready()
-	_ad_button.text = tr("AD_REWARD_AMOUNT") % amount
-	_ad_button.disabled = not ready or remaining <= 0
-	if remaining <= 0:
-		_ad_status.text = tr("AD_LIMIT_REACHED")
-	elif ready:
-		_ad_status.text = tr("AD_REMAINING_TODAY") % remaining
+	if is_instance_valid(_ad_button) and is_instance_valid(_ad_status):
+		var remaining: int = MonetizationService.shop_bonus_remaining()
+		_apply_ad_state(_ad_button, _ad_status, RewardedAdService.SHOP_BONUS, "shop_bonus_sc", remaining > 0,
+			tr("AD_REMAINING_TODAY") % remaining, tr("AD_LIMIT_REACHED"))
+	if is_instance_valid(_daily_button) and is_instance_valid(_daily_status):
+		_apply_ad_state(_daily_button, _daily_status, RewardedAdService.DAILY_BONUS, "daily_bonus_sc",
+			MonetizationService.daily_bonus_available(), tr("ADS_DAILY_BONUS_READY"),
+			tr("ADS_DAILY_BONUS_CLAIMED") if MonetizationService.currency_rewards_remaining() > 0 else tr("AD_LIMIT_REACHED"))
+
+
+## Localized states: verifying (SSV pending), limit reached, ready, loading, or unavailable with a retry tap.
+func _apply_ad_state(button: Button, status: Label, reward_type: String, amount_key: String, allowed: bool,
+		ready_text: String, done_text: String) -> void:
+	var amount: int = int(load(MonetizationService.REWARD_CONFIG_PATH).get(amount_key))
+	var state: String = MonetizationService.rewarded_state(MonetizationService.PLACEMENT_SHOP_BONUS)
+	button.set_meta("ad_state", state)
+	button.text = tr("AD_REWARD_AMOUNT") % amount
+	if _verifying.has(reward_type):
+		status.text = tr("ADS_VERIFYING_REWARD")
+		button.disabled = true
+	elif not allowed:
+		status.text = done_text
+		button.disabled = true
+	elif state == "ready":
+		status.text = ready_text
+		button.disabled = false
+	elif state == "loading":
+		status.text = tr("AD_LOADING")
+		button.disabled = true
 	else:
-		_ad_status.text = tr("AD_LOADING")
+		status.text = tr("ADS_UNAVAILABLE_RETRY")
+		button.text = tr("ADS_RETRY")
+		button.disabled = false
 
 
 func _watch_ad() -> void:
-	if not MonetizationService.show_shop_bonus_ad():
+	_watch(_ad_button, MonetizationService.show_shop_bonus_ad)
+
+
+func _watch_daily_ad() -> void:
+	_watch(_daily_button, MonetizationService.show_daily_bonus_ad)
+
+
+func _watch(button: Button, show: Callable) -> void:
+	if is_instance_valid(button) and button.get_meta("ad_state", "") == "unavailable":
+		MonetizationService.retry_rewarded(MonetizationService.PLACEMENT_SHOP_BONUS)
+		_update_ad_offer()
+		return
+	if not bool(show.call()):
 		_preview_label.visible = true
 		_preview_label.text = tr("AD_UNAVAILABLE")
 		_update_ad_offer()
@@ -795,12 +851,28 @@ func _on_ad_event(_result: AdResult) -> void:
 
 
 func _on_reward_finished(reward_type: String, granted: bool) -> void:
-	if reward_type != RewardedAdService.SHOP_BONUS:
+	if not reward_type in [RewardedAdService.SHOP_BONUS, RewardedAdService.DAILY_BONUS]:
 		return
+	var verified: bool = _verifying.has(reward_type)
+	_verifying.erase(reward_type)
+	var amount_key: String = "daily_bonus_sc" if reward_type == RewardedAdService.DAILY_BONUS else "shop_bonus_sc"
 	_preview_label.visible = true
-	_preview_label.text = tr("AD_REWARD_GRANTED") % int(load(MonetizationService.REWARD_CONFIG_PATH).get("shop_bonus_sc")) \
-		if granted else tr("AD_REWARD_SKIPPED")
+	if granted:
+		_preview_label.text = tr("AD_REWARD_GRANTED") % int(load(MonetizationService.REWARD_CONFIG_PATH).get(amount_key))
+	else:
+		# A server refusal after verification is a limit, not a skipped ad.
+		_preview_label.text = tr("AD_LIMIT_REACHED") if verified else tr("AD_REWARD_SKIPPED")
+	_update_ad_offer()
 	_refresh()
+
+
+func _on_reward_pending(reward_type: String) -> void:
+	if not reward_type in [RewardedAdService.SHOP_BONUS, RewardedAdService.DAILY_BONUS]:
+		return
+	_verifying[reward_type] = true
+	_preview_label.visible = true
+	_preview_label.text = tr("ADS_VERIFYING_REWARD")
+	_update_ad_offer()
 
 
 func _style_tab(tab: Button, active: bool) -> void:

@@ -61,6 +61,26 @@ func destroy_banner() -> void:
 	push_error("AdProvider.destroy_banner must be implemented by a provider")
 
 
+## Server-side verification payload for the next rewarded show of request_id (AdMob SSV user_id / custom_data).
+func prepare_ssv(_request_id: String, _user_id: String, _custom_data: String) -> void:
+	pass
+
+
+## True when the native bridge can attach SSV options; without it online currency rewards cannot be verified.
+func supports_ssv() -> bool:
+	return false
+
+
+## Native banner height including the bottom system-bar inset, in physical pixels; 0 when unknown.
+func banner_height_px() -> int:
+	return 0
+
+
+## App returned to the foreground: reset retry budgets and preload what is missing.
+func resume() -> void:
+	pass
+
+
 func set_privacy_configuration(_configuration: Dictionary) -> void:
 	push_error("AdProvider.set_privacy_configuration must be implemented by a provider")
 

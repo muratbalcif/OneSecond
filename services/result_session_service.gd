@@ -17,6 +17,7 @@ func _ready() -> void:
 
 func capture_from_gameplay(controller: GameController, previous_best: int, result_token: int,
 		progression_baseline: Dictionary) -> ResultSession:
+	NotificationService.note_game_completed()
 	var session := ResultSession.new()
 	session.session_id = controller.run_id()
 	session.mode_id = controller.configuration.mode_id
@@ -214,7 +215,8 @@ func _grant_cosmetic_rewards(session: ResultSession) -> void:
 
 
 func _record_run(session: ResultSession) -> void:
-	MonetizationService.record_run(String(session.mode_id), true)
+	MonetizationService.record_run("daily" if session.configuration != null and session.configuration.daily_challenge != null \
+		else String(session.mode_id), true)
 	if session.configuration != null and session.configuration.daily_challenge != null:
 		return
 	var summary: RunPerformance = performance_for_ui(session)

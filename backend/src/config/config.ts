@@ -30,6 +30,22 @@ function envUrl(name: string, protocols: string[], required = true): string {
   return value;
 }
 
+/** "HH:MM" → minutes after midnight. */
+function envClock(name: string, fallback: string): number {
+  const value = process.env[name]?.trim() || fallback;
+  const match = /^([01]\d|2[0-3]):([0-5]\d)$/.exec(value);
+  if (!match) throw new Error(`${name} must be HH:MM`);
+  return Number(match[1]) * 60 + Number(match[2]);
+}
+
+function envDays(name: string, fallback: string): number[] {
+  const values = (process.env[name]?.trim() || fallback).split(',').map((v) => Number(v.trim()));
+  if (!values.length || values.some((v, i) => !Number.isInteger(v) || v < 1 || v > 365 || (i > 0 && v <= values[i - 1]!))) {
+    throw new Error(`${name} must be ascending day numbers`);
+  }
+  return values;
+}
+
 @Injectable()
 export class Config {
   readonly production = process.env.NODE_ENV === 'production';
@@ -41,6 +57,8 @@ export class Config {
   readonly firebaseServiceAccountPath = process.env.FIREBASE_SERVICE_ACCOUNT_PATH?.trim() ?? '';
   /** Shared HMAC secret with MZG Studio purchase grant dispatcher. */
   readonly purchaseGrantSecret = process.env.PURCHASE_GRANT_SECRET?.trim() ?? '';
+  /** Optional allow-list for AdMob SSV callbacks (ad unit numeric ids, comma separated). Empty = any unit. */
+  readonly adMobRewardedAdUnits = (process.env.ADMOB_SSV_AD_UNITS ?? '').split(',').map((v) => v.trim()).filter(Boolean);
   readonly publicApiBaseUrl = envUrl('PUBLIC_API_BASE_URL', this.production ? ['https:'] : ['https:', 'http:'], this.production);
   readonly logLevel = process.env.LOG_LEVEL || 'info';
   readonly rateLimitEnabled = envBoolean('RATE_LIMIT_ENABLED', true);
@@ -58,6 +76,19 @@ export class Config {
   readonly matchmakingTimeoutSeconds = envInt('MATCHMAKING_TIMEOUT_SECONDS', 15, 5, 120);
   readonly matchmakingBotFallbackSeconds = envInt('MATCHMAKING_BOT_FALLBACK_SECONDS', 10, 5, 120);
   readonly aiBattleRoundCount = envInt('AI_BATTLE_ROUND_COUNT', 10, 10, 10);
+  /** OS-40 notification worker + policy (see OS40_RETENTION_POLICY.md). */
+  readonly notificationWorkerEnabled = envBoolean('NOTIFICATION_WORKER_ENABLED', false);
+  readonly notificationWorkerIntervalSeconds = envInt('NOTIFICATION_WORKER_INTERVAL_SECONDS', 30, 5, 3600);
+  readonly notificationBatchSize = envInt('NOTIFICATION_BATCH_SIZE', 100, 1, 1000);
+  readonly notificationMaxRetries = envInt('NOTIFICATION_MAX_RETRIES', 5, 1, 20);
+  readonly notificationMaxDailyReminders = envInt('NOTIFICATION_MAX_DAILY_REMINDERS', 2, 0, 10);
+  readonly notificationMaxWeeklyEngagement = envInt('NOTIFICATION_MAX_WEEKLY_ENGAGEMENT', 5, 0, 50);
+  readonly notificationMinReminderIntervalHours = envInt('NOTIFICATION_MIN_REMINDER_INTERVAL_HOURS', 6, 0, 48);
+  readonly notificationQuietHoursStart = envClock('NOTIFICATION_QUIET_HOURS_START', '22:00');
+  readonly notificationQuietHoursEnd = envClock('NOTIFICATION_QUIET_HOURS_END', '09:00');
+  readonly notificationRetentionDays = envDays('NOTIFICATION_RETENTION_DAYS', '2,5,10,30');
+  readonly notificationHistoryRetentionDays = envInt('NOTIFICATION_HISTORY_RETENTION_DAYS', 90, 1, 3650);
+  readonly notificationDeliveryLogRetentionDays = envInt('NOTIFICATION_DELIVERY_LOG_RETENTION_DAYS', 30, 1, 3650);
   readonly ticketSigningKey: Buffer;
 
   constructor() {

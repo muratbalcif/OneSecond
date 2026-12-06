@@ -24,6 +24,8 @@ var _placements: Dictionary = {}
 var _attempts: Dictionary = {"rewarded": 0, "interstitial": 0, "banner": 0}
 var _banner_ready: bool
 var _banner_visible: bool
+var _banner_requested: bool
+var _ssv: Dictionary = {} # request_id -> [user_id, custom_data]
 
 
 static func available() -> bool:
@@ -85,7 +87,38 @@ func is_rewarded_ready(_placement_id: String) -> bool:
 func show_rewarded(placement_id: String, request_id: String) -> void:
 	_placements[request_id] = placement_id
 	_presenting = true
-	_bridge.call("showRewarded", request_id)
+	var ssv: Array = _ssv.get(request_id, [])
+	_ssv.erase(request_id)
+	if ssv.size() == 2 and supports_ssv():
+		_bridge.call("showRewardedSsv", request_id, str(ssv[0]), str(ssv[1]))
+	else:
+		_bridge.call("showRewarded", request_id)
+
+
+func prepare_ssv(request_id: String, user_id: String, custom_data: String) -> void:
+	if not request_id.is_empty():
+		_ssv[request_id] = [user_id, custom_data]
+
+
+func banner_height_px() -> int:
+	return int(_bridge.call("bannerHeightPx")) if _bridge != null and _bridge.has_method("bannerHeightPx") else 0
+
+
+func supports_ssv() -> bool:
+	return _bridge != null and _bridge.has_method("showRewardedSsv")
+
+
+func resume() -> void:
+	if not _initialized or _presenting:
+		return
+	for format: String in _attempts.keys():
+		_attempts[format] = 0
+	if not is_rewarded_ready(""):
+		load_rewarded("")
+	if not is_interstitial_ready(""):
+		load_interstitial("")
+	if _banner_requested and not _banner_ready:
+		_bridge.call("loadBanner", _banner_unit)
 
 
 func load_interstitial(_placement_id: String) -> void:
@@ -107,6 +140,7 @@ func load_banner(_placement_id: String) -> void:
 	if not _initialized or _banner_unit.is_empty() or _bridge == null:
 		_emit("banner", "", AdState.Value.FAILED, &"AD_LOAD_FAILED", "PROVIDER_UNAVAILABLE")
 		return
+	_banner_requested = true
 	if _banner_ready:
 		_emit("banner", "", AdState.Value.READY, &"AD_LOADED")
 		return
@@ -143,6 +177,7 @@ func dispose() -> void:
 	_initialized = false
 	_presenting = false
 	_placements.clear()
+	_ssv.clear()
 
 
 func _on_consent_updated(status: String, can_request_ads: bool, privacy_options_required: bool, error: String) -> void:
@@ -172,7 +207,7 @@ func _on_load_failed(format: String, code: int, message: String) -> void:
 	push_warning("%s ad failed to load (%d): %s" % [format, code, message])
 	var attempt: int = int(_attempts.get(format, 0)) + 1
 	_attempts[format] = attempt
-	if format == "banner" or _config == null or attempt > _config.retry_max_attempts:
+	if _config == null or attempt > _config.retry_max_attempts:
 		return
 	var tree := Engine.get_main_loop() as SceneTree
 	if tree != null:
@@ -216,7 +251,8 @@ func _reload(format: String) -> void:
 		"interstitial":
 			load_interstitial("")
 		"banner":
-			pass
+			if _banner_requested and not _banner_ready and _initialized and _bridge != null:
+				_bridge.call("loadBanner", _banner_unit)
 
 
 func _emit(format: String, request_id: String, state: AdState.Value, event: StringName, error: String = "") -> void:

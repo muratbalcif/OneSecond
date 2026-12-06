@@ -18,6 +18,7 @@ import com.google.android.gms.ads.interstitial.InterstitialAd
 import com.google.android.gms.ads.interstitial.InterstitialAdLoadCallback
 import com.google.android.gms.ads.rewarded.RewardedAd
 import com.google.android.gms.ads.rewarded.RewardedAdLoadCallback
+import com.google.android.gms.ads.rewarded.ServerSideVerificationOptions
 import com.google.android.ump.ConsentDebugSettings
 import com.google.android.ump.ConsentInformation
 import com.google.android.ump.ConsentRequestParameters
@@ -199,6 +200,25 @@ class OneSecondMonetizationPlugin(godot: Godot) : GodotPlugin(godot) {
         }
     }
 
+    /** Same as showRewarded, with AdMob SSV user id + custom data so the server can verify and grant the reward. */
+    @UsedByGodot
+    fun showRewardedSsv(requestId: String, userId: String, customData: String) {
+        val ad = rewarded
+        if (ad != null) {
+            ad.setServerSideVerificationOptions(
+                ServerSideVerificationOptions.Builder().setUserId(userId).setCustomData(customData).build(),
+            )
+        }
+        showRewarded(requestId)
+    }
+
+    /** Adaptive banner height plus the bottom system-bar inset, in physical pixels (0 before an activity exists). */
+    @UsedByGodot
+    fun bannerHeightPx(): Int {
+        val host = activity ?: return 0
+        return adaptiveBannerSize(host).getHeightInPixels(host) + bottomInsetPx(host)
+    }
+
     @UsedByGodot
     fun loadInterstitial(unitId: String) {
         val host = activity ?: return
@@ -327,9 +347,25 @@ class OneSecondMonetizationPlugin(godot: Godot) : GodotPlugin(godot) {
         )
         container.isClickable = false
         container.isFocusable = false
+        // Keep the anchored banner above the navigation bar / gesture area.
+        container.setPadding(0, 0, 0, bottomInsetPx(host))
+        container.setOnApplyWindowInsetsListener { view, insets ->
+            view.setPadding(0, 0, 0, bottomInsetPx(host, insets))
+            insets
+        }
         root.addView(container)
         bannerContainer = container
         return container
+    }
+
+    private fun bottomInsetPx(host: Activity, given: android.view.WindowInsets? = null): Int {
+        val insets = given ?: host.window?.decorView?.rootWindowInsets ?: return 0
+        return if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R) {
+            insets.getInsets(android.view.WindowInsets.Type.systemBars() or android.view.WindowInsets.Type.displayCutout()).bottom
+        } else {
+            @Suppress("DEPRECATION")
+            insets.systemWindowInsetBottom
+        }
     }
 
     private fun destroyBannerView(host: Activity) {

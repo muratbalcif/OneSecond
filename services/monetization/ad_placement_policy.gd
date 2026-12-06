@@ -47,5 +47,9 @@ func allows_banner(scene_path: String, page: StringName = &"") -> bool:
 	return scene_path in BANNER_SCENES
 
 
+## Allow-list: interstitials only follow local casual modes; competitive and unknown modes never get one.
+const INTERSTITIAL_MODES: Array[String] = ["classic", "survival", "extreme", "category_master", "marathon"]
+
+
 func allows_interstitial_mode(game_mode: String) -> bool:
-	return game_mode not in ["zen", "ranked", "ranked_duel", "duel", "daily", "practice"]
+	return game_mode in INTERSTITIAL_MODES

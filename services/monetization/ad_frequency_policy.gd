@@ -20,7 +20,7 @@ func _init(config: Resource, payload: Dictionary = {}) -> void:
 
 func record_completed_run(utc_day: String, game_mode: String, eligible: bool) -> void:
 	_roll_day(utc_day)
-	if not eligible or game_mode in ["zen", "ranked", "ranked_duel", "duel", "practice"]:
+	if not eligible or not game_mode in AdPlacementPolicy.INTERSTITIAL_MODES:
 		return
 	_completed_runs += 1
 

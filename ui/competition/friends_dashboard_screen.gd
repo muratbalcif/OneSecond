@@ -11,6 +11,7 @@ var _pending_badge: int = 0
 
 func _ready() -> void:
 	super()
+	NotificationService.maybe_prompt.call_deferred(&"social", self) # OS-40 permission explainer moment
 	header("OS22_FRIENDS_TITLE", SceneRouter.competition)
 	_status = label("", DesignTokens.CAPTION, DesignTokens.ACCENT)
 	OnlineService.changed.connect(_refresh_status)

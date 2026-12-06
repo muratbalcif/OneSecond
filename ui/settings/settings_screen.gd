@@ -802,40 +802,77 @@ func _perform_delete(delete: Button) -> void:
 
 # --- Preferences and support pages -------------------------------------------------------------------
 
+## OS-40: OS permission status, master switch, categories, promotional opt-in and quiet hours. Guests keep the
+## choices on the device; signed-in players sync them (server is the source of truth once synced).
 func _notifications() -> void:
 	_info("OS32_NOTIFICATIONS_DELIVERY", T.TEXT_MUTED)
-	if OnlineService.player.is_empty():
-		_info("OS32_SIGN_IN_REQUIRED")
-		_primary("OS32_ACCOUNT_SECURITY", _open.bind(&"account"))
-		return
 	_status = _status_label()
-	_status.text = "OS32_LOADING"
 	var generation: int = _generation
-	var preferences: Dictionary = await OnlineService.push_preferences()
-	if generation != _generation:
-		return
-	if preferences.is_empty():
+	if not OnlineService.player.is_empty():
+		_status.text = "OS32_LOADING"
+		await NotificationService.sync_preferences()
+		if generation != _generation:
+			return
+		_status.text = ""
+	var prefs: Dictionary = NotificationService.preferences()
+	var device := _section("bell", "NOTIF_PERMISSION_STATUS", T.PURPLE_LIGHT)
+	var status: String = NotificationService.provider.permission_status()
+	var permission := _row(device, "shield_check", "NOTIF_PERMISSION_STATUS", SettingsRow.Kind.ACTION) \
+		.with_value("NOTIF_PERMISSION_" + status.to_upper())
+	permission.name = "Row_permission"
+	if status == "denied":
+		permission.with_subtitle("NOTIF_PERMISSION_DENIED_HINT")
+		permission.pressed.connect(NotificationService.open_system_settings)
+	elif status == "not_determined":
+		permission.pressed.connect(NotificationService.enable_notifications)
+	else:
+		_static(permission)
+	var general := _section("bell", "OS32_NOTIFICATIONS", T.PURPLE_LIGHT)
+	var rows: Array[SettingsRow] = []
+	var master := _toggle(general, "bell", "NOTIF_PREF_ENABLED", bool(prefs["enabled"]), func(on: bool) -> void:
+		_save_notification_pref("enabled", on)
+		for row: SettingsRow in rows:
+			row.set_enabled(on))
+	master.name = "Row_enabled"
+	var categories := _section("choices", "NOTIF_CATEGORIES", T.TEXT)
+	for item: Array in [["social", "player"], ["duels", "target"], ["challenges", "stopwatch"], ["rewards", "sparkles"],
+			["seasons", "bars_up"], ["achievements", "check_badge"], ["reminders", "tutorial"], ["announcements", "envelope"]]:
+		var key: String = item[0]
+		var row := _toggle(categories, item[1], "NOTIF_CATEGORY_" + key.to_upper(), bool(prefs[key]),
+			func(on: bool) -> void: _save_notification_pref(key, on))
+		row.name = "Row_" + key
+		if key == "announcements":
+			row.with_subtitle("NOTIF_PREF_PROMO_HINT")
+		rows.append(row)
+	var quiet := _section("stopwatch", "NOTIF_QUIET_HOURS", T.TEXT)
+	var quiet_toggle := _toggle(quiet, "stopwatch", "NOTIF_QUIET_HOURS", bool(prefs["quiet_hours_enabled"]),
+		func(on: bool) -> void: _save_notification_pref("quiet_hours_enabled", on))
+	quiet_toggle.with_subtitle("NOTIF_QUIET_HOURS_HINT")
+	rows.append(quiet_toggle)
+	for spec: Array in [["quiet_hours_start", "NOTIF_QUIET_START", ["21:00", "22:00", "23:00", "00:00"]],
+			["quiet_hours_end", "NOTIF_QUIET_END", ["07:00", "08:00", "09:00", "10:00"]]]:
+		var key: String = spec[0]
+		var options: Array = spec[2]
+		var row := _row(quiet, "stopwatch", spec[1], SettingsRow.Kind.ACTION).with_value(str(prefs[key]), T.TEXT_SECONDARY, false)
+		row.name = "Row_" + key
+		row.pressed.connect(func() -> void:
+			var current: String = str(NotificationService.preferences()[key])
+			var next: String = str(options[(options.find(current) + 1) % options.size()])
+			row.with_value(next, T.TEXT_SECONDARY, false)
+			_save_notification_pref(key, next))
+		rows.append(row)
+	for row: SettingsRow in rows:
+		row.set_enabled(bool(prefs["enabled"]))
+	ButtonFeedback.attach_tree(device, FeedbackService.ui_click, _reduced)
+	ButtonFeedback.attach_tree(general, FeedbackService.ui_click, _reduced)
+	ButtonFeedback.attach_tree(categories, FeedbackService.ui_click, _reduced)
+	ButtonFeedback.attach_tree(quiet, FeedbackService.ui_click, _reduced)
+
+
+func _save_notification_pref(key: String, value: Variant) -> void:
+	var saved: bool = await NotificationService.set_preference(key, value)
+	if not saved and is_instance_valid(_status):
 		_status.text = "OS10_REQUEST_FAILED"
-		return
-	_status.text = ""
-	var section := _section("bell", "OS32_NOTIFICATIONS", T.PURPLE_LIGHT)
-	for item: Array in [["friends", "social", "OS32_NOTIFY_SOCIAL"], ["duels", "duels", "OS32_NOTIFY_DUELS"],
-			["daily", "daily", "OS32_NOTIFY_DAILY"], ["season", "seasons", "OS32_NOTIFY_SEASONS"]]:
-		var key: String = item[1]
-		if not preferences.get(key) is bool:
-			continue
-		var row := _toggle(section, {"friends": "player", "duels": "target", "daily": "stopwatch",
-			"season": "sparkles"}[item[0]], item[2], preferences[key], func(_on: bool) -> void: pass)
-		row.switched.connect(func(on: bool) -> void:
-			row.set_loading(true)
-			var saved: bool = await OnlineService.update_push_preferences({key: on})
-			if not is_instance_valid(row):
-				return
-			row.set_loading(false)
-			if not saved:
-				row.set_on(not on)
-				_status.text = "OS10_REQUEST_FAILED")
-	ButtonFeedback.attach_tree(section, FeedbackService.ui_click, _reduced)
 
 
 func _help() -> void:

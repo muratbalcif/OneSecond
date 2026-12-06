@@ -10,11 +10,12 @@ test('store endpoints remain fail-closed until purchase verification is explicit
   await assert.rejects(() => service.products(), { feature: 'FEATURE_MONETIZATION_PRODUCTS' });
 });
 
-test('reward and AdMob SSV handlers require independently enabled verifiers', () => {
+test('reward and AdMob SSV handlers require independently enabled verifiers', async () => {
   const config = { require(feature) { throw Object.assign(new Error('disabled'), { feature }); } };
   const service = new MonetizationService({}, config);
   assert.throws(() => service.startReward('player', {}), { feature: 'FEATURE_REWARDED_ADS' });
-  assert.throws(() => service.acceptAdMobSsv({}), { feature: 'FEATURE_ADMOB_SSV' });
+  await assert.rejects(service.acceptAdMobSsv(''), { feature: 'FEATURE_ADMOB_SSV' });
+  await assert.rejects(service.rewardStatus('player', 'ad_123456_abcdef01'), { feature: 'FEATURE_REWARDED_ADS' });
 });
 
 test('store verification requires platform evidence and still fails closed without publisher credentials', () => {

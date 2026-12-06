@@ -29,6 +29,7 @@ var _groups: Array = [[], [], []]
 
 func _ready() -> void:
 	super()
+	NotificationService.maybe_prompt.call_deferred(&"social", self) # OS-40 permission explainer moment
 	GameModesKit.neon_background(self)
 	var page := MarginContainer.new()
 	page.mouse_filter = Control.MOUSE_FILTER_IGNORE

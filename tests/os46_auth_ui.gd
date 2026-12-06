@@ -1,0 +1,114 @@
+extends RefCounted
+
+## Auth design parity: Sign In, Create Account, Account Recovery and Reset share the reference look — Main Menu
+## pill bar, brand, neon pill fields, mint primary, outlined secondaries. Eye toggle, back to Sign In from the
+## sub-pages, neutral status hidden, Profile tab selected, EN/TR, 360x640..tablet without horizontal spill.
+
+const AUTH: String = "res://scenes/auth.tscn"
+const PAGES: Dictionary = {&"sign_in": 2, &"register": 3, &"forgot": 0, &"reset": 3}
+const SIZES: Array[Vector2i] = [Vector2i(360, 640), Vector2i(390, 844), Vector2i(768, 1024)]
+const FLAGS: Array[String] = ["FEATURE_ONLINE_AUTH", "FEATURE_USERNAME_AUTH", "FEATURE_ACCOUNT_RECOVERY"]
+
+var _check: Callable
+var _runner: Node
+var _view: SubViewport
+
+
+func run(runner: Node, check: Callable, _directory: String) -> void:
+	_runner = runner
+	_check = check
+	var saved_features: Dictionary = OnlineService.features.duplicate()
+	var saved_base: String = OnlineService.get("_base")
+	var saved_locale: String = TranslationServer.get_locale()
+	OnlineService.set("_base", "http://127.0.0.1:9")
+	for flag: String in FLAGS:
+		OnlineService.features[flag] = true
+	TranslationServer.set_locale("en")
+	_view = SubViewport.new()
+	_view.size = Vector2i(1080, 2337)
+	runner.add_child(_view)
+	await _parity()
+	await _behaviour()
+	await _layouts()
+	_view.queue_free()
+	TranslationServer.set_locale(saved_locale)
+	OnlineService.set("_base", saved_base)
+	OnlineService.features = saved_features
+
+
+func _parity() -> void:
+	var problems: Array[String] = []
+	for page: StringName in PAGES:
+		var screen: Control = await _mount(page)
+		for node_name: String in ["HeaderBar", "Brand", "Title", "Hint"]:
+			if screen.find_child(node_name, true, false) == null:
+				problems.append("%s: no %s" % [page, node_name])
+		var fields: Array = screen.find_children("Field_*", "", true, false)
+		if fields.size() != PAGES[page]:
+			problems.append("%s: %d fields" % [page, fields.size()])
+		if screen.find_children("Primary_*", "NeonButton", true, false).size() != 1:
+			problems.append(page + ": primary")
+		if screen.find_children("Outline_*", "NeonButton", true, false).is_empty():
+			problems.append(page + ": outline buttons")
+		if screen.find_child("Or", true, false) == null:
+			problems.append(page + ": or divider")
+		screen.queue_free()
+		await _runner.get_tree().process_frame
+	_check.call(problems.is_empty(), "sign in, register, recovery and reset share the same components %s" % [problems])
+
+
+func _behaviour() -> void:
+	var screen: Control = await _mount(&"register")
+	var password := screen.find_child("Field_OS28_PASSWORD", true, false)
+	var input := password.find_child("Input", true, false) as LineEdit
+	(password.find_child("ShowPassword", true, false) as Button).pressed.emit()
+	_check.call(not input.secret, "eye toggle reveals the password")
+	var status := screen.find_child("Status", true, false) as Label
+	screen.call("_say", "OS28_SIGNED_OUT")
+	var neutral_hidden: bool = not status.visible
+	screen.call("_say", "OS28_ERR_INVALID_CREDENTIALS")
+	_check.call(neutral_hidden and status.visible, "neutral signed-out status hidden, errors shown under the title")
+	var nav := screen.find_child("BottomNavigation", true, false) as ArcadeBottomNavigation
+	_check.call(nav != null and nav.active_destination == 3, "auth keeps Profile selected")
+	screen.call("handle_back")
+	await _runner.get_tree().process_frame
+	_check.call(screen.get("page") == &"sign_in" and screen.find_child("Link_OS28_FORGOT_PASSWORD", true, false) != null,
+		"back from Create Account returns to Sign In with Forgot password")
+	screen.queue_free()
+	await _runner.get_tree().process_frame
+
+
+func _layouts() -> void:
+	var problems: Array[String] = []
+	for language: String in ["en", "tr"]:
+		TranslationServer.set_locale(language)
+		for logical: Vector2i in SIZES:
+			_view.size = Vector2i(1080, roundi(1080.0 * logical.y / logical.x))
+			for page: StringName in PAGES:
+				var screen: Control = await _mount(page)
+				var spill: Array[String] = []
+				_overflow(screen, float(_view.size.x), spill)
+				if not spill.is_empty():
+					problems.append("%s %s %s %s" % [language, logical, page, spill])
+				screen.queue_free()
+				await _runner.get_tree().process_frame
+	TranslationServer.set_locale("en")
+	_check.call(problems.is_empty(), "auth pages fit EN/TR from 360x640 to tablet %s" % [problems])
+
+
+func _mount(page: StringName) -> Control:
+	var screen := (load(AUTH) as PackedScene).instantiate() as Control
+	screen.set("page", page)
+	_view.add_child(screen)
+	for frame: int in range(4):
+		await _runner.get_tree().process_frame
+	return screen
+
+
+func _overflow(node: Node, width: float, spill: Array[String]) -> void:
+	if node is Control and (node as Control).is_visible_in_tree():
+		var rect: Rect2 = (node as Control).get_global_rect()
+		if rect.size.x > 0.0 and (rect.position.x < -1.0 or rect.end.x > width + 1.0):
+			spill.append(String(node.name))
+	for child: Node in node.get_children():
+		_overflow(child, width, spill)

@@ -25,6 +25,8 @@ func _run() -> void:
 	var text: String = _find_label_text(shop, tr("MONETIZATION_STORE_UNAVAILABLE").substr(0, 24))
 	if text.is_empty():
 		text = _find_label_text(shop, "Store purchases are currently unavailable.")
+	if text.is_empty():
+		text = _find_label_text(shop, tr("IAP_ERR_NO_STORE").substr(0, 24))
 	_check(not text.is_empty(), "shop explains missing store availability without showing a fabricated price")
 	print("OS-12 UI: 4 checks, %d failures" % _failures)
 	quit(1 if _failures > 0 else 0)

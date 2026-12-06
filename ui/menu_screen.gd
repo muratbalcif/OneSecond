@@ -20,6 +20,7 @@ var _stat_grid: GridContainer
 var _reward_row: HBoxContainer
 var _result_session: ResultSession
 var _reward_busy: bool = false
+var _rewarded_box: VBoxContainer
 var _home: HomeView
 var _home_scroll: ScrollContainer
 const HOME_GLOW_ROOM: float = 5.0
@@ -61,6 +62,8 @@ func _build_menu() -> void:
 	_home = HomeView.new(_play_mode)
 	pad.add_child(_home)
 	_home_scroll.resized.connect(_fit_home.bind(pad))
+	# OS-40: permission explainer only after three completed games (never on first launch).
+	NotificationService.maybe_prompt.call_deferred(&"games", self)
 
 
 ## Content stays readable on tablets (max width) and keeps room for the cards' glow inside the scroll clip.
@@ -261,7 +264,8 @@ func _build_game_over() -> void:
 	if first_presentation and run_configuration != null and (_result_session == null or _result_session.finalized):
 		get_tree().create_timer(1.2).timeout.connect(func() -> void:
 			if is_inside_tree():
-				MonetizationService.show_game_over_interstitial(String(run_configuration.mode_id), not failure_reason.is_empty()))
+				MonetizationService.show_game_over_interstitial("daily" if run_configuration.daily_challenge != null \
+					else String(run_configuration.mode_id), not failure_reason.is_empty()))
 	if first_presentation and record:
 		var celebration := FeedbackPlayer.new()
 		add_child(celebration)
@@ -278,16 +282,46 @@ func _build_rewarded_actions(parent: Container) -> void:
 	var double_ok: bool = ResultSessionService.offer_double_eligible(_result_session)
 	if not continue_ok and not double_ok:
 		return
-	if continue_ok:
-		var continue_ready: bool = MonetizationService.game_over_rewarded_ready(MonetizationService.PLACEMENT_GAME_OVER_CONTINUE)
-		GameResultLayout.rewarded_action(parent, "OS27_WATCH_CONTINUE",
+	_rewarded_box = VBoxContainer.new()
+	_rewarded_box.name = "RewardedActions"
+	_rewarded_box.add_theme_constant_override("separation", ArenaPremiumTheme.px(8))
+	parent.add_child(_rewarded_box)
+	_fill_rewarded_actions()
+	# Ready/loading/unavailable follow the ad lifecycle without rebuilding the whole result screen.
+	var provider: AdProvider = MonetizationService.ad_provider
+	if provider != null and not provider.ad_event.is_connected(_on_rewarded_ad_event):
+		provider.ad_event.connect(_on_rewarded_ad_event)
+
+
+func _fill_rewarded_actions() -> void:
+	if not is_instance_valid(_rewarded_box) or _result_session == null or _result_session.finalized:
+		return
+	for child: Node in _rewarded_box.get_children():
+		_rewarded_box.remove_child(child)
+		child.queue_free()
+	var retry := func() -> void: MonetizationService.retry_rewarded(MonetizationService.PLACEMENT_GAME_OVER_CONTINUE)
+	if ResultSessionService.offer_continue_eligible(_result_session):
+		var state: String = MonetizationService.rewarded_state(MonetizationService.PLACEMENT_GAME_OVER_CONTINUE)
+		GameResultLayout.rewarded_action(_rewarded_box, "OS27_WATCH_CONTINUE",
 			tr("OS27_CONTINUE_BODY") % _result_session.raw_score, ArenaPremiumTheme.GM_NEON_PURPLE,
-			_on_continue_ad, continue_ready, false)
-	if double_ok:
-		var double_ready: bool = MonetizationService.game_over_rewarded_ready(MonetizationService.PLACEMENT_GAME_OVER_DOUBLE_SCORE)
-		GameResultLayout.rewarded_action(parent, "OS27_WATCH_DOUBLE",
+			_on_continue_ad, state == "ready", state == "loading", retry)
+	if ResultSessionService.offer_double_eligible(_result_session):
+		var state: String = MonetizationService.rewarded_state(MonetizationService.PLACEMENT_GAME_OVER_DOUBLE_SCORE)
+		GameResultLayout.rewarded_action(_rewarded_box, "OS27_WATCH_DOUBLE",
 			tr("OS27_DOUBLE_BODY") % [_result_session.raw_score, _result_session.raw_score * 2], Color("#F5B70A"),
-			_on_double_ad, double_ready, false)
+			_on_double_ad, state == "ready", state == "loading", retry)
+
+
+func _on_rewarded_ad_event(result: AdResult) -> void:
+	if result != null and result.format == AdFormat.Value.REWARDED \
+			and result.event_type in [&"AD_LOADED", &"AD_LOAD_FAILED"] and not _reward_busy:
+		_fill_rewarded_actions()
+
+
+func _exit_tree() -> void:
+	var provider: AdProvider = MonetizationService.ad_provider
+	if provider != null and provider.ad_event.is_connected(_on_rewarded_ad_event):
+		provider.ad_event.disconnect(_on_rewarded_ad_event)
 
 
 func _on_continue_ad() -> void:

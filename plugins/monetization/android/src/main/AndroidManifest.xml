@@ -1,9 +1,30 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <uses-permission android:name="com.android.vending.BILLING" />
+    <!-- OS-40: runtime permission on Android 13+, requested only after the in-app explainer. -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <application>
         <meta-data
             android:name="org.godotengine.plugin.v2.OneSecondMonetization"
             android:value="com.mzglabs.onesecond.monetization.OneSecondMonetizationPlugin" />
+        <meta-data
+            android:name="org.godotengine.plugin.v2.OneSecondNotifications"
+            android:value="com.mzglabs.onesecond.notifications.OneSecondNotificationsPlugin" />
+        <!-- No token is created until the player opts in (fetchToken enables auto-init). -->
+        <meta-data android:name="firebase_messaging_auto_init_enabled" android:value="false" />
+        <meta-data android:name="firebase_analytics_collection_enabled" android:value="false" />
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_channel_id"
+            android:value="announcements" />
+        <service
+            android:name="com.mzglabs.onesecond.notifications.OneSecondMessagingService"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="com.google.firebase.MESSAGING_EVENT" />
+            </intent-filter>
+        </service>
+        <receiver
+            android:name="com.mzglabs.onesecond.notifications.LocalReminderReceiver"
+            android:exported="false" />
     </application>
 </manifest>
