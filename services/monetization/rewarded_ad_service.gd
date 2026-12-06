@@ -7,6 +7,9 @@ const SHOP_BONUS: String = "shop_bonus"
 const COSMETIC_TRIAL: String = "cosmetic_trial"
 const GAME_OVER_CONTINUE: String = "game_over_continue"
 const GAME_OVER_DOUBLE_SCORE: String = "game_over_double_score"
+const CURRENCY_TYPES: Array[String] = [DAILY_BONUS, SHOP_BONUS]
+## AdMob may report the reward just after the dismiss callback on some devices; wait before calling it a skip.
+const LATE_REWARD_GRACE_SEC: float = 0.75
 
 var _provider: AdProvider
 var _frequency: AdFrequencyPolicy
@@ -100,9 +103,42 @@ func handle_callback(result: AdResult) -> bool:
 			"verification_status": "LOCAL_ONLY"}):
 		return false
 	transaction = _store.find_by_request(result.request_id)
+	# The handler returns false for online currency rewards: those stay REWARD_PENDING until the server's SSV grant.
 	if not bool(_grant_handler.call(transaction.duplicate(true))):
 		return false
 	return _store.update(result.request_id, {"state": "GRANTED", "grant_status": "GRANTED", "verification_status": "LOCAL_ONLY"})
+
+
+## Online currency rewards: the native reward was earned, the server grant (AdMob SSV) is awaited.
+func mark_ssv_pending(request_id: String) -> bool:
+	var row: Dictionary = _store.find_by_request(request_id) if _store != null else {}
+	return not row.is_empty() and row.get("state") == "REWARD_PENDING" \
+		and _store.update(request_id, {"verification_status": "SSV_PENDING"})
+
+
+## Settles an SSV-pending reward with the server's answer (GRANTED, or refused by a server limit).
+func complete_server_grant(request_id: String, granted: bool) -> bool:
+	var row: Dictionary = _store.find_by_request(request_id) if _store != null else {}
+	if row.is_empty() or row.get("verification_status") != "SSV_PENDING":
+		return false
+	if granted:
+		return _store.update(request_id, {"state": "GRANTED", "grant_status": "GRANTED", "verification_status": "SERVER_VERIFIED"})
+	return _store.update(request_id, {"state": "FAILED", "grant_status": "NOT_GRANTED", "verification_status": "SERVER_REFUSED"})
+
+
+func ssv_pending() -> Array[Dictionary]:
+	if _store == null:
+		return []
+	return _store.transactions().filter(func(row: Dictionary) -> bool:
+		return row.get("verification_status") == "SSV_PENDING" and row.get("state") == "REWARD_PENDING")
+
+
+func currency_rewards_today(utc_day: String) -> int:
+	if _store == null:
+		return 0
+	return _store.transactions().filter(func(row: Dictionary) -> bool:
+		return row.get("reward_type") in CURRENCY_TYPES and row.get("utc_day") == utc_day \
+			and row.get("state") not in ["FAILED", "EXPIRED"]).size()
 
 
 func reward_count_today(reward_type: String, utc_day: String) -> int:
@@ -153,13 +189,30 @@ func _on_provider_event(result: AdResult) -> void:
 		return
 	if result.event_type == &"AD_REWARD_EARNED":
 		handle_callback(result)
-	elif result.event_type in [&"AD_DISMISSED", &"AD_SHOW_FAILED"]:
-		var transaction: Dictionary = _store.find_by_request(result.request_id)
-		if not transaction.is_empty() and transaction.get("state") == "SHOWING":
-			_store.update(result.request_id, {"state": "FAILED", "grant_status": "NOT_GRANTED"})
-	if result.event_type in [&"AD_REWARD_EARNED", &"AD_DISMISSED", &"AD_SHOW_FAILED"]:
+	elif result.event_type == &"AD_DISMISSED":
+		var tree := Engine.get_main_loop() as SceneTree
+		if tree != null and LATE_REWARD_GRACE_SEC > 0.0:
+			var request_id: String = result.request_id
+			tree.create_timer(LATE_REWARD_GRACE_SEC).timeout.connect(func() -> void: _close_request(request_id))
+			return
+		_close_request(result.request_id)
+		return
+	elif result.event_type == &"AD_SHOW_FAILED":
+		_close_request(result.request_id)
+		return
+	if result.event_type == &"AD_REWARD_EARNED":
 		_coordinator.finish(_active_request_id)
 		_active_request_id = ""
+
+
+func _close_request(request_id: String) -> void:
+	if _store == null or request_id != _active_request_id:
+		return
+	var transaction: Dictionary = _store.find_by_request(request_id)
+	if not transaction.is_empty() and transaction.get("state") == "SHOWING":
+		_store.update(request_id, {"state": "FAILED", "grant_status": "NOT_GRANTED"})
+	_coordinator.finish(request_id)
+	_active_request_id = ""
 
 
 func _valid_reward_request(reward_type: String, amount: int, source_run_id: String, utc_day: String) -> bool:
@@ -168,14 +221,15 @@ func _valid_reward_request(reward_type: String, amount: int, source_run_id: Stri
 	var all: Array[Dictionary] = _store.transactions()
 	match reward_type:
 		DAILY_BONUS:
-			if amount != int(_config.get("daily_bonus_sc")):
+			if amount != int(_config.get("daily_bonus_sc")) or currency_rewards_today(utc_day) >= _currency_limit():
 				return false
 			for transaction: Dictionary in all:
 				if transaction.get("reward_type") == DAILY_BONUS and transaction.get("utc_day") == utc_day \
 						and transaction.get("state") not in ["FAILED", "EXPIRED"]:
 					return false
+			return true
 		SHOP_BONUS:
-			if amount != int(_config.get("shop_bonus_sc")):
+			if amount != int(_config.get("shop_bonus_sc")) or currency_rewards_today(utc_day) >= _currency_limit():
 				return false
 			var daily_count: int
 			for transaction: Dictionary in all:
@@ -206,3 +260,8 @@ func _valid_reward_request(reward_type: String, amount: int, source_run_id: Stri
 		COSMETIC_TRIAL:
 			return false # Timed entitlements are reserved until expiry-aware ownership is implemented.
 	return false
+
+
+func _currency_limit() -> int:
+	var limit: Variant = _config.get("currency_reward_daily_limit")
+	return int(limit) if limit != null else 5

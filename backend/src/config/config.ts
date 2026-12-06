@@ -41,6 +41,8 @@ export class Config {
   readonly firebaseServiceAccountPath = process.env.FIREBASE_SERVICE_ACCOUNT_PATH?.trim() ?? '';
   /** Shared HMAC secret with MZG Studio purchase grant dispatcher. */
   readonly purchaseGrantSecret = process.env.PURCHASE_GRANT_SECRET?.trim() ?? '';
+  /** Optional allow-list for AdMob SSV callbacks (ad unit numeric ids, comma separated). Empty = any unit. */
+  readonly adMobRewardedAdUnits = (process.env.ADMOB_SSV_AD_UNITS ?? '').split(',').map((v) => v.trim()).filter(Boolean);
   readonly publicApiBaseUrl = envUrl('PUBLIC_API_BASE_URL', this.production ? ['https:'] : ['https:', 'http:'], this.production);
   readonly logLevel = process.env.LOG_LEVEL || 'info';
   readonly rateLimitEnabled = envBoolean('RATE_LIMIT_ENABLED', true);

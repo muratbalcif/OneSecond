@@ -6,6 +6,14 @@ const ACHIEVEMENT_CATEGORIES: Array[String] = ["first_steps", "reflex_mastery", 
 const RARITIES: Array[String] = ["common", "rare", "epic", "legendary"]
 const AVATARS: Array[String] = ["avatar_default", "avatar_neon", "avatar_sunrise"]
 const PAGE_SIZE: int = 10
+const T = preload("res://ui/design_system/arena_premium_theme.gd")
+## Category filter chips show the badge of that category's first-tier achievement.
+const CATEGORY_BADGES: Dictionary[String, String] = {
+	"first_steps": "ach_002", "reflex_mastery": "ach_006", "correct_streaks": "ach_011",
+	"classic_mastery": "ach_017", "mode_exploration": "ach_025", "duration_mastery": "ach_028",
+	"daily_challenges": "ach_031", "weekly_challenges": "ach_036", "player_progression": "ach_043",
+	"playing_consistency": "ach_047",
+}
 
 var page: StringName = &"dashboard"
 ## OS-33: Profile reached from Player Progression shows Back; from the bottom navigation it is a root page.
@@ -55,6 +63,8 @@ func _ready() -> void:
 		elif _challenge_page():
 			ProgressionDashboardView.header(content, handle_back,
 				"OS36_DAILY_TITLE" if page == &"daily" else "OS36_WEEKLY_TITLE", "PROG_DASHBOARD")
+		elif page == &"achievements":
+			ProgressionDashboardView.header(content, handle_back, "PROG_ACHIEVEMENTS", "PROG_DASHBOARD")
 		else:
 			ProgressionDashboardView.header(content, handle_back)
 	else:
@@ -126,7 +136,7 @@ func _refresh() -> void:
 	_body = VBoxContainer.new()
 	_body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_body.add_theme_constant_override("separation",
-		ArenaPremiumTheme.px(7.5) if page == &"dashboard" else ArenaPremiumTheme.px(10) if page == &"profile" or _challenge_page()
+		ArenaPremiumTheme.px(7.5) if page == &"dashboard" else ArenaPremiumTheme.px(10) if page in [&"profile", &"achievements"] or _challenge_page()
 		else 24)
 	(_glow_pad if is_instance_valid(_glow_pad) else _scroll as Node).add_child(_body)
 	match page:
@@ -172,7 +182,7 @@ func _fit_dashboard_width() -> void:
 
 
 func _premium_page() -> bool:
-	return page in [&"dashboard", &"profile", &"daily", &"weekly"]
+	return page in [&"dashboard", &"profile", &"daily", &"weekly", &"achievements"]
 
 
 func _challenge_page() -> bool:
@@ -600,92 +610,173 @@ func _achievements() -> void:
 		var detail := AchievementCard.new()
 		_body.add_child(detail)
 		detail.configure(_achievement_detail, true)
-		ProgressionWidgets.action(_body, "PROG_BACK_LIST", handle_back)
+		var back: NeonButton = GameModesKit.secondary_button("PROG_BACK_LIST", &"back")
+		back.name = "BackToList"
+		back.pressed.connect(handle_back)
+		_body.add_child(back)
 		return
-	var summary := PanelContainer.new()
-	var style: StyleBoxFlat = _mission_panel(Color("#2A2618"), Color(DesignTokens.REWARD, 0.6), 40)
-	style.set_content_margin_all(28)
-	summary.add_theme_stylebox_override("panel", style)
-	_body.add_child(summary)
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 24)
-	summary.add_child(row)
-	row.add_child(_mission_art("res://assets/missions/trophy.svg", 112))
-	var lines := VBoxContainer.new()
-	lines.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	lines.alignment = BoxContainer.ALIGNMENT_CENTER
-	lines.add_theme_constant_override("separation", 10)
-	row.add_child(lines)
-	var count: Label = ProgressionWidgets.text(lines, tr("PROG_COUNTER") % [unlocked, definitions.size()], 60,
-		DesignTokens.REWARD)
-	count.add_theme_font_override("font", _bold(count))
-	ProgressionWidgets.text(lines, tr("PROG_ACHIEVEMENT_COUNT") % [unlocked, definitions.size(), percent], 28) \
-		.add_theme_color_override("font_color", DesignTokens.TEXT_SECONDARY)
-	var meter: ProgressBar = ProgressionWidgets.meter(lines, unlocked, definitions.size())
-	(meter.get_theme_stylebox("fill") as StyleBoxFlat).bg_color = DesignTokens.REWARD
-
+	_achievement_hero(unlocked, definitions.size(), percent)
 	var categories: Array[String] = ["PROG_ALL_CATEGORIES"]
 	for category: String in ACHIEVEMENT_CATEGORIES:
 		categories.append("PROG_CATEGORY_" + category.to_upper())
 	var rarities: Array[String] = ["PROG_ALL_RARITIES"]
 	for rarity: String in RARITIES:
 		rarities.append("PROG_RARITY_" + rarity.to_upper())
-	_chips(["PROG_ALL_STATES", "PROG_UNLOCKED", "PROG_LOCKED"], [0, 2, 1][_state], func(index: int) -> void:
-		_select_state([0, 2, 1][index]))
-	_chips(rarities, _rarity, _select_rarity)
-	_chips(categories, _category, _select_category)
+	_chips("StateFilters", ["PROG_ALL_STATES", "PROG_UNLOCKED", "PROG_LOCKED"], [0, 2, 1][_state],
+		func(index: int) -> void: _select_state([0, 2, 1][index]))
+	var tones: Array[Color] = [AchievementCard.DONE]
+	for rarity: String in RARITIES:
+		tones.append(AchievementCard.tone(rarity))
+	_chips("RarityFilters", rarities, _rarity, _select_rarity, tones)
+	var icons: Array[String] = [""]
+	for category: String in ACHIEVEMENT_CATEGORIES:
+		icons.append(CATEGORY_BADGES[category])
+	_chips("CategoryFilters", categories, _category, _select_category, [], icons)
 
 	var matches: Array[Dictionary] = definitions.filter(_matches)
 	if matches.is_empty():
-		ProgressionWidgets.text(_body, "PROG_EMPTY_FILTER")
+		var empty: Label = ArenaPremiumTheme.label(_body, "PROG_EMPTY_FILTER", 15.0, AchievementCard.TEXT_SECONDARY)
+		empty.name = "EmptyFilter"
+		empty.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		empty.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		_body.add_child(empty)
 		return
 	var last: int = ceili(float(matches.size()) / PAGE_SIZE) - 1
 	_achievement_page = clampi(_achievement_page, 0, last)
 	var start: int = _achievement_page * PAGE_SIZE
+	var list := VBoxContainer.new()
+	list.name = "AchievementList"
+	list.add_theme_constant_override("separation", ArenaPremiumTheme.px(11))
+	_body.add_child(list)
 	for index: int in range(start, mini(start + PAGE_SIZE, matches.size())):
 		var card := AchievementCard.new()
-		_body.add_child(card)
+		list.add_child(card)
 		card.configure(matches[index])
 		card.inspected.connect(_inspect)
 	if last == 0:
 		return
 	var navigation := HBoxContainer.new()
-	navigation.add_theme_constant_override("separation", 16)
+	navigation.name = "Pager"
+	navigation.add_theme_constant_override("separation", ArenaPremiumTheme.px(10))
 	_body.add_child(navigation)
-	ProgressionWidgets.action(navigation, "PROG_PREVIOUS", _change_page.bind(-1)).disabled = _achievement_page == 0
-	var page_label: Label = ProgressionWidgets.text(navigation, tr("PROG_PAGE_COUNT") % [_achievement_page + 1, last + 1], 30)
-	page_label.autowrap_mode = TextServer.AUTOWRAP_OFF
-	page_label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	ProgressionWidgets.action(navigation, "PROG_NEXT", _change_page.bind(1)).disabled = _achievement_page == last
+	for spec: Array in [["PROG_PREVIOUS", &"back", -1, _achievement_page == 0], ["PROG_NEXT", &"play", 1,
+			_achievement_page == last]]:
+		var button: NeonButton = GameModesKit.secondary_button(spec[0], spec[1])
+		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		button.disabled = spec[3]
+		button.pressed.connect(_change_page.bind(spec[2]))
+		navigation.add_child(button)
+		if spec[2] < 0:
+			var page_label: Label = ArenaPremiumTheme.label(navigation, tr("PROG_PAGE_COUNT") % [_achievement_page + 1,
+				last + 1], 14.0, AchievementCard.TEXT_SECONDARY, 0.6)
+			page_label.name = "PageCount"
+			page_label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			page_label.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+			navigation.add_child(page_label)
 
 
-## A side-scrolling row of filter chips; the selected chip is scrolled into view after each rebuild.
-func _chips(keys: Array[String], selected: int, pick: Callable) -> void:
+## Glowing trophy with laurel wings, then the gold progress card (real unlocked count and percentage).
+func _achievement_hero(unlocked: int, total: int, percent: int) -> void:
+	var stage := TextureRect.new()
+	stage.name = "TrophyStage"
+	stage.texture = load("res://assets/statistics/stats_trophy_hero.svg") as Texture2D
+	stage.custom_minimum_size.y = T.px(118)
+	stage.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	stage.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	stage.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_body.add_child(stage)
+	var gold: Color = AchievementCard.XP_GOLD
+	var params: Dictionary = T.gm_card(gold, Color("#E9A52A"), 0.35, 18.0)
+	params["fill_a"] = Color("#211D2A")
+	params["fill_b"] = Color("#141A2E")
+	params["spot_a"] = Color(gold, 0.14)
+	var card := GradientCard.new(params, Vector4(14, 12, 12, 12))
+	card.name = "AchievementSummary"
+	_body.add_child(card)
+	var row := HBoxContainer.new()
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_theme_constant_override("separation", T.px(12))
+	card.content.add_child(row)
+	var cup: TextureRect = T.icon("", 40)
+	cup.texture = GameResultLayout.art("st_trophy")
+	row.add_child(cup)
+	var lines := VBoxContainer.new()
+	lines.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	lines.alignment = BoxContainer.ALIGNMENT_CENTER
+	lines.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	lines.add_theme_constant_override("separation", T.px(4))
+	row.add_child(lines)
+	var count: Label = T.label(card, tr("PROG_COUNTER") % [unlocked, total], 28.0, gold.lightened(0.25), 1.0)
+	count.name = "UnlockedCount"
+	count.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	ArcadeTypography.use_tabular(count)
+	lines.add_child(count)
+	var caption: Label = T.label(card, tr("PROG_ACHIEVEMENT_COUNT") % [unlocked, total, percent], 14.0,
+		AchievementCard.TEXT_SECONDARY)
+	caption.name = "CompletionCaption"
+	caption.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	caption.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	lines.add_child(caption)
+	lines.add_child(AchievementCard.meter(unlocked, total, gold, 8.0))
+	var hexagon: TextureRect = T.icon("", 62)
+	hexagon.name = "SummaryBadge"
+	hexagon.texture = AchievementCard.art("ach_summary_hex")
+	row.add_child(hexagon)
+
+
+## A side-scrolling row of compact filter chips; the selected chip shows a check and is scrolled into view.
+## `tones` colour each chip (rarity), `icons` add a category badge before the text.
+func _chips(strip_name: String, keys: Array[String], selected: int, pick: Callable, tones: Array[Color] = [],
+		icons: Array[String] = []) -> void:
 	var strip := ScrollContainer.new()
+	strip.name = strip_name
 	strip.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	strip.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
 	_body.add_child(strip)
 	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 12)
+	row.add_theme_constant_override("separation", T.px(8))
 	strip.add_child(row)
 	for index: int in keys.size():
 		var active: bool = index == selected
+		var tint: Color = tones[index] if index < tones.size() else AchievementCard.DONE
+		if index == 0:
+			tint = AchievementCard.DONE
 		var chip := Button.new()
+		chip.name = "Chip_%d" % index
 		chip.text = keys[index]
-		chip.custom_minimum_size.y = 88
-		chip.add_theme_font_size_override("font_size", 30)
+		chip.focus_mode = Control.FOCUS_ALL
+		chip.custom_minimum_size.y = T.px(36)
+		chip.add_theme_font_size_override("font_size", T.px(13.5))
+		chip.add_theme_font_override("font", _bold(chip))
+		chip.add_theme_constant_override("h_separation", T.px(6))
+		chip.add_theme_constant_override("icon_max_width", T.px(16))
+		var icon_id: String = icons[index] if index < icons.size() else ""
 		if active:
-			chip.add_theme_font_override("font", _bold(chip))
-		var face := _mission_panel(Color("#173B33") if active else Color("#1A1F33"),
-			DesignTokens.PRIMARY if active else Color("#323A57"), 44)
-		face.content_margin_left = 28
-		face.content_margin_right = 28
-		face.content_margin_top = 8
-		face.content_margin_bottom = 8
-		for state: StringName in [&"normal", &"hover", &"pressed", &"hover_pressed", &"focus"]:
+			chip.icon = AchievementCard.art("ach_status_done")
+		elif not icon_id.is_empty():
+			chip.icon = AchievementCard.art(icon_id)
+		var colored: bool = active or index > 0 and not tones.is_empty()
+		var ink: Color = tint.lightened(0.2) if colored else AchievementCard.TEXT
+		for state: String in ["icon_normal_color", "icon_hover_color", "icon_pressed_color", "icon_focus_color",
+				"icon_hover_pressed_color"]:
+			chip.add_theme_color_override(state, AchievementCard.DONE if active else ink if colored else Color("#C9B6FF"))
+		var face := StyleBoxFlat.new()
+		face.bg_color = Color(tint, 0.18) if active else Color(tint, 0.06) if colored else Color("#151B30")
+		face.border_color = tint if active else Color(tint, 0.55) if colored else Color("#2E3756")
+		face.set_border_width_all(maxi(2, T.px(1)))
+		face.set_corner_radius_all(T.px(18))
+		face.content_margin_left = T.px(12)
+		face.content_margin_right = T.px(14)
+		if active:
+			face.shadow_color = Color(tint, 0.3)
+			face.shadow_size = T.px(4)
+		var focus := face.duplicate() as StyleBoxFlat
+		focus.border_color = T.CYAN
+		for state: StringName in [&"normal", &"hover", &"pressed", &"hover_pressed"]:
 			chip.add_theme_stylebox_override(state, face)
+		chip.add_theme_stylebox_override(&"focus", focus)
 		for state: String in ["", "_hover", "_pressed", "_hover_pressed", "_focus"]:
-			chip.add_theme_color_override("font%s_color" % state, DesignTokens.PRIMARY if active else DesignTokens.TEXT_PRIMARY)
+			chip.add_theme_color_override("font%s_color" % state, AchievementCard.TEXT if active else ink)
 		chip.pressed.connect(pick.bind(index))
 		row.add_child(chip)
 		if active and index > 0:

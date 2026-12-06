@@ -77,6 +77,16 @@ func _run() -> void:
 		await preload("res://tests/os42_shop_performance.gd").new().run(self, check, directory)
 	elif arguments[0] == "os43":
 		await preload("res://tests/os43_results.gd").new().run(self, check, directory)
+	elif arguments[0] == "os44":
+		await preload("res://tests/os44_achievements.gd").new().run(self, check, directory)
+	elif arguments[0] == "os45":
+		await preload("res://tests/os45_onboarding.gd").new().run(self, check, directory)
+	elif arguments[0] == "os46":
+		await preload("res://tests/os46_auth_ui.gd").new().run(self, check, directory)
+	elif arguments[0] == "os47":
+		await preload("res://tests/os47_iap_availability.gd").new().run(self, check, directory)
+	elif arguments[0] == "os48":
+		await preload("res://tests/os48_ads_completion.gd").new().run(self, check, directory)
 	elif arguments[0] == "os36":
 		await preload("res://tests/os36_challenges.gd").new().run(self, check, directory)
 	elif arguments[0] == "os35":

@@ -161,7 +161,7 @@ static func rewards_row(parent: Container, rewards: Array[Dictionary]) -> void:
 
 ## Rewarded-ad card (purple Continue, gold Double): play glyph, title, body, arrow. Disabled when no ad is ready.
 static func rewarded_action(parent: Container, title_key: String, body_key: String, tone: Color,
-		run: Callable, available: bool, loading: bool = false) -> Button:
+		run: Callable, available: bool, loading: bool = false, retry: Callable = Callable()) -> Button:
 	var accent: Color = tone if available else T.GM_BORDER
 	var params: Dictionary = T.gm_card(accent, tone.darkened(0.3) if available else T.GM_BORDER, 0.3 if available else 0.0, 18.0)
 	if available:
@@ -185,7 +185,9 @@ static func rewarded_action(parent: Container, title_key: String, body_key: Stri
 	copy.alignment = BoxContainer.ALIGNMENT_CENTER
 	copy.add_theme_constant_override("separation", 0)
 	row.add_child(copy)
-	var title: Label = T.label(card, "OS27_AD_LOADING" if loading else (title_key if available else "OS27_AD_UNAVAILABLE"),
+	var can_retry: bool = not available and not loading and retry.is_valid()
+	var title: Label = T.label(card, "OS27_AD_LOADING" if loading else (title_key if available
+		else ("ADS_TAP_TO_RETRY" if can_retry else "OS27_AD_UNAVAILABLE")),
 		16.0, ink, 1.0)
 	title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	copy.add_child(title)
@@ -196,8 +198,8 @@ static func rewarded_action(parent: Container, title_key: String, body_key: Stri
 	arrow.texture = T.gm_texture("chevron_right")
 	row.add_child(arrow)
 	var hit: Button = card.make_pressable(title_key, 18.0)
-	card.pressed.connect(run)
-	hit.disabled = not available or loading
+	card.pressed.connect(retry if can_retry else run)
+	hit.disabled = (not available or loading) and not can_retry
 	return hit
 
 

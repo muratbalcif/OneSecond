@@ -2435,10 +2435,10 @@ msgid "AD_REWARD_SKIPPED"
 msgstr "Reklam erken kapandığı için ödül verilmedi."
 
 msgid "ONBOARD_START"
-msgstr "Hadi başlayalım"
+msgstr "Hadi Oynayalım"
 
 msgid "ONBOARD_WELCOME_SLOGAN"
-msgstr "Ne kadar hızlısın?"
+msgstr "Ne Kadar Hızlısın?"
 
 msgid "ONBOARD_WELCOME_BODY"
 msgstr "30 mini oyun. Her saniye yeni bir mücadele."
@@ -2459,7 +2459,7 @@ msgid "ONBOARD_TAP_BEFORE_TIME"
 msgstr "Süre dolmadan seç!"
 
 msgid "ONBOARD_SPEED_TITLE"
-msgstr "Hızını seç"
+msgstr "Hızını Seç"
 
 msgid "ONBOARD_SPEED_BODY"
 msgstr "Her tur için ne kadar süre istersin?"
@@ -2498,7 +2498,7 @@ msgid "ONBOARD_REWARD_CAPTION"
 msgstr "Başlangıç ödülü"
 
 msgid "ONBOARD_PLAY_FIRST"
-msgstr "İlk oyununu oyna"
+msgstr "İlk Oyununu Oyna"
 
 msgid "OS19_COMPETITION"
 msgstr "Rekabet"
@@ -5083,3 +5083,81 @@ msgstr "Hata · %d Zaman Aşımı"
 
 msgid "RR_STATUS_NOTE"
 msgstr "RP değişikliği yalnızca sunucu maçı doğruladıktan sonra gösterilir."
+
+msgid "ONBOARD_WELCOME_COUNT"
+msgstr "%d mini oyun. Her saniye yeni bir mücadele."
+
+msgid "ONBOARD_TUTORIAL_STEP"
+msgstr "Eğitim %d/%d"
+
+msgid "ONBOARD_MECHANIC_COLOR"
+msgstr "Renk eşleştirme"
+
+msgid "ONBOARD_MECHANIC_SHAPE"
+msgstr "Şekil tanıma"
+
+msgid "ONBOARD_MECHANIC_REACTION"
+msgstr "Tepki hızı"
+
+msgid "ONBOARD_CORRECT"
+msgstr "Doğru!"
+
+msgid "ONBOARD_TRY_AGAIN"
+msgstr "Olmadı. Tekrar dene!"
+
+msgid "ONBOARD_RECOMMENDED"
+msgstr "Önerilen"
+
+msgid "ONBOARD_SPEED_RELAXED_DESC"
+msgstr "Öğren ve alış."
+
+msgid "ONBOARD_SPEED_BALANCED_DESC"
+msgstr "Çoğu oyuncu için en iyi deneyim."
+
+msgid "ONBOARD_SPEED_EXTREME_DESC"
+msgstr "Sınırlarını zorla!"
+
+msgid "ONBOARD_REPLAY_DONE"
+msgstr "Temelleri öğrendin. İyi eğlenceler!"
+
+msgid "IAP_RETRY"
+msgstr "Tekrar Dene"
+
+msgid "IAP_ERR_NO_STORE"
+msgstr "Satın alımlar için Reflex Rush'ın Google Play sürümü gerekir."
+
+msgid "IAP_ERR_SIGNED_OUT"
+msgstr "Satın almak veya geri yüklemek için hesabına giriş yap."
+
+msgid "IAP_ERR_BILLING_UNAVAILABLE"
+msgstr "Google Play Faturalandırma kullanılamıyor. Google Play'de oturum açtığından ve Play Store'un güncel olduğundan emin ol."
+
+msgid "IAP_ERR_NO_PRODUCTS"
+msgstr "Google Play şu anda ürün döndürmedi. Lütfen biraz sonra tekrar dene."
+
+msgid "IAP_ERR_CONFIG"
+msgstr "Mağaza bu uygulama sürümü için ayarlı değil. Reflex Rush'ı Google Play'den güncelleyip tekrar dene."
+
+msgid "IAP_ERR_NETWORK"
+msgstr "Google Play'e ulaşılamıyor. Bağlantını kontrol edip tekrar dene."
+
+msgid "ADS_DAILY_BONUS"
+msgstr "Günlük Bonus"
+
+msgid "ADS_DAILY_BONUS_READY"
+msgstr "Bugünün bonusu için reklam izle"
+
+msgid "ADS_DAILY_BONUS_CLAIMED"
+msgstr "Bugün alındı · yarın tekrar gel"
+
+msgid "ADS_RETRY"
+msgstr "Tekrar Dene"
+
+msgid "ADS_UNAVAILABLE_RETRY"
+msgstr "Şu anda reklam yok. Tekrar Dene'ye dokun."
+
+msgid "ADS_TAP_TO_RETRY"
+msgstr "Reklam yok · tekrar denemek için dokun"
+
+msgid "ADS_VERIFYING_REWARD"
+msgstr "Ödülün doğrulanıyor…"

@@ -127,7 +127,30 @@ Değişiklikler:
 
 ## 7. Son ölçümler ve tam regresyon
 
-(aşağıda doldurulacak)
+**Telefon son ölçümü yapılamadı.** Debug APK derlendi (`export/reflex-rush.apk`), ama telefondaki uygulama 2026-12-05 20:55'te **farklı imzayla** kurulmuş (muhtemelen başka bir oturumun derlemesi). `adb install -r` `INSTALL_FAILED_UPDATE_INCOMPATIBLE` veriyor. Kaldırıp kurmak telefondaki oturumu ve yerel veriyi sileceği için yapılmadı. Bu yüzden telefondaki geçerli rakam 1. bölümdeki ölçüm (ilk parti 8 kartken).
+
+**Bu işin testleri:**
+
+- os42: 8/8
+- os43: 26/26
+- os33: 67/67
+- os41: 15/15
+- os23: 19
+- os30: 135
+- os37: 61
+- os38: 35
+- os40: 11
+- ui_redesign: 39
+- os35: 42
+- Backend: 64/64
+
+**Smoke:** 718 PASS / 7 FAIL. Yedisi de bu işten önce de vardı (oyun sonu `ACTION_RESTART` beklentileri vb.).
+
+**`run.sh` tek tek çalıştırma:** `run.sh` smoke'taki eski hatalarda durduğu için süitler tek tek çalıştırıldı. Hata veren süitlerin hiçbiri bu işte değişen dosyaları içermiyor:
+
+- `os29_shop_preview` (`--script` kipi): `ArenaPremiumTheme` → `SettingsService` autoload'u derleme anında bulunamıyor. Dosyalar HEAD'deki haliyle aynı, yani hata bu işten önce de vardı.
+- `os09_daily`: 1 FAIL (gece yarısı / yinelenen geri çağrı).
+- `os17`, `os19`, `os20`, `os21`: birkaç ERR satırı (çevrimdışı test API'si). Bu süitlerde FAIL yok.
 
 ## 8. Deploy komutları (otomatik çalıştırılmadı)
 

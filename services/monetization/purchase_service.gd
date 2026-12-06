@@ -40,7 +40,8 @@ func set_current_profile(profile_id: String) -> void:
 
 
 func query_catalog() -> void:
-	if _provider == null or not _provider.is_available() or _catalog == null:
+	# A native store remembers the ids before billing connects and queries them once it does.
+	if _provider == null or _catalog == null or not (_provider.is_available() or _provider.supports_store()):
 		return
 	_provider.query_products(_catalog.product_ids)
 

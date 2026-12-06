@@ -506,7 +506,8 @@ func _finish(score: int, reason: StringName) -> void:
 		CosmeticService.earn("daily:" + run_configuration.daily_challenge.id + ":first_complete", 75, "daily_challenge")
 	for achievement_id: String in summary.progression_achievements:
 		CosmeticService.earn("achievement:" + achievement_id, 10 + posmod(achievement_id.hash(), 91), "achievement")
-	MonetizationService.record_run(String(controller.configuration.mode_id), true)
+	MonetizationService.record_run("daily" if controller.configuration.daily_challenge != null \
+		else String(controller.configuration.mode_id), true)
 	if controller.configuration.daily_challenge == null:
 		SaveService.record_completed_run(summary, controller.configuration.duration_ms,
 			controller.configuration.personalized)

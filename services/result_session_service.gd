@@ -214,7 +214,8 @@ func _grant_cosmetic_rewards(session: ResultSession) -> void:
 
 
 func _record_run(session: ResultSession) -> void:
-	MonetizationService.record_run(String(session.mode_id), true)
+	MonetizationService.record_run("daily" if session.configuration != null and session.configuration.daily_challenge != null \
+		else String(session.mode_id), true)
 	if session.configuration != null and session.configuration.daily_challenge != null:
 		return
 	var summary: RunPerformance = performance_for_ui(session)

@@ -12,12 +12,16 @@ signal purchase_verified(result: PurchaseResult)
 signal purchase_completed(transaction: PurchaseTransaction)
 signal purchase_revoked(transaction_id: String, product_id: String)
 signal restore_completed(transactions: Array[PurchaseTransaction])
+## Store connection or catalog readiness changed (connect, disconnect, products, errors).
+signal readiness_changed
 
 var _initialized: bool
 ## Native billing client connected (distinct from product catalog availability).
 var store_ready: bool = false
 ## At least one ProductDetails row loaded from the store.
 var products_ready: bool = false
+## Last store-side failure code (BILLING_UNAVAILABLE, NO_PRODUCTS, ...); empty when healthy.
+var last_error: String = ""
 
 
 func initialize() -> void:
@@ -31,6 +35,11 @@ func supports_store() -> bool:
 
 func is_available() -> bool:
 	return false
+
+
+## Reconnect or re-query after a failure, app resume or a manual retry. No-op by default.
+func refresh() -> void:
+	pass
 
 
 func is_store_ready() -> bool:
