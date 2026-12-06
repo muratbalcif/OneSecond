@@ -16,6 +16,8 @@ model CompetitiveRun {
   dailyAttempt  OnlineDailyAttempt?
 
   @@index([playerId, issuedAt])
+  @@index([issuedAt])
+  @@index([status, issuedAt])
 }
 
 model CompetitiveScore {
@@ -46,6 +48,8 @@ model CompetitiveSeason {
   status              String   @default("DRAFT") @db.VarChar(24)
   rewardPolicyVersion Int      @default(1)
   resetConfigVersion  Int      @default(1)
+  /// OS-43A per-season rules (reward tiers, carryover, eligibility). Null = season-config.ts defaults. Frozen once ACTIVE.
+  rulesConfig         Json?
   createdAt           DateTime @default(now())
   rewards             SeasonReward[]
   playerRatings       SeasonPlayerRating[]
@@ -70,6 +74,7 @@ model DailyCompetitionCompletion {
   averageReactionMs Int?
 
   @@id([playerId, utcDate])
+  @@index([utcDate])
 }
 
 model OnlineDailyChallenge {
@@ -93,6 +98,7 @@ model OnlineDailyAttempt {
 
   @@id([playerId, utcDate])
   @@index([status])
+  @@index([utcDate, status])
 }
 
 model OnlineDailyStreak {

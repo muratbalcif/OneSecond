@@ -2,7 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { ApiError } from '../common/http';
 import { PrismaService } from '../common/prisma.service';
-import { CATEGORIES, CATALOG, catalogType, categoryOf, deepLink, leagueName, normalizeLocale, render } from './catalog';
+import { CATEGORIES, CATALOG, catalogType, categoryOf, deepLink, leagueName, localizedParams, normalizeLocale, render } from './catalog';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -42,6 +42,7 @@ export class InboxService {
     const type = catalogType(row.kind);
     const params: Record<string, unknown> = { ...payload };
     if (type === 'RANK_PROMOTION' && typeof payload.league_id === 'string') params.league = leagueName(payload.league_id, locale);
+    if (type) Object.assign(params, localizedParams(type, locale, payload));
     const text = type ? render(type, locale, params) : { title: 'Reflex Rush', body: '' };
     const link = type ? deepLink(type, row.id, payload) : { destination: 'NOTIFICATION_CENTER', entity_id: '' };
     return {

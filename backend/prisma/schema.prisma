@@ -64,6 +64,10 @@ model Player {
   matchSessionsA    MatchSession[]           @relation("MatchPlayerA")
   matchSessionsB    MatchSession[]           @relation("MatchPlayerB")
   aiStats           PlayerAiStats?
+  suspensions       PlayerSuspension[]
+  rpCorrections     RankedRatingCorrection[]
+
+  @@index([createdAt])
 }
 
 model PlayerIdentity {
@@ -325,6 +329,11 @@ model PlayerReport {
   category     String   @db.VarChar(32)
   detail       String?  @db.VarChar(500)
   reviewStatus String   @default("PENDING") @db.VarChar(16)
+  assignedTo   String?  @db.VarChar(64)
+  resolution   String?  @db.VarChar(32)
+  resolvedBy   String?  @db.VarChar(64)
+  resolvedAt   DateTime?
+  evidence     Json     @default("[]")
   createdAt    DateTime @default(now())
   reporter     Player   @relation("ReportIssuer", fields: [reporterId], references: [id], onDelete: Cascade)
   target       Player   @relation("ReportTarget", fields: [targetId], references: [id], onDelete: Cascade)
@@ -332,6 +341,7 @@ model PlayerReport {
   @@index([targetId, createdAt])
   @@index([reporterId, createdAt])
   @@index([reporterId, targetId, category])
+  @@index([reviewStatus, createdAt])
 }
 
 model Duel {
@@ -356,6 +366,7 @@ model Duel {
   @@index([inviteeId, state, createdAt])
   @@index([state, expiresAt])
   @@index([state, playExpiresAt])
+  @@index([createdAt])
 }
 
 model DuelParticipant {
@@ -489,6 +500,7 @@ model MonetizationPurchase {
   @@unique([platform, transactionId])
   @@index([playerId, createdAt])
   @@index([playerId, productId, status])
+  @@index([createdAt])
 }
 
 model MonetizationEntitlement {
@@ -543,4 +555,5 @@ model RewardedAdGrant {
   player             Player   @relation(fields: [playerId], references: [id], onDelete: Cascade)
 
   @@index([playerId, createdAt])
+  @@index([createdAt])
 }

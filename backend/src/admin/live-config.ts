@@ -1,0 +1,190 @@
+import { FEATURES, type Feature } from '../common/features';
+import { AD_REWARD_RULES, CURRENCY_REWARDS_PER_DAY } from '../monetization/admob-ssv';
+
+/**
+ * OS-43A runtime-safe configuration schemas. Pure functions: validate(payload) → errors[].
+ * Live config is data, never code: no scripts, URLs or expressions are accepted anywhere.
+ */
+export const LIVE_DOMAINS = ['minigames', 'ads', 'flags'] as const;
+export type LiveDomain = typeof LIVE_DOMAINS[number];
+
+/** Registered mini-games (data/game_rules.tres). tests/os43-admin.test.cjs keeps this list in step with the Godot file. */
+export const MINIGAME_IDS = [
+  'arrow_hunt', 'color_choice', 'color_conflict', 'color_memory', 'count_objects', 'dodge_obstacle', 'dont_tap',
+  'double_tap', 'drag_to_target', 'escape_gap', 'find_pair', 'flash_target', 'gravity_switch', 'hold_release',
+  'largest_shape', 'mirror_match', 'missing_number', 'missing_piece', 'moving_target', 'multi_touch', 'number_memory',
+  'odd_shape', 'perfect_timing', 'quick_math', 'reverse_swipe', 'rule_switch', 'sequence_tap', 'smallest_shape',
+  'swipe_direction', 'tap_target',
+] as const;
+/**
+ * Casual modes only. Ranked, duels, official daily challenges and AI Battle use the signed RANKED_CATALOG and
+ * deterministic seeds; live config never reaches them, so active competitive runs are unaffected by a publish.
+ */
+export const CASUAL_MODES = ['classic', 'survival', 'zen', 'focus', 'marathon', 'practice'] as const;
+export const ROUND_DURATIONS_MS = [1000, 2000, 3000, 4000, 5000] as const;
+export const MIN_PLAYABLE_PER_MODE = 4;
+
+/** Floors from the shipped ad_config.tres: remote policy may only be stricter. */
+export const AD_FLOORS = {
+  interstitial_min_completed_runs: 3,
+  interstitial_every_n_completed_runs: 3,
+  interstitial_min_interval_seconds: 120,
+  first_session_grace_runs: 2,
+  interstitial_max_per_session: 4,
+  interstitial_max_per_day: 12,
+  rewarded_max_per_day: 8,
+  rewarded_cooldown_seconds: 60,
+} as const;
+/** Placements reviewed in OS-39. Nothing else (e.g. mid-round, ranked, duel) can be enabled remotely. */
+export const SAFE_PLACEMENTS = ['menu_banner', 'result_interstitial', 'result_continue', 'result_double_score', 'shop_bonus', 'daily_bonus'] as const;
+
+/** Flags that may never be switched at runtime. */
+export const DEPLOY_ONLY_FLAGS: readonly Feature[] = ['FEATURE_ONLINE_AUTH', 'FEATURE_ADMIN_API', 'FEATURE_AI_RANKED_MATCHES'];
+export const RUNTIME_FLAGS: readonly Feature[] = FEATURES.filter((flag) => !DEPLOY_ONLY_FLAGS.includes(flag));
+/** dependent → requirement. Disabling a requirement while its dependent stays on is refused. */
+export const FLAG_DEPENDENCIES: Partial<Record<Feature, Feature>> = {
+  FEATURE_COSMETIC_SHOP: 'FEATURE_SOFT_CURRENCY',
+  FEATURE_COSMETIC_BUNDLES: 'FEATURE_COSMETIC_SHOP',
+  FEATURE_ADMOB_SSV: 'FEATURE_SOFT_CURRENCY',
+  FEATURE_REWARDED_CONTINUE: 'FEATURE_REWARDED_ADS',
+  FEATURE_REWARDED_DOUBLE_SCORE: 'FEATURE_REWARDED_ADS',
+  FEATURE_SEASONS: 'FEATURE_RANKED_PLAY',
+  FEATURE_BOT_LEADERBOARDS: 'FEATURE_BOT_PLAYERS',
+  FEATURE_BOT_DYNAMIC_SCORES: 'FEATURE_BOT_PLAYERS',
+  FEATURE_AI_MATCHMAKING_FALLBACK: 'FEATURE_QUICK_MATCH',
+  FEATURE_NOTIFICATION_CAMPAIGNS: 'FEATURE_PUSH_NOTIFICATIONS',
+  FEATURE_NOTIFICATION_RETENTION: 'FEATURE_PUSH_NOTIFICATIONS',
+};
+
+export const DEFAULTS: Record<LiveDomain, Record<string, unknown>> = {
+  minigames: { games: {} },
+  ads: {},
+  flags: { disabled: [] },
+};
+
+type Errors = string[];
+const isObject = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null && !Array.isArray(value);
+const isInt = (value: unknown, min: number, max: number) => Number.isInteger(value) && (value as number) >= min && (value as number) <= max;
+const KEY_NAME = /^[A-Z0-9_]{3,64}$/;
+
+export function validate(domain: LiveDomain, payload: unknown, env: { enabled: (flag: Feature) => boolean } = { enabled: () => true }): Errors {
+  if (!isObject(payload)) return ['PAYLOAD_NOT_OBJECT'];
+  if (JSON.stringify(payload).length > 64_000) return ['PAYLOAD_TOO_LARGE'];
+  if (domain === 'minigames') return validateMinigames(payload);
+  if (domain === 'ads') return validateAds(payload);
+  return validateFlags(payload, env);
+}
+
+function unknownKeys(value: Record<string, unknown>, allowed: readonly string[], prefix: string, errors: Errors) {
+  for (const key of Object.keys(value)) if (!allowed.includes(key)) errors.push(`${prefix}UNKNOWN_FIELD:${key}`);
+}
+
+function validateMinigames(payload: Record<string, unknown>): Errors {
+  const errors: Errors = [];
+  unknownKeys(payload, ['games'], '', errors);
+  const games = payload.games;
+  if (!isObject(games)) return [...errors, 'GAMES_NOT_OBJECT'];
+  for (const [id, raw] of Object.entries(games)) {
+    if (!(MINIGAME_IDS as readonly string[]).includes(id)) { errors.push(`UNKNOWN_MINIGAME:${id}`); continue; }
+    if (!isObject(raw)) { errors.push(`GAME_NOT_OBJECT:${id}`); continue; }
+    unknownKeys(raw, ['enabled', 'weight', 'modes', 'min_difficulty', 'max_difficulty', 'round_durations_ms', 'tutorial_key', 'guide_key', 'min_client_version'], `${id}:`, errors);
+    if (raw.enabled !== undefined && typeof raw.enabled !== 'boolean') errors.push(`${id}:ENABLED_NOT_BOOLEAN`);
+    if (raw.weight !== undefined && !isInt(raw.weight, 0, 100)) errors.push(`${id}:WEIGHT_RANGE`);
+    if (raw.modes !== undefined && (!Array.isArray(raw.modes) || !raw.modes.every((m) => (CASUAL_MODES as readonly unknown[]).includes(m)))) {
+      errors.push(`${id}:MODES_INVALID`);
+    }
+    const min = raw.min_difficulty ?? 1;
+    const max = raw.max_difficulty ?? 10;
+    if (!isInt(min, 1, 10) || !isInt(max, 1, 10) || (min as number) > (max as number)) errors.push(`${id}:DIFFICULTY_RANGE`);
+    if (raw.round_durations_ms !== undefined && (!Array.isArray(raw.round_durations_ms) || !raw.round_durations_ms.length
+      || !raw.round_durations_ms.every((d) => (ROUND_DURATIONS_MS as readonly unknown[]).includes(d)))) {
+      errors.push(`${id}:DURATIONS_INVALID`);
+    }
+    for (const key of ['tutorial_key', 'guide_key'] as const) {
+      if (raw[key] !== undefined && (typeof raw[key] !== 'string' || !KEY_NAME.test(raw[key] as string))) errors.push(`${id}:${key.toUpperCase()}_INVALID`);
+    }
+    if (raw.min_client_version !== undefined && !isVersion(raw.min_client_version)) errors.push(`${id}:MIN_CLIENT_VERSION_INVALID`);
+  }
+  for (const mode of CASUAL_MODES) {
+    const playable = MINIGAME_IDS.filter((id) => {
+      const entry = isObject(games[id]) ? games[id] as Record<string, unknown> : {};
+      const modes = Array.isArray(entry.modes) ? entry.modes : CASUAL_MODES;
+      return entry.enabled !== false && entry.weight !== 0 && modes.includes(mode);
+    });
+    if (playable.length < MIN_PLAYABLE_PER_MODE) errors.push(`EMPTY_CATALOG:${mode}`);
+  }
+  return errors;
+}
+
+function validateAds(payload: Record<string, unknown>): Errors {
+  const errors: Errors = [];
+  const bools = ['banner_enabled', 'interstitial_enabled', 'rewarded_continue', 'rewarded_double_score', 'shop_bonus', 'daily_bonus'];
+  unknownKeys(payload, [...bools, ...Object.keys(AD_FLOORS), 'rewarded_daily_limits', 'placements'], '', errors);
+  for (const key of bools) if (payload[key] !== undefined && typeof payload[key] !== 'boolean') errors.push(`${key.toUpperCase()}_NOT_BOOLEAN`);
+  for (const [key, floor] of Object.entries(AD_FLOORS)) {
+    const value = payload[key];
+    if (value === undefined) continue;
+    // "min/every/grace/interval/cooldown" may only grow; "max" caps may only shrink.
+    const stricter = key.includes('_max_') ? isInt(value, 0, floor) : isInt(value, floor, 100_000);
+    if (!stricter) errors.push(`${key.toUpperCase()}_LOOSER_THAN_SAFETY_FLOOR`);
+  }
+  const limits = payload.rewarded_daily_limits;
+  if (limits !== undefined) {
+    if (!isObject(limits)) errors.push('REWARDED_DAILY_LIMITS_NOT_OBJECT');
+    else for (const [type, value] of Object.entries(limits)) {
+      const rule = AD_REWARD_RULES[type];
+      if (!rule) errors.push(`UNKNOWN_REWARD_TYPE:${type}`);
+      else if (!isInt(value, 0, Math.min(rule.perDay, CURRENCY_REWARDS_PER_DAY))) errors.push(`${type.toUpperCase()}_LIMIT_ABOVE_SERVER_CAP`);
+    }
+  }
+  if (payload.placements !== undefined && (!Array.isArray(payload.placements)
+    || !payload.placements.every((p) => (SAFE_PLACEMENTS as readonly unknown[]).includes(p)))) {
+    errors.push('UNSAFE_PLACEMENT');
+  }
+  return errors;
+}
+
+function validateFlags(payload: Record<string, unknown>, env: { enabled: (flag: Feature) => boolean }): Errors {
+  const errors: Errors = [];
+  unknownKeys(payload, ['disabled'], '', errors);
+  const disabled = payload.disabled;
+  if (!Array.isArray(disabled)) return [...errors, 'DISABLED_NOT_ARRAY'];
+  for (const flag of disabled) {
+    if (!(RUNTIME_FLAGS as readonly unknown[]).includes(flag)) errors.push(`FLAG_NOT_RUNTIME_SAFE:${String(flag)}`);
+  }
+  const off = new Set(disabled as Feature[]);
+  for (const [dependent, requirement] of Object.entries(FLAG_DEPENDENCIES) as [Feature, Feature][]) {
+    if (off.has(requirement) && !off.has(dependent) && env.enabled(dependent)) {
+      errors.push(`FLAG_DEPENDENCY:${dependent}_REQUIRES_${requirement}`);
+    }
+  }
+  return errors;
+}
+
+export function isVersion(value: unknown): value is string {
+  return typeof value === 'string' && /^\d{1,3}\.\d{1,3}\.\d{1,3}$/.test(value);
+}
+
+/** Flags that must also go off when `flag` is switched off (transitive). */
+export function withDependents(flags: Iterable<Feature>): Feature[] {
+  const out = new Set(flags);
+  let grew = true;
+  while (grew) {
+    grew = false;
+    for (const [dependent, requirement] of Object.entries(FLAG_DEPENDENCIES) as [Feature, Feature][]) {
+      if (out.has(requirement) && !out.has(dependent)) { out.add(dependent); grew = true; }
+    }
+  }
+  return [...out];
+}
+
+/** Shallow per-key diff for change previews. */
+export function diff(before: Record<string, unknown>, after: Record<string, unknown>) {
+  const keys = new Set([...Object.keys(before), ...Object.keys(after)]);
+  const changes: { key: string; before: unknown; after: unknown }[] = [];
+  for (const key of keys) {
+    if (JSON.stringify(before[key]) !== JSON.stringify(after[key])) changes.push({ key, before: before[key] ?? null, after: after[key] ?? null });
+  }
+  return changes;
+}

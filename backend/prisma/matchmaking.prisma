@@ -18,6 +18,7 @@ model MatchTicket {
   @@unique([playerId, idempotencyKey])
   @@index([state, skill])
   @@index([playerId, state])
+  @@index([createdAt])
 }
 
 model MatchSession {

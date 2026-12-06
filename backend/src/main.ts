@@ -20,6 +20,8 @@ export async function createApi(): Promise<NestExpressApplication> {
   };
   const app = await NestFactory.create<NestExpressApplication>(AppModule, {
     bodyParser: false,
+    // OS-43: admin HMAC signatures cover the exact request bytes (req.rawBody).
+    rawBody: true,
     logger: new StructuredLogger(loggerOptions[process.env.LOG_LEVEL ?? 'info'] ?? loggerOptions.info),
     abortOnError: false,
   });

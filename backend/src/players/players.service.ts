@@ -1,3 +1,4 @@
+import { activeSuspension, suspendedError } from '../auth/suspension';
 import { Injectable, Logger, type OnApplicationShutdown, type OnModuleInit } from '@nestjs/common';
 import { Prisma, type PlayerProfile } from '@prisma/client';
 import { randomInt } from 'node:crypto';
@@ -75,6 +76,16 @@ export class PlayersService implements OnModuleInit, OnApplicationShutdown {
       const existing = await this.prisma.playerIdentity.findUnique({ where: { firebaseUid: token.uid }, ...shape });
       if (existing) {
         if (existing.player.deletingAt) throw this.unavailable();
+        const suspension = await this.prisma.playerSuspension.findFirst({
+          where: { playerId: existing.player.id, ...activeSuspension() }, select: { endsAt: true },
+        });
+        if (suspension) throw suspendedError(suspension.endsAt);
+        if (!existing.player.profile) {
+          // OS-44: pre-profile accounts get the default public profile so friends and duels can resolve them.
+          existing.player.profile = await this.prisma.playerProfile.upsert({
+            where: { playerId: existing.player.id }, create: { playerId: existing.player.id }, update: {}, select: privateProfile,
+          });
+        }
         return this.format(existing.player, token.firebase.sign_in_provider === 'anonymous' ? 'anonymous' : 'linked');
       }
       try {

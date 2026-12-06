@@ -2981,7 +2981,7 @@ msgid "OS22_PRESENCE_UNKNOWN"
 msgstr "Bilinmiyor"
 
 msgid "OS22_SEARCH_PLACEHOLDER"
-msgstr "Oyuncu koduyla arkadaş bul"
+msgstr "Kullanıcı adı veya arkadaş kodu"
 
 msgid "OS22_SEARCH_TOO_SHORT"
 msgstr "En az 3 karakter gir"
@@ -5357,3 +5357,24 @@ msgstr "Yeni meydan okuman seni bekliyor."
 
 msgid "NOTIF_RETENTION_DAY_30"
 msgstr "Reflex Rush'ı yeniden keşfetmeye hazır mısın?"
+
+msgid "OS43_ERR_ACCOUNT_SUSPENDED"
+msgstr "Bu hesap askıya alındı. Bir hata olduğunu düşünüyorsan destek ekibine yaz."
+
+msgid "NOTIF_SUPPORT_MESSAGE"
+msgstr "Reflex Rush ekibinden bir mesaj."
+
+msgid "OS44_YOUR_USERNAME"
+msgstr "Kullanıcı adı: %s"
+
+msgid "OS44_SEARCH_HINT"
+msgstr "Tam kullanıcı adını ya da OS-ABC234 gibi bir arkadaş kodunu yaz."
+
+msgid "OS44_SEARCH_SELF"
+msgstr "Bu sensin! Kodunu arkadaşlarınla paylaş."
+
+msgid "OS44_ALREADY_FRIENDS"
+msgstr "Zaten arkadaşsınız."
+
+msgid "OS44_DUEL_ALREADY_ACTIVE"
+msgstr "Bu oyuncuyla zaten aktif bir düellon var."

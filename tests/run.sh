@@ -85,6 +85,7 @@ run_godot --script res://tests/os20_1_ranked.gd
 run_godot --script res://tests/os21_daily.gd
 run_godot --script res://tests/os22_friends.gd
 run_godot --script res://tests/os23_duels.gd
+run_godot --script res://tests/os44_identity.gd
 run_godot --script res://tests/os24_seasons.gd
 run_godot --script res://tests/os25_share_deeplink.gd
 run_godot --script res://tests/os25_ads_placement.gd

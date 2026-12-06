@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import { presentPlayer, PUBLIC_PLAYER_SELECT } from '../social/player-identity';
 import { MatchSession, MatchTicket, Prisma } from '@prisma/client';
 import { randomBytes } from 'node:crypto';
 import { ApiError } from '../common/http';
@@ -486,11 +487,11 @@ export class MatchmakingService {
         await this.db.matchSession.updateMany({ where: { id: session.id, state: { in: ACTIVE_SESSION } }, data: { state } });
       }
       const otherId = session.playerAId === playerId ? session.playerBId! : session.playerAId;
-      const other = await this.db.player.findUnique({ where: { id: otherId }, include: { profile: true } });
-      opponent = {
-        kind: 'PLAYER', id: otherId, display_name: other?.profile?.displayName ?? null,
-        avatar_id: other?.profile?.avatarId ?? 'avatar_default', is_bot: false,
-      };
+      const other = await this.db.player.findUnique({ where: { id: otherId }, select: PUBLIC_PLAYER_SELECT });
+      // OS-44: same public identity as friends/duels (resolved name, never null for a live account).
+      opponent = other
+        ? { kind: 'PLAYER', ...presentPlayer(other) }
+        : { kind: 'PLAYER', id: otherId, player_id: otherId, display_name: null, avatar_id: 'avatar_default', is_bot: false };
     } else {
       const profile = BOT_PROFILES[session.botDifficulty as AiDifficulty];
       opponent = {

@@ -1,3 +1,4 @@
+import { activeSuspension, suspendedError } from './suspension';
 import { Injectable, Logger } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { randomInt } from 'node:crypto';
@@ -63,6 +64,7 @@ export class UsernameAuthService {
             passwordHash, recoveryCodeHash, lastLoginAt: new Date(),
           },
         });
+        await this.ensureProfile(playerId);
       } else {
         firebaseUid = await this.firebase.createUser();
         for (let attempt = 0; attempt < 5; attempt += 1) {
@@ -126,12 +128,16 @@ export class UsernameAuthService {
           select: {
             id: true, deletingAt: true, publicCode: true, profile: { select: privateProfile },
             identity: { select: { firebaseUid: true } },
+            suspensions: { where: activeSuspension(), select: { endsAt: true }, take: 1 },
           },
         },
       },
     });
     if (!credential?.player.identity || credential.player.deletingAt) invalidCredentials();
     if (!await verifyPassword(credential.passwordHash, password)) invalidCredentials();
+    // Checked after the password so suspension status is not disclosed to someone without the credentials.
+    const suspension = credential.player.suspensions[0];
+    if (suspension) throw suspendedError(suspension.endsAt);
     await this.db.playerCredential.update({
       where: { id: credential.id },
       data: { lastLoginAt: new Date() },
@@ -175,6 +181,7 @@ export class UsernameAuthService {
       }
       throw error;
     }
+    await this.ensureProfile(player.id);
     const customToken = await this.firebase.createCustomToken(player.firebaseUid, { tv: 0, username: normalized });
     await this.audit(player.id, 'GUEST_UPGRADED', { username: normalized });
     return {
@@ -329,6 +336,11 @@ export class UsernameAuthService {
     const credential = await this.db.playerCredential.findUnique({ where: { playerId } });
     if (!credential) throw new ApiError(404, 'CREDENTIAL_NOT_FOUND', 'Username credentials are not set.');
     return credential;
+  }
+
+  /** OS-44: an upgraded guest keeps its player id, public code and friendships; it must also have a social profile. */
+  private async ensureProfile(playerId: string) {
+    await this.db.playerProfile.upsert({ where: { playerId }, create: { playerId }, update: {} });
   }
 
   private async publicPlayer(playerId: string) {

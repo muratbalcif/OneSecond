@@ -7,7 +7,7 @@ import { Config } from '../config/config';
 import { LeaderboardService } from '../leaderboards/leaderboards.service';
 import { leagueFor, progressTowardNext } from '../ranked/leagues';
 import {
-  leagueLadder, rewardForLeague, SEASON_DEFAULTS, SEASON_RESET, SEASON_REWARDS, softResetRp,
+  leagueLadder, rewardForLeague, rulesFor, SEASON_DEFAULTS, SEASON_RESET, SEASON_REWARDS, softResetRp,
 } from './season-config';
 
 const ACTIVE = 'ACTIVE';
@@ -91,8 +91,8 @@ export class SeasonsService {
       server_time: new Date().toISOString(),
       season: season ? this.publicSeason(season) : null,
       leagues: leagueLadder(),
-      rewards: this.rewardPreview(season?.code ?? 'season_01'),
-      reset: { version: SEASON_RESET.version, factor: SEASON_RESET.factor },
+      rewards: this.rewardPreview(season?.code ?? 'season_01', season),
+      reset: { version: SEASON_RESET.version, factor: rulesFor(season).resetFactor },
     };
   }
 
@@ -103,7 +103,7 @@ export class SeasonsService {
       server_time: new Date().toISOString(),
       season: this.publicSeason(season),
       leagues: leagueLadder(),
-      rewards: this.rewardPreview(season.code),
+      rewards: this.rewardPreview(season.code, season),
     };
   }
 
@@ -144,8 +144,8 @@ export class SeasonsService {
         next_league_min_rp: progress.next?.min_rp ?? null,
         progress_earned: progress.earned,
         progress_required: progress.required,
-        eligibility_matches_required: SEASON_REWARDS.minVerifiedMatches,
-        eligible: rating.verifiedMatches >= SEASON_REWARDS.minVerifiedMatches,
+        eligibility_matches_required: rulesFor(season).minVerifiedMatches,
+        eligible: rating.verifiedMatches >= rulesFor(season).minVerifiedMatches,
       },
       ranks,
       reward: reward ? this.publicReward(reward) : null,
@@ -564,7 +564,7 @@ export class SeasonsService {
   // --- Internals ---
 
   private async finalizePlayer(
-    season: { id: string; code: string; seasonNumber: number },
+    season: { id: string; code: string; seasonNumber: number; rulesConfig?: unknown },
     playerId: string,
   ) {
     await this.db.$transaction(async (tx) => {
@@ -585,7 +585,7 @@ export class SeasonsService {
         },
       });
 
-      const eligible = rating.verifiedMatches >= SEASON_REWARDS.minVerifiedMatches;
+      const eligible = rating.verifiedMatches >= rulesFor(season).minVerifiedMatches;
       if (!eligible) {
         await tx.seasonReward.upsert({
           where: { seasonId_playerId: { seasonId: season.id, playerId } },
@@ -610,7 +610,7 @@ export class SeasonsService {
         return;
       }
 
-      const reward = rewardForLeague(finalLeague, season.code);
+      const reward = rewardForLeague(finalLeague, season.code, rulesFor(season));
       await tx.seasonReward.upsert({
         where: { seasonId_playerId: { seasonId: season.id, playerId } },
         create: {
@@ -770,7 +770,8 @@ export class SeasonsService {
         orderBy: { season: { seasonNumber: 'desc' } },
       });
       if (previous?.finalRating != null) {
-        initial = softResetRp(previous.finalRating);
+        const own = await db.competitiveSeason.findUnique({ where: { id: season.id }, select: { rulesConfig: true } });
+        initial = softResetRp(previous.finalRating, rulesFor(own).resetFactor);
         applySoftReset = true;
       } else {
         initial = 0;
@@ -917,22 +918,24 @@ export class SeasonsService {
     };
   }
 
-  private rewardPreview(seasonCode: string) {
-    return Object.entries(SEASON_REWARDS.byLeague).map(([league]) => {
-      const reward = rewardForLeague(league, seasonCode);
+  private rewardPreview(seasonCode: string, season?: { rulesConfig?: unknown } | null) {
+    const rules = rulesFor(season);
+    return Object.entries(rules.byLeague).map(([league]) => {
+      const reward = rewardForLeague(league, seasonCode, rules);
       return { league, sc: reward.sc, cosmetics: reward.cosmetics };
     });
   }
 
   private estimateReward(
-    season: { code: string },
+    season: { code: string; rulesConfig?: unknown },
     rating: { currentLeague: string; verifiedMatches: number },
   ) {
-    const eligible = rating.verifiedMatches >= SEASON_REWARDS.minVerifiedMatches;
-    const reward = rewardForLeague(rating.currentLeague, season.code);
+    const rules = rulesFor(season);
+    const eligible = rating.verifiedMatches >= rules.minVerifiedMatches;
+    const reward = rewardForLeague(rating.currentLeague, season.code, rules);
     return {
       eligible,
-      matches_remaining: Math.max(0, SEASON_REWARDS.minVerifiedMatches - rating.verifiedMatches),
+      matches_remaining: Math.max(0, rules.minVerifiedMatches - rating.verifiedMatches),
       league: rating.currentLeague,
       sc: eligible ? reward.sc : 0,
       cosmetics: eligible ? reward.cosmetics : [],

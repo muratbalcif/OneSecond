@@ -83,7 +83,18 @@ export const CATALOG = {
     text: { en: "Ready to rediscover Reflex Rush?", tr: "Reflex Rush'ı yeniden keşfetmeye hazır mısın?" } },
   CAMPAIGN_ANNOUNCEMENT: { category: 'announcements', engagement: true, destination: 'HOME', ttlSeconds: 2 * DAY, push: true, version: 1,
     text: { en: '{body}', tr: '{body}' } },
+  /** OS-43A: individual message from the support team (admin API). Inbox always; push follows the announcements preference. */
+  SUPPORT_MESSAGE: { category: 'announcements', engagement: false, destination: 'NOTIFICATION_CENTER', ttlSeconds: 3 * DAY, push: true, version: 1,
+    text: { en: '{body}', tr: '{body}' } },
 } as const satisfies Record<string, CatalogEntry>;
+
+/** Types whose title/body come from per-locale payload fields (title_en, body_en, title_tr, body_tr). */
+export const FREE_TEXT_TYPES: readonly string[] = ['CAMPAIGN_ANNOUNCEMENT', 'SUPPORT_MESSAGE'];
+
+export function localizedParams(type: string, locale: Locale, payload: Record<string, unknown>): Record<string, unknown> {
+  if (!FREE_TEXT_TYPES.includes(type)) return {};
+  return { title: payload[`title_${locale}`], body: payload[`body_${locale}`] };
+}
 
 export type NotificationType = keyof typeof CATALOG;
 
@@ -127,7 +138,7 @@ export function render(type: NotificationType, locale: Locale, params: Record<st
     const value = params[key];
     return typeof value === 'string' || typeof value === 'number' ? String(value).slice(0, 160) : '';
   });
-  const title = typeof params.title === 'string' && type === 'CAMPAIGN_ANNOUNCEMENT' ? params.title.slice(0, 80) : 'Reflex Rush';
+  const title = typeof params.title === 'string' && FREE_TEXT_TYPES.includes(type) ? params.title.slice(0, 80) : 'Reflex Rush';
   return { title, body };
 }
 

@@ -7,22 +7,11 @@ import { ApiError } from '../common/http';
 import { RedisService } from '../common/redis.service';
 import { CompetitionService } from '../competitive-runs/competition.service';
 import { RANKED_CATALOG_VERSION, RANKED_SESSION_DURATION_MS } from '../competitive-runs/catalog';
-import { levelFor } from '../leaderboards/leaderboards.service';
+import { normalizeFriendCode, presentPlayer, PUBLIC_PLAYER_SELECT as publicPlayer, type PublicPlayer } from './player-identity';
 import { DUEL_LIMITS } from './duel-limits';
 import { DUEL_REWARDS } from './duel-rewards';
 
-const publicPlayer = {
-  id: true, publicCode: true,
-  profile: {
-    select: {
-      displayName: true, avatarId: true, country: true, publicProfile: true,
-      showOnlineStatus: true, showCountry: true, showPublicStats: true, duelInvites: true,
-    },
-  },
-  progression: { select: { snapshot: true } },
-  rankedRating: { select: { ratingPoints: true, league: true } },
-} satisfies Prisma.PlayerSelect;
-type PublicPlayer = Prisma.PlayerGetPayload<{ select: typeof publicPlayer }>;
+
 
 type MatchStats = {
   correct: number;
@@ -52,11 +41,6 @@ function input(value: unknown): Record<string, unknown> {
   return value as Record<string, unknown>;
 }
 
-function xpFrom(snapshot: unknown): number {
-  if (!snapshot || typeof snapshot !== 'object' || Array.isArray(snapshot)) return 0;
-  const profile = (snapshot as { profile?: { total_xp?: unknown } }).profile;
-  return typeof profile?.total_xp === 'number' ? profile.total_xp : 0;
-}
 
 export function compareResults(
   a: { score: number; correct: number; timeouts: number; reaction: number | null },
@@ -92,19 +76,7 @@ export class DuelsService {
   }
 
   private present(player: PublicPlayer) {
-    return {
-      id: player.id,
-      public_code: player.publicCode,
-      publicCode: player.publicCode,
-      display_name: player.profile?.displayName ?? null,
-      displayName: player.profile?.displayName ?? null,
-      avatar_id: player.profile?.avatarId ?? 'avatar_default',
-      avatarId: player.profile?.avatarId ?? 'avatar_default',
-      country: player.profile?.showCountry === false ? null : (player.profile?.country ?? null),
-      level: levelFor(xpFrom(player.progression?.snapshot)),
-      league: player.rankedRating?.league ?? 'bronze',
-      rating_points: player.rankedRating?.ratingPoints ?? 0,
-    };
+    return presentPlayer(player);
   }
 
   private async unblocked(db: Prisma.TransactionClient, a: string, b: string) {
@@ -115,12 +87,15 @@ export class DuelsService {
     }
   }
 
-  private async requireFriendTarget(db: Prisma.TransactionClient, owner: string, code: unknown) {
-    if (typeof code !== 'string' || !/^OS-[A-Z0-9]{6}$/i.test(code)) {
+  /** OS-44: canonical `player_id` first; `publicCode` (any accepted spelling) for older releases. */
+  private async requireFriendTarget(db: Prisma.TransactionClient, owner: string, body: Record<string, unknown>) {
+    const id = body.player_id ?? body.playerId;
+    const code = normalizeFriendCode(body.publicCode ?? body.public_code);
+    if (!(typeof id === 'string' && id) && !code) {
       throw new ApiError(400, 'INVALID_PLAYER_CODE', 'The requested social action is unavailable.');
     }
-    const target = await db.player.findUnique({
-      where: { publicCode: code.toUpperCase() }, include: { profile: true },
+    const target = await db.player.findFirst({
+      where: typeof id === 'string' && id ? { id: safeId(id) } : { publicCode: code! }, include: { profile: true },
     });
     if (!target || target.deletingAt || target.id === owner || !target.profile) {
       throw new ApiError(404, 'PLAYER_UNAVAILABLE', 'The requested social action is unavailable.');
@@ -173,7 +148,7 @@ export class DuelsService {
     this.config.require('FEATURE_FRIENDS');
     const body = input(raw);
     return this.serial(async (tx) => {
-      const inviteeId = await this.requireFriendTarget(tx, creatorId, body.publicCode);
+      const inviteeId = await this.requireFriendTarget(tx, creatorId, body);
       const now = new Date();
       const declined = await tx.duel.findFirst({
         where: {
@@ -221,9 +196,11 @@ export class DuelsService {
       await this.notify(tx, inviteeId, 'DUEL_INVITED', row.id, {
         duel_id: row.id, from_player_id: creatorId,
       });
+      const invitee = await tx.player.findUnique({ where: { id: inviteeId }, select: publicPlayer });
       return {
         id: row.id, state: row.state, duration_ms: row.durationMs,
         expires_at: row.expiresAt, ruleset_version: row.rulesetVersion, rounds: DUEL_LIMITS.rounds,
+        opponent: invitee ? this.present(invitee) : null,
       };
     });
   }
@@ -321,7 +298,7 @@ export class DuelsService {
     const other = duel.creatorId === playerId ? duel.inviteeId : duel.creatorId;
     const opponent = await this.db.player.findUnique({ where: { id: other } });
     if (!opponent) throw new ApiError(404, 'PLAYER_UNAVAILABLE', 'The requested social action is unavailable.');
-    const created = await this.invite(playerId, { publicCode: opponent.publicCode });
+    const created = await this.invite(playerId, { player_id: opponent.id });
     await this.serial(async (tx) => {
       await this.notify(tx, opponent.id, 'DUEL_REMATCH_INVITED', created.id, {
         duel_id: created.id, from_player_id: playerId, previous_duel_id: id,

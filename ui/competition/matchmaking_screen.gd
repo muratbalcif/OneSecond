@@ -431,8 +431,8 @@ func _show_found(session: Dictionary) -> void:
 	else:
 		other = VBoxContainer.new()
 		other.add_child(UI.avatar(ProgressionDashboardView.avatar_texture(str(opponent.get("avatar_id", ""))), 84, UI.MINT))
-		var display: String = str(opponent.get("display_name", ""))
-		var person := T.label(_body, display if not display.is_empty() else "OS37_OPPONENT", 13.0, UI.TEXT, 0.6)
+		var person := T.label(_body, PlayerIdentity.display_name(opponent, "OS37_OPPONENT"), 13.0, UI.TEXT, 0.6)
+		person.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 		person.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		other.add_child(person)
 	column.add_child(_versus(other))

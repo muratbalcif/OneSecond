@@ -117,6 +117,8 @@ Gereken koşullar: Firebase `admin` custom claim + `FEATURE_NOTIFICATION_ADMIN`.
 
 | Uç nokta | Açıklama |
 |---|---|
+> **OS-43A notu:** Bu uçlar artık HMAC + RBAC korumalı `/api/v1/admin/notifications/*` altındadır (Firebase `admin` claim'i kullanılmaz). Test gönderimi yalnız `ADMIN_TEST_PLAYER_IDS` oyuncularına gider; durum geçişleri `reason` ister. Güncel sözleşme: `OS43_ADMIN_API_CONTRACT.md`.
+
 | `GET /admin/notifications/campaigns` | Liste |
 | `POST /admin/notifications/campaigns` | `{name, title_en, body_en, title_tr, body_tr, destination?, audience?, scheduled_at?}` |
 | `GET /admin/notifications/campaigns/:id/preview` | EN/TR metin + hedef kitle sayısı (kimlik yok) |
