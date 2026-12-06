@@ -5378,3 +5378,153 @@ msgstr "Zaten arkadaşsınız."
 
 msgid "OS44_DUEL_ALREADY_ACTIVE"
 msgstr "Bu oyuncuyla zaten aktif bir düellon var."
+
+msgid "OS10_ACCEPT"
+msgstr "Kabul Et"
+
+msgid "OS10_ADD_FRIEND"
+msgstr "Arkadaş Ekle"
+
+msgid "OS10_ALLOW_REQUESTS"
+msgstr "Arkadaşlık isteklerine izin ver"
+
+msgid "OS10_BLOCK"
+msgstr "Engelle"
+
+msgid "OS10_BLOCKED"
+msgstr "Engellenen oyuncular"
+
+msgid "OS10_DECLINE"
+msgstr "Reddet"
+
+msgid "OS10_INCOMING"
+msgstr "Gelen"
+
+msgid "OS10_OUTGOING"
+msgstr "Gönderilen"
+
+msgid "OS10_REMOVE_FRIEND"
+msgstr "Arkadaşlıktan Çıkar"
+
+msgid "OS10_REPORT"
+msgstr "Bildir"
+
+msgid "OS10_REPORT_DETAILS"
+msgstr "Ne oldu?"
+
+msgid "OS10_SEARCH"
+msgstr "Ara"
+
+msgid "OS10_SEND_REPORT"
+msgstr "Bildirimi Gönder"
+
+msgid "OS10_UNBLOCK"
+msgstr "Engeli Kaldır"
+
+msgid "OS10_REMATCH"
+msgstr "Rövanş"
+
+msgid "OS10_DUEL_UNAVAILABLE"
+msgstr "Bu düello artık mevcut değil."
+
+msgid "OS10_TICKET_INVALID"
+msgstr "Oyun başlatılamadı. Lütfen tekrar dene."
+
+msgid "OS45_CONFIRM_BLOCK"
+msgstr "%s engellensin mi? Seni bulamaz, ekleyemez ve meydan okuyamaz."
+
+msgid "OS45_CONFIRM_REMOVE"
+msgstr "%s arkadaşlarından çıkarılsın mı?"
+
+msgid "OS45_DAYS_SHORT"
+msgstr "%d g"
+
+msgid "OS45_HOURS_SHORT"
+msgstr "%d sa"
+
+msgid "OS45_MINUTES_SHORT"
+msgstr "%d dk"
+
+msgid "OS45_LAST_SEEN"
+msgstr "%s önce görüldü"
+
+msgid "OS45_EMPTY_FRIENDS_HINT"
+msgstr "İlk arkadaşını eklemek için yukarıdan kullanıcı adı veya arkadaş kodu ara."
+
+msgid "OS45_EMPTY_INCOMING"
+msgstr "Gelen istek yok"
+
+msgid "OS45_EMPTY_OUTGOING"
+msgstr "Gönderilen istek yok"
+
+msgid "OS45_EMPTY_REQUESTS_HINT"
+msgstr "Sen veya diğer oyuncular istek gönderdiğinde burada görünür."
+
+msgid "OS45_FRIENDS_RANKING"
+msgstr "Arkadaş sıralaması"
+
+msgid "OS45_FRIENDS_SUBTITLE"
+msgstr "Arkadaş ekle, istekleri yönet ve meydan oku."
+
+msgid "OS45_FRIEND_CODE"
+msgstr "Arkadaş Kodu"
+
+msgid "OS45_FRIEND_CODE_INFO"
+msgstr "Bu kodu veya kullanıcı adını paylaş. Arkadaşların seni eklemek için bunlardan birini aramaya yapıştırabilir."
+
+msgid "OS45_FULL_LEADERBOARD"
+msgstr "Tüm sıralamalar"
+
+msgid "OS45_GOT_IT"
+msgstr "Anladım"
+
+msgid "OS45_LEVEL_SHORT"
+msgstr "Sv. %d"
+
+msgid "OS45_MORE_ACTIONS"
+msgstr "Diğer işlemler"
+
+msgid "OS45_MY_FRIENDS"
+msgstr "Arkadaşlarım"
+
+msgid "OS45_NO_BLOCKED"
+msgstr "Kimseyi engellemedin."
+
+msgid "OS45_PENDING_COUNT"
+msgstr "%d bekleyen istek"
+
+msgid "OS45_REPORT_PROMPT"
+msgstr "%s adlı oyuncuyu moderasyon ekibine bildir."
+
+msgid "OS45_REPORT_SENT"
+msgstr "Bildirim gönderildi. Teşekkürler."
+
+msgid "OS45_REQUEST_SENT"
+msgstr "İstek Gönderildi"
+
+msgid "OS45_SAVED"
+msgstr "Kaydedildi"
+
+msgid "OS45_SEARCH_RESULTS"
+msgstr "Arama Sonuçları"
+
+msgid "OS45_STATS_HIDDEN"
+msgstr "Bu oyuncu istatistiklerini gizli tutuyor."
+
+msgid "OS45_STAT_ACCURACY"
+msgstr "İsabet"
+
+msgid "OS45_STAT_BEST_SCORE"
+msgstr "En iyi skor"
+
+msgid "OS45_STAT_HIGHEST_LEAGUE"
+msgstr "En yüksek lig"
+
+msgid "OS45_STAT_RANKED_GAMES"
+msgstr "Dereceli maç"
+
+msgid "OS45_TAB_RANKING"
+msgstr "Sıralama"
+
+msgid "OS45_YOUR_PROFILE"
+msgstr "Profilin"

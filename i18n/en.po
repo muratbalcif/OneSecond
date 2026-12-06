@@ -5378,3 +5378,153 @@ msgstr "You're already friends."
 
 msgid "OS44_DUEL_ALREADY_ACTIVE"
 msgstr "You already have an active duel with this player."
+
+msgid "OS10_ACCEPT"
+msgstr "Accept"
+
+msgid "OS10_ADD_FRIEND"
+msgstr "Add Friend"
+
+msgid "OS10_ALLOW_REQUESTS"
+msgstr "Allow friend requests"
+
+msgid "OS10_BLOCK"
+msgstr "Block"
+
+msgid "OS10_BLOCKED"
+msgstr "Blocked players"
+
+msgid "OS10_DECLINE"
+msgstr "Decline"
+
+msgid "OS10_INCOMING"
+msgstr "Incoming"
+
+msgid "OS10_OUTGOING"
+msgstr "Sent"
+
+msgid "OS10_REMOVE_FRIEND"
+msgstr "Remove Friend"
+
+msgid "OS10_REPORT"
+msgstr "Report"
+
+msgid "OS10_REPORT_DETAILS"
+msgstr "What happened?"
+
+msgid "OS10_SEARCH"
+msgstr "Search"
+
+msgid "OS10_SEND_REPORT"
+msgstr "Send Report"
+
+msgid "OS10_UNBLOCK"
+msgstr "Unblock"
+
+msgid "OS10_REMATCH"
+msgstr "Rematch"
+
+msgid "OS10_DUEL_UNAVAILABLE"
+msgstr "This duel is no longer available."
+
+msgid "OS10_TICKET_INVALID"
+msgstr "This game could not be started. Please try again."
+
+msgid "OS45_CONFIRM_BLOCK"
+msgstr "Block %s? They won't be able to find you, add you or challenge you."
+
+msgid "OS45_CONFIRM_REMOVE"
+msgstr "Remove %s from your friends?"
+
+msgid "OS45_DAYS_SHORT"
+msgstr "%d d"
+
+msgid "OS45_HOURS_SHORT"
+msgstr "%d h"
+
+msgid "OS45_MINUTES_SHORT"
+msgstr "%d min"
+
+msgid "OS45_LAST_SEEN"
+msgstr "Last seen %s ago"
+
+msgid "OS45_EMPTY_FRIENDS_HINT"
+msgstr "Search a username or friend code above to add your first friend."
+
+msgid "OS45_EMPTY_INCOMING"
+msgstr "No incoming requests"
+
+msgid "OS45_EMPTY_OUTGOING"
+msgstr "No sent requests"
+
+msgid "OS45_EMPTY_REQUESTS_HINT"
+msgstr "Requests appear here when you or other players send them."
+
+msgid "OS45_FRIENDS_RANKING"
+msgstr "Friends ranking"
+
+msgid "OS45_FRIENDS_SUBTITLE"
+msgstr "Add friends, manage requests and challenge them."
+
+msgid "OS45_FRIEND_CODE"
+msgstr "Friend Code"
+
+msgid "OS45_FRIEND_CODE_INFO"
+msgstr "Share this code or your username. Friends can paste either into search to add you."
+
+msgid "OS45_FULL_LEADERBOARD"
+msgstr "Full leaderboards"
+
+msgid "OS45_GOT_IT"
+msgstr "Got it"
+
+msgid "OS45_LEVEL_SHORT"
+msgstr "Lv. %d"
+
+msgid "OS45_MORE_ACTIONS"
+msgstr "More actions"
+
+msgid "OS45_MY_FRIENDS"
+msgstr "My Friends"
+
+msgid "OS45_NO_BLOCKED"
+msgstr "You haven't blocked anyone."
+
+msgid "OS45_PENDING_COUNT"
+msgstr "%d pending requests"
+
+msgid "OS45_REPORT_PROMPT"
+msgstr "Report %s to the moderation team."
+
+msgid "OS45_REPORT_SENT"
+msgstr "Report sent. Thank you."
+
+msgid "OS45_REQUEST_SENT"
+msgstr "Request Sent"
+
+msgid "OS45_SAVED"
+msgstr "Saved"
+
+msgid "OS45_SEARCH_RESULTS"
+msgstr "Search Results"
+
+msgid "OS45_STATS_HIDDEN"
+msgstr "This player keeps their statistics private."
+
+msgid "OS45_STAT_ACCURACY"
+msgstr "Accuracy"
+
+msgid "OS45_STAT_BEST_SCORE"
+msgstr "Best score"
+
+msgid "OS45_STAT_HIGHEST_LEAGUE"
+msgstr "Highest league"
+
+msgid "OS45_STAT_RANKED_GAMES"
+msgstr "Ranked games"
+
+msgid "OS45_TAB_RANKING"
+msgstr "Ranking"
+
+msgid "OS45_YOUR_PROFILE"
+msgstr "Your Profile"
