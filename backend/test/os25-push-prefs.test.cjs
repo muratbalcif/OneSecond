@@ -7,14 +7,13 @@ const fs = require('node:fs');
 
 describe('OS-25 push + revoke contracts', () => {
   it('push service blocks secret-looking payload keys', () => {
-    const source = fs.readFileSync(
-      path.join(__dirname, '../src/notifications/push.service.ts'),
-      'utf8',
-    );
-    assert.match(source, /token\|secret\|password\|authorization\|receipt/i);
-    assert.match(source, /FCM_CREDENTIALS_MISSING/);
-    assert.match(source, /PREFS_OR_QUIET/);
-    assert.match(source, /sendEachForMulticast/);
+    // OS-40 split the worker: sanitising in outbox.ts, policy reasons in policy.ts, FCM in fcm.ts.
+    const read = (file) => fs.readFileSync(path.join(__dirname, '../src/notifications', file), 'utf8');
+    assert.match(read('outbox.ts'), /token\|secret\|password\|authorization\|receipt/i);
+    assert.match(read('push.service.ts'), /FCM_CREDENTIALS_MISSING/);
+    assert.match(read('policy.ts'), /PREFS_DISABLED/);
+    assert.match(read('policy.ts'), /QUIET_HOURS/);
+    assert.match(read('fcm.ts'), /sendEachForMulticast/);
   });
 
   it('purchase grant revoke never claws back wallet SC', () => {

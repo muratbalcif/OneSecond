@@ -87,6 +87,8 @@ func _run() -> void:
 		await preload("res://tests/os47_iap_availability.gd").new().run(self, check, directory)
 	elif arguments[0] == "os48":
 		await preload("res://tests/os48_ads_completion.gd").new().run(self, check, directory)
+	elif arguments[0] == "os49":
+		await preload("res://tests/os49_notifications.gd").new().run(self, check, directory)
 	elif arguments[0] == "os36":
 		await preload("res://tests/os36_challenges.gd").new().run(self, check, directory)
 	elif arguments[0] == "os35":

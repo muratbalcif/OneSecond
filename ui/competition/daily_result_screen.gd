@@ -5,6 +5,7 @@ var receipt: Dictionary = {}
 
 func _ready() -> void:
 	super()
+	NotificationService.maybe_prompt.call_deferred(&"daily", self) # OS-40 permission explainer moment
 	header("OS21_RESULT_TITLE", SceneRouter.daily_dashboard)
 	if receipt.is_empty():
 		ProgressionWidgets.text(content, "OS19_REQUEST_FAILED")

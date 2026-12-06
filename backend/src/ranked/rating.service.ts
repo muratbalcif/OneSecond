@@ -270,6 +270,14 @@ export class RankedRatingService {
       db, playerId, seasonId, computed.new_rating, computed.new_league,
     );
 
+    if (leagueFor(computed.new_rating).min_rp > leagueFor(current.ratingPoints).min_rp) {
+      // OS-40: one promotion notice per league per season, committed with the rating change.
+      const { raiseNotification } = await import('../notifications/outbox');
+      await raiseNotification(db, playerId, 'RANK_PROMOTION', `rank_promotion:${seasonId ?? 'none'}:${computed.new_league}`, {
+        league_id: computed.new_league,
+      });
+    }
+
     return {
       previous_rating: current.ratingPoints,
       rating_delta: computed.delta,

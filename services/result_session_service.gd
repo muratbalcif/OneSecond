@@ -17,6 +17,7 @@ func _ready() -> void:
 
 func capture_from_gameplay(controller: GameController, previous_best: int, result_token: int,
 		progression_baseline: Dictionary) -> ResultSession:
+	NotificationService.note_game_completed()
 	var session := ResultSession.new()
 	session.session_id = controller.run_id()
 	session.mode_id = controller.configuration.mode_id

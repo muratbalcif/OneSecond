@@ -1,53 +1,86 @@
 import { Injectable, Logger, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
+import { randomUUID } from 'node:crypto';
 import { ApiError } from '../common/http';
+import type { Feature } from '../common/features';
 import { PrismaService } from '../common/prisma.service';
 import { Config } from '../config/config';
+import {
+  CATALOG, catalogType, deepLink, leagueName, normalizeLocale, render, type Category, type NotificationType,
+} from './catalog';
+import { FirebaseMessagingProvider, isDeadToken, isRetryable, type PushProvider } from './fcm';
+import { applyPrefsPatch, backoffMs, decide, normalizePrefs, validTimezone, type NotificationPrefs } from './policy';
 
+/** Pre-OS-40 preference shape, still returned for old clients. */
 export const DEFAULT_PUSH_PREFS = {
-  social: true,
-  duels: true,
-  daily: true,
-  seasons: true,
-  quiet_hours_start: null as number | null,
-  quiet_hours_end: null as number | null,
-  daily_reminder_hour: 9,
-  timezone: 'UTC',
+  social: true, duels: true, daily: true, seasons: true,
+  quiet_hours_start: null as number | null, quiet_hours_end: null as number | null,
+  daily_reminder_hour: 9, timezone: 'UTC',
 };
 
-const KIND_CATEGORY: Record<string, keyof typeof DEFAULT_PUSH_PREFS> = {
-  friend_request: 'social',
-  friend_accepted: 'social',
-  DUEL_INVITED: 'duels',
-  DUEL_ACCEPTED: 'duels',
-  DUEL_OPPONENT_COMPLETED: 'duels',
-  DUEL_COMPLETED: 'duels',
-  DUEL_EXPIRING: 'duels',
-  DAILY_CHALLENGE_NEW: 'daily',
-  DAILY_STREAK_REMINDER: 'daily',
-  SEASON_STARTED: 'seasons',
-  SEASON_ENDING: 'seasons',
-  SEASON_COMPLETED: 'seasons',
-  SEASON_REWARD_GRANTED: 'seasons',
+export const CATEGORY_FLAGS: Record<Category, Feature | null> = {
+  social: 'FEATURE_NOTIFICATION_SOCIAL',
+  duels: 'FEATURE_NOTIFICATION_DUELS',
+  challenges: 'FEATURE_NOTIFICATION_CHALLENGES',
+  rewards: 'FEATURE_NOTIFICATION_REWARDS',
+  seasons: 'FEATURE_NOTIFICATION_SEASONS',
+  achievements: null,
+  reminders: 'FEATURE_NOTIFICATION_RETENTION',
+  announcements: 'FEATURE_NOTIFICATION_CAMPAIGNS',
 };
+
+const PERMISSIONS = ['granted', 'denied', 'not_determined', 'provisional', 'unknown'];
+const LEASE_MS = 120_000;
+
+export interface DeviceInput {
+  installation_id?: string;
+  device_id?: string;
+  platform?: string;
+  push_token?: string | null;
+  app_version?: string;
+  build_number?: string;
+  locale?: string;
+  timezone?: string;
+  permission?: string;
+  enabled?: boolean;
+}
+
+interface OutboxRow {
+  id: string;
+  playerId: string;
+  kind: string;
+  dedupeKey: string;
+  payload: Prisma.JsonValue;
+  attempts: number;
+  expiresAt: Date | null;
+  campaignId: string | null;
+  createdAt: Date;
+}
+
+/** Extra eligibility checks run right before dispatch (wired by EngagementService). */
+export type EligibilityCheck = (row: { playerId: string; kind: string; payload: Record<string, unknown>; createdAt: Date }) => Promise<boolean>;
 
 @Injectable()
 export class PushService implements OnModuleInit, OnModuleDestroy {
   private readonly log = new Logger(PushService.name);
   private timer?: ReturnType<typeof setInterval>;
-  private running?: Promise<void>;
+  private running?: Promise<unknown>;
+  readonly workerId = `w-${randomUUID().slice(0, 8)}`;
+  provider: PushProvider = new FirebaseMessagingProvider();
+  eligibility?: EligibilityCheck;
+  /** Hooks run on each worker tick before draining (scheduler, retention, campaigns). */
+  readonly tickHooks: Array<(now: Date) => Promise<unknown>> = [];
 
   constructor(private readonly db: PrismaService, private readonly config: Config) {}
 
   onModuleInit(): void {
-    if (!this.config.enabled('FEATURE_ONLINE_AUTH')) return;
+    if (!this.config.notificationWorkerEnabled) return;
     this.timer = setInterval(() => {
       if (this.running) return;
-      this.running = this.drain()
-        .then(() => undefined)
-        .catch((error) => this.log.warn(`Push drain failed: ${String(error)}`))
+      this.running = this.tick()
+        .catch((error) => this.log.warn(`Notification worker tick failed: ${errorName(error)}`))
         .finally(() => { this.running = undefined; });
-    }, 20_000);
+    }, this.config.notificationWorkerIntervalSeconds * 1000);
     this.timer.unref();
   }
 
@@ -56,49 +89,87 @@ export class PushService implements OnModuleInit, OnModuleDestroy {
     await this.running;
   }
 
-  async registerDevice(playerId: string, input: {
-    device_id: string;
-    platform: string;
-    push_token?: string;
-    app_version?: string;
-  }) {
-    if (!input.device_id || input.device_id.length > 128) {
-      throw new ApiError(400, 'INVALID_DEVICE', 'Device id is invalid.');
+  async tick(now = new Date()) {
+    for (const hook of this.tickHooks) {
+      await hook(now).catch((error) => this.log.warn(`Notification hook failed: ${errorName(error)}`));
     }
-    const platform = ['android', 'ios'].includes(input.platform) ? input.platform : 'unknown';
-    const pushToken = input.push_token?.trim() || null;
-    if (pushToken && pushToken.length > 512) {
-      throw new ApiError(400, 'INVALID_PUSH_TOKEN', 'Push token is invalid.');
-    }
-    // Account switch: detach token from other players.
-    if (pushToken) {
-      await this.db.playerDevice.updateMany({
-        where: { pushToken, NOT: { playerId } },
-        data: { pushToken: null, pushEnabled: false },
-      });
-    }
-    await this.db.playerDevice.upsert({
-      where: { playerId_deviceId: { playerId, deviceId: input.device_id } },
-      create: {
-        playerId,
-        deviceId: input.device_id,
-        platform,
-        pushToken,
-        pushEnabled: Boolean(pushToken),
-        appVersion: input.app_version?.slice(0, 32),
-        lastSeenAt: new Date(),
-      },
-      update: {
-        platform,
-        pushToken,
-        pushEnabled: Boolean(pushToken),
-        appVersion: input.app_version?.slice(0, 32),
-        lastSeenAt: new Date(),
-      },
-    });
-    return { registered: true };
+    return this.drain(now);
   }
 
+  // ---------------------------------------------------------------- devices
+
+  async registerDevice(playerId: string, input: DeviceInput) {
+    const installationId = (input.installation_id ?? input.device_id ?? '').trim();
+    if (!installationId || installationId.length > 128) {
+      throw new ApiError(400, 'INVALID_DEVICE', 'Device id is invalid.');
+    }
+    const platform = ['android', 'ios'].includes(input.platform ?? '') ? input.platform! : 'unknown';
+    const pushToken = typeof input.push_token === 'string' ? input.push_token.trim() || null : null;
+    if (pushToken && (pushToken.length > 512 || /\s/.test(pushToken))) {
+      throw new ApiError(400, 'INVALID_PUSH_TOKEN', 'Push token is invalid.');
+    }
+    const permission = PERMISSIONS.includes(input.permission ?? '') ? input.permission! : 'unknown';
+    const enabled = input.enabled !== false && permission !== 'denied';
+    const timezone = validTimezone(input.timezone) ? input.timezone : null;
+    const locale = typeof input.locale === 'string' ? input.locale.slice(0, 16) : null;
+    const now = new Date();
+    await this.db.$transaction(async (tx) => {
+      // Account switch / reinstall: this installation and this token belong to exactly one player. Older players'
+      // rows lose the token, so their queued messages can never reach this device.
+      await tx.playerDevice.updateMany({
+        where: { deviceId: installationId, NOT: { playerId } },
+        data: { pushToken: null, pushEnabled: false },
+      });
+      if (pushToken) {
+        await tx.playerDevice.updateMany({
+          where: { pushToken, NOT: { playerId, deviceId: installationId } },
+          data: { pushToken: null, pushEnabled: false },
+        });
+      }
+      const existing = await tx.playerDevice.findUnique({
+        where: { playerId_deviceId: { playerId, deviceId: installationId } },
+        select: { pushToken: true },
+      });
+      // A heartbeat without a token keeps the stored token (unless the OS permission is gone).
+      const token = pushToken ?? (permission === 'denied' ? null : existing?.pushToken ?? null);
+      const data = {
+        platform,
+        pushToken: token,
+        pushEnabled: Boolean(token) && enabled,
+        appVersion: input.app_version?.slice(0, 32),
+        buildNumber: input.build_number?.slice(0, 16),
+        locale,
+        timezone,
+        permission,
+        lastSeenAt: now,
+        ...(pushToken && pushToken !== existing?.pushToken ? { tokenUpdatedAt: now } : {}),
+      };
+      await tx.playerDevice.upsert({
+        where: { playerId_deviceId: { playerId, deviceId: installationId } },
+        create: { playerId, deviceId: installationId, ...data, tokenUpdatedAt: pushToken ? now : null },
+        update: data,
+      });
+      if (timezone || locale) {
+        await tx.playerEngagementState.upsert({
+          where: { playerId },
+          create: { playerId, timezone: timezone ?? 'UTC', locale: normalizeLocale(locale) },
+          update: { ...(timezone ? { timezone } : {}), ...(locale ? { locale: normalizeLocale(locale) } : {}) },
+        });
+      }
+    });
+    return { registered: true, installation_id: installationId, push_enabled: Boolean(pushToken) && enabled };
+  }
+
+  async updateDevice(playerId: string, installationId: string, input: DeviceInput) {
+    const found = await this.db.playerDevice.findUnique({
+      where: { playerId_deviceId: { playerId, deviceId: installationId } },
+      select: { platform: true },
+    });
+    if (!found) throw new ApiError(404, 'DEVICE_NOT_FOUND', 'Device is not registered.');
+    return this.registerDevice(playerId, { platform: found.platform, ...input, installation_id: installationId });
+  }
+
+  /** Logout: the device stops receiving this player's messages immediately. */
   async unregisterDevice(playerId: string, deviceId: string) {
     await this.db.playerDevice.updateMany({
       where: { playerId, deviceId },
@@ -107,232 +178,268 @@ export class PushService implements OnModuleInit, OnModuleDestroy {
     return { unregistered: true };
   }
 
-  async preferences(playerId: string) {
+  // ------------------------------------------------------------ preferences
+
+  async notificationPrefs(playerId: string): Promise<NotificationPrefs> {
     const settings = await this.db.playerSettings.findUnique({ where: { playerId } });
     const values = (settings?.values ?? {}) as Record<string, unknown>;
-    const push = (values.push ?? {}) as Record<string, unknown>;
-    return { preferences: { ...DEFAULT_PUSH_PREFS, ...push } };
+    return normalizePrefs(values.push);
+  }
+
+  /** Legacy GET/PUT shape (pre-OS-40 clients) plus the full OS-40 shape under `notification_preferences`. */
+  async preferences(playerId: string) {
+    const prefs = await this.notificationPrefs(playerId);
+    return {
+      preferences: {
+        ...DEFAULT_PUSH_PREFS,
+        social: prefs.social, duels: prefs.duels, daily: prefs.challenges, seasons: prefs.seasons,
+        quiet_hours_start: prefs.quiet_hours_enabled ? Number(prefs.quiet_hours_start.slice(0, 2)) : null,
+        quiet_hours_end: prefs.quiet_hours_enabled ? Number(prefs.quiet_hours_end.slice(0, 2)) : null,
+        timezone: prefs.timezone,
+      },
+      notification_preferences: prefs,
+    };
   }
 
   async updatePreferences(playerId: string, raw: Record<string, unknown>) {
-    const next = {
-      social: raw.social !== false,
-      duels: raw.duels !== false,
-      daily: raw.daily !== false,
-      seasons: raw.seasons !== false,
-      quiet_hours_start: numberOrNull(raw.quiet_hours_start),
-      quiet_hours_end: numberOrNull(raw.quiet_hours_end),
-      daily_reminder_hour: clampHour(raw.daily_reminder_hour, 9),
-      timezone: typeof raw.timezone === 'string' && raw.timezone.length <= 64 ? raw.timezone : 'UTC',
-    };
-    const existing = await this.db.playerSettings.findUnique({ where: { playerId } });
-    const previous = (existing?.values && typeof existing.values === 'object' && !Array.isArray(existing.values))
-      ? (existing.values as Record<string, unknown>)
-      : {};
-    await this.db.playerSettings.upsert({
-      where: { playerId },
-      create: { playerId, values: { push: next } },
-      update: {
-        values: { ...previous, push: next } as Prisma.InputJsonValue,
-      },
-    });
-    return { preferences: next };
+    const patch: Record<string, unknown> = {};
+    for (const key of ['social', 'duels', 'seasons', 'daily', 'timezone'] as const) {
+      if (raw[key] !== undefined) patch[key] = raw[key];
+    }
+    if (raw.quiet_hours_start != null && raw.quiet_hours_end != null) {
+      patch.quiet_hours_enabled = true;
+      patch.quiet_hours_start = `${String(raw.quiet_hours_start).padStart(2, '0')}:00`;
+      patch.quiet_hours_end = `${String(raw.quiet_hours_end).padStart(2, '0')}:00`;
+    }
+    await this.patchPreferences(playerId, patch);
+    return this.preferences(playerId);
   }
 
-  /** Enqueue push after SocialNotification create. Safe without FCM credentials. */
-  async enqueueFromNotification(
-    playerId: string, kind: string, dedupeKey: string, payload: Record<string, unknown>,
-  ) {
-    const category = KIND_CATEGORY[kind];
-    if (!category) return;
-    const prefs = (await this.preferences(playerId)).preferences;
-    if (prefs[category] === false) return;
-    if (inQuietHours(prefs)) return;
-    // Strip secrets from payload — never ship tokens/PII beyond public codes.
-    const safePayload = sanitizePayload(payload);
-    await this.db.pushOutbox.createMany({
-      data: [{
-        playerId,
-        kind,
-        dedupeKey: dedupeKey.slice(0, 96),
-        payload: safePayload,
-        status: 'PENDING',
-        availableAt: new Date(),
-      }],
-      skipDuplicates: true,
+  async patchPreferences(playerId: string, patch: Record<string, unknown>) {
+    return this.db.$transaction(async (tx) => {
+      const existing = await tx.playerSettings.findUnique({ where: { playerId } });
+      const previous = (existing?.values && typeof existing.values === 'object' && !Array.isArray(existing.values))
+        ? (existing.values as Record<string, unknown>) : {};
+      const next = applyPrefsPatch(normalizePrefs(previous.push), patch);
+      if (typeof next === 'string') throw new ApiError(400, next, 'Notification preference is invalid.');
+      await tx.playerSettings.upsert({
+        where: { playerId },
+        create: { playerId, values: { push: next } as unknown as Prisma.InputJsonValue },
+        update: { values: { ...previous, push: next } as unknown as Prisma.InputJsonValue },
+      });
+      await tx.playerEngagementState.upsert({
+        where: { playerId },
+        create: { playerId, timezone: next.timezone, locale: normalizeLocale(next.locale) },
+        update: { timezone: next.timezone, locale: normalizeLocale(next.locale) },
+      });
+      return { preferences: next };
     });
   }
 
-  async drain(limit = 50): Promise<{ processed: number; sent: number; failed: number }> {
-    const rows = await this.db.pushOutbox.findMany({
-      where: { status: 'PENDING', availableAt: { lte: new Date() } },
-      orderBy: { createdAt: 'asc' },
-      take: limit,
-    });
+  /** Kept for callers that enqueue after creating their own inbox row. */
+  async enqueueFromNotification(playerId: string, kind: string, dedupeKey: string, payload: Record<string, unknown>) {
+    const { enqueuePushOutbox } = await import('./outbox');
+    await enqueuePushOutbox(this.db as unknown as Prisma.TransactionClient, playerId, kind, dedupeKey, payload as Prisma.InputJsonValue);
+  }
+
+  // ----------------------------------------------------------------- worker
+
+  private categoryEnabled(category: Category): boolean {
+    const flag = CATEGORY_FLAGS[category];
+    return this.config.enabled('FEATURE_PUSH_NOTIFICATIONS') && (flag === null || this.config.enabled(flag));
+  }
+
+  /**
+   * One worker pass. Multi-worker safe: rows are leased with FOR UPDATE SKIP LOCKED; a crashed worker's lease
+   * expires and the row is retried. Delivery is at-least-once (a crash after FCM accepted but before SENT is
+   * recorded can resend; collapse keys make the duplicate replace the first on the device).
+   */
+  async drain(now = new Date()): Promise<{ processed: number; sent: number; failed: number }> {
+    // Columns are TIMESTAMP(3) holding UTC; compare against UTC wall time explicitly so the database session
+    // timezone (often local on dev machines) cannot shift leases, expiry or availability.
+    const at = utc(now);
+    const lease = utc(new Date(now.getTime() + LEASE_MS));
+    await this.db.$executeRaw`UPDATE "PushOutbox" SET "status" = 'PENDING', "lockedBy" = NULL, "lockedUntil" = NULL, "sentAt" = NULL
+      WHERE "status" = 'SENDING' AND "lockedUntil" < ${at}`;
+    await this.db.$executeRaw`UPDATE "PushOutbox" SET "status" = 'EXPIRED', "updatedAt" = ${at}
+      WHERE "status" IN ('PENDING', 'BLOCKED') AND "expiresAt" IS NOT NULL AND "expiresAt" < ${at}`;
+    if (!this.config.enabled('FEATURE_PUSH_NOTIFICATIONS')) return { processed: 0, sent: 0, failed: 0 };
+    const rows = await this.db.$queryRaw<OutboxRow[]>`
+      UPDATE "PushOutbox" SET "status" = 'SENDING', "lockedBy" = ${this.workerId},
+        "lockedUntil" = ${lease}, "updatedAt" = ${at}
+      WHERE "id" IN (
+        SELECT "id" FROM "PushOutbox" WHERE "status" = 'PENDING' AND "availableAt" <= ${at}
+        ORDER BY "availableAt" LIMIT ${this.config.notificationBatchSize} FOR UPDATE SKIP LOCKED)
+      RETURNING "id", "playerId", "kind", "dedupeKey", "payload", "attempts", "expiresAt", "campaignId", "createdAt"`;
     let sent = 0;
     let failed = 0;
     for (const row of rows) {
       try {
-        const prefs = (await this.preferences(row.playerId)).preferences;
-        const category = KIND_CATEGORY[row.kind];
-        if ((category && prefs[category] === false) || inQuietHours(prefs)) {
-          await this.db.pushOutbox.update({
-            where: { id: row.id },
-            data: { status: 'SKIPPED', updatedAt: new Date(), lastError: 'PREFS_OR_QUIET' },
-          });
-          continue;
-        }
-        const devices = await this.db.playerDevice.findMany({
-          where: { playerId: row.playerId, pushEnabled: true, pushToken: { not: null } },
-        });
-        if (!devices.length) {
-          await this.db.pushOutbox.update({
-            where: { id: row.id },
-            data: { status: 'SKIPPED', updatedAt: new Date(), lastError: 'NO_DEVICE' },
-          });
-          continue;
-        }
-        const delivered = await this.deliver(devices.map((d) => d.pushToken!), row.kind, row.payload);
-        if (!delivered.configured) {
-          await this.db.pushOutbox.update({
-            where: { id: row.id },
-            data: {
-              status: 'BLOCKED',
-              updatedAt: new Date(),
-              lastError: 'FCM_CREDENTIALS_MISSING',
-              attempts: { increment: 1 },
-            },
-          });
-          failed += 1;
-          continue;
-        }
-        if (delivered.invalidTokens.length) {
-          await this.db.playerDevice.updateMany({
-            where: { pushToken: { in: delivered.invalidTokens } },
-            data: { pushToken: null, pushEnabled: false },
-          });
-        }
-        await this.db.pushOutbox.update({
-          where: { id: row.id },
-          data: { status: 'SENT', updatedAt: new Date(), attempts: { increment: 1 }, lastError: null },
-        });
-        sent += 1;
+        const outcome = await this.dispatch(row, now);
+        if (outcome === 'SENT') sent += 1;
+        if (outcome === 'FAILED') failed += 1;
       } catch (error) {
-        const attempts = row.attempts + 1;
-        const delay = Math.min(3600, 30 * 2 ** Math.min(attempts, 6));
-        await this.db.pushOutbox.update({
-          where: { id: row.id },
-          data: {
-            status: attempts >= 8 ? 'FAILED' : 'PENDING',
-            attempts,
-            availableAt: new Date(Date.now() + delay * 1000),
-            lastError: String(error).slice(0, 150),
-            updatedAt: new Date(),
-          },
-        });
         failed += 1;
+        await this.retry(row, now, errorName(error));
       }
     }
     return { processed: rows.length, sent, failed };
   }
 
-  /**
-   * Real FCM HTTP v1 send when FIREBASE_PROJECT_ID + GOOGLE_APPLICATION_CREDENTIALS
-   * (or ADC) are available via firebase-admin messaging. Without credentials → BLOCKED.
-   */
-  private async deliver(
-    tokens: string[], kind: string, payload: unknown,
-  ): Promise<{ configured: boolean; invalidTokens: string[] }> {
-    try {
-      const { getApps } = await import('firebase-admin/app');
-      const { getMessaging } = await import('firebase-admin/messaging');
-      if (!getApps().length) {
-        return { configured: false, invalidTokens: [] };
+  private async finish(row: OutboxRow, status: string, reason: string | null, now: Date,
+    extra: Prisma.PushOutboxUpdateManyMutationInput = {}, devices = 0) {
+    await this.db.pushOutbox.updateMany({
+      where: { id: row.id, lockedBy: this.workerId },
+      data: { status, lastError: reason, lockedBy: null, lockedUntil: null, updatedAt: now, ...extra },
+    });
+    await this.db.notificationDeliveryEvent.create({
+      data: { outboxId: row.id, playerId: row.playerId, kind: row.kind, event: status, errorCode: reason, devices },
+    }).catch(() => undefined);
+  }
+
+  private async retry(row: OutboxRow, now: Date, reason: string) {
+    const attempts = row.attempts + 1;
+    const dead = attempts >= this.config.notificationMaxRetries;
+    await this.finish(row, dead ? 'DEAD' : 'PENDING', reason.slice(0, 150), now, {
+      attempts, sentAt: null, availableAt: new Date(now.getTime() + backoffMs(attempts)),
+    });
+  }
+
+  private async dispatch(row: OutboxRow, now: Date): Promise<'SENT' | 'SKIPPED' | 'FAILED' | 'DEFERRED'> {
+    const type = catalogType(row.kind);
+    if (!type || !CATALOG[type].push) {
+      await this.finish(row, 'SKIPPED', 'INBOX_ONLY', now);
+      return 'SKIPPED';
+    }
+    const entry = CATALOG[type];
+    if (!this.categoryEnabled(entry.category)) {
+      await this.finish(row, 'SKIPPED', 'FEATURE_DISABLED', now);
+      return 'SKIPPED';
+    }
+    if (row.expiresAt && row.expiresAt < now) {
+      await this.finish(row, 'EXPIRED', null, now);
+      return 'SKIPPED';
+    }
+    const payload = (row.payload && typeof row.payload === 'object' && !Array.isArray(row.payload) ? row.payload : {}) as Record<string, unknown>;
+    if (row.campaignId && !row.dedupeKey.startsWith('campaign_test:')) {
+      const campaign = await this.db.notificationCampaign.findUnique({ where: { id: row.campaignId }, select: { status: true } });
+      if (campaign?.status === 'PAUSED') {
+        await this.finish(row, 'PENDING', 'CAMPAIGN_PAUSED', now, { availableAt: new Date(now.getTime() + 600_000) });
+        return 'DEFERRED';
       }
-      const response = await getMessaging().sendEachForMulticast({
-        tokens,
-        notification: {
-          title: titleFor(kind),
-          body: bodyFor(kind, payload),
-        },
-        data: {
-          kind,
-          payload: JSON.stringify(payload ?? {}),
+      if (!campaign || !['ACTIVE', 'COMPLETED'].includes(campaign.status)) {
+        await this.finish(row, 'CANCELLED', 'CAMPAIGN_INACTIVE', now);
+        return 'SKIPPED';
+      }
+    }
+    if (this.eligibility && !(await this.eligibility({ playerId: row.playerId, kind: type, payload, createdAt: row.createdAt }))) {
+      await this.finish(row, 'SKIPPED', 'NOT_ELIGIBLE', now);
+      return 'SKIPPED';
+    }
+
+    // Reserve the engagement budget under the player's row lock so concurrent workers cannot both spend it.
+    const verdict = await this.db.$transaction(async (tx) => {
+      await tx.playerEngagementState.upsert({ where: { playerId: row.playerId }, create: { playerId: row.playerId }, update: {} });
+      await tx.$queryRaw`SELECT "playerId" FROM "PlayerEngagementState" WHERE "playerId" = ${row.playerId}::uuid FOR UPDATE`;
+      const settings = await tx.playerSettings.findUnique({ where: { playerId: row.playerId } });
+      const prefs = normalizePrefs(((settings?.values ?? {}) as Record<string, unknown>).push);
+      const state = await tx.playerEngagementState.findUniqueOrThrow({ where: { playerId: row.playerId } });
+      if (!validTimezone(prefs.timezone) || prefs.timezone === 'UTC') prefs.timezone = state.timezone;
+      const sentEngagement = entry.engagement ? (await tx.pushOutbox.findMany({
+        where: { playerId: row.playerId, engagement: true, sentAt: { gte: new Date(now.getTime() - 7 * 86_400_000) }, NOT: { id: row.id } },
+        select: { sentAt: true },
+      })).map((r) => r.sentAt!) : [];
+      const decision = decide({
+        now, prefs, category: entry.category, engagement: entry.engagement, sentEngagement,
+        limits: {
+          maxDaily: this.config.notificationMaxDailyReminders,
+          maxWeekly: this.config.notificationMaxWeeklyEngagement,
+          minIntervalHours: this.config.notificationMinReminderIntervalHours,
+          quietStart: this.config.notificationQuietHoursStart,
+          quietEnd: this.config.notificationQuietHoursEnd,
         },
       });
-      const invalidTokens: string[] = [];
-      response.responses.forEach((entry: { success: boolean; error?: { code?: string } }, index: number) => {
-        if (!entry.success && entry.error?.code === 'messaging/registration-token-not-registered') {
-          invalidTokens.push(tokens[index]!);
-        }
-      });
-      return { configured: true, invalidTokens };
-    } catch {
-      return { configured: false, invalidTokens: [] };
+      if (decision.action === 'SEND') {
+        await tx.pushOutbox.update({ where: { id: row.id }, data: { sentAt: now, engagement: entry.engagement, category: entry.category } });
+      }
+      return { decision, locale: normalizeLocale(prefs.locale !== 'en' ? prefs.locale : state.locale) };
+    });
+
+    if (verdict.decision.action === 'SKIP') {
+      await this.finish(row, 'SKIPPED', verdict.decision.reason, now);
+      return 'SKIPPED';
     }
-  }
-}
-
-function numberOrNull(value: unknown): number | null {
-  if (value === null || value === undefined || value === '') return null;
-  const num = Number(value);
-  if (!Number.isInteger(num) || num < 0 || num > 23) return null;
-  return num;
-}
-
-function clampHour(value: unknown, fallback: number): number {
-  const num = Number(value);
-  if (!Number.isInteger(num) || num < 0 || num > 23) return fallback;
-  return num;
-}
-
-function inQuietHours(prefs: typeof DEFAULT_PUSH_PREFS): boolean {
-  if (prefs.quiet_hours_start == null || prefs.quiet_hours_end == null) return false;
-  const hour = new Date().getUTCHours(); // timezone-aware scheduling deferred; prefs stored for client/OS-26
-  const start = prefs.quiet_hours_start;
-  const end = prefs.quiet_hours_end;
-  if (start === end) return false;
-  if (start < end) return hour >= start && hour < end;
-  return hour >= start || hour < end;
-}
-
-function sanitizePayload(payload: Record<string, unknown>): Prisma.InputJsonValue {
-  const blocked = /token|secret|password|authorization|receipt/i;
-  const out: Record<string, unknown> = {};
-  for (const [key, value] of Object.entries(payload)) {
-    if (blocked.test(key)) continue;
-    if (typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean' || value === null) {
-      out[key] = value;
+    if (verdict.decision.action === 'DEFER') {
+      const until = verdict.decision.until;
+      if (row.expiresAt && until >= row.expiresAt) {
+        await this.finish(row, 'EXPIRED', verdict.decision.reason, now);
+        return 'SKIPPED';
+      }
+      await this.finish(row, 'PENDING', verdict.decision.reason, now, { availableAt: until });
+      return 'DEFERRED';
     }
+
+    const devices = await this.db.playerDevice.findMany({
+      where: { playerId: row.playerId, pushEnabled: true, pushToken: { not: null }, NOT: { permission: 'denied' } },
+      select: { deviceId: true, pushToken: true },
+    });
+    if (!devices.length) {
+      await this.finish(row, 'SKIPPED', 'NO_DEVICE', now, { sentAt: null });
+      return 'SKIPPED';
+    }
+    const inbox = await this.db.socialNotification.findUnique({
+      where: { playerId_kind_dedupeKey: { playerId: row.playerId, kind: row.kind, dedupeKey: row.dedupeKey } },
+      select: { id: true },
+    });
+    const params: Record<string, unknown> = { ...payload };
+    if (type === 'RANK_PROMOTION' && typeof payload.league_id === 'string') params.league = leagueName(payload.league_id, verdict.locale);
+    if (type === 'CAMPAIGN_ANNOUNCEMENT') {
+      params.title = payload[`title_${verdict.locale}`];
+      params.body = payload[`body_${verdict.locale}`];
+    }
+    const text = render(type, verdict.locale, params);
+    const unread = await this.db.socialNotification.count({ where: { playerId: row.playerId, readAt: null, deletedAt: null } });
+    const tokens = devices.map((d) => d.pushToken!);
+    const result = await this.provider.send({
+      tokens,
+      title: text.title,
+      body: text.body,
+      category: entry.category,
+      data: { ...deepLink(type, inbox?.id ?? null, payload), category: entry.category },
+      ttlSeconds: Math.max(60, Math.floor(((row.expiresAt?.getTime() ?? now.getTime() + entry.ttlSeconds * 1000) - now.getTime()) / 1000)),
+      collapseKey: `${type}:${row.dedupeKey}`.slice(0, 100),
+      badge: unread,
+    });
+    if (!result.configured) {
+      await this.finish(row, 'BLOCKED', 'FCM_CREDENTIALS_MISSING', now, { attempts: row.attempts + 1, sentAt: null });
+      return 'FAILED';
+    }
+    const dead = tokens.filter((_t, i) => isDeadToken(result.errors[i] ?? null));
+    if (dead.length) {
+      await this.db.playerDevice.updateMany({ where: { pushToken: { in: dead } }, data: { pushToken: null, pushEnabled: false } });
+    }
+    if (result.successCount > 0) {
+      await this.finish(row, 'SENT', null, now, { attempts: row.attempts + 1 }, result.successCount);
+      return 'SENT';
+    }
+    const retryable = result.errors.find((e) => isRetryable(e));
+    if (retryable) {
+      await this.retry(row, now, retryable);
+      return 'FAILED';
+    }
+    await this.finish(row, 'SKIPPED', 'NO_VALID_TOKEN', now, { attempts: row.attempts + 1, sentAt: null });
+    return 'SKIPPED';
   }
-  return out as Prisma.InputJsonValue;
 }
 
-function titleFor(kind: string): string {
-  switch (kind) {
-    case 'friend_request': return 'Friend request';
-    case 'friend_accepted': return 'Friend accepted';
-    case 'DUEL_INVITED': return 'Duel invite';
-    case 'DUEL_ACCEPTED': return 'Duel accepted';
-    case 'DUEL_OPPONENT_COMPLETED': return 'Opponent finished';
-    case 'DUEL_COMPLETED': return 'Duel complete';
-    case 'DUEL_EXPIRING': return 'Duel expiring';
-    case 'DAILY_CHALLENGE_NEW': return 'Daily challenge';
-    case 'DAILY_STREAK_REMINDER': return 'Streak reminder';
-    case 'SEASON_STARTED': return 'Season started';
-    case 'SEASON_ENDING': return 'Season ending';
-    case 'SEASON_COMPLETED': return 'Season complete';
-    case 'SEASON_REWARD_GRANTED': return 'Season rewards';
-    default: return 'Reflex Rush';
-  }
+/** A UTC instant as a timezone-less timestamp literal for raw SQL against TIMESTAMP(3) columns. */
+export function utc(at: Date): Prisma.Sql {
+  return Prisma.sql`(${at.toISOString()}::timestamptz AT TIME ZONE 'UTC')`;
 }
 
-function bodyFor(kind: string, _payload: unknown): string {
-  switch (kind) {
-    case 'friend_request': return 'Someone wants to be friends.';
-    case 'DUEL_INVITED': return 'You have a new duel invite.';
-    case 'SEASON_ENDING': return 'Less than 24 hours left in the season.';
-    case 'SEASON_REWARD_GRANTED': return 'Your season rewards are ready.';
-    default: return 'Open Reflex Rush for details.';
-  }
+/** Error text for logs without message bodies (which may echo request data). */
+function errorName(error: unknown): string {
+  return error instanceof Error ? `${error.name}:${(error as { code?: string }).code ?? ''}` : 'unknown';
 }
+
+export type { NotificationType };

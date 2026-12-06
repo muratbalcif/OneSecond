@@ -5161,3 +5161,199 @@ msgstr "Ad unavailable · tap to retry"
 
 msgid "ADS_VERIFYING_REWARD"
 msgstr "Verifying your reward…"
+
+# OS-40 notifications
+msgid "NOTIF_PERMISSION_TITLE"
+msgstr "Stay in the Game"
+
+msgid "NOTIF_PERMISSION_BODY"
+msgstr "Get daily challenges, duel invitations, rewards, and important game updates."
+
+msgid "NOTIF_PERMISSION_ENABLE"
+msgstr "Enable Notifications"
+
+msgid "NOTIF_PERMISSION_LATER"
+msgstr "Maybe Later"
+
+msgid "NOTIF_PERMISSION_STATUS"
+msgstr "Notification permission"
+
+msgid "NOTIF_PERMISSION_GRANTED"
+msgstr "Allowed"
+
+msgid "NOTIF_PERMISSION_DENIED"
+msgstr "Blocked"
+
+msgid "NOTIF_PERMISSION_NOT_DETERMINED"
+msgstr "Not asked yet"
+
+msgid "NOTIF_PERMISSION_UNSUPPORTED"
+msgstr "Not available on this device"
+
+msgid "NOTIF_PERMISSION_DENIED_HINT"
+msgstr "Tap to open system settings and allow notifications."
+
+msgid "NOTIF_PREF_ENABLED"
+msgstr "All notifications"
+
+msgid "NOTIF_CATEGORIES"
+msgstr "Categories"
+
+msgid "NOTIF_CATEGORY_SOCIAL"
+msgstr "Friends"
+
+msgid "NOTIF_CATEGORY_DUELS"
+msgstr "Duels"
+
+msgid "NOTIF_CATEGORY_CHALLENGES"
+msgstr "Challenges"
+
+msgid "NOTIF_CATEGORY_REWARDS"
+msgstr "Rewards"
+
+msgid "NOTIF_CATEGORY_SEASONS"
+msgstr "Seasons & ranked"
+
+msgid "NOTIF_CATEGORY_ACHIEVEMENTS"
+msgstr "Achievements"
+
+msgid "NOTIF_CATEGORY_REMINDERS"
+msgstr "Reminders"
+
+msgid "NOTIF_CATEGORY_ANNOUNCEMENTS"
+msgstr "News & offers"
+
+msgid "NOTIF_PREF_PROMO_HINT"
+msgstr "Optional. Off unless you turn it on."
+
+msgid "NOTIF_QUIET_HOURS"
+msgstr "Quiet hours"
+
+msgid "NOTIF_QUIET_HOURS_HINT"
+msgstr "Reminders wait until quiet hours end."
+
+msgid "NOTIF_QUIET_START"
+msgstr "Quiet from"
+
+msgid "NOTIF_QUIET_END"
+msgstr "Quiet until"
+
+msgid "NOTIF_CENTER_TITLE"
+msgstr "Notifications"
+
+msgid "NOTIF_UNREAD_COUNT"
+msgstr "%d unread"
+
+msgid "NOTIF_CENTER_UNAVAILABLE"
+msgstr "The notification center is not available yet."
+
+msgid "NOTIF_FILTER_ALL"
+msgstr "All"
+
+msgid "NOTIF_FILTER_UNREAD"
+msgstr "Unread only"
+
+msgid "NOTIF_MARK_ALL_READ"
+msgstr "Mark all read"
+
+msgid "NOTIF_OFFLINE"
+msgstr "You're offline. Connect to see your notifications."
+
+msgid "NOTIF_LOAD_FAILED"
+msgstr "Notifications could not be loaded."
+
+msgid "NOTIF_RETRY"
+msgstr "Try Again"
+
+msgid "NOTIF_EMPTY"
+msgstr "No notifications yet."
+
+msgid "NOTIF_LOAD_MORE"
+msgstr "Load more"
+
+msgid "NOTIF_TODAY"
+msgstr "Today"
+
+msgid "NOTIF_YESTERDAY"
+msgstr "Yesterday"
+
+msgid "NOTIF_EARLIER"
+msgstr "Earlier"
+
+msgid "NOTIF_UNREAD"
+msgstr "New"
+
+msgid "NOTIF_OPEN"
+msgstr "Open"
+
+msgid "NOTIF_DELETE"
+msgstr "Delete"
+
+msgid "NOTIF_FRIEND_REQUEST_RECEIVED"
+msgstr "New friend request!"
+
+msgid "NOTIF_FRIEND_REQUEST_ACCEPTED"
+msgstr "You have a new friend!"
+
+msgid "NOTIF_DUEL_INVITE_RECEIVED"
+msgstr "You've been challenged!"
+
+msgid "NOTIF_DUEL_INVITE_ACCEPTED"
+msgstr "Your duel is ready!"
+
+msgid "NOTIF_DUEL_OPPONENT_COMPLETED"
+msgstr "Your opponent has finished. Your turn!"
+
+msgid "NOTIF_DUEL_RESULT_READY"
+msgstr "Your duel result is ready!"
+
+msgid "NOTIF_DUEL_EXPIRING"
+msgstr "Your duel expires soon."
+
+msgid "NOTIF_DAILY_CHALLENGE_AVAILABLE"
+msgstr "A new daily challenge awaits!"
+
+msgid "NOTIF_DAILY_CHALLENGE_INCOMPLETE"
+msgstr "Ready for today's reflex challenge?"
+
+msgid "NOTIF_WEEKLY_CHALLENGE_AVAILABLE"
+msgstr "A new week, a new challenge!"
+
+msgid "NOTIF_WEEKLY_CHALLENGE_EXPIRING"
+msgstr "Your weekly challenge ends soon."
+
+msgid "NOTIF_DAILY_REWARD_AVAILABLE"
+msgstr "Your daily reward is ready!"
+
+msgid "NOTIF_REWARD_CLAIM_AVAILABLE"
+msgstr "You have an unclaimed reward."
+
+msgid "NOTIF_SEASON_REWARD_AVAILABLE"
+msgstr "Your season rewards are ready!"
+
+msgid "NOTIF_SEASON_STARTED"
+msgstr "A new season has started!"
+
+msgid "NOTIF_SEASON_ENDING"
+msgstr "The season ends soon!"
+
+msgid "NOTIF_RANK_PROMOTION"
+msgstr "Congratulations! You reached %s."
+
+msgid "NOTIF_ACHIEVEMENT_UNLOCKED"
+msgstr "New achievement unlocked!"
+
+msgid "NOTIF_PERSONAL_RECORD_BROKEN"
+msgstr "New personal record!"
+
+msgid "NOTIF_RETENTION_DAY_2"
+msgstr "Ready for another round?"
+
+msgid "NOTIF_RETENTION_DAY_5"
+msgstr "Put your reflexes to the test again!"
+
+msgid "NOTIF_RETENTION_DAY_10"
+msgstr "Your next challenge is waiting."
+
+msgid "NOTIF_RETENTION_DAY_30"
+msgstr "Ready to rediscover Reflex Rush?"

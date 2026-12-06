@@ -36,7 +36,8 @@ func _supports_platform(platform: EditorExportPlatform) -> bool:
 
 
 func _get_android_dependencies(_platform: EditorExportPlatform, _debug: bool) -> PackedStringArray:
-	return PackedStringArray(["com.google.firebase:firebase-common:22.1.0"])
+	# OS-40: firebase-messaging 25.0.x pairs with firebase-common 22.x; keep in sync with the bridge build.gradle.
+	return PackedStringArray(["com.google.firebase:firebase-common:22.1.0", "com.google.firebase:firebase-messaging:25.0.1"])
 
 
 func _get_android_manifest_application_element_contents(_platform: EditorExportPlatform, _debug: bool) -> String:

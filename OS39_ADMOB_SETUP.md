@@ -39,17 +39,10 @@ Bu belge yayın için gereken ayarları anlatır; **kendi başına deploy yetkis
 | Derleme | Kullanılan birim |
 |---|---|
 | Debug (`OS.is_debug_build()`) | **Her zaman** Google'ın genel test birimleri |
-| Release, `test_ads_enabled = true` (şu anki değer) | Test birimleri |
-| Release, `production_ads_enabled = true` **ve** `test_ads_enabled = false` | Yukarıdaki gerçek birimler |
+| Release, `test_ads_enabled = true` | Test birimleri |
+| Release, `production_ads_enabled = true` **ve** `test_ads_enabled = false` (şu anki değer, 2026-12-06) | Yukarıdaki gerçek birimler |
 
-**Yayın günü yapılacak tek değişiklik:**
-
-```
-test_ads_enabled = false
-production_ads_enabled = true
-```
-
-`tests/os12_products.gd`, repodaki varsayılanın "production kapalı" olmasını bilerek koruyor. Bu yüzden değişikliği yalnız yayın dalında / yayın derlemesinden hemen önce yapın.
+Gerçek reklamlar 2026-12-06'da açıldı (`test_ads_enabled = false`, `production_ads_enabled = true`). `tests/os12_products.gd` artık bu değerleri ve dört kimliğin Reflex Rush yayıncı hesabına ait olduğunu kontrol ediyor. Geri dönmek için iki değeri tersine çevirin ve bu testi güncelleyin.
 
 ## 3. Backend bayrakları ve ortam değişkenleri
 

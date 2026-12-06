@@ -171,6 +171,7 @@ func _header() -> void:
 		offline.name = "OfflinePill"
 		offline.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		row.add_child(offline)
+	row.add_child(NotificationBell.new()) # OS-40: hidden unless the inbox is available.
 	var wallet := PremiumWalletPill.new()
 	wallet.name = "WalletPill"
 	wallet.size_flags_vertical = Control.SIZE_SHRINK_CENTER

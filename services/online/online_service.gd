@@ -342,6 +342,7 @@ func run_cloud_sync() -> void:
 
 func sign_out() -> void:
 	unregister_push_device()
+	NotificationService.on_signed_out()
 	_epoch += 1
 	_auth.sign_out()
 	clear_local_account_cache()
@@ -353,20 +354,11 @@ func _register_push_after_sign_in() -> void:
 	await register_push_device()
 
 
-## Registers or refreshes this device. push_token empty = lifecycle heartbeat only (no FCM).
+## Registers or refreshes this device. push_token empty = lifecycle heartbeat only (the server keeps the stored token).
 func register_push_device(push_token: String = "") -> bool:
 	if player.is_empty() or state != State.ONLINE:
 		return false
-	var platform := "unknown"
-	if OS.has_feature("android"):
-		platform = "android"
-	elif OS.has_feature("ios"):
-		platform = "ios"
-	var body := {
-		"device_id": OS.get_unique_id(),
-		"platform": platform,
-		"app_version": str(ProjectSettings.get_setting("application/config/version", "")),
-	}
+	var body: Dictionary = NotificationService.device_body()
 	if not push_token.is_empty():
 		body["push_token"] = push_token
 	var reply: OnlineHttp.Reply = await call_api("/notifications/devices", HTTPClient.METHOD_POST, body)
@@ -380,7 +372,7 @@ func register_push_token(push_token: String) -> bool:
 func unregister_push_device() -> void:
 	if player.is_empty() or not configured():
 		return
-	var device_id := OS.get_unique_id().uri_encode()
+	var device_id: String = NotificationService.installation_id().uri_encode()
 	await call_api("/notifications/devices/%s" % device_id, HTTPClient.METHOD_DELETE)
 
 

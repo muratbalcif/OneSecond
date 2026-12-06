@@ -62,6 +62,8 @@ func _build_menu() -> void:
 	_home = HomeView.new(_play_mode)
 	pad.add_child(_home)
 	_home_scroll.resized.connect(_fit_home.bind(pad))
+	# OS-40: permission explainer only after three completed games (never on first launch).
+	NotificationService.maybe_prompt.call_deferred(&"games", self)
 
 
 ## Content stays readable on tablets (max width) and keeps room for the cards' glow inside the scroll clip.
