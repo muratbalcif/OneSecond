@@ -1,3 +1,4 @@
+import { AnalyticsService } from '../analytics/analytics.service';
 import { Injectable, Logger, type CanActivate, type ExecutionContext, type OnModuleDestroy, type OnModuleInit } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { Prisma } from '@prisma/client';
@@ -97,11 +98,13 @@ export class AdminGuard implements CanActivate {
 export class AdminMaintenance implements OnModuleInit, OnModuleDestroy {
   private timer?: ReturnType<typeof setInterval>;
 
-  constructor(private readonly db: PrismaService, private readonly config: Config) {}
+  constructor(private readonly db: PrismaService, private readonly config: Config, private readonly analytics: AnalyticsService) {}
 
   onModuleInit(): void {
-    if (!this.config.enabled('FEATURE_ADMIN_API')) return;
-    this.timer = setInterval(() => { void this.prune().catch(() => undefined); }, 300_000);
+    this.timer = setInterval(() => {
+      if (this.config.enabled('FEATURE_ADMIN_API')) void this.prune().catch(() => undefined);
+      void this.analytics.prune().catch(() => undefined);
+    }, 300_000);
     this.timer.unref?.();
   }
 

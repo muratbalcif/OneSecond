@@ -45,6 +45,8 @@ export const PERMISSIONS = {
   'notifications.send': ['SUPER_ADMIN', 'PLAYER_SUPPORT', 'MARKETING_MANAGER'],
   'notifications.campaign': ['SUPER_ADMIN', 'MARKETING_MANAGER'],
   'moderation.read': ['SUPER_ADMIN', 'MODERATOR', 'PLAYER_SUPPORT'],
+  'integrity.read': ['SUPER_ADMIN', 'GAME_ADMIN', 'MODERATOR'],
+  'moderation.warn': ['SUPER_ADMIN', 'MODERATOR'],
   'moderation.write': ['SUPER_ADMIN', 'MODERATOR'],
   'analytics.read': ['SUPER_ADMIN', 'GAME_ADMIN', 'ANALYTICS_VIEWER', 'MARKETING_MANAGER', 'ECONOMY_MANAGER'],
   'audit.read': ['SUPER_ADMIN'],

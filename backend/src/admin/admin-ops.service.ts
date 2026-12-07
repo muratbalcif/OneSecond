@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { DAILY_COMPLETION_SC, DAILY_STREAK_MILESTONES } from '../challenges/daily-rewards';
@@ -7,6 +8,7 @@ import { PrismaService } from '../common/prisma.service';
 import { Config } from '../config/config';
 import { AD_REWARD_RULES, CURRENCY_REWARDS_PER_DAY } from '../monetization/admob-ssv';
 import { CampaignService, type CampaignInput } from '../notifications/campaign.service';
+import { raiseNotification } from '../notifications/outbox';
 import { CATALOG } from '../notifications/catalog';
 import { DUEL_REWARDS } from '../social/duel-rewards';
 import { DEFAULT_SEASON_RULES } from '../seasons/season-config';
@@ -21,6 +23,11 @@ const REPORT_STATUSES = ['PENDING', 'IN_REVIEW', 'ACTIONED', 'DISMISSED'] as con
 function page<T extends { id: string }>(rows: T[], take: number) {
   const items = rows.slice(0, take);
   return { items, next_cursor: rows.length > take ? items[items.length - 1]?.id ?? null : null };
+}
+
+function reportAuditState(row: {reviewStatus:string;priority:string;assignedTo:string|null;resolution:string|null; evidence: Prisma.JsonValue}) {
+  return {status:row.reviewStatus,priority:row.priority,assigned_to:row.assignedTo,resolution:row.resolution,
+    evidence_count:Array.isArray(row.evidence)?row.evidence.length:0};
 }
 
 @Injectable()
@@ -230,12 +237,13 @@ export class AdminOpsService {
 
   // ---------------- Moderation ----------------
 
-  async reports(query: { status?: string; category?: string; target_id?: string; assigned_to?: string; cursor?: string; limit?: number }) {
+  async reports(query: { status?: string; category?: string; priority?: string; target_id?: string; assigned_to?: string; cursor?: string; limit?: number }) {
     const take = Math.min(100, Math.max(1, query.limit ?? 50));
     const rows = await this.db.playerReport.findMany({
       where: {
         ...(query.status ? { reviewStatus: query.status } : {}), ...(query.category ? { category: query.category } : {}),
         ...(query.target_id && UUID.test(query.target_id) ? { targetId: query.target_id } : {}),
+        ...(query.priority ? { priority: query.priority } : {}),
         ...(query.assigned_to ? { assignedTo: query.assigned_to } : {}),
       },
       orderBy: [{ createdAt: 'desc' }, { id: 'desc' }], take: take + 1,
@@ -249,34 +257,100 @@ export class AdminOpsService {
     if (!UUID.test(id)) throw new ApiError(400, 'INVALID_ID', 'Id must be a UUID.');
     const row = await this.db.playerReport.findUnique({ where: { id }, include: { target: { select: { publicCode: true, profile: { select: { displayName: true } } } } } });
     if (!row) throw new ApiError(404, 'REPORT_NOT_FOUND', 'Report not found.');
-    const [notes, targetReports, suspensions] = await Promise.all([
+    const [notes, targetReports, suspensions, history] = await Promise.all([
       this.db.adminNote.findMany({ where: { targetType: 'REPORT', targetId: id }, orderBy: { createdAt: 'desc' }, take: 50 }),
       this.db.playerReport.count({ where: { targetId: row.targetId } }),
-      this.db.playerSuspension.findMany({ where: { playerId: row.targetId }, orderBy: { createdAt: 'desc' }, take: 10 }),
+      this.db.playerSuspension.findMany({ where: { playerId: row.targetId }, orderBy: { createdAt: 'desc' }, take: 10,
+        select:{id:true,kind:true,createdAt:true,endsAt:true,liftedAt:true,appealStatus:true} }),
+      this.db.adminAuditLog.findMany({where:{targetType:'REPORT',targetId:id},orderBy:[{createdAt:'desc'},{id:'desc'}],take:50,
+        select:{id:true,action:true,actorId:true,actorRole:true,reason:true,createdAt:true}}),
     ]);
-    return { report: row, notes, target_report_count: targetReports, target_suspensions: suspensions };
+    return { report: row, notes, target_report_count: targetReports, target_suspensions: suspensions, history };
   }
 
-  async updateReport(actor: AdminActor, id: string, input: { status?: string; assigned_to?: string | null; resolution?: string; evidence?: { type: 'RUN' | 'DUEL' | 'NOTE' | 'MESSAGE'; id: string }[]; reason: string }) {
+  async updateReport(actor: AdminActor, id: string, input: { status?: string; assigned_to?: string | null; priority?: string; confirm?: string; resolution?: string; evidence?: { type: 'RUN' | 'DUEL' | 'NOTE' | 'MESSAGE'; id: string }[]; reason: string }) {
     if (input.status && !(REPORT_STATUSES as readonly string[]).includes(input.status)) throw new ApiError(400, 'INVALID_STATUS', 'Unknown report status.');
     return this.db.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT id FROM "PlayerReport" WHERE id=${id}::uuid FOR UPDATE`;
       const before = await tx.playerReport.findUnique({ where: { id } });
       if (!before) throw new ApiError(404, 'REPORT_NOT_FOUND', 'Report not found.');
       const closing = input.status === 'ACTIONED' || input.status === 'DISMISSED';
-      const evidence = input.evidence ? [...(Array.isArray(before.evidence) ? before.evidence : []), ...input.evidence].slice(0, 50) : undefined;
+      const resolved = ['ACTIONED','DISMISSED'].includes(before.reviewStatus);
+      const changedState = Boolean(input.status && input.status!==before.reviewStatus);
+      if (input.reason.trim().length<3 || (closing && !input.resolution?.trim())) {
+        throw new ApiError(400,'REPORT_REASON_REQUIRED','A reason and a resolution code are required to close a report.');
+      }
+      if ((closing || resolved && (changedState || input.resolution!==undefined)) && input.confirm !== id) {
+        throw new ApiError(409,'CONFIRMATION_REQUIRED','Confirm the report ID before closing or reopening.');
+      }
+      if (resolved && changedState && input.status!=='IN_REVIEW') throw new ApiError(409,'REPORT_STATE','Reopen a closed report into review first.');
+      const existing = (Array.isArray(before.evidence) ? before.evidence : []) as {type:string;id:string}[];
+      for (const ref of input.evidence ?? []) {
+        if (!await this.reportEvidence(tx,before,ref)) throw new ApiError(404,'REPORT_EVIDENCE_NOT_FOUND','Evidence does not belong to this report.');
+      }
+      const evidence = [...new Map([...existing,...(input.evidence ?? [])].map(ref=>[ref.type+':'+ref.id,ref])).values()];
+      if (evidence.length>50) throw new ApiError(409,'REPORT_EVIDENCE_LIMIT','A report can have at most 50 evidence references.');
       const after = await tx.playerReport.update({
         where: { id },
         data: {
           ...(input.status ? { reviewStatus: input.status } : {}),
           ...(input.assigned_to !== undefined ? { assignedTo: input.assigned_to } : {}),
-          ...(input.resolution ? { resolution: input.resolution } : {}),
-          ...(evidence ? { evidence: evidence as Prisma.InputJsonValue } : {}),
+          ...(input.priority ? {priority:input.priority} : {}),
+          ...(input.resolution ? { resolution: input.resolution.trim() } : {}),
+          ...(input.evidence ? { evidence } : {}),
           ...(closing ? { resolvedAt: new Date(), resolvedBy: actor.actorId } : {}),
-          ...(input.status && !closing ? { resolvedAt: null, resolvedBy: null } : {}),
+          ...(changedState && !closing ? { resolvedAt: null, resolvedBy: null, resolution:null } : {}),
         },
       });
-      await this.audit.record(actor, { action: 'REPORT_UPDATED', targetType: 'REPORT', targetId: id, previous: before, next: after, reason: input.reason }, tx);
+      await this.audit.record(actor, { action: 'REPORT_UPDATED', targetType: 'REPORT', targetId: id, previous: reportAuditState(before), next: reportAuditState(after), reason: input.reason }, tx);
       return after;
+    });
+  }
+
+  async inspectEvidence(id: string, type: string, refId: string) {
+    const report = await this.db.playerReport.findUnique({where:{id}});
+    if (!report) throw new ApiError(404,'REPORT_NOT_FOUND','Report not found.');
+    const attached = Array.isArray(report.evidence) && report.evidence.some(value=>{
+      const ref = value as {type?: string;id?: string} | null;
+      return ref?.type===type && ref.id===refId;
+    });
+    const evidence = attached ? await this.reportEvidence(this.db,report,{type,id:refId}) : null;
+    if (!evidence) throw new ApiError(404,'REPORT_EVIDENCE_NOT_FOUND','Evidence does not belong to this report.');
+    return {type,evidence};
+  }
+
+  private reportEvidence(db: Prisma.TransactionClient, report: {id:string;targetId:string;reporterId:string},
+    ref: {type:string;id:string}) {
+    if (!UUID.test(ref.id)) return null;
+    const participants = [report.targetId,report.reporterId];
+    if (ref.type==='RUN') return db.competitiveRun.findFirst({where:{id:ref.id,playerId:{in:participants}},
+      select:{id:true,playerId:true,issuedAt:true,status:true,partition:true,score:{select:{score:true}},riskSignals:true}});
+    if (ref.type==='DUEL') return db.duel.findFirst({where:{id:ref.id,creatorId:{in:participants},inviteeId:{in:participants}},
+      select:{id:true,state:true,createdAt:true,durationMs:true}});
+    if (ref.type==='NOTE') return db.adminNote.findFirst({where:{id:ref.id,targetType:'REPORT',targetId:report.id},
+      select:{id:true,body:true,createdAt:true}});
+    if (ref.type==='MESSAGE') return db.socialNotification.findFirst({where:{id:ref.id,playerId:report.targetId,
+      kind:'SUPPORT_MESSAGE'},select:{id:true,kind:true,createdAt:true,openedAt:true}});
+    return null;
+  }
+
+  async warn(actor: AdminActor, id: string, body: {confirm:string;reason:string;title_en:string;title_tr:string;body_en:string;body_tr:string}, key:string) {
+    if (body.confirm!==id) throw new ApiError(409,'CONFIRMATION_REQUIRED','Confirm the report ID before issuing a warning.');
+    if ([body.title_en,body.title_tr,body.body_en,body.body_tr,body.reason].some(value=>value.trim().length<3)) {
+      throw new ApiError(400,'REPORT_REASON_REQUIRED','Bilingual warning text and a reason are required.');
+    }
+    return this.db.$transaction(async tx=>{
+      const report = await tx.playerReport.findUnique({where:{id},select:{targetId:true}});
+      if (!report) throw new ApiError(404,'REPORT_NOT_FOUND','Report not found.');
+      await tx.$queryRaw`SELECT id FROM "Player" WHERE id=${report.targetId}::uuid FOR UPDATE`;
+      const player = await tx.player.findFirst({where:{id:report.targetId,deletingAt:null},select:{id:true}});
+      if (!player) throw new ApiError(404,'PLAYER_NOT_FOUND','Player not found.');
+      const {title_en,title_tr,body_en,body_tr} = body;
+      const dedupe = 'warning:'+createHash('sha256').update(actor.keyId+':'+key).digest('hex');
+      await raiseNotification(tx,player.id,'SUPPORT_MESSAGE',dedupe,{title_en,title_tr,body_en,body_tr});
+      const receipt = {inbox_recorded:true,push_status:'QUEUED_FOR_POLICY_CHECKS'};
+      await this.audit.record(actor,{action:'REPORT_WARNING_ISSUED',targetType:'REPORT',targetId:id,next:receipt,reason:body.reason},tx);
+      return receipt;
     });
   }
 
@@ -285,19 +359,24 @@ export class AdminOpsService {
   }
 
   /** Appeals arrive through support channels; the moderator records them here. */
-  async recordAppeal(actor: AdminActor, suspensionId: string, note: string) {
+  async recordAppeal(actor: AdminActor, suspensionId: string, note: string, reason:string) {
+    if (reason.trim().length<3) throw new ApiError(400,'AUDIT_REASON_REQUIRED','An audit reason is required.');
     return this.db.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT id FROM "PlayerSuspension" WHERE id=${suspensionId}::uuid FOR UPDATE`;
       const before = await tx.playerSuspension.findUnique({ where: { id: suspensionId } });
       if (!before) throw new ApiError(404, 'SUSPENSION_NOT_FOUND', 'Suspension not found.');
       if (before.appealStatus === 'PENDING') throw new ApiError(409, 'APPEAL_PENDING', 'An appeal is already pending.');
       const after = await tx.playerSuspension.update({ where: { id: suspensionId }, data: { appealStatus: 'PENDING', appealNote: note } });
-      await this.audit.record(actor, { action: 'APPEAL_RECORDED', targetType: 'PLAYER', targetId: before.playerId, previous: before, next: after }, tx);
+      await this.audit.record(actor, { action: 'APPEAL_RECORDED', targetType: 'PLAYER', targetId: before.playerId, previous: {appeal_status:before.appealStatus}, next:{appeal_status:after.appealStatus}, reason }, tx);
       return after;
     });
   }
 
-  async decideAppeal(actor: AdminActor, suspensionId: string, input: { decision: 'UPHELD' | 'OVERTURNED'; reason: string }) {
+  async decideAppeal(actor: AdminActor, suspensionId: string, input: { decision: 'UPHELD' | 'OVERTURNED'; reason: string; confirm: string }) {
+    if (input.confirm!==suspensionId) throw new ApiError(409,'CONFIRMATION_REQUIRED','Confirm the suspension ID before deciding the appeal.');
+    if (input.reason.trim().length<3) throw new ApiError(400,'AUDIT_REASON_REQUIRED','An audit reason is required.');
     return this.db.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT id FROM "PlayerSuspension" WHERE id=${suspensionId}::uuid FOR UPDATE`;
       const before = await tx.playerSuspension.findUnique({ where: { id: suspensionId } });
       if (!before) throw new ApiError(404, 'SUSPENSION_NOT_FOUND', 'Suspension not found.');
       if (before.appealStatus !== 'PENDING') throw new ApiError(409, 'NO_PENDING_APPEAL', 'There is no pending appeal.');

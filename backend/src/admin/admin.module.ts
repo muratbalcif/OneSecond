@@ -1,4 +1,6 @@
 import { Module } from '@nestjs/common';
+import { AnalyticsModule } from '../analytics/analytics.module';
+import { AdminAnalyticsController } from './admin-analytics.controller';
 import { BotsModule } from '../bots/bots.module';
 import { CompetitionModule } from '../competitive-runs/competition.module';
 import { NotificationsModule } from '../notifications/notifications.module';
@@ -17,10 +19,10 @@ import { AdminIdempotencyInterceptor } from './idempotency.interceptor';
 
 /** OS-43A: server-to-server administrative API for the MZG Studio gateway (FEATURE_ADMIN_API, HMAC + RBAC). */
 @Module({
-  imports: [CompetitionModule, BotsModule, NotificationsModule],
+  imports: [CompetitionModule, BotsModule, NotificationsModule, AnalyticsModule],
   controllers: [
     AdminCoreController, AdminPlayersController, AdminSeasonsController, AdminCompetitionController, AdminLiveConfigController,
-    AdminOpsController, AdminLiveOpsController,
+    AdminOpsController, AdminLiveOpsController, AdminAnalyticsController,
   ],
   providers: [
     AdminAuditService, AdminGuard, AdminIdempotencyInterceptor, AdminMaintenance, AdminPlayersService, AdminDashboardService,

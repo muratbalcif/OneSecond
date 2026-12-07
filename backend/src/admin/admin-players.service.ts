@@ -218,11 +218,15 @@ export class AdminPlayersService {
 
   // --- Mutations (all audited inside the same transaction) ---
 
-  async suspend(actor: AdminActor, playerId: string, input: { kind: 'TEMPORARY' | 'PERMANENT'; reason: string; ends_at?: string }) {
+  async suspend(actor: AdminActor, playerId: string, input: { kind: 'TEMPORARY' | 'PERMANENT'; reason: string; ends_at?: string; confirm?: string }) {
     const id = this.uuid(playerId);
     if (input.kind === 'PERMANENT' && !can(actor.role, 'players.suspend.permanent')) {
       throw new ApiError(403, 'ADMIN_PERMISSION_DENIED', 'Permanent suspension needs players.suspend.permanent.');
     }
+    if (input.kind==='PERMANENT' && input.confirm!==id) {
+      throw new ApiError(409,'CONFIRMATION_REQUIRED','Confirm the player ID before applying a permanent suspension.');
+    }
+    if (input.reason.trim().length<3) throw new ApiError(400,'AUDIT_REASON_REQUIRED','An audit reason is required.');
     const endsAt = input.kind === 'TEMPORARY' ? new Date(input.ends_at ?? '') : null;
     if (input.kind === 'TEMPORARY' && (!endsAt || Number.isNaN(endsAt.getTime()) || endsAt <= new Date()
       || endsAt.getTime() - Date.now() > 365 * 86_400_000)) {
@@ -356,11 +360,16 @@ export class AdminPlayersService {
     });
   }
 
-  async addNote(actor: AdminActor, targetType: 'PLAYER' | 'REPORT', targetId: string, body: string) {
+  async addNote(actor: AdminActor, targetType: 'PLAYER' | 'REPORT', targetId: string, body: string, reason?: string) {
     if (targetType === 'PLAYER') await this.mustPlayer(this.uuid(targetId));
     return this.db.$transaction(async (tx) => {
+      if (targetType==='REPORT') {
+        const [report] = await tx.$queryRaw<{id:string}[]>`SELECT id FROM "PlayerReport" WHERE id=${targetId}::uuid FOR UPDATE`;
+        if (!report) throw new ApiError(404,'REPORT_NOT_FOUND','Report not found.');
+        if (!reason || reason.trim().length<3) throw new ApiError(400,'AUDIT_REASON_REQUIRED','An audit reason is required.');
+      }
       const note = await tx.adminNote.create({ data: { targetType, targetId, body, actorId: actor.actorId } });
-      await this.audit.record(actor, { action: 'NOTE_ADDED', targetType, targetId, next: { note_id: note.id } }, tx);
+      await this.audit.record(actor, { action: 'NOTE_ADDED', targetType, targetId, next: { note_id: note.id }, reason }, tx);
       return note;
     });
   }

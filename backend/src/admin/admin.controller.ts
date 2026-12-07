@@ -131,8 +131,8 @@ export class AdminPlayersController {
   }
 
   @Post(':id/rp-corrections') @Mutation('ranked.correct')
-  correctRp(@Actor() actor: AdminActor, @Param('id', UUID) id: string, @Body() body: D.RpCorrectionDto) {
-    return this.competition.correctRp(actor, id, body);
+  correctRp(@Actor() actor: AdminActor, @Param('id', UUID) id: string, @Body() body: D.RpCorrectionDto, @Headers('idempotency-key') key: string) {
+    return this.competition.correctRp(actor, id, body, key);
   }
 
   @Post(':id/deletion-review') @Mutation('players.deletion.review')
@@ -219,13 +219,13 @@ export class AdminCompetitionController {
   global(@Query() query: D.GlobalBoardQuery) { return this.competition.globalLeaderboard(query.country, query.limit, query.offset); }
 
   @Post('leaderboards/refresh') @Mutation('ranked.correct')
-  refresh(@Actor() actor: AdminActor, @Body() body: D.RefreshBoardsDto) { return this.competition.refreshLeaderboards(actor, body.partitions); }
+  refresh(@Actor() actor: AdminActor, @Body() body: D.RefreshBoardsDto) { return this.competition.refreshLeaderboards(actor, body.partitions, body.reason); }
 
   @Get('runs') @RequirePermission('ranked.read')
   runs(@Query() query: D.RunsQuery) { return this.competition.runs(query); }
 
   @Get('runs/:id') @RequirePermission('ranked.read')
-  run(@Param('id', UUID) id: string) { return this.competition.run(id); }
+  run(@Actor() actor: AdminActor, @Param('id', UUID) id: string) { return this.competition.run(id, can(actor.role,'integrity.read')); }
 
   @Post('runs/:id/review') @Mutation('ranked.review')
   review(@Actor() actor: AdminActor, @Param('id', UUID) id: string, @Body() body: D.RunReviewDto) {
@@ -412,8 +412,8 @@ export class AdminOpsController {
   }
 
   @Post('moderation/reports/:id/notes') @Mutation('moderation.write')
-  reportNote(@Actor() actor: AdminActor, @Param('id', UUID) id: string, @Body() body: D.NoteDto) {
-    return this.players.addNote(actor, 'REPORT', id, body.body);
+  reportNote(@Actor() actor: AdminActor, @Param('id', UUID) id: string, @Body() body: D.ReportNoteDto) {
+    return this.players.addNote(actor, 'REPORT', id, body.body, body.reason);
   }
 
   @Get('moderation/appeals') @RequirePermission('moderation.read')
@@ -421,7 +421,7 @@ export class AdminOpsController {
 
   @Post('moderation/suspensions/:id/appeal') @Mutation('moderation.write')
   recordAppeal(@Actor() actor: AdminActor, @Param('id', UUID) id: string, @Body() body: D.AppealRecordDto) {
-    return this.ops.recordAppeal(actor, id, body.note);
+    return this.ops.recordAppeal(actor, id, body.note, body.reason);
   }
 
   @Post('moderation/suspensions/:id/appeal-decision') @Mutation('players.suspend')

@@ -7,6 +7,8 @@ signal live_ad_policy_changed
 enum State { OFFLINE, CONNECTING, AUTHENTICATING, ONLINE, DEGRADED, SESSION_EXPIRED }
 
 const PREFIX: String = "/api/v1"
+const AnalyticsUploader = preload("res://services/online/analytics_uploader.gd")
+const ANALYTICS_FEATURE: String = "FEATURE_ANALYTICS_INGESTION"
 const LiveOps = preload("res://services/online/live_ops_config.gd")
 const CONFIG_REFRESH_SECONDS: float = 300.0
 const CONFIG_MIN_REQUEST_MS: int = 15000
@@ -30,6 +32,7 @@ var _config_timer: Timer
 var _config_fetching: bool = false
 var _config_last_attempt_ms: int = -CONFIG_MIN_REQUEST_MS
 var _config_last_ok: bool = false
+var _analytics: AnalyticsUploader
 
 
 func _ready() -> void:
@@ -61,7 +64,8 @@ func _ready() -> void:
 		_live_ops.load_cache(LiveOps.cache_path(_base), _base)
 		features = _live_ops.features.duplicate()
 		_config_timer.start()
-		discover.call_deferred()
+		_setup_analytics(rules)
+	discover.call_deferred()
 
 
 func _notification(what: int) -> void:
@@ -370,6 +374,8 @@ func account_switch_required(incoming_player_id: String) -> bool:
 
 
 func clear_local_account_cache() -> void:
+	if _analytics != null:
+		_analytics.suspend()
 	## Prevent previous player's private cache from leaking after account switch.
 	if _cloud != null:
 		_cloud.owners.clear()
@@ -519,6 +525,8 @@ func call_api(path: String, method: HTTPClient.Method = HTTPClient.METHOD_GET,
 	if not configured() or not path.begins_with("/") or path.begins_with("//"):
 		rejected.code = "OFFLINE"
 		return rejected
+	if authenticated and path == "/players/me" and method == HTTPClient.METHOD_DELETE and _analytics != null:
+		_analytics.suspend()
 	var epoch: int = _epoch
 	var token: String = await _auth.token() if authenticated else ""
 	if epoch != _epoch:
@@ -548,6 +556,72 @@ func call_api(path: String, method: HTTPClient.Method = HTTPClient.METHOD_GET,
 		elif reply.ok() and not player.is_empty():
 			_update(State.ONLINE)
 	return reply
+
+
+func _setup_analytics(rules: GameRules) -> void:
+	_analytics = AnalyticsUploader.new()
+	add_child(_analytics)
+	var games: Array[StringName] = []
+	if rules != null and rules.registry != null:
+		for definition: MiniGameDefinition in rules.registry.definitions:
+			if definition != null:
+				games.append(definition.id)
+	var platform: String = "android" if OS.has_feature("android") else ("ios" if OS.has_feature("ios") else "desktop")
+	_analytics.setup("user://os43g_analytics_" + _base.sha256_text().substr(0, 24) + ".json", platform,
+		str(ProjectSettings.get_setting("application/config/version", "")), games, _send_analytics, _analytics_idle)
+	AppState.foreground_changed.connect(_analytics.foreground)
+	_analytics.foreground(AppState.foreground)
+	live_ops_changed.connect(_sync_analytics)
+	changed.connect(_sync_analytics)
+	_sync_analytics()
+
+
+func _sync_analytics() -> void:
+	var id: String = str(player.get("id", ""))
+	var owner: String = (_base + "|" + id).sha256_text() if not id.is_empty() else ""
+	_analytics.update_account(owner, enabled(ANALYTICS_FEATURE) and enabled(AUTH_FEATURE))
+
+
+func _analytics_idle() -> bool:
+	var current: Node = get_tree().current_scene
+	if current == null or current.scene_file_path.ends_with("bootstrap.tscn"):
+		return false
+	return current.scene_file_path not in [SceneRouter.GAMEPLAY_PATH, SceneRouter.RANKED_PATH, "res://scenes/tutorial.tscn"]
+
+
+
+func _send_analytics(body: Dictionary, permitted: Callable) -> OnlineHttp.Reply:
+	var rejected := OnlineHttp.Reply.new()
+	rejected.code = "CANCELLED"
+	if not permitted.call() or player.is_empty() or not configured():
+		return rejected
+	var epoch: int = _epoch
+	var token: String = await _auth.token()
+	if epoch != _epoch or not permitted.call():
+		return rejected
+	if token.is_empty():
+		rejected.status = 401
+		rejected.code = "AUTH_REQUIRED"
+		return rejected
+	return await _request("/analytics/events", HTTPClient.METHOD_POST, body, token)
+
+
+func set_analytics_consent(value: bool) -> void:
+	if _analytics != null:
+		_analytics.set_consent(value)
+
+
+func analytics_consent() -> bool:
+	return _analytics != null and _analytics.queue.consent
+
+
+func track_analytics(event: String, fields: Dictionary = {}) -> void:
+	if _analytics != null:
+		_analytics.queue.track(event, fields)
+
+
+func analytics_diagnostics() -> Dictionary:
+	return _analytics.diagnostics() if _analytics != null and OS.is_debug_build() else {}
 
 
 func _request(path: String, method: HTTPClient.Method, payload: Dictionary,

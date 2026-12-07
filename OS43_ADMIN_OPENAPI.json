@@ -3886,7 +3886,7 @@
           "PLAYER_SUPPORT",
           "ANALYTICS_VIEWER"
         ],
-        "description": "Permission: ranked.read (SUPER_ADMIN, GAME_ADMIN, MODERATOR, PLAYER_SUPPORT, ANALYTICS_VIEWER)."
+        "description": "Permission: ranked.read (SUPER_ADMIN, GAME_ADMIN, MODERATOR, PLAYER_SUPPORT, ANALYTICS_VIEWER). Raw chunk evidence requires integrity.read. The signing seed and submission key are omitted."
       }
     },
     "/api/v1/admin/runs/{id}/review": {
@@ -7097,6 +7097,20 @@
               "minimum": 1,
               "type": "integer"
             }
+          },
+          {
+            "name": "priority",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "LOW",
+                "NORMAL",
+                "HIGH",
+                "URGENT"
+              ]
+            },
+            "in": "query",
+            "required": false
           }
         ],
         "responses": {
@@ -7302,7 +7316,7 @@
           "SUPER_ADMIN",
           "MODERATOR"
         ],
-        "description": "Permission: moderation.write (SUPER_ADMIN, MODERATOR)."
+        "description": "Permission: moderation.write (SUPER_ADMIN, MODERATOR). Closing and reopening require confirm matching the report path ID; closing also requires a resolution code."
       }
     },
     "/api/v1/admin/moderation/reports/{id}/notes": {
@@ -7384,7 +7398,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/NoteDto"
+                "$ref": "#/components/schemas/ReportNoteDto"
               }
             }
           }
@@ -7700,7 +7714,7 @@
           "PLAYER_SUPPORT",
           "MODERATOR"
         ],
-        "description": "Permission: players.suspend (SUPER_ADMIN, GAME_ADMIN, PLAYER_SUPPORT, MODERATOR)."
+        "description": "Permission: players.suspend (SUPER_ADMIN, GAME_ADMIN, PLAYER_SUPPORT, MODERATOR). Confirm must match the suspension path ID."
       }
     },
     "/api/v1/admin/bots/{id}/status": {
@@ -9045,10 +9059,1016 @@
           }
         }
       }
+    },
+    "/api/v1/admin/analytics/overview": {
+      "get": {
+        "operationId": "AdminAnalyticsController_overview",
+        "description": "Separate client analytics and authoritative server metrics. Window limited to 31 days.",
+        "parameters": [
+          {
+            "name": "X-Admin-Key-Id",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Admin-Timestamp",
+            "in": "header",
+            "description": "Unix seconds; ±300 s",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Admin-Nonce",
+            "in": "header",
+            "description": "16-64 chars [A-Za-z0-9_-], single use",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Admin-Actor",
+            "in": "header",
+            "description": "MZG Studio user id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Admin-Role",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Admin-Signature",
+            "in": "header",
+            "description": "hex HMAC-SHA256 of the RRADMIN1 canonical string",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Required on every POST/PATCH (8-96 chars)",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "from",
+            "schema": {
+              "type": "string",
+              "format": "date-time",
+              "description": "Explicit UTC timestamp with a Z suffix; half-open range."
+            },
+            "in": "query",
+            "required": false
+          },
+          {
+            "name": "to",
+            "schema": {
+              "type": "string",
+              "format": "date-time",
+              "description": "Explicit UTC timestamp with a Z suffix; half-open range."
+            },
+            "in": "query",
+            "required": false
+          },
+          {
+            "name": "platform",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "android",
+                "ios",
+                "desktop"
+              ]
+            },
+            "in": "query",
+            "required": false
+          },
+          {
+            "name": "locale",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "en",
+                "tr"
+              ]
+            },
+            "in": "query",
+            "required": false
+          },
+          {
+            "name": "app_version",
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{1,3}\\.\\d{1,3}\\.\\d{1,3}$"
+            },
+            "in": "query",
+            "required": false
+          },
+          {
+            "name": "mode",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "classic",
+                "survival",
+                "extreme",
+                "zen",
+                "focus",
+                "marathon",
+                "practice",
+                "ranked",
+                "daily",
+                "weekly",
+                "duel",
+                "managed",
+                "ai_battle",
+                "quick_match"
+              ]
+            },
+            "in": "query",
+            "required": false
+          },
+          {
+            "name": "difficulty",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 10
+            },
+            "in": "query",
+            "required": false
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Invalid request"
+          },
+          "401": {
+            "description": "Authentication failed"
+          },
+          "403": {
+            "description": "Permission denied"
+          },
+          "404": {
+            "description": "Resource unavailable or missing"
+          },
+          "409": {
+            "description": "Conflict"
+          }
+        },
+        "tags": [
+          "admin:analytics-integrity"
+        ],
+        "x-permission": "analytics.read",
+        "x-roles": [
+          "SUPER_ADMIN",
+          "GAME_ADMIN",
+          "ANALYTICS_VIEWER",
+          "MARKETING_MANAGER",
+          "ECONOMY_MANAGER"
+        ]
+      }
+    },
+    "/api/v1/admin/analytics/minigames": {
+      "get": {
+        "operationId": "AdminAnalyticsController_minigames",
+        "description": "Client game analytics, outcome rates, percentiles, repetition and advisory recommendations.",
+        "parameters": [
+          {
+            "name": "X-Admin-Key-Id",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Admin-Timestamp",
+            "in": "header",
+            "description": "Unix seconds; ±300 s",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Admin-Nonce",
+            "in": "header",
+            "description": "16-64 chars [A-Za-z0-9_-], single use",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Admin-Actor",
+            "in": "header",
+            "description": "MZG Studio user id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Admin-Role",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Admin-Signature",
+            "in": "header",
+            "description": "hex HMAC-SHA256 of the RRADMIN1 canonical string",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Required on every POST/PATCH (8-96 chars)",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "from",
+            "schema": {
+              "type": "string",
+              "format": "date-time",
+              "description": "Explicit UTC timestamp with a Z suffix; half-open range."
+            },
+            "in": "query",
+            "required": false
+          },
+          {
+            "name": "to",
+            "schema": {
+              "type": "string",
+              "format": "date-time",
+              "description": "Explicit UTC timestamp with a Z suffix; half-open range."
+            },
+            "in": "query",
+            "required": false
+          },
+          {
+            "name": "platform",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "android",
+                "ios",
+                "desktop"
+              ]
+            },
+            "in": "query",
+            "required": false
+          },
+          {
+            "name": "locale",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "en",
+                "tr"
+              ]
+            },
+            "in": "query",
+            "required": false
+          },
+          {
+            "name": "app_version",
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{1,3}\\.\\d{1,3}\\.\\d{1,3}$"
+            },
+            "in": "query",
+            "required": false
+          },
+          {
+            "name": "mode",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "classic",
+                "survival",
+                "extreme",
+                "zen",
+                "focus",
+                "marathon",
+                "practice",
+                "ranked",
+                "daily",
+                "weekly",
+                "duel",
+                "managed",
+                "ai_battle",
+                "quick_match"
+              ]
+            },
+            "in": "query",
+            "required": false
+          },
+          {
+            "name": "difficulty",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 10
+            },
+            "in": "query",
+            "required": false
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Invalid request"
+          },
+          "401": {
+            "description": "Authentication failed"
+          },
+          "403": {
+            "description": "Permission denied"
+          },
+          "404": {
+            "description": "Resource unavailable or missing"
+          },
+          "409": {
+            "description": "Conflict"
+          }
+        },
+        "tags": [
+          "admin:analytics-integrity"
+        ],
+        "x-permission": "analytics.read",
+        "x-roles": [
+          "SUPER_ADMIN",
+          "GAME_ADMIN",
+          "ANALYTICS_VIEWER",
+          "MARKETING_MANAGER",
+          "ECONOMY_MANAGER"
+        ]
+      }
+    },
+    "/api/v1/admin/integrity/signals": {
+      "get": {
+        "operationId": "AdminAnalyticsController_risks",
+        "description": "Review queue of bounded, explainable competitive signals.",
+        "parameters": [
+          {
+            "name": "X-Admin-Key-Id",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Admin-Timestamp",
+            "in": "header",
+            "description": "Unix seconds; ±300 s",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Admin-Nonce",
+            "in": "header",
+            "description": "16-64 chars [A-Za-z0-9_-], single use",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Admin-Actor",
+            "in": "header",
+            "description": "MZG Studio user id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Admin-Role",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Admin-Signature",
+            "in": "header",
+            "description": "hex HMAC-SHA256 of the RRADMIN1 canonical string",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Required on every POST/PATCH (8-96 chars)",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "days",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 90,
+              "default": 7
+            },
+            "in": "query",
+            "required": false
+          },
+          {
+            "name": "code",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "CONFIG_VERSION_MISMATCH",
+                "INVALID_EVIDENCE",
+                "IMPOSSIBLE_DURATION",
+                "ABNORMAL_REACTION",
+                "DUPLICATE_SUBMISSION",
+                "SCORE_OUTLIER",
+                "REPEATED_REJECTIONS"
+              ]
+            },
+            "in": "query",
+            "required": false
+          },
+          {
+            "name": "status",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "PENDING",
+                "CLEARED",
+                "CONFIRMED"
+              ]
+            },
+            "in": "query",
+            "required": false
+          },
+          {
+            "name": "limit",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            },
+            "in": "query",
+            "required": false
+          },
+          {
+            "name": "cursor",
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-f0-9-]{36}:[A-Z_]{3,40}$"
+            },
+            "in": "query",
+            "required": false
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Invalid request"
+          },
+          "401": {
+            "description": "Authentication failed"
+          },
+          "403": {
+            "description": "Permission denied"
+          },
+          "404": {
+            "description": "Resource unavailable or missing"
+          },
+          "409": {
+            "description": "Conflict"
+          }
+        },
+        "tags": [
+          "admin:analytics-integrity"
+        ],
+        "x-permission": "integrity.read",
+        "x-roles": [
+          "SUPER_ADMIN",
+          "GAME_ADMIN",
+          "MODERATOR"
+        ]
+      }
+    },
+    "/api/v1/admin/integrity/signals/{id}/review": {
+      "post": {
+        "operationId": "AdminAnalyticsController_review",
+        "description": "Clear or confirm a pending signal without changing the run or applying sanctions.",
+        "parameters": [
+          {
+            "name": "X-Admin-Key-Id",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Admin-Timestamp",
+            "in": "header",
+            "description": "Unix seconds; ±300 s",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Admin-Nonce",
+            "in": "header",
+            "description": "16-64 chars [A-Za-z0-9_-], single use",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Admin-Actor",
+            "in": "header",
+            "description": "MZG Studio user id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Admin-Role",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Admin-Signature",
+            "in": "header",
+            "description": "hex HMAC-SHA256 of the RRADMIN1 canonical string",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Required on every POST/PATCH (8-96 chars)",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "in": "path",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Invalid request"
+          },
+          "401": {
+            "description": "Authentication failed"
+          },
+          "403": {
+            "description": "Permission denied"
+          },
+          "404": {
+            "description": "Resource unavailable or missing"
+          },
+          "409": {
+            "description": "Conflict"
+          }
+        },
+        "tags": [
+          "admin:analytics-integrity"
+        ],
+        "x-permission": "ranked.review",
+        "x-roles": [
+          "SUPER_ADMIN",
+          "GAME_ADMIN",
+          "MODERATOR"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RiskDecisionDto"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/integrity/reward-activity": {
+      "get": {
+        "operationId": "AdminAnalyticsController_rewardActivity",
+        "description": "Recent advisory flags for repeated verified SSV daily-limit refusals. Up to 100 rows, maximum 31 days.",
+        "parameters": [
+          {
+            "name": "X-Admin-Key-Id",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Admin-Timestamp",
+            "in": "header",
+            "description": "Unix seconds; ±300 s",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Admin-Nonce",
+            "in": "header",
+            "description": "16-64 chars [A-Za-z0-9_-], single use",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Admin-Actor",
+            "in": "header",
+            "description": "MZG Studio user id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Admin-Role",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Admin-Signature",
+            "in": "header",
+            "description": "hex HMAC-SHA256 of the RRADMIN1 canonical string",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Required on every POST/PATCH (8-96 chars)",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "days",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 90,
+              "default": 7
+            },
+            "in": "query",
+            "required": false
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Invalid request"
+          },
+          "401": {
+            "description": "Authentication failed"
+          },
+          "403": {
+            "description": "Permission denied"
+          },
+          "404": {
+            "description": "Resource unavailable or missing"
+          },
+          "409": {
+            "description": "Conflict"
+          }
+        },
+        "tags": [
+          "admin:analytics-integrity"
+        ],
+        "x-permission": "integrity.read",
+        "x-roles": [
+          "SUPER_ADMIN",
+          "GAME_ADMIN",
+          "MODERATOR"
+        ]
+      }
+    },
+    "/api/v1/admin/moderation/reports/{id}/evidence/{type}/{entityId}": {
+      "get": {
+        "operationId": "AdminAnalyticsController_evidence",
+        "description": "Inspect attached evidence after checking ownership and scope.",
+        "parameters": [
+          {
+            "name": "X-Admin-Key-Id",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Admin-Timestamp",
+            "in": "header",
+            "description": "Unix seconds; ±300 s",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Admin-Nonce",
+            "in": "header",
+            "description": "16-64 chars [A-Za-z0-9_-], single use",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Admin-Actor",
+            "in": "header",
+            "description": "MZG Studio user id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Admin-Role",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Admin-Signature",
+            "in": "header",
+            "description": "hex HMAC-SHA256 of the RRADMIN1 canonical string",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Required on every POST/PATCH (8-96 chars)",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "in": "path",
+            "required": true
+          },
+          {
+            "name": "type",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "RUN",
+                "DUEL",
+                "NOTE",
+                "MESSAGE"
+              ]
+            },
+            "in": "path",
+            "required": true
+          },
+          {
+            "name": "entityId",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "in": "path",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Invalid request"
+          },
+          "401": {
+            "description": "Authentication failed"
+          },
+          "403": {
+            "description": "Permission denied"
+          },
+          "404": {
+            "description": "Resource unavailable or missing"
+          },
+          "409": {
+            "description": "Conflict"
+          }
+        },
+        "tags": [
+          "admin:analytics-integrity"
+        ],
+        "x-permission": "moderation.read",
+        "x-roles": [
+          "SUPER_ADMIN",
+          "MODERATOR",
+          "PLAYER_SUPPORT"
+        ]
+      }
+    },
+    "/api/v1/admin/moderation/reports/{id}/warnings": {
+      "post": {
+        "operationId": "AdminAnalyticsController_warn",
+        "description": "Record a bilingual warning in the player inbox; confirm must equal report ID.",
+        "parameters": [
+          {
+            "name": "X-Admin-Key-Id",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Admin-Timestamp",
+            "in": "header",
+            "description": "Unix seconds; ±300 s",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Admin-Nonce",
+            "in": "header",
+            "description": "16-64 chars [A-Za-z0-9_-], single use",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Admin-Actor",
+            "in": "header",
+            "description": "MZG Studio user id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Admin-Role",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Admin-Signature",
+            "in": "header",
+            "description": "hex HMAC-SHA256 of the RRADMIN1 canonical string",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Required on every POST/PATCH (8-96 chars)",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "in": "path",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Invalid request"
+          },
+          "401": {
+            "description": "Authentication failed"
+          },
+          "403": {
+            "description": "Permission denied"
+          },
+          "404": {
+            "description": "Resource unavailable or missing"
+          },
+          "409": {
+            "description": "Conflict"
+          }
+        },
+        "tags": [
+          "admin:analytics-integrity"
+        ],
+        "x-permission": "moderation.warn",
+        "x-roles": [
+          "SUPER_ADMIN",
+          "MODERATOR"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReportWarningDto"
+              }
+            }
+          }
+        }
+      }
     }
   },
   "info": {
-    "title": "Reflex Rush Admin API (OS-43A / OS-43F.1)",
+    "title": "Reflex Rush Admin API (OS-43A / OS-43G.1)",
     "description": "Server-to-server API for the MZG Studio gateway. HMAC-SHA256 request signing (RRADMIN1), RBAC, Idempotency-Key on mutations. See OS43_ADMIN_API_CONTRACT.md.",
     "version": "1.0.0",
     "contact": {}
@@ -9056,6 +10076,9 @@
   "tags": [
     {
       "name": "admin:competition-liveops"
+    },
+    {
+      "name": "admin:analytics-integrity"
     }
   ],
   "servers": [],
@@ -9079,6 +10102,11 @@
             "maxLength": 500,
             "minLength": 3,
             "type": "string"
+          },
+          "confirm": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Required for PERMANENT; must equal player path ID."
           }
         },
         "required": [
@@ -9548,7 +10576,7 @@
             "type": "string"
           },
           "resolution": {
-            "maxLength": 1000,
+            "maxLength": 32,
             "type": "string"
           },
           "evidence": {
@@ -9562,6 +10590,19 @@
             "maxLength": 500,
             "minLength": 3,
             "type": "string"
+          },
+          "priority": {
+            "type": "string",
+            "enum": [
+              "LOW",
+              "NORMAL",
+              "HIGH",
+              "URGENT"
+            ]
+          },
+          "confirm": {
+            "type": "string",
+            "format": "uuid"
           }
         },
         "required": [
@@ -9575,10 +10616,16 @@
             "maxLength": 2000,
             "minLength": 3,
             "type": "string"
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 500
           }
         },
         "required": [
-          "note"
+          "note",
+          "reason"
         ]
       },
       "AppealDecisionDto": {
@@ -9595,11 +10642,16 @@
             "maxLength": 500,
             "minLength": 3,
             "type": "string"
+          },
+          "confirm": {
+            "type": "string",
+            "format": "uuid"
           }
         },
         "required": [
           "decision",
-          "reason"
+          "reason",
+          "confirm"
         ]
       },
       "LocalizedText": {
@@ -9639,8 +10691,8 @@
             "type": "string"
           },
           "id": {
-            "maxLength": 64,
-            "type": "string"
+            "type": "string",
+            "format": "uuid"
           }
         },
         "required": [
@@ -9742,6 +10794,99 @@
           }
         },
         "required": [],
+        "additionalProperties": false
+      },
+      "RiskDecisionDto": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 500
+          },
+          "code": {
+            "type": "string",
+            "enum": [
+              "CONFIG_VERSION_MISMATCH",
+              "INVALID_EVIDENCE",
+              "IMPOSSIBLE_DURATION",
+              "ABNORMAL_REACTION",
+              "DUPLICATE_SUBMISSION",
+              "SCORE_OUTLIER",
+              "REPEATED_REJECTIONS"
+            ]
+          },
+          "decision": {
+            "type": "string",
+            "enum": [
+              "CLEAR",
+              "CONFIRM"
+            ]
+          }
+        },
+        "required": [
+          "reason",
+          "code",
+          "decision"
+        ],
+        "additionalProperties": false
+      },
+      "ReportWarningDto": {
+        "type": "object",
+        "properties": {
+          "title_en": {
+            "maxLength": 80,
+            "type": "string"
+          },
+          "body_en": {
+            "maxLength": 240,
+            "type": "string"
+          },
+          "title_tr": {
+            "maxLength": 80,
+            "type": "string"
+          },
+          "body_tr": {
+            "maxLength": 240,
+            "type": "string"
+          },
+          "reason": {
+            "maxLength": 500,
+            "minLength": 3,
+            "type": "string"
+          },
+          "confirm": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "title_en",
+          "body_en",
+          "title_tr",
+          "body_tr",
+          "reason",
+          "confirm"
+        ]
+      },
+      "ReportNoteDto": {
+        "type": "object",
+        "properties": {
+          "body": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 500
+          }
+        },
+        "required": [
+          "body",
+          "reason"
+        ],
         "additionalProperties": false
       }
     },

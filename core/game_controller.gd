@@ -4,6 +4,8 @@ extends Node
 signal changed
 signal progression_event(event: ProgressionEvent)
 signal round_scored(score: int)
+signal round_began(game_id: StringName, difficulty: int)
+signal round_observed(sample: RoundPerformance)
 signal finished(score: int, reason: StringName)
 
 var progression_clock: ProgressionClock = ProgressionClock.new()
@@ -229,6 +231,7 @@ func _process(_delta: float) -> void:
 					if _session_started and session_clock.remaining_usec() < _minimum_active_ms * 1000:
 						_end_marathon()
 						return
+					round_began.emit(round.mini_game.context.definition.id, current_difficulty)
 					round.start()
 					session.advance(GameState.Phase.PLAYING)
 			elif not _foreground:
@@ -327,6 +330,7 @@ func _on_resolved(id: int, success: bool, failure_reason: StringName) -> void:
 	sample.reaction_usec = round.reaction_usec
 	sample.reaction_window_usec = round.reaction_window_usec
 	performance.record(sample)
+	round_observed.emit(sample)
 	_settled_rounds += 1
 	_active_round_ms += floori(float(sample.active_usec) / 1000.0)
 	var summary: RunPerformance = performance.summary()

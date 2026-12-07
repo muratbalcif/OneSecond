@@ -120,6 +120,7 @@ func finalize_active(refresh_result_ui: bool = false) -> void:
 	_emit_run_completed(active)
 	ProgressionService.flush()
 	_grant_cosmetic_rewards(active)
+	_track_finalized(active)
 	_record_run(active)
 	active.finalized = true
 	_persist()
@@ -154,7 +155,22 @@ func mark_finalized(session: ResultSession) -> void:
 	active = session
 	_persist()
 	if session != null:
+		_track_finalized(session)
 		MonetizationService.note_result_finalized(String(session.mode_id))
+
+
+func _track_finalized(session: ResultSession) -> void:
+	if session.settled_rounds == 0:
+		return
+	var daily: bool = session.configuration != null and session.configuration.daily_challenge != null
+	var completed: bool = session.failure_reason in [&"SESSION_COMPLETE", &"DAILY_CHALLENGE_COMPLETE", &"PRACTICE_COMPLETE"]
+	var mode: String = "daily" if daily else String(session.mode_id)
+	OnlineService.track_analytics("game_end", {"mode":mode,"outcome":"completed" if completed else "failed"})
+	if daily and completed:
+		OnlineService.track_analytics("challenge", {"mode":"daily","stage":"completed"})
+	if SaveService.store.suppress_ads_for_first_run and mode == "classic":
+		OnlineService.track_analytics("onboarding", {"stage":"first_game_completed"})
+		OnlineService.track_analytics("onboarding", {"stage":"completed"})
 
 
 func clear() -> void:

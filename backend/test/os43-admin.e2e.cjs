@@ -22,7 +22,7 @@ test('OS-43A admin API over HTTP against PostgreSQL', { skip: !dbUrl, timeout: 1
   Object.assign(process.env, {
     NODE_ENV: 'test', FEATURE_ONLINE_AUTH: 'true', FEATURE_USERNAME_AUTH: 'true', FEATURE_ADMIN_API: 'true',
     FEATURE_SEASONS: 'true', FEATURE_RANKED_PLAY: 'true', FEATURE_PUSH_NOTIFICATIONS: 'true', FEATURE_NOTIFICATION_CAMPAIGNS: 'true',
-    FEATURE_SOFT_CURRENCY: 'true', FEATURE_MANAGED_CHALLENGES: 'true', FEATURE_AI_BATTLE: 'true', FEATURE_QUICK_MATCH: 'true', FIREBASE_PROJECT_ID: 'os43-local-test', RATE_LIMIT_ENABLED: 'false',
+    FEATURE_ANALYTICS_INGESTION: 'true', FEATURE_SOFT_CURRENCY: 'true', FEATURE_MANAGED_CHALLENGES: 'true', FEATURE_AI_BATTLE: 'true', FEATURE_QUICK_MATCH: 'true', FIREBASE_PROJECT_ID: 'os43-local-test', RATE_LIMIT_ENABLED: 'false',
     COMPETITIVE_TICKET_SIGNING_KEY: randomBytes(32).toString('hex'),
     ADMIN_API_KEYS: [
       `${SUPER.id}:${SUPER.secret}:SUPER_ADMIN|GAME_ADMIN`,
@@ -225,13 +225,20 @@ test('OS-43A admin API over HTTP against PostgreSQL', { skip: !dbUrl, timeout: 1
       const id = await player();
       const run = await db.competitiveRun.create({ data: { playerId: id, partition: 'os43-test', config: {}, seed: 's', expiresAt: new Date(Date.now() + 60_000), status: 'ACCEPTED' } });
       await db.competitiveScore.create({ data: { runId: run.id, playerId: id, partition: 'os43-test', score: 900 } });
-      const first = await su('POST', `/runs/${run.id}/invalidate`, { reason: 'cheat confirmed' });
-      assert.equal(first.status, 200);
-      assert.equal(first.body.duplicate, false);
-      const second = await su('POST', `/runs/${run.id}/invalidate`, { reason: 'cheat confirmed' });
-      assert.equal(second.body.duplicate, true);
+      const corrections = await Promise.all([1,2].map(()=>su('POST', `/runs/${run.id}/invalidate`, { reason: 'cheat confirmed' })));
+      assert.ok(corrections.every(result=>result.status===200));
+      assert.deepEqual(corrections.map(result=>result.body.duplicate).sort(),[false,true]);
       assert.equal(await db.competitiveScore.count({ where: { runId: run.id } }), 0);
       assert.equal((await su('POST', `/players/${id}/rp-corrections`, { delta: 9000, reason: 'too big' })).status, 400);
+      const idem = randomUUID();
+      const rpPath = `/players/${id}/rp-corrections`;
+      const body = {delta:25,reason:'Verified fixture correction'};
+      const rp = await su('POST',rpPath,body,{idem});
+      assert.equal(rp.status,200,JSON.stringify(rp.body));
+      await db.adminIdempotencyKey.deleteMany({where:{idempotencyKey:idem}});
+      assert.equal((await su('POST',rpPath,body,{idem})).body.id,rp.body.id);
+      await db.adminIdempotencyKey.deleteMany({where:{idempotencyKey:idem}});
+      assert.equal((await su('POST',rpPath,{...body,delta:30},{idem})).status,422);
     });
 
     await t.test('live config: validate, publish, rollback, kill switch', async () => {
@@ -389,6 +396,17 @@ test('OS-43A admin API over HTTP against PostgreSQL', { skip: !dbUrl, timeout: 1
         const result = await competition.submit(attempt===practice ? outsider : human,attempt.run_id,submit);
         assert.equal(result.status,'ACCEPTED',JSON.stringify(result));
         assert.equal(result.qualified,attempt!==practice);
+        if (attempt===run) {
+          await assert.rejects(competition.submit(human,attempt.run_id,{...submit,ruleset_version:1}),/competitive run request/i);
+          await assert.rejects(competition.submit(human,attempt.run_id,{...submit,idempotency_key:randomUUID()}),/competitive run request/i);
+          const signals = await su('GET','/integrity/signals?code=DUPLICATE_SUBMISSION');
+          assert.equal(signals.body.items[0].runId,attempt.run_id);
+          assert.equal((await call(VIEWER,'ANALYTICS_VIEWER','GET','/integrity/signals')).status,403);
+          assert.equal((await su('POST','/integrity/signals/'+attempt.run_id+'/review',{
+            code:'DUPLICATE_SUBMISSION',decision:'CLEAR',reason:'Fixture retry review',
+          })).body.status,'CLEARED');
+          assert.equal(await db.competitiveRiskSignal.count({where:{runId:attempt.run_id}}),2);
+        }
       }
       // A deletion hold makes the pending grant fail atomically. Release the fixture for retry.
       await db.player.update({where:{id:human},data:{deletingAt:new Date()}});
@@ -435,6 +453,129 @@ test('OS-43A admin API over HTTP against PostgreSQL', { skip: !dbUrl, timeout: 1
       assert.equal(rollback.status,200,JSON.stringify(rollback.body));
       assert.ok(rollback.body.published.version>next.body.version);
       assert.equal(config.enabled('FEATURE_AI_RANKED_MATCHES'),false);
+    });
+
+    await t.test('public analytics ingests authenticated batches and rejects unknown fields', async () => {
+      const path = base+'/api/v1/analytics/events';
+      const post = (body,auth) => fetch(path,{method:'POST',
+        headers:{'content-type':'application/json',...(auth?{authorization:auth}:{})},body:JSON.stringify(body)});
+      assert.equal((await post({version:1,events:[]})).status,401);
+      const { FirebaseService } = require('../dist/auth/firebase.service');
+      const { Config } = require('../dist/config/config');
+      const config = app.get(Config);
+      const firebase = app.get(FirebaseService);
+      const verify = firebase.verify;
+      const uid = 'analytics-fixture-'+randomUUID();
+      await player({identity:{create:{firebaseUid:uid}}});
+      firebase.verify = async ()=>({uid,firebase:{sign_in_provider:'anonymous'}});
+      const event = {id:randomUUID(),type:'activity',at:new Date().toISOString(),platform:'android',locale:'en',app_version:'90.0.1'};
+      const now = {version:1,events:[event]};
+      try {
+        config.rateLimitEnabled = true;
+        const ok = await post(now,'Bearer fixture');
+        assert.equal(ok.status,201,JSON.stringify(await ok.clone().json()));
+        assert.equal((await ok.json()).accepted,1);
+        assert.equal((await (await post(now,'Bearer fixture')).json()).duplicates,1);
+        assert.equal((await post({version:1,events:[{...event,credential:'never retained'}]},'Bearer fixture')).status,400);
+        const oversized = await post({version:1,events:[{...event,ignored:'x'.repeat(33_000)}]},'Bearer fixture');
+        assert.equal(oversized.status,413);
+        for (let n=0;n<3;n++) assert.equal((await post(now,'Bearer fixture')).status,201);
+        assert.equal((await post(now,'Bearer fixture')).status,429);
+      } finally {
+        firebase.verify = verify;
+        config.rateLimitEnabled = false;
+      }
+    });
+
+    await t.test('analytics deduplicates offline observations, computes cohorts and excludes synthetic accounts', async () => {
+      const { AnalyticsService } = require('../dist/analytics/analytics.service');
+      const analytics = app.get(AnalyticsService);
+      const human = await player();
+      const unrelated = await player();
+      const hours = (n) => n*3600_000;
+      const day = new Date();
+      day.setUTCHours(0,0,0,0);
+      day.setUTCDate(day.getUTCDate()-4);
+      const event = (type,offset,extra={}) => ({id:randomUUID(),type,at:new Date(day.valueOf()+hours(offset)).toISOString(),
+        platform:'ios',locale:'tr',app_version:'99.0.1',...extra});
+      const session_id = randomUUID();
+      const events = [event('session_start',1,{session_id}),event('session_end',2,{session_id,duration_ms:15_000}),
+        event('activity',25),event('activity',73),event('minigame_selected',2,{session_id,game:'tap_target',mode:'classic',difficulty:2}),
+        event('minigame_selected',3,{session_id,game:'tap_target',mode:'classic',difficulty:2}),
+        event('minigame_outcome',3,{game:'tap_target',mode:'classic',difficulty:2,outcome:'success',reaction_ms:200}),
+        event('minigame_outcome',3,{game:'tap_target',mode:'classic',difficulty:2,outcome:'success',reaction_ms:400}),
+        ...['started','tutorial_started','tutorial_completed','first_game_completed','completed']
+          .map((stage,index)=>event('onboarding',1+index/10,{stage}))];
+      const batch = {version:1,events};
+      const results = await Promise.all([analytics.ingest(human,batch),analytics.ingest(human,batch)]);
+      assert.equal(results.reduce((n,v)=>n+v.accepted,0),events.length);
+      assert.equal(results.reduce((n,v)=>n+v.duplicates,0),events.length);
+      await analytics.ingest(unrelated,{version:1,events:[{...events[0],locale:'en'}]});
+      const bot = await db.botPlayer.findFirstOrThrow();
+      await assert.rejects(analytics.ingest(bot.id,batch));
+      const q = '&locale=tr&platform=ios&app_version=99.0.1';
+      const response = await call(VIEWER,'ANALYTICS_VIEWER','GET','/analytics/overview?from='+encodeURIComponent(day.toISOString())+q);
+      assert.equal(response.status,200,JSON.stringify(response.body));
+      const observed = response.body.client_reported;
+      assert.equal(observed.activity.value.mau,1);
+      assert.equal(observed.sessions.value.average_ms,15000);
+      assert.equal(observed.onboarding.value.conversion_rate,1);
+      const d = offset=>observed.retention.value.find(row=>row.day===offset);
+      assert.equal(d(1).returned,1);
+      assert.equal(d(3).rate,1);
+      assert.equal(d(7).rate,null);
+      assert.equal(response.body.server_verified.economy.status,'unavailable');
+      const mini = await su('GET','/analytics/minigames?mode=classic&difficulty=2'+q);
+      assert.equal(mini.status,200,JSON.stringify(mini.body));
+      assert.equal(mini.body.items[0].p50,300);
+      assert.equal(mini.body.items[0].p95,390);
+      assert.equal(mini.body.items[0].repetition_rate,1);
+      assert.equal((await call(SUPPORT,'PLAYER_SUPPORT','GET','/analytics/overview')).status,403);
+      await db.analyticsEvent.update({where:{playerId_id:{playerId:human,id:events[0].id}},
+        data:{occurredAt:new Date(Date.now()-121*24*hours(1))}});
+      assert.equal(await analytics.prune(),1);
+    });
+
+    await t.test('moderation enforces linked evidence, priority, confirmation and audited warning replay', async () => {
+      const reporterId = await player();
+      const targetId = await player();
+      const unrelated = await player();
+      const start = {partition:'fixture',config:{},seed:'fixture',expiresAt:new Date(Date.now()+60_000)};
+      const [report,run,foreign] = await Promise.all([
+        db.playerReport.create({data:{reporterId,targetId,category:'SUSPECTED_CHEATING'}}),
+        db.competitiveRun.create({data:{...start,playerId:targetId}}),
+        db.competitiveRun.create({data:{...start,playerId:unrelated}}),
+      ]);
+      const path = '/moderation/reports/'+report.id;
+      const reason = 'Review fixture allegation';
+      assert.equal((await su('PATCH',path,{evidence:[{type:'RUN',id:foreign.id}],reason})).status,404);
+      const queued = await su('PATCH',path,{priority:'HIGH',assigned_to:'moderator-fixture',status:'IN_REVIEW',
+        evidence:[{type:'RUN',id:run.id}],reason});
+      assert.equal(queued.status,200,JSON.stringify(queued.body));
+      assert.equal((await su('GET','/moderation/reports?priority=HIGH')).body.items[0].id,report.id);
+      const evidence = await su('GET',path+'/evidence/RUN/'+run.id);
+      assert.equal(evidence.body.evidence.id,run.id);
+      assert.equal(Object.hasOwn(evidence.body.evidence,'seed'),false);
+      const closed = {status:'ACTIONED',resolution:'WARNING',reason};
+      assert.equal((await su('PATCH',path,closed)).status,409);
+      assert.equal((await su('PATCH',path,{...closed,confirm:report.id})).status,200);
+      const warning = {confirm:report.id,reason,title_en:'Warning',body_en:'Please follow the rules',
+        title_tr:'Uyarı',body_tr:'Lütfen kurallara uyun'};
+      assert.equal((await call(SUPPORT,'PLAYER_SUPPORT','POST',path+'/warnings',warning)).status,403);
+      const idem = randomUUID();
+      assert.equal((await su('POST',path+'/warnings',warning,{idem})).status,200);
+      assert.equal((await su('POST',path+'/warnings',warning,{idem})).headers.get('idempotent-replay'),'true');
+      assert.equal((await su('GET',path)).body.history.filter(row=>row.action==='REPORT_WARNING_ISSUED').length,1);
+      assert.equal(await db.socialNotification.count({where:{playerId:targetId,kind:'SUPPORT_MESSAGE'}}),1);
+      assert.equal(await db.playerSuspension.count({where:{playerId:targetId}}),0);
+      assert.equal((await su('POST',path+'/notes',{body:'Internal fixture note',reason})).status,200);
+      assert.equal((await su('POST',`/players/${targetId}/suspend`,{kind:'PERMANENT',reason})).status,409);
+      const suspension = await su('POST',`/players/${targetId}/suspend`,{kind:'PERMANENT',reason,confirm:targetId});
+      assert.equal(suspension.status,200,JSON.stringify(suspension.body));
+      const appeal = '/moderation/suspensions/'+suspension.body.suspension.id;
+      assert.equal((await su('POST',appeal+'/appeal',{note:'Support review fixture',reason})).status,200);
+      assert.equal((await su('POST',appeal+'/appeal-decision',{decision:'OVERTURNED',reason,confirm:randomUUID()})).status,409);
+      assert.equal((await su('POST',appeal+'/appeal-decision',{decision:'OVERTURNED',reason,confirm:suspension.body.suspension.id})).status,200);
     });
 
     await t.test('audit log is append-only and readable', async () => {

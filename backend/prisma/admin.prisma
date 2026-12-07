@@ -105,6 +105,8 @@ model RankedRatingCorrection {
   player           Player   @relation(fields: [playerId], references: [id], onDelete: Cascade)
   seasonId         String?  @db.Uuid
   competitiveRunId String?  @unique @db.Uuid
+  requestKeyHash   String?  @unique @db.VarChar(64)
+  requestBodyHash  String?  @db.VarChar(64)
   kind             String   @db.VarChar(24)
   previousRating   Int
   delta            Int

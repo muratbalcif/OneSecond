@@ -1,6 +1,6 @@
 # OS-43A — Yönetim API Sözleşmesi
 
-Tarih: 2026-12-06. Makine tarafından okunur sözleşme: `OS43_ADMIN_OPENAPI.json` (OpenAPI 3, 88 işlem, her işlemde `x-permission` ve `x-roles`).
+Tarih: 2026-12-06. Makine tarafından okunur sözleşme: `OS43_ADMIN_OPENAPI.json` (OpenAPI 3, 95 işlem, her işlemde `x-permission` ve `x-roles`).
 
 ## Kapsam
 
@@ -265,3 +265,19 @@ All paths below are relative to `/api/v1/admin`. Mutations require the existing 
 | POST `/challenges/managed/{id}/retry-reward` | `challenges.rewards.retry` | `{player_id, reason}`; queues a failed grant. |
 
 Configuration history, drafts, preview, publish, discard and rollback accept the new `bots` and `ai` domains. Writes require the corresponding domain permission. See [configuration keys](OS43_LIVEOPS_CONFIGURATION_SCHEMA.md) and the [managed definition contract](OS43F_CHALLENGE_CONFIGURATION_SCHEMA.md).
+
+## OS-43G.1 analytics, moderation and integrity
+
+Paths below are relative to `/api/v1/admin`. All writes use RRADMIN1, idempotency and an audit reason. See [analytics semantics](OS43G_ANALYTICS_EVENT_SCHEMA.md) and [moderation policy](OS43G_MODERATION_POLICY.md).
+
+| Method and path | Permission | Purpose |
+|---|---|---|
+| GET `/analytics/overview` | `analytics.read` | Client aggregates and separate server ledger metrics. |
+| GET `/analytics/minigames` | `analytics.read` | Per-game outcomes, percentiles, repetition, difficulty and advisory recommendations. |
+| GET `/integrity/signals` | `integrity.read` | Recent signals with optional code, review status, date window and cursor. |
+| POST `/integrity/signals/{id}/review` | `ranked.review` | Signal code, CLEAR or CONFIRM, and reason. The path ID identifies a run. |
+| GET `/integrity/reward-activity` | `integrity.read` | Groups repeated verified ad reward limit refusals. |
+| GET `/moderation/reports/{id}/evidence/{type}/{entityId}` | `moderation.read` | Scoped inspection of a linked RUN, DUEL, NOTE or MESSAGE. |
+| POST `/moderation/reports/{id}/warnings` | `moderation.warn` | Localized inbox warning and requested push; `confirm` must be the report ID. |
+
+The existing report list supports `priority`. Report closure requires a short resolution code and report-ID confirmation. Reopening also requires confirmation. Report notes and appeal intake require a reason. Appeal decisions require the suspension ID in `confirm`. Permanent suspensions require the player ID in `confirm`. Existing run details return chunk evidence only to integrity readers and omit signing seed and submission keys. Exact key shapes and enums are in the OpenAPI file. Client telemetry is accepted separately on `POST /api/v1/analytics/events`.

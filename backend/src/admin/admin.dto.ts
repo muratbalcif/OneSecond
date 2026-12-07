@@ -47,6 +47,7 @@ export class PlayerSectionParam {
 }
 
 export class SuspendDto extends Reasoned {
+  @IsOptional() @IsUUID() confirm?: string;
   @IsIn(['TEMPORARY', 'PERMANENT']) kind!: 'TEMPORARY' | 'PERMANENT';
   @IsOptional() @Matches(ISO) ends_at?: string;
 }
@@ -76,6 +77,10 @@ export class PlayerMessageDto extends Reasoned {
 
 export class NoteDto {
   @IsString() @MinLength(1) @MaxLength(2000) body!: string;
+}
+
+export class ReportNoteDto extends NoteDto {
+  @IsString() @MinLength(3) @MaxLength(500) reason!: string;
 }
 
 export class DeletionReviewDto extends Reasoned {
@@ -206,7 +211,10 @@ export class CampaignTransitionDto extends Reasoned {
   @IsOptional() @IsString() @MaxLength(80) confirm?: string;
 }
 
+export const REPORT_PRIORITIES = ['LOW','NORMAL','HIGH','URGENT'] as const;
+
 export class ReportsQuery extends PageQuery {
+  @IsOptional() @IsIn(REPORT_PRIORITIES) priority?: string;
   @IsOptional() @IsString() @MaxLength(32) status?: string;
   @IsOptional() @IsString() @MaxLength(32) category?: string;
   @IsOptional() @IsUUID() target_id?: string;
@@ -215,13 +223,15 @@ export class ReportsQuery extends PageQuery {
 
 class EvidenceRef {
   @IsIn(['RUN', 'DUEL', 'NOTE', 'MESSAGE']) type!: 'RUN' | 'DUEL' | 'NOTE' | 'MESSAGE';
-  @IsString() @MaxLength(64) id!: string;
+  @IsUUID() id!: string;
 }
 
 export class ReportUpdateDto extends Reasoned {
+  @IsOptional() @IsIn(REPORT_PRIORITIES) priority?: string;
+  @IsOptional() @IsUUID() confirm?: string;
   @IsOptional() @IsIn(['PENDING', 'IN_REVIEW', 'ACTIONED', 'DISMISSED']) status?: string;
   @IsOptional() @IsString() @MaxLength(64) assigned_to?: string | null;
-  @IsOptional() @IsString() @MaxLength(1000) resolution?: string;
+  @IsOptional() @IsString() @MaxLength(32) resolution?: string;
   @IsOptional() @IsArray() @ArrayMaxSize(20) @ValidateNested({ each: true }) @Type(() => EvidenceRef) evidence?: EvidenceRef[];
 }
 
@@ -229,11 +239,12 @@ export class AppealsQuery {
   @IsOptional() @IsIn(['PENDING', 'UPHELD', 'OVERTURNED']) status?: string;
 }
 
-export class AppealRecordDto {
+export class AppealRecordDto extends Reasoned {
   @IsString() @MinLength(3) @MaxLength(2000) note!: string;
 }
 
 export class AppealDecisionDto extends Reasoned {
+  @IsUUID() confirm!: string;
   @IsIn(['UPHELD', 'OVERTURNED']) decision!: 'UPHELD' | 'OVERTURNED';
 }
 

@@ -5690,3 +5690,9 @@ msgstr "Challenge not found."
 
 msgid "AI_CLIENT_VERSION"
 msgstr "Update Reflex Rush to play this AI Battle."
+
+msgid "ANALYTICS_INVALID"
+msgstr "The analytics batch is invalid."
+
+msgid "ANALYTICS_TOO_LARGE"
+msgstr "The analytics batch is too large."

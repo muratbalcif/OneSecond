@@ -8,6 +8,7 @@ datasource db {
 }
 
 model Player {
+  analyticsEvents AnalyticsEvent[]
   managedChallengeRewards ManagedChallengeReward[]
   id                String                   @id @default(uuid()) @db.Uuid
   publicCode        String                   @unique @db.VarChar(9)
@@ -329,6 +330,7 @@ model PlayerReport {
   targetId     String   @db.Uuid
   category     String   @db.VarChar(32)
   detail       String?  @db.VarChar(500)
+  priority     String   @default("NORMAL") @db.VarChar(8)
   reviewStatus String   @default("PENDING") @db.VarChar(16)
   assignedTo   String?  @db.VarChar(64)
   resolution   String?  @db.VarChar(32)
@@ -343,6 +345,7 @@ model PlayerReport {
   @@index([reporterId, createdAt])
   @@index([reporterId, targetId, category])
   @@index([reviewStatus, createdAt])
+  @@index([priority, reviewStatus, createdAt])
 }
 
 model Duel {
@@ -501,6 +504,8 @@ model MonetizationPurchase {
   @@unique([platform, transactionId])
   @@index([playerId, createdAt])
   @@index([playerId, productId, status])
+  @@index([verifiedAt])
+  @@index([revokedAt])
   @@index([createdAt])
 }
 

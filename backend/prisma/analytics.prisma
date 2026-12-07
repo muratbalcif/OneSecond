@@ -1,0 +1,41 @@
+/// Bounded client observations. Financial and competitive ledgers remain authoritative.
+model AnalyticsEvent {
+  playerId    String   @db.Uuid
+  player      Player   @relation(fields: [playerId], references: [id], onDelete: Cascade)
+  id          String   @db.Uuid
+  version     Int
+  type        String   @db.VarChar(32)
+  occurredAt  DateTime
+  platform    String   @db.VarChar(8)
+  locale      String   @db.VarChar(2)
+  appVersion  String   @db.VarChar(16)
+  sessionId   String?  @db.Uuid
+  mode        String?  @db.VarChar(16)
+  game        String?  @db.VarChar(40)
+  difficulty  Int?
+  outcome     String?  @db.VarChar(16)
+  reactionMs  Int?
+  durationMs  Int?
+  stage       String?  @db.VarChar(24)
+
+  @@id([playerId, id])
+  @@index([occurredAt, playerId, id])
+  @@index([type, occurredAt])
+  @@index([playerId, type, occurredAt])
+}
+
+model CompetitiveRiskSignal {
+  runId     String   @db.Uuid
+  run       CompetitiveRun @relation(fields: [runId], references: [id], onDelete: Cascade)
+  code      String   @db.VarChar(40)
+  evidence  Json
+  reviewStatus String @default("PENDING") @db.VarChar(12)
+  reviewedBy String? @db.VarChar(64)
+  reviewedAt DateTime?
+  createdAt DateTime @default(now())
+
+  @@id([runId, code])
+  @@index([createdAt, runId, code])
+  @@index([code, createdAt])
+  @@index([reviewStatus, createdAt])
+}

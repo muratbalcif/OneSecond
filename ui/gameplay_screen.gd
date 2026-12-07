@@ -33,6 +33,12 @@ var _shown_level: int = 1
 var _last_phase: GameState.Phase = GameState.Phase.IDLE
 var _input_point: Vector2 = Vector2.INF
 
+var _analytics_mode: String
+var _analytics_game: String
+var _analytics_difficulty: int
+var _analytics_running: bool
+var _analytics_run_seen: bool
+
 
 func _ready() -> void:
 	super()
@@ -128,6 +134,8 @@ func _ready() -> void:
 	add_child(controller)
 	controller.changed.connect(_refresh)
 	controller.round_scored.connect(_record_score)
+	controller.round_began.connect(_analytics_round_began)
+	controller.round_observed.connect(_analytics_round_observed)
 	controller.finished.connect(_finish)
 	controller.progression_event.connect(_queue_progression)
 	controller.progression_clock = ProgressionService.clock
@@ -176,6 +184,8 @@ func _ready() -> void:
 		_result_token = resume.result_token
 		_progression_at_start = resume.progression_baseline.duplicate(true)
 		ResultSessionService.active = resume
+	_analytics_mode = "daily" if run_configuration.daily_challenge != null else String(run_configuration.mode_id)
+	_analytics_run_seen = resume != null
 	controller.begin(rules, _host, randi(), run_configuration.allow_multitouch, run_configuration, resume,
 		OnlineService.live_games_snapshot())
 
@@ -442,7 +452,48 @@ func _failure_variant(reason: StringName) -> int:
 
 
 func _exit_tree() -> void:
+	_analytics_close_round()
+	if _analytics_running:
+		OnlineService.track_analytics("game_end", {"mode":_analytics_mode,"outcome":"abandoned"})
 	FeedbackService.end_round(_feedback_token)
+
+
+func _analytics_round_began(id: StringName, difficulty: int) -> void:
+	_analytics_close_round()
+	if not _analytics_running:
+		_analytics_running = true
+		if not _analytics_run_seen:
+			OnlineService.track_analytics("game_start", {"mode":_analytics_mode})
+			if _analytics_mode == "daily":
+				OnlineService.track_analytics("challenge", {"mode":"daily","stage":"started"})
+		_analytics_run_seen = true
+	_analytics_game = String(id)
+	_analytics_difficulty = clampi(difficulty, 1, 10)
+	OnlineService.track_analytics("minigame_selected",
+		{"mode":_analytics_mode,"game":_analytics_game,"difficulty":_analytics_difficulty})
+	if not controller.round_instruction("guide_key").is_empty():
+		OnlineService.track_analytics("minigame_help", {"game":_analytics_game,"stage":"hint"})
+
+
+func _analytics_round_observed(sample: RoundPerformance) -> void:
+	if _analytics_game.is_empty():
+		return
+	var outcome: String = "success" if sample.success else ("timeout" if sample.reason == &"ROUND_TIMEOUT" else "failed")
+	var fields: Dictionary = {"mode":_analytics_mode,"game":_analytics_game,"difficulty":_analytics_difficulty,"outcome":outcome}
+	if sample.success and sample.reaction_usec >= 1000:
+		var reaction: int = floori(sample.reaction_usec / 1000.0)
+		if reaction <= 60000:
+			fields["reaction_ms"] = reaction
+	OnlineService.track_analytics("minigame_outcome", fields)
+	_analytics_game = ""
+
+
+func _analytics_close_round() -> void:
+	if _analytics_game.is_empty():
+		return
+	OnlineService.track_analytics("minigame_outcome",
+		{"mode":_analytics_mode,"game":_analytics_game,"difficulty":_analytics_difficulty,"outcome":"abandoned"})
+	_analytics_game = ""
 
 
 @warning_ignore("integer_division")
@@ -501,6 +552,8 @@ func _persist_performance() -> void:
 
 
 func _finish(score: int, reason: StringName) -> void:
+	_analytics_close_round()
+	_analytics_running = false
 	var summary: RunPerformance = controller.performance.summary()
 	# Flush round-level progression only; RUN_COMPLETED waits for finalization.
 	ProgressionService.flush()

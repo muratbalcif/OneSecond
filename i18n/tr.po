@@ -5690,3 +5690,9 @@ msgstr "Mücadele bulunamadı."
 
 msgid "AI_CLIENT_VERSION"
 msgstr "Bu yapay zekâ karşılaşmasını oynamak için Reflex Rush'ı güncelle."
+
+msgid "ANALYTICS_INVALID"
+msgstr "Analitik olay grubu geçersiz."
+
+msgid "ANALYTICS_TOO_LARGE"
+msgstr "Analitik olay grubu çok büyük."
