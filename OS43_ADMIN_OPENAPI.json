@@ -532,6 +532,30 @@
             }
           },
           {
+            "name": "account",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "registered",
+                "guest"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "created_desc",
+                "created_asc"
+              ],
+              "type": "string"
+            }
+          },
+          {
             "name": "league",
             "in": "query",
             "required": false,

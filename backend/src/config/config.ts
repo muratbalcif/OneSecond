@@ -120,8 +120,11 @@ export class Config {
         || this.enabled('FEATURE_ONLINE_DAILY_CHALLENGES') || this.enabled('FEATURE_MANAGED_CHALLENGES')) && this.ticketSigningKey.length < 32) {
       throw new Error('COMPETITIVE_TICKET_SIGNING_KEY requires at least 32 bytes');
     }
-    if (this.flags.FEATURE_AI_RANKED_MATCHES) {
+    if (envBoolean('FEATURE_AI_RANKED_MATCHES')) {
       throw new Error('FEATURE_AI_RANKED_MATCHES must stay false: AI matches never change ranked RP');
+    }
+    if (this.production && this.enabled('FEATURE_ADMOB_SSV') && this.adMobRewardedAdUnits.length === 0) {
+      throw new Error('ADMOB_SSV_AD_UNITS is required when production SSV is enabled');
     }
     if (this.production && process.env.FIREBASE_AUTH_EMULATOR_HOST) {
       throw new Error('FIREBASE_AUTH_EMULATOR_HOST is forbidden in production');

@@ -12,20 +12,20 @@ if [ "${1:-}" != "" ]; then
     out="$1"
     case "$out" in /*) ;; *) echo 'Use an absolute output path.' >&2; exit 2 ;; esac
 else
-    backup_dir="${BACKUP_DIR:-$(pwd)/backups}"
+    backup_dir="${BACKUP_DIR:-/var/backups/reflexrush}"
     mkdir -p "$backup_dir"
     chmod 700 "$backup_dir"
     stamp="$(date -u +%Y%m%dT%H%M%SZ)"
     out="$backup_dir/onesecond-$stamp.dump"
 fi
 
-if [ -e "$out" ]; then
+if [ -e "$out" ] || [ -e "${out}.gz" ] || [ -e "${out}.gz.sha256" ]; then
     echo 'The backup destination already exists.' >&2
     exit 2
 fi
 
 temp="$(mktemp "${out}.XXXXXX")"
-trap 'rm -f "$temp" "${temp}.gz"' EXIT
+trap 'rm -f "$temp" "${temp}.gz" "${temp}.sha256"' EXIT
 
 echo "Backing up onesecond database to $out.gz"
 if ! docker compose exec -T postgres pg_dump -U onesecond -d onesecond --format=custom > "$temp"; then
@@ -34,9 +34,10 @@ if ! docker compose exec -T postgres pg_dump -U onesecond -d onesecond --format=
 fi
 gzip -c "$temp" > "${temp}.gz"
 checksum="$(shasum -a 256 "${temp}.gz" | awk '{print $1}')"
-mv -n "${temp}.gz" "${out}.gz"
-printf '%s  %s\n' "$checksum" "$(basename "${out}.gz")" > "${out}.gz.sha256"
-chmod 600 "${out}.gz" "${out}.gz.sha256"
+printf '%s  %s\n' "$checksum" "$(basename "${out}.gz")" > "${temp}.sha256"
+# Both files are on the destination filesystem. Hard links atomically refuse existing paths.
+ln "${temp}.gz" "${out}.gz"
+ln "${temp}.sha256" "${out}.gz.sha256"
 echo "OK checksum=$checksum file=${out}.gz"
 
 if [ "${BACKUP_DIR:-}" != "" ] || [ "${1:-}" = "" ]; then

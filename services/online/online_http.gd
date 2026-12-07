@@ -41,7 +41,10 @@ func _once(url: String, method: HTTPClient.Method, headers: PackedStringArray, b
 		return reply
 	reply.status = int(response[1])
 	var bytes: PackedByteArray = response[3]
-	var decoded: Variant = JSON.parse_string(bytes.get_string_from_utf8()) if not bytes.is_empty() else {}
+	var decoded: Variant = {}
+	if not bytes.is_empty():
+		var parser := JSON.new()
+		decoded = parser.data if parser.parse(bytes.get_string_from_utf8()) == OK else null
 	reply.data = decoded
 	if reply.status >= 200 and reply.status < 300:
 		reply.code = "" if decoded is Dictionary or decoded is Array else "INVALID_RESPONSE"

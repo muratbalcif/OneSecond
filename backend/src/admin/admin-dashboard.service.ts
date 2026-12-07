@@ -85,7 +85,7 @@ export class AdminDashboardService {
       const seasonPlayers = season ? await tx.seasonPlayerRating.count({ where: { seasonId: season.id, verifiedMatches: { gt: 0 } } }) : 0;
       const sc = await tx.$queryRaw<{ type: string; source: string; total: bigint; n: bigint }[]>`
         SELECT "transactionType" AS "type", "sourceType" AS "source", sum("amount")::bigint AS total, count(*)::bigint AS n
-        FROM "CurrencyTransaction" WHERE "createdAt" >= ${utc(from)} AND "createdAt" < ${utc(to)} GROUP BY 1, 2`;
+        FROM "CurrencyTransaction" WHERE "createdAt" >= ${from.toISOString()}::timestamptz AND "createdAt" < ${to.toISOString()}::timestamptz GROUP BY 1, 2`;
       const purchases = await tx.monetizationPurchase.groupBy({ by: ['status'], where: { createdAt: { gte: from, lt: to } }, _count: { _all: true } });
       const ads = await tx.rewardedAdGrant.groupBy({ by: ['rewardType', 'status'], where: { createdAt: { gte: from, lt: to } }, _count: { _all: true } });
       const notifications = await tx.notificationDeliveryEvent.groupBy({ by: ['kind'], where: { createdAt: { gte: from, lt: to } }, _count: { _all: true } });
@@ -98,7 +98,7 @@ export class AdminDashboardService {
         )
         SELECT d.day, COALESCE(r.n, 0)::bigint AS registrations, count(DISTINCT d."playerId")::bigint AS active
         FROM days d LEFT JOIN regs r ON r.day = d.day GROUP BY d.day, r.n ORDER BY d.day`;
-      const sum = (type: string) => sc.filter((row) => row.type === type).reduce((total, row) => total + Number(row.total), 0);
+      const sum = (...types: string[]) => sc.filter((row) => types.includes(row.type)).reduce((total, row) => total + Number(row.total), 0);
       return {
         range: { from: from.toISOString(), to: to.toISOString(), tz },
         players: {
@@ -127,8 +127,8 @@ export class AdminDashboardService {
           season_participants: measured(season ? { season: season.code, players: seasonPlayers } : null, 'SeasonPlayerRating.verifiedMatches > 0'),
         },
         economy: {
-          sc_issued: measured(sum('CREDIT'), 'CurrencyTransaction CREDIT'),
-          sc_spent: measured(sum('DEBIT'), 'CurrencyTransaction DEBIT'),
+          sc_issued: measured(sum('EARN', 'CREDIT'), 'CurrencyTransaction EARN and CREDIT'),
+          sc_spent: measured(sum('SPEND', 'DEBIT'), 'CurrencyTransaction SPEND and DEBIT'),
           sc_by_source: measured(sc.map((row) => ({ type: row.type, source: row.source, amount: Number(row.total), count: Number(row.n) })), 'CurrencyTransaction'),
           purchases: measured(purchases.map((row) => ({ status: row.status, count: row._count._all })), 'MonetizationPurchase'),
           purchase_revenue: unavailable('Revenue lives in the MZG Studio purchase ledger and the stores.'),

@@ -166,7 +166,7 @@ export class AnalyticsService {
       GROUP BY platform ORDER BY platform` : null;
     const economy = globalScope ? await tx.$queryRaw`
       SELECT "sourceType" source,"transactionType" kind,count(*)::int transactions,sum(amount)::float8 sc
-      FROM "CurrencyTransaction" WHERE "createdAt">=${utc(from)} AND "createdAt"<${utc(to)} AND "synchronizationStatus"='SERVER_CONFIRMED'
+      FROM "CurrencyTransaction" WHERE "createdAt">=${from.toISOString()}::timestamptz AND "createdAt"<${to.toISOString()}::timestamptz AND "synchronizationStatus"='SERVER_CONFIRMED'
       GROUP BY "sourceType","transactionType" ORDER BY source,kind` : null;
     const rewards = globalScope ? await tx.rewardedAdGrant.groupBy({
       by:['rewardType'],where:{grantedAt:{gte:from,lt:to},status:'GRANTED'},_count:{_all:true},_sum:{rewardAmount:true},

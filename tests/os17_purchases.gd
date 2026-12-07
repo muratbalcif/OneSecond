@@ -61,6 +61,8 @@ func _run() -> void:
 	_check(FileAccess.file_exists("res://ui/cosmetics/purchase_sheet.gd"), "purchase sheet keeps Get More SC integration")
 	_check(FileAccess.file_exists("res://services/monetization/android_purchase_provider.gd"), "Android purchase provider is present")
 	_check(FileAccess.file_exists("res://services/monetization/mzg_purchase_client.gd"), "MZG purchase client is present")
+	service.dispose()
+	provider.dispose()
 	print("OS-17 purchases: %d checks, %d failures" % [_checks, _failures])
 	quit(1 if _failures > 0 else 0)
 

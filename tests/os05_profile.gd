@@ -131,7 +131,7 @@ func _visit_duration_routes(tree: SceneTree, check: Callable) -> void:
 	check.call(SaveService.store.local_performance.has("4000") and result.run_performance.round_count == 2
 		and result.run_performance.longest_streak == 1,
 		"game over persists the completed duration profile and receives run-local statistics")
-	var restart: Button = _button(result, &"ACTION_RESTART")
+	var restart: Button = _button(result, &"OS27_PLAY_AGAIN")
 	if restart == null:
 		check.call(false, "duration game-over scene offers Play Again")
 		return

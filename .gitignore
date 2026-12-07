@@ -12,6 +12,7 @@ export/
 /infra/production/.env*
 !/infra/production/.env.example
 /infra/production/secrets/
+/infra/production/backups/
 /plugins/monetization/android/build/
 /plugins/monetization/android/.gradle/
 /plugins/monetization/android/.kotlin/

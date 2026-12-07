@@ -229,8 +229,8 @@ func _store() -> void:
 	legacy.store_string(JSON.stringify({"played": 4.0, "wins": 2.0, "unknown": true}))
 	legacy.close()
 	var migrated := AiBattleStore.new(_directory.path_join("os37-legacy.json"))
-	_check.call(int(migrated.data["played"]) == 4 and int(migrated.data["version"]) == 1 and not migrated.data.has("unknown"),
-		"an unversioned file migrates to v1")
+	_check.call(int(migrated.data["played"]) == 4 and int(migrated.data["version"]) == AiBattleStore.VERSION and not migrated.data.has("unknown"),
+		"an unversioned file migrates to the current schema")
 	var future := FileAccess.open(_directory.path_join("os37-future.json"), FileAccess.WRITE)
 	future.store_string(JSON.stringify({"version": 99, "played": 7}))
 	future.close()
@@ -399,7 +399,9 @@ func _mm(fake: FakeApi, routes: Array) -> Control:
 	return await _open(MATCHMAKING, func(s: Control) -> void:
 		s.set("api", fake.call_api)
 		s.set("auto_poll", false)
-		s.set("store", _fresh_store("os37-mm.json"))
+		var store := _fresh_store("os37-mm.json")
+		store.data["auto_fallback"] = false
+		s.set("store", store)
 		s.set("navigate", func(route: Callable) -> void: routes.append(str(route.get_method()))))
 
 

@@ -119,6 +119,53 @@ test('OS-43A admin API over HTTP against PostgreSQL', { skip: !dbUrl, timeout: 1
       assert.ok(statuses.length > 5);
       assert.equal((await su('GET', '/dashboard?tz=Not/AZone')).status, 400);
       assert.equal((await su('GET', '/dashboard?from=2020-01-01&to=2026-01-01')).status, 400, 'range capped');
+
+      const ledgerOwner = await player();
+      const ledgerStart = new Date(Date.now() - 86_400_000);
+      const ledgerEnd = new Date(ledgerStart.getTime() + 120_000);
+      await db.currencyTransaction.createMany({ data: [
+        { id: 'audit-earn', playerId: ledgerOwner, transactionType: 'EARN', amount: 70,
+          sourceType: 'AUDIT_EARN', sourceId: 'fixture', createdAt: ledgerStart },
+        { id: 'audit-spend', playerId: ledgerOwner, transactionType: 'SPEND', amount: 13,
+          sourceType: 'AUDIT_SPEND', sourceId: 'fixture', createdAt: new Date(ledgerStart.getTime() + 60_000) },
+      ] });
+      const range = '?from=' + encodeURIComponent(ledgerStart.toISOString()) + '&to=' + encodeURIComponent(ledgerEnd.toISOString());
+      const dashboard = await su('GET', '/dashboard' + range + '&tz=Europe/Istanbul');
+      assert.equal(dashboard.status, 200);
+      assert.equal(dashboard.body.economy.sc_issued.value, 70);
+      assert.equal(dashboard.body.economy.sc_spent.value, 13);
+      const analytics = await su('GET', '/analytics/overview' + range);
+      assert.equal(analytics.status, 200);
+      const economy = analytics.body.server_verified.economy.value;
+      assert.equal(economy.find(row => row.source === 'AUDIT_EARN').sc, 70);
+      assert.equal(economy.find(row => row.source === 'AUDIT_SPEND').sc, 13);
+    });
+
+    await t.test('committed wallet grants remain reserved if storing the idempotent response fails', async () => {
+      const target = await player();
+      const idem = 'audit-failed-finalize';
+      const route = `/players/${target}/wallet-adjustments`;
+      const body = { amount: 33, kind: 'GRANT', reason: 'isolated response persistence failure' };
+      await db.$executeRawUnsafe(`CREATE FUNCTION audit_fail_idempotent_response() RETURNS trigger LANGUAGE plpgsql AS $$
+        BEGIN
+          IF NEW."idempotencyKey" = 'audit-failed-finalize' THEN RAISE EXCEPTION 'fixture storage failure'; END IF;
+          RETURN NEW;
+        END $$`);
+      await db.$executeRawUnsafe(`CREATE TRIGGER audit_fail_idempotent_response BEFORE UPDATE ON "AdminIdempotencyKey"
+        FOR EACH ROW EXECUTE FUNCTION audit_fail_idempotent_response()`);
+      try {
+        const failed = await su('POST', route, body, { idem });
+        assert.equal(failed.status, 500);
+      } finally {
+        await db.$executeRawUnsafe('DROP TRIGGER audit_fail_idempotent_response ON "AdminIdempotencyKey"');
+        await db.$executeRawUnsafe('DROP FUNCTION audit_fail_idempotent_response()');
+      }
+      const retried = await su('POST', route, body, { idem });
+      assert.equal(retried.status, 409);
+      assert.equal(retried.body.error.code, 'IDEMPOTENCY_IN_PROGRESS');
+      const wallet = await db.currencyWallet.findUniqueOrThrow({ where: { playerId: target } });
+      assert.equal(wallet.balance, 33);
+      assert.equal(await db.currencyTransaction.count({ where: { playerId: target } }), 1);
     });
 
     await t.test('wallet: idempotent grants, concurrent corrections never go negative', async () => {

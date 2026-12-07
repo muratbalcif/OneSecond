@@ -33,6 +33,8 @@ export class RangeQuery {
 export class PlayerSearchQuery extends PageQuery {
   @IsOptional() @IsString() @MinLength(2) @MaxLength(120) q?: string;
   @IsOptional() @IsIn(['active', 'suspended', 'deleting']) status?: 'active' | 'suspended' | 'deleting';
+  @IsOptional() @IsIn(['registered', 'guest']) account?: 'registered' | 'guest';
+  @IsOptional() @IsIn(['created_desc', 'created_asc']) sort?: 'created_desc' | 'created_asc';
   @IsOptional() @IsString() @MaxLength(32) league?: string;
   @IsOptional() @IsIn(['android', 'ios', 'web', 'desktop']) platform?: string;
   @IsOptional() @Matches(ISO) registered_from?: string;

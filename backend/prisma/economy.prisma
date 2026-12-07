@@ -2,8 +2,8 @@ model CurrencyWallet {
   playerId  String   @id @db.Uuid
   balance   Int      @default(0)
   revision  Int      @default(0)
-  updatedAt DateTime @updatedAt
-  player    Player   @relation(fields: [playerId], references: [id], onDelete: Cascade)
+  updatedAt DateTime @default(now()) @updatedAt @db.Timestamptz(6)
+  player    Player   @relation(fields: [playerId], references: [id], onDelete: Cascade, onUpdate: NoAction)
 }
 
 model CurrencyTransaction {
@@ -15,8 +15,8 @@ model CurrencyTransaction {
   sourceType            String   @db.VarChar(48)
   sourceId              String   @db.VarChar(180)
   synchronizationStatus String   @default("SERVER_CONFIRMED") @db.VarChar(24)
-  createdAt             DateTime @default(now())
-  player                Player   @relation(fields: [playerId], references: [id], onDelete: Cascade)
+  createdAt             DateTime @default(now()) @db.Timestamptz(6)
+  player                Player   @relation(fields: [playerId], references: [id], onDelete: Cascade, onUpdate: NoAction)
 
   @@id([playerId, id])
   @@index([playerId, createdAt])
@@ -39,6 +39,7 @@ model CosmeticCatalogItem {
   sortOrder             Int      @default(0)
   entitlements          CosmeticEntitlement[]
   bundleItems           ShopBundleItem[]
+  purchaseItems         ShopPurchaseItem[]
 
   @@index([category, enabled, sortOrder])
 }
@@ -50,9 +51,9 @@ model CosmeticEntitlement {
   sourceTransactionId String?          @db.VarChar(180)
   ownershipScope    String             @default("SERVER_CONFIRMED") @db.VarChar(24)
   catalogVersion    Int                @default(1)
-  acquiredAt        DateTime           @default(now())
-  player            Player             @relation(fields: [playerId], references: [id], onDelete: Cascade)
-  cosmetic          CosmeticCatalogItem @relation(fields: [cosmeticId], references: [id], onDelete: Restrict)
+  acquiredAt        DateTime           @default(now()) @db.Timestamptz(6)
+  player            Player             @relation(fields: [playerId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  cosmetic          CosmeticCatalogItem @relation(fields: [cosmeticId], references: [id], onDelete: Restrict, onUpdate: NoAction)
 
   @@id([playerId, cosmeticId])
   @@index([playerId, acquiredAt])
@@ -62,8 +63,8 @@ model CosmeticLoadout {
   playerId  String   @id @db.Uuid
   revision  Int      @default(0)
   payload   Json     @default("{}")
-  updatedAt DateTime @updatedAt
-  player    Player   @relation(fields: [playerId], references: [id], onDelete: Cascade)
+  updatedAt DateTime @default(now()) @updatedAt @db.Timestamptz(6)
+  player    Player   @relation(fields: [playerId], references: [id], onDelete: Cascade, onUpdate: NoAction)
 }
 
 model ShopBundle {
@@ -79,22 +80,22 @@ model ShopBundle {
 model ShopBundleItem {
   bundleId  String             @db.VarChar(64)
   cosmeticId String            @db.VarChar(64)
-  bundle    ShopBundle         @relation(fields: [bundleId], references: [id], onDelete: Cascade)
-  cosmetic  CosmeticCatalogItem @relation(fields: [cosmeticId], references: [id], onDelete: Restrict)
+  bundle    ShopBundle         @relation(fields: [bundleId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  cosmetic  CosmeticCatalogItem @relation(fields: [cosmeticId], references: [id], onDelete: Restrict, onUpdate: NoAction)
 
   @@id([bundleId, cosmeticId])
 }
 
 model ShopPurchase {
-  id             String              @id @default(uuid()) @db.Uuid
+  id             String              @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   playerId       String              @db.Uuid
   idempotencyKey String              @db.VarChar(96)
   offerId        String              @db.VarChar(64)
   offerType      String              @db.VarChar(16)
   priceSc        Int
   catalogVersion Int
-  createdAt      DateTime            @default(now())
-  player         Player              @relation(fields: [playerId], references: [id], onDelete: Cascade)
+  createdAt      DateTime            @default(now()) @db.Timestamptz(6)
+  player         Player              @relation(fields: [playerId], references: [id], onDelete: Cascade, onUpdate: NoAction)
   items          ShopPurchaseItem[]
 
   @@unique([playerId, idempotencyKey])
@@ -104,7 +105,9 @@ model ShopPurchase {
 model ShopPurchaseItem {
   purchaseId String      @db.Uuid
   cosmeticId String      @db.VarChar(64)
-  purchase   ShopPurchase @relation(fields: [purchaseId], references: [id], onDelete: Cascade)
+  purchase   ShopPurchase @relation(fields: [purchaseId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  cosmetic   CosmeticCatalogItem @relation(fields: [cosmeticId], references: [id], onDelete: Restrict, onUpdate: NoAction)
 
   @@id([purchaseId, cosmeticId])
 }

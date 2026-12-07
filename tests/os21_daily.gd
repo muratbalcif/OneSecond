@@ -9,10 +9,12 @@ func _initialize() -> void:
 
 
 func _run() -> void:
+	var router: Script = root.get_node("SceneRouter").get_script()
+	var routes: Dictionary = router.get_script_constant_map()
 	_check(ResourceLoader.exists("res://scenes/daily_dashboard.tscn"), "daily dashboard scene")
 	_check(ResourceLoader.exists("res://scenes/daily_result.tscn"), "daily result scene")
-	_check(SceneRouter.DAILY_DASHBOARD_PATH.ends_with("daily_dashboard.tscn"), "router daily dashboard")
-	_check(SceneRouter.DAILY_RESULT_PATH.ends_with("daily_result.tscn"), "router daily result")
+	_check(String(routes.get("DAILY_DASHBOARD_PATH", "")).ends_with("daily_dashboard.tscn"), "router daily dashboard")
+	_check(String(routes.get("DAILY_RESULT_PATH", "")).ends_with("daily_result.tscn"), "router daily result")
 	_check(not AdPlacementPolicy.new().allows_banner("res://scenes/daily_dashboard.tscn"), "daily dashboard hides banners")
 	_check(not AdPlacementPolicy.new().allows_banner("res://scenes/daily_result.tscn"), "daily result hides banners")
 	_check(AdPlacementPolicy.new().allows_interstitial_mode("daily") == false, "daily blocks interstitials")

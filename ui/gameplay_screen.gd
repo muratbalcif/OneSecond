@@ -562,8 +562,8 @@ func _finish(score: int, reason: StringName) -> void:
 	session.failure_reason = reason
 	session.raw_score = score
 	session.rewarded_score = score if session.reward_multiplier <= 1 else session.rewarded_score
-	if ResultSessionService.offer_continue_eligible(session) \
-			or ResultSessionService.offer_double_eligible(session):
+	if MonetizationService.can_request_ads() and (ResultSessionService.offer_continue_eligible(session) \
+			or ResultSessionService.offer_double_eligible(session)):
 		_collect_progression(summary)
 		SceneRouter.game_over(score, reason, _restart_configuration(), summary, _previous_best, _result_token)
 		return

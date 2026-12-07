@@ -32,13 +32,13 @@ export class AdminIdempotencyInterceptor implements NestInterceptor {
     if (!KEY.test(key)) {
       throw new ApiError(400, 'IDEMPOTENCY_KEY_REQUIRED', 'Mutations require an Idempotency-Key header (8-96 characters).');
     }
-    const path = request.originalUrl.slice(0, 256);
+    const path = request.originalUrl;
     const requestHash = createHash('sha256')
       .update(`${request.method}\n${path}\n${actor.actorId}\n${bodyHash(request.rawBody ?? '')}`).digest('hex');
     const id = { keyId_idempotencyKey: { keyId: actor.keyId, idempotencyKey: key } };
     try {
       await this.db.adminIdempotencyKey.create({
-        data: { keyId: actor.keyId, idempotencyKey: key, actorId: actor.actorId, method: request.method, path, requestHash, status: 'IN_PROGRESS' },
+        data: { keyId: actor.keyId, idempotencyKey: key, actorId: actor.actorId, method: request.method, path: path.slice(0, 256), requestHash, status: 'IN_PROGRESS' },
       });
     } catch (error) {
       if (!(error instanceof Prisma.PrismaClientKnownRequestError) || error.code !== 'P2002') throw error;
@@ -54,18 +54,19 @@ export class AdminIdempotencyInterceptor implements NestInterceptor {
       response.setHeader('Idempotent-Replay', 'true');
       return existing.response;
     }
+    let result: unknown;
     try {
-      const result = await lastValueFrom(next.handle(), { defaultValue: null });
-      await this.db.adminIdempotencyKey.update({
-        where: id,
-        data: { status: 'COMPLETED', statusCode: response.statusCode, response: plain(result) },
-      });
-      return result;
+      result = await lastValueFrom(next.handle(), { defaultValue: null });
     } catch (error) {
-      // A failed mutation did not happen: free the key so a corrected retry can use it.
       await this.db.adminIdempotencyKey.delete({ where: id }).catch(() => undefined);
       throw error;
     }
+    // The domain transaction may already have committed. Keep the reservation if recording fails.
+    await this.db.adminIdempotencyKey.update({
+      where: id,
+      data: { status: 'COMPLETED', statusCode: response.statusCode, response: plain(result) },
+    });
+    return result;
   }
 }
 

@@ -191,6 +191,8 @@ func _build_game_over() -> void:
 		return
 	content.add_theme_constant_override("separation", 12)
 	_result_session = ResultSessionService.active
+	if _result_session != null and (_result_session.result_token != result_token or _result_session.raw_score != run_score):
+		_result_session = null
 	if _result_session == null:
 		_result_session = ResultSession.new()
 		_result_session.raw_score = run_score
@@ -238,6 +240,12 @@ func _build_game_over() -> void:
 		var reaction: String = "—" if run_performance.average_reaction_ms < 0 else tr("OS27_REACTION_MS") % run_performance.average_reaction_ms
 		stats.append({"icon": "st_stopwatch", "value": reaction, "label": "OS27_AVG_REACTION", "tone": ArenaPremiumTheme.GM_CYAN})
 		GameResultLayout.stats_row(details, stats)
+		for stat: Array in _mode_stats(_result_session.mode_id):
+			var stat_label := ArenaPremiumTheme.label(details, tr(stat[0]) % stat[1], 13, ArenaPremiumTheme.GM_TEXT_MUTED)
+			stat_label.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+			stat_label.accessibility_name = stat_label.text
+			stat_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			details.add_child(stat_label)
 		var rewards: Array[Dictionary] = []
 		if run_performance.progression_xp > 0:
 			rewards.append({"icon": "st_play", "value": "+%d XP" % run_performance.progression_xp, "label": "OS27_XP_EARNED", "tone": ArenaPremiumTheme.GM_MINT, "ratio": 1.2})

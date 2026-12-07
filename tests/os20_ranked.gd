@@ -9,11 +9,13 @@ func _initialize() -> void:
 
 
 func _run() -> void:
+	var router: Script = root.get_node("SceneRouter").get_script()
+	var routes: Dictionary = router.get_script_constant_map()
 	_check(ResourceLoader.exists("res://scenes/ranked_dashboard.tscn"), "ranked dashboard scene exists")
 	_check(ResourceLoader.exists("res://scenes/ranked_result.tscn"), "ranked result scene exists")
 	_check(ResourceLoader.exists("res://ui/competition/ranked_league_badge.gd"), "league badge script exists")
-	_check(SceneRouter.RANKED_DASHBOARD_PATH.ends_with("ranked_dashboard.tscn"), "router ranked dashboard path")
-	_check(SceneRouter.RANKED_RESULT_PATH.ends_with("ranked_result.tscn"), "router ranked result path")
+	_check(String(routes.get("RANKED_DASHBOARD_PATH", "")).ends_with("ranked_dashboard.tscn"), "router ranked dashboard path")
+	_check(String(routes.get("RANKED_RESULT_PATH", "")).ends_with("ranked_result.tscn"), "router ranked result path")
 	_check(RankedTicket.SUPPORTED_MODES.has("ranked"), "ranked ticket mode supported")
 	var ticket := RankedTicket.new()
 	ticket.mode = "ranked"

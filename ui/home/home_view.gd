@@ -17,6 +17,7 @@ var _logo: Control
 var _feature_row: HBoxContainer
 var _daily: GradientCard
 var _stats_row: HBoxContainer
+var _wallet: PremiumWalletPill
 
 
 # ---------------------------------------------------------------------------------------------------------
@@ -172,15 +173,17 @@ func _header() -> void:
 		offline.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		row.add_child(offline)
 	row.add_child(NotificationBell.new()) # OS-40: hidden unless the inbox is available.
-	var wallet := PremiumWalletPill.new()
-	wallet.name = "WalletPill"
-	wallet.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	wallet.set_balance(CosmeticService.wallet_balance())
-	wallet.add_pressed.connect(SceneRouter.shop_sc)
-	row.add_child(wallet)
-	CosmeticService.changed.connect(func() -> void:
-		if is_instance_valid(wallet):
-			wallet.set_balance(CosmeticService.wallet_balance()))
+	_wallet = PremiumWalletPill.new()
+	_wallet.name = "WalletPill"
+	_wallet.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_wallet.add_pressed.connect(SceneRouter.shop_sc)
+	row.add_child(_wallet)
+	_refresh_wallet()
+	CosmeticService.changed.connect(_refresh_wallet)
+
+
+func _refresh_wallet() -> void:
+	_wallet.set_balance(CosmeticService.wallet_balance())
 
 
 func _logo_hero() -> void:
