@@ -263,6 +263,7 @@ export class AdminCompetitionController {
 const WRITE_PERMISSION: Record<string, Permission> = {
   bots: 'liveconfig.bots.write', ai: 'liveconfig.ai.write',
   minigames: 'liveconfig.minigames.write', ads: 'liveconfig.ads.write', flags: 'liveconfig.flags.write',
+  notifications: 'liveconfig.notifications.write', templates: 'liveconfig.templates.write',
 };
 
 @Controller('admin/config')
@@ -367,6 +368,32 @@ export class AdminOpsController {
     const to = query.to ? new Date(query.to) : new Date();
     const from = query.from ? new Date(query.from) : new Date(to.getTime() - 7 * 86_400_000);
     return this.ops.adMetrics(from, to);
+  }
+
+  @Get('ads/transactions') @RequirePermission('ads.read')
+  adTransactions(@Query() query: D.AdTransactionsQuery) { return this.ops.adTransactions(query); }
+
+  @Get('ads/ssv-failures') @RequirePermission('ads.read')
+  adSsvFailures(@Query() query: D.DaysQuery) { return this.ops.adSsvFailures(query.days ?? 7); }
+
+  @Get('ads/reconciliation') @RequirePermission('ads.read')
+  adReconciliation() { return this.ops.adReconciliation(); }
+
+  @Get('ads/compatibility') @RequirePermission('ads.read')
+  adCompatibility() { return this.ops.adCompatibility(); }
+
+  @Post('ads/kill-switch') @Mutation('liveconfig.ads.write')
+  adKillSwitch(@Actor() actor: AdminActor, @Body() body: D.KillSwitchDto) { return this.ops.adKillSwitch(actor, body); }
+
+  @Get('notifications/worker-runs') @RequirePermission('notifications.read')
+  workerRuns(@Query() query: D.LimitQuery) { return this.ops.workerRuns(query.limit ?? 50); }
+
+  @Get('notifications/outbox') @RequirePermission('notifications.read')
+  outbox(@Query() query: D.OutboxQuery) { return this.ops.outbox(query); }
+
+  @Post('notifications/outbox/:id/retry') @Mutation('notifications.campaign')
+  outboxRetry(@Actor() actor: AdminActor, @Param('id', UUID) id: string, @Body() body: D.ReasonDto) {
+    return this.ops.outboxRetry(actor, id, body.reason);
   }
 
   @Get('notifications/settings') @RequirePermission('notifications.read')

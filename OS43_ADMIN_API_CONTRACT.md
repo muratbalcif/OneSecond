@@ -281,3 +281,25 @@ Paths below are relative to `/api/v1/admin`. All writes use RRADMIN1, idempotenc
 | POST `/moderation/reports/{id}/warnings` | `moderation.warn` | Localized inbox warning and requested push; `confirm` must be the report ID. |
 
 The existing report list supports `priority`. Report closure requires a short resolution code and report-ID confirmation. Reopening also requires confirmation. Report notes and appeal intake require a reason. Appeal decisions require the suspension ID in `confirm`. Permanent suspensions require the player ID in `confirm`. Existing run details return chunk evidence only to integrity readers and omit signing seed and submission keys. Exact key shapes and enums are in the OpenAPI file. Client telemetry is accepted separately on `POST /api/v1/analytics/events`.
+
+## OS-43E.1 advertisement and notification operations
+
+Paths below are relative to `/api/v1/admin`. Writes use RRADMIN1, an `Idempotency-Key` and an audit reason. All additions are new routes or new optional values, so existing MZG Studio gateway calls are unchanged.
+
+| Method and path | Permission | Purpose |
+|---|---|---|
+| GET `/ads/transactions` | `ads.read` | Verified SSV rewards. Filters: `status` (GRANTED, LIMIT_REACHED, PENDING), `reward_type`, `player_id`, `request_id` (also matches the provider transaction ID), UUID `cursor`, `limit` 1–100. Duplicate callbacks are answered from the existing row and are never stored twice. |
+| GET `/ads/ssv-failures` | `ads.read` | `days` 1–90. Rejected callbacks by error code (measured from this release onwards) and accepted outcomes by status. |
+| GET `/ads/reconciliation` | `ads.read` | Last 30 days: `granted_without_ledger`, `ledger_without_grant` and `consistent`. Both lists are expected to be empty. |
+| GET `/ads/compatibility` | `ads.read` | Published ads version, `min_client_version`, kill-switch state and 30-day device counts by platform and app version. `applied_by_clients` is `unavailable` because clients do not report the version they applied. |
+| POST `/ads/kill-switch` | `liveconfig.ads.write` | `{active, reason}`. On publishes a new `ads` version with every client surface off and `kill_switch: true`, keeping other settings. Off restores the most recent version without the kill switch. Repeating the current state returns `changed: false`. AdMob SSV keeps accepting callbacks so ads already watched still pay out. |
+| GET `/notifications/worker-runs` | `notifications.read` | `limit` 1–60. Worker ticks that processed rows or failed: counts, hook errors and the error name. Idle ticks are not stored. 30-day history. |
+| GET `/notifications/outbox` | `notifications.read` | Retry and dead-letter inspection. `status` (default DEAD), `kind`, `campaign_id`, cursor. Returns delivery metadata and status counts, never payload text or device tokens. |
+| POST `/notifications/outbox/{id}/retry` | `notifications.campaign` | `{reason}`. Moves one unexpired DEAD or BLOCKED row back to PENDING with zero attempts. Preferences, quiet hours and frequency caps still apply at dispatch. Otherwise `409 OUTBOX_NOT_RETRYABLE`. |
+
+Changed behaviour:
+
+- `POST /notifications/campaigns/{id}/status` also accepts `EXPIRED` from SCHEDULED, ACTIVE, PAUSED or COMPLETED. Like cancellation, pending rows stop (`lastError = CAMPAIGN_EXPIRED`), but the state stays distinct for reporting.
+- `GET /notifications/templates` now returns `editable: true`, the published template and policy versions, each type's `variables`, `override` and `automation_enabled`.
+- `GET /notifications/settings` returns `live_policy`.
+- Configuration history, drafts, preview, publish, discard and rollback accept the new `notifications` and `templates` domains. See [configuration keys](OS43_LIVEOPS_CONFIGURATION_SCHEMA.md).

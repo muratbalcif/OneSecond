@@ -14,7 +14,7 @@ import { DUEL_REWARDS } from '../social/duel-rewards';
 import { DEFAULT_SEASON_RULES } from '../seasons/season-config';
 import type { AdminActor } from './admin-context';
 import { AdminAuditService } from './admin-audit.service';
-import { withDependents } from './live-config';
+import { ADS_KILLED, AUTOMATED_TYPES, TEMPLATE_MAX_LENGTH, withDependents } from './live-config';
 import { LiveConfigService } from './live-config.service';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -150,7 +150,131 @@ export class AdminOpsService {
     };
   }
 
+  /** OS-43E.1 SSV transaction inspection: one row per verified Google callback (GRANTED or LIMIT_REACHED). */
+  async adTransactions(query: { status?: string; reward_type?: string; player_id?: string; request_id?: string; cursor?: string; limit?: number }) {
+    const take = Math.min(100, Math.max(1, query.limit ?? 50));
+    const rows = await this.db.rewardedAdGrant.findMany({
+      where: {
+        ...(query.status ? { status: query.status } : {}), ...(query.reward_type ? { rewardType: query.reward_type } : {}),
+        ...(query.player_id ? { playerId: query.player_id } : {}),
+        ...(query.request_id ? { OR: [{ requestId: query.request_id }, { providerTransactionId: query.request_id }] } : {}),
+      },
+      orderBy: [{ createdAt: 'desc' }, { id: 'desc' }], take: take + 1,
+      ...(query.cursor ? { cursor: { id: query.cursor }, skip: 1 } : {}),
+    });
+    const items = rows.slice(0, take).map((row) => ({
+      id: row.id, player_id: row.playerId, request_id: row.requestId, provider_transaction_id: row.providerTransactionId,
+      placement: row.placementId, reward_type: row.rewardType, reward_amount: row.rewardAmount, status: row.status,
+      created_at: row.createdAt, granted_at: row.grantedAt,
+    }));
+    return { items, next_cursor: rows.length > take ? items[items.length - 1]?.id ?? null : null,
+      note: 'Duplicate callbacks are answered from the existing row and never stored twice; rejected callbacks are under ads/ssv-failures.' };
+  }
+
+  /** Rejected SSV callbacks by error code (measured on the server since OS-43E.1). */
+  async adSsvFailures(days: number) {
+    const since = new Date(Date.now() - Math.min(90, Math.max(1, days)) * 86_400_000);
+    const rows = await this.db.adSsvRejection.groupBy({ by: ['code'], where: { createdAt: { gte: since } }, _count: { _all: true } });
+    const outcomes = await this.db.rewardedAdGrant.groupBy({ by: ['status'], where: { createdAt: { gte: since } }, _count: { _all: true } });
+    return {
+      since, status: 'measured',
+      rejected: rows.map((row) => ({ code: row.code, count: row._count._all })).sort((a, b) => b.count - a.count),
+      accepted: Object.fromEntries(outcomes.map((row) => [row.status, row._count._all])),
+      note: 'Rejections are recorded from the OS-43E.1 deployment onwards; earlier failures were not stored.',
+    };
+  }
+
+  /** Ledger consistency for ad rewards. Both lists should be empty; anything here needs manual review. */
+  async adReconciliation() {
+    const since = new Date(Date.now() - 30 * 86_400_000);
+    const grantedWithoutLedger = await this.db.$queryRaw<Array<{ id: string; playerId: string; requestId: string; rewardAmount: number; createdAt: Date }>>`
+      SELECT g."id", g."playerId", g."requestId", g."rewardAmount", g."createdAt" FROM "RewardedAdGrant" g
+      LEFT JOIN "CurrencyTransaction" t ON t."playerId" = g."playerId" AND t."id" = 'ad:' || g."requestId"
+      WHERE g."status" = 'GRANTED' AND g."createdAt" >= ${since} AND t."id" IS NULL ORDER BY g."createdAt" DESC LIMIT 100`;
+    const ledgerWithoutGrant = await this.db.$queryRaw<Array<{ playerId: string; id: string; amount: number; createdAt: Date }>>`
+      SELECT t."playerId", t."id", t."amount", t."createdAt" FROM "CurrencyTransaction" t
+      LEFT JOIN "RewardedAdGrant" g ON g."requestId" = t."sourceId" AND g."playerId" = t."playerId" AND g."status" = 'GRANTED'
+      WHERE t."sourceType" LIKE 'rewarded_ad_%' AND t."createdAt" >= ${since} AND g."id" IS NULL ORDER BY t."createdAt" DESC LIMIT 100`;
+    return { window_days: 30, granted_without_ledger: grantedWithoutLedger, ledger_without_grant: ledgerWithoutGrant,
+      consistent: grantedWithoutLedger.length === 0 && ledgerWithoutGrant.length === 0 };
+  }
+
+  /** Published policy vs what devices run. Clients do not report the policy version they applied, so that stays unavailable. */
+  async adCompatibility() {
+    const ads = this.live.current('ads');
+    const rows = await this.db.playerDevice.groupBy({
+      by: ['platform', 'appVersion'], where: { lastSeenAt: { gte: new Date(Date.now() - 30 * 86_400_000) } }, _count: { _all: true },
+    });
+    const minimum = ads.min_client_version;
+    const meets = (version: string | null) => !minimum || (!!version && compareVersions(version, minimum) >= 0);
+    return {
+      published: { version: ads.version, published_at: ads.published_at, min_client_version: minimum, kill_switch: ads.payload.kill_switch === true },
+      devices_30d: rows.map((row) => ({ platform: row.platform, app_version: row.appVersion, devices: row._count._all, meets_minimum: meets(row.appVersion) }))
+        .sort((a, b) => b.devices - a.devices),
+      applied_by_clients: { status: 'unavailable', note: 'The client applies the policy locally and does not report the version it applied.' },
+    };
+  }
+
+  /** Emergency stop for every client ad surface. SSV keeps paying for ads already watched. Off restores the last pre-kill policy. */
+  async adKillSwitch(actor: AdminActor, input: { active: boolean; reason: string }) {
+    const current = this.live.current('ads');
+    const killed = current.payload.kill_switch === true;
+    if (killed === input.active) return { active: killed, version: current.version, changed: false };
+    let result;
+    if (input.active) {
+      const draft = await this.live.createDraft('ads', { payload: { ...current.payload, ...ADS_KILLED },
+        note: `ads kill switch on: ${input.reason}`.slice(0, 500), ...(current.min_client_version ? { min_client_version: current.min_client_version } : {}) }, actor.actorId);
+      result = await this.live.publish('ads', draft.version, actor.actorId);
+    } else {
+      // Filtered in code: a JSON-path NOT would also drop versions that lack the key (SQL NULL).
+      const recent = await this.db.liveConfigVersion.findMany({
+        where: { domain: 'ads', status: { in: ['PUBLISHED', 'SUPERSEDED'] } }, orderBy: { version: 'desc' }, take: 100,
+      });
+      const restore = recent.find((row) => (row.payload as Record<string, unknown> | null)?.kill_switch !== true);
+      if (restore) result = await this.live.rollback('ads', restore.version, actor.actorId, `ads kill switch off: ${input.reason}`.slice(0, 500));
+      else {
+        const draft = await this.live.createDraft('ads', { payload: {}, note: `ads kill switch off: ${input.reason}`.slice(0, 500) }, actor.actorId);
+        result = await this.live.publish('ads', draft.version, actor.actorId);
+      }
+    }
+    await this.audit.record(actor, { action: input.active ? 'ADS_KILL_SWITCH_ON' : 'ADS_KILL_SWITCH_OFF', targetType: 'CONFIG',
+      targetId: `ads:v${result.published.version}`, previous: result.previous?.payload ?? null, next: result.published.payload, reason: input.reason });
+    return { active: input.active, version: result.published.version, changed: true };
+  }
+
   // ---------------- Notifications (OS-40) ----------------
+
+  /** OS-43E.1 worker execution history (ticks that did work or failed). */
+  async workerRuns(limit = 50) {
+    return { items: await this.db.notificationWorkerRun.findMany({ orderBy: { startedAt: 'desc' }, take: Math.min(100, Math.max(1, limit)) }) };
+  }
+
+  /** Retry / dead-letter inspection. Payload text is not returned; only delivery metadata. */
+  async outbox(query: { status?: string; kind?: string; campaign_id?: string; cursor?: string; limit?: number }) {
+    const take = Math.min(100, Math.max(1, query.limit ?? 50));
+    const rows = await this.db.pushOutbox.findMany({
+      where: { status: query.status ?? 'DEAD', ...(query.kind ? { kind: query.kind } : {}), ...(query.campaign_id ? { campaignId: query.campaign_id } : {}) },
+      orderBy: [{ updatedAt: 'desc' }, { id: 'desc' }], take: take + 1, ...(query.cursor ? { cursor: { id: query.cursor }, skip: 1 } : {}),
+      select: { id: true, playerId: true, kind: true, status: true, attempts: true, lastError: true, campaignId: true,
+        availableAt: true, expiresAt: true, sentAt: true, createdAt: true, updatedAt: true },
+    });
+    const counts = await this.db.pushOutbox.groupBy({ by: ['status'], _count: { _all: true } });
+    const items = rows.slice(0, take);
+    return { counts: Object.fromEntries(counts.map((row) => [row.status, row._count._all])), items,
+      next_cursor: rows.length > take ? items[items.length - 1]?.id ?? null : null };
+  }
+
+  /** Re-queues one DEAD or BLOCKED row. Delivery policy (preferences, quiet hours, caps) still applies at dispatch. */
+  async outboxRetry(actor: AdminActor, id: string, reason: string) {
+    const now = new Date();
+    const moved = await this.db.pushOutbox.updateMany({
+      where: { id, status: { in: ['DEAD', 'BLOCKED'] }, OR: [{ expiresAt: null }, { expiresAt: { gt: now } }] },
+      data: { status: 'PENDING', attempts: 0, availableAt: now, lastError: null, lockedBy: null, lockedUntil: null },
+    });
+    if (!moved.count) throw new ApiError(409, 'OUTBOX_NOT_RETRYABLE', 'Only unexpired DEAD or BLOCKED notifications can be retried.');
+    await this.audit.record(actor, { action: 'NOTIFICATION_RETRIED', targetType: 'NOTIFICATION', targetId: id, next: { status: 'PENDING' }, reason });
+    return { id, status: 'PENDING' };
+  }
 
   notificationSettings() {
     return {
@@ -159,15 +283,26 @@ export class AdminOpsService {
       frequency: { max_daily_reminders: this.config.notificationMaxDailyReminders, max_weekly_engagement: this.config.notificationMaxWeeklyEngagement, min_interval_hours: this.config.notificationMinReminderIntervalHours },
       quiet_hours_default_minutes: { start: this.config.notificationQuietHoursStart, end: this.config.notificationQuietHoursEnd },
       retention_days: this.config.notificationRetentionDays,
-      deploy_only: 'Frequency, quiet hours and retention stages are NOTIFICATION_* deployment settings; the kill switch is runtime.',
+      live_policy: this.live.current('notifications'),
+      deploy_only: 'NOTIFICATION_* values are ceilings. The notifications live-config domain may only tighten frequency caps and pause automations; quiet hours and retention stages stay deployment settings.',
     };
   }
 
   templates() {
+    const live = this.live.current('templates');
+    const overrides = (live.payload.overrides ?? {}) as Record<string, Record<string, string>>;
+    const policy = this.live.current('notifications');
+    const automations = (policy.payload.automations ?? {}) as Record<string, boolean>;
     return {
-      editable: false,
-      note: 'Templates are versioned in code (catalog.ts) with EN/TR text; free text is only possible through campaigns and support messages.',
-      items: Object.entries(CATALOG).map(([type, entry]) => ({ type, category: entry.category, engagement: entry.engagement, push: entry.push, destination: entry.destination, ttl_seconds: entry.ttlSeconds, version: entry.version, text: entry.text })),
+      editable: true, max_length: TEMPLATE_MAX_LENGTH, published_version: live.version, policy_version: policy.version,
+      note: 'Edit EN/TR text through the templates live-config domain (draft, preview, publish, rollback). Variables, destination and deep link are fixed per type; URLs are rejected.',
+      items: Object.entries(CATALOG).map(([type, entry]) => ({
+        type, category: entry.category, engagement: entry.engagement, push: entry.push, destination: entry.destination,
+        entity_key: 'entityKey' in entry ? entry.entityKey : null, ttl_seconds: entry.ttlSeconds, code_version: entry.version,
+        variables: [...new Set(Array.from(`${entry.text.en} ${entry.text.tr}`.matchAll(/\{(\w+)\}/g), (m) => m[1]))],
+        text: entry.text, override: overrides[type] ?? null, editable: AUTOMATED_TYPES.includes(type),
+        automation_enabled: AUTOMATED_TYPES.includes(type) ? automations[type] !== false : null,
+      })),
     };
   }
 
@@ -392,4 +527,11 @@ export class AdminOpsService {
       return after;
     });
   }
+}
+
+function compareVersions(a: string, b: string): number {
+  const left = a.split('.').map((part) => Number.parseInt(part, 10) || 0);
+  const right = b.split('.').map((part) => Number.parseInt(part, 10) || 0);
+  for (let i = 0; i < 3; i += 1) if ((left[i] ?? 0) !== (right[i] ?? 0)) return (left[i] ?? 0) - (right[i] ?? 0);
+  return 0;
 }

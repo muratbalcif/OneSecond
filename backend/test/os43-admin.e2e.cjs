@@ -226,6 +226,16 @@ test('OS-43A admin API over HTTP against PostgreSQL', { skip: !dbUrl, timeout: 1
       const found = await call(SUPPORT, 'PLAYER_SUPPORT', 'GET', `/players?q=${code}`);
       assert.equal(found.status, 200);
       assert.equal(found.body.items[0].id, id);
+      const row = found.body.items[0];
+      assert.equal(typeof row.level, 'number');
+      assert.equal(typeof row.total_xp, 'number');
+      assert.equal(typeof row.sc_balance, 'number');
+      assert.equal((await su('GET', `/players?q=${code}&account=registered`)).body.items.length, 0, 'guest is not registered');
+      assert.equal((await su('GET', `/players?q=${code}&account=guest`)).body.items[0].id, id);
+      assert.equal((await su('GET', '/players?account=bot')).status, 400);
+      const asc = (await su('GET', '/players?sort=created_asc&limit=5')).body.items.map((item) => item.created_at);
+      assert.deepEqual(asc, [...asc].sort());
+      assert.equal((await su('GET', '/players?sort=rating')).status, 400);
       assert.equal((await su('GET', `/players/${id}`)).status, 200);
       for (const section of ['wallet', 'ranked', 'moderation', 'devices']) {
         assert.equal((await su('GET', `/players/${id}/${section}`)).status, 200, section);
@@ -367,6 +377,87 @@ test('OS-43A admin API over HTTP against PostgreSQL', { skip: !dbUrl, timeout: 1
       assert.equal((await su('POST', route + '/status', {status:'PAUSED', reason:'Pause fixture'})).status,200);
       assert.equal((await su('POST', route + '/status', activate)).body.error.code,'CAMPAIGN_PREVIEW_REQUIRED');
       assert.equal((await su('POST', route + '/status', {status:'CANCELLED', reason:'Cancel fixture'})).status,200);
+    });
+
+    await t.test('OS-43E.1 ads operations: transactions, SSV failures, reconciliation, kill switch', async () => {
+      const id = await player();
+      const requestId = `ad_e1_${randomUUID().slice(0, 8)}`;
+      await db.rewardedAdGrant.create({ data: { playerId: id, requestId, placementId: 'unit', rewardType: 'shop_bonus', rewardAmount: 25, providerTransactionId: `tx-${requestId}`, status: 'GRANTED', grantedAt: new Date() } });
+      await db.currencyTransaction.create({ data: { playerId: id, id: `ad:${requestId}`, transactionType: 'EARN', amount: 25, sourceType: 'rewarded_ad_shop_bonus', sourceId: requestId } });
+      const listed = await call(SUPPORT, 'PLAYER_SUPPORT', 'GET', `/ads/transactions?player_id=${id}`);
+      assert.equal(listed.status, 200, JSON.stringify(listed.body));
+      assert.deepEqual(listed.body.items.map((row) => [row.request_id, row.status, row.reward_amount]), [[requestId, 'GRANTED', 25]]);
+      assert.equal((await su('GET', `/ads/transactions?request_id=tx-${requestId}`)).body.items.length, 1);
+      assert.equal((await call(VIEWER, 'ANALYTICS_VIEWER', 'GET', '/ads/transactions')).status, 403);
+      assert.equal((await su('GET', '/ads/reconciliation')).body.consistent, true);
+      const orphan = `ad_e1_${randomUUID().slice(0, 8)}`;
+      await db.rewardedAdGrant.create({ data: { playerId: id, requestId: orphan, placementId: 'unit', rewardType: 'shop_bonus', rewardAmount: 25, status: 'GRANTED', grantedAt: new Date() } });
+      const drift = await su('GET', '/ads/reconciliation');
+      assert.equal(drift.body.consistent, false);
+      assert.deepEqual(drift.body.granted_without_ledger.map((row) => row.requestId), [orphan]);
+      await db.rewardedAdGrant.delete({ where: { requestId: orphan } });
+      await db.adSsvRejection.createMany({ data: [{ code: 'SSV_INVALID_SIGNATURE' }, { code: 'SSV_INVALID_SIGNATURE' }, { code: 'SSV_EXPIRED' }] });
+      const failures = await su('GET', '/ads/ssv-failures?days=1');
+      assert.deepEqual(failures.body.rejected.find((row) => row.code === 'SSV_INVALID_SIGNATURE')?.count, 2);
+      assert.equal(failures.body.status, 'measured');
+      const compatibility = await su('GET', '/ads/compatibility');
+      assert.equal(compatibility.body.applied_by_clients.status, 'unavailable');
+
+      const before = (await su('GET', '/config/ads')).body;
+      const policy = (await su('POST', '/config/ads/drafts', { payload: { interstitial_min_interval_seconds: 900, rewarded_amounts: { shop_bonus: 20 } } })).body;
+      assert.equal((await su('POST', `/config/ads/${policy.version}/publish`, { reason: 'lower payout fixture' })).status, 200);
+      assert.equal((await call(VIEWER, 'ANALYTICS_VIEWER', 'POST', '/ads/kill-switch', { active: true, reason: 'viewer denied' })).status, 403);
+      const on = await call(SUPPORT, 'MARKETING_MANAGER', 'POST', '/ads/kill-switch', { active: true, reason: 'policy incident' });
+      assert.equal(on.status, 200, JSON.stringify(on.body));
+      const killed = (await su('GET', '/config/ads')).body.items.find((row) => row.status === 'PUBLISHED');
+      assert.deepEqual([killed.payload.kill_switch, killed.payload.banner_enabled, killed.payload.placements], [true, false, []]);
+      assert.equal(killed.payload.interstitial_min_interval_seconds, 900, 'other settings are kept');
+      assert.equal((await su('POST', '/ads/kill-switch', { active: true, reason: 'second press' })).body.changed, false);
+      const off = await su('POST', '/ads/kill-switch', { active: false, reason: 'incident resolved' });
+      assert.equal(off.status, 200);
+      const restored = (await su('GET', '/config/ads')).body.items.find((row) => row.status === 'PUBLISHED');
+      assert.deepEqual(restored.payload, { interstitial_min_interval_seconds: 900, rewarded_amounts: { shop_bonus: 20 } });
+      assert.ok(restored.version > before.current_version);
+      assert.equal(await db.adminAuditLog.count({ where: { action: { in: ['ADS_KILL_SWITCH_ON', 'ADS_KILL_SWITCH_OFF'] } } }), 2);
+    });
+
+    await t.test('OS-43E.1 notifications: templates, policy, dead letters, expiry', async () => {
+      const unsafe = (await call(SUPPORT, 'MARKETING_MANAGER', 'POST', '/config/templates/drafts', { payload: { overrides: { SEASON_STARTED: { en: 'See https://x.example', tr: 'Sezon {player}' } } } })).body;
+      const preview = await su('GET', `/config/templates/${unsafe.version}/preview`);
+      assert.equal(preview.body.valid, false);
+      assert.ok(preview.body.errors.includes('SEASON_STARTED:EN_UNSAFE_TEXT') && preview.body.errors.includes('SEASON_STARTED:TR_UNKNOWN_VARIABLE:player'));
+      assert.equal((await su('POST', `/config/templates/${unsafe.version}/publish`, { reason: 'must fail' })).status, 422);
+      assert.equal((await call(SUPER, 'GAME_ADMIN', 'POST', '/config/templates/drafts', { payload: { overrides: {} } })).status, 403);
+      const good = (await call(SUPPORT, 'MARKETING_MANAGER', 'POST', '/config/templates/drafts', { payload: { overrides: { SEASON_STARTED: { en: 'Season time!', tr: 'Sezon başladı!' } } } })).body;
+      assert.equal((await call(SUPPORT, 'MARKETING_MANAGER', 'POST', `/config/templates/${good.version}/publish`, { reason: 'copy refresh' })).status, 200);
+      const templates = (await su('GET', '/notifications/templates')).body;
+      const seasonStarted = templates.items.find((item) => item.type === 'SEASON_STARTED');
+      assert.deepEqual([templates.editable, seasonStarted.override.tr, seasonStarted.destination], [true, 'Sezon başladı!', 'SEASON_OVERVIEW']);
+      assert.deepEqual(templates.items.find((item) => item.type === 'RANK_PROMOTION').variables, ['league']);
+      const policy = (await call(SUPPORT, 'MARKETING_MANAGER', 'POST', '/config/notifications/drafts', { payload: { max_daily_reminders: 1, automations: { RETENTION_DAY_30: false } } })).body;
+      assert.equal((await call(SUPPORT, 'MARKETING_MANAGER', 'POST', `/config/notifications/${policy.version}/publish`, { reason: 'gentler reminders' })).status, 200);
+      assert.equal((await su('GET', '/notifications/settings')).body.live_policy.payload.max_daily_reminders, 1);
+
+      const id = await player();
+      const dead = await db.pushOutbox.create({ data: { playerId: id, kind: 'SEASON_STARTED', dedupeKey: `dl-${id}`, status: 'DEAD', attempts: 5, lastError: 'UNAVAILABLE' } });
+      const listed = await call(SUPPORT, 'MARKETING_MANAGER', 'GET', '/notifications/outbox?status=DEAD');
+      assert.ok(listed.body.items.some((row) => row.id === dead.id));
+      assert.equal(listed.body.items[0].payload, undefined, 'payload text is not exposed');
+      assert.equal((await call(SUPPORT, 'PLAYER_SUPPORT', 'POST', `/notifications/outbox/${dead.id}/retry`, { reason: 'support cannot' })).status, 403);
+      const retried = await call(SUPPORT, 'MARKETING_MANAGER', 'POST', `/notifications/outbox/${dead.id}/retry`, { reason: 'provider recovered' });
+      assert.equal(retried.status, 200, JSON.stringify(retried.body));
+      const row = await db.pushOutbox.findUnique({ where: { id: dead.id } });
+      assert.deepEqual([row.status, row.attempts], ['PENDING', 0]);
+      assert.equal((await call(SUPPORT, 'MARKETING_MANAGER', 'POST', `/notifications/outbox/${dead.id}/retry`, { reason: 'again' })).body.error.code, 'OUTBOX_NOT_RETRYABLE');
+      assert.equal(await db.adminAuditLog.count({ where: { action: 'NOTIFICATION_RETRIED', targetId: dead.id } }), 1);
+      assert.equal((await su('GET', '/notifications/worker-runs')).status, 200);
+
+      const campaign = (await su('POST', '/notifications/campaigns', { name: 'e1 expiry fixture', title_en: 'Hi', body_en: 'Hello', title_tr: 'Selam', body_tr: 'Merhaba',
+        scheduled_at: new Date(Date.now() + 86_400_000).toISOString() })).body;
+      const route = `/notifications/campaigns/${campaign.id}/status`;
+      assert.equal((await su('POST', route, { status: 'SCHEDULED', reason: 'Future fixture' })).status, 200);
+      assert.equal((await su('POST', route, { status: 'EXPIRED', reason: 'Event is over' })).body.status, 'EXPIRED');
+      assert.equal((await su('POST', route, { status: 'ACTIVE', confirm: 'e1 expiry fixture', reason: 'too late' })).body.error.code, 'CAMPAIGN_STATE');
     });
 
     await t.test('bot policy validates, reduces board population and retires synthetic inventory', async () => {

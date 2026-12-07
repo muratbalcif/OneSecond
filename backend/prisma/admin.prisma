@@ -119,3 +119,28 @@ model RankedRatingCorrection {
 
   @@index([playerId, createdAt])
 }
+
+/// OS-43E.1 notification worker execution history. Idle ticks are not stored; rows older than 30 days are pruned.
+model NotificationWorkerRun {
+  id         String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  workerId   String   @db.VarChar(64)
+  startedAt  DateTime
+  finishedAt DateTime
+  processed  Int      @default(0)
+  sent       Int      @default(0)
+  failed     Int      @default(0)
+  hookErrors Json     @default("[]")
+  error      String?  @db.VarChar(160)
+
+  @@index([startedAt(sort: Desc)])
+}
+
+/// OS-43E.1 rejected AdMob SSV callbacks (no player data, no signature). Rows older than 90 days are pruned.
+model AdSsvRejection {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  code      String   @db.VarChar(48)
+  adUnit    String?  @db.VarChar(64)
+  createdAt DateTime @default(now())
+
+  @@index([createdAt])
+}

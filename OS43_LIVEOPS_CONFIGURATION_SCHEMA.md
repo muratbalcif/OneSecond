@@ -139,3 +139,19 @@ Taslak veya planlanmış sezonda `rules` alanıyla verilir. ACTIVE sezonda deği
 | `ai` catalog | `categories` is a nonempty unique subset of reaction, color, shape, logic and direction. It selects only server-supported games. |
 
 Feature switches are subject to environment flags and dependency restrictions. Deployment owns authentication, secrets and the feature environment ceiling. `FEATURE_AI_RANKED_MATCHES` is permanently false. Shipped clients retain the fixed battle recipe. Clients that implement the variable recipe opt in with `ai_policy_version: 1` and a compatible `client_version`; they use the returned `round_manifest`. Tickets and sessions keep the policy captured at admission. Bot settings apply to subsequent inventory and score reconciliation.
+
+## OS-43E.1 domains and ads additions
+
+`notifications` and `templates` use the same versioned lifecycle (draft, preview, publish, history, rollback) but are server-side only: they are **not** part of `GET /api/v1/config`. Unknown fields are rejected.
+
+| Domain | Field | Rule |
+|---|---|---|
+| `ads` | `rewarded_amounts` | Object keyed by `shop_bonus` or `daily_bonus`; integer from 1 up to the reviewed server payout (25 and 50). Lowers the SSV payout; it can never raise it. |
+| `ads` | `kill_switch` | Boolean set by `POST /admin/ads/kill-switch` together with every surface off and `placements: []`. |
+| `notifications` | `max_daily_reminders` | Integer 0–10. The worker uses the lower of this and `NOTIFICATION_MAX_DAILY_REMINDERS`. |
+| `notifications` | `max_weekly_engagement` | Integer 0–50. Lower of this and `NOTIFICATION_MAX_WEEKLY_ENGAGEMENT`. |
+| `notifications` | `min_interval_hours` | Integer 1–168. Higher of this and `NOTIFICATION_MIN_REMINDER_INTERVAL_HOURS`. |
+| `notifications` | `automations` | Object of `{TYPE: boolean}` for automated catalog types (all except `CAMPAIGN_ANNOUNCEMENT` and `SUPPORT_MESSAGE`). `false` pauses that automation: queued rows finish as `SKIPPED / AUTOMATION_DISABLED`. Covers daily rewards, daily and weekly challenges, friend requests, duel invitations and reminders, season start and ending, season rewards and the `RETENTION_DAY_*` inactivity reminders. |
+| `templates` | `overrides` | Object of `{TYPE: {en, tr}}` for the same automated types. Both locales are required, 1–160 characters each. Only placeholders already present in that type's code template are allowed (for example `{league}` for `RANK_PROMOTION`). Text containing `http:`, `https:`, `://`, `www.`, `<`, `>` or control characters is rejected. Destination, deep link, category and TTL stay fixed in `catalog.ts`. |
+
+Quiet hours, retention stage timing and the worker interval remain deployment settings (`NOTIFICATION_*`). A published policy can only tighten frequency, never loosen it. The notification kill switch (`flags`) still overrides everything.

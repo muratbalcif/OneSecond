@@ -30,11 +30,11 @@ export interface CampaignInput {
 
 const TRANSITIONS: Record<string, string[]> = {
   DRAFT: ['SCHEDULED', 'CANCELLED'],
-  SCHEDULED: ['ACTIVE', 'PAUSED', 'CANCELLED'],
-  ACTIVE: ['PAUSED', 'CANCELLED', 'COMPLETED'],
-  PAUSED: ['ACTIVE', 'CANCELLED'],
-  /** Fully enqueued: cancelling still stops rows that have not been sent yet. */
-  COMPLETED: ['CANCELLED'],
+  SCHEDULED: ['ACTIVE', 'PAUSED', 'CANCELLED', 'EXPIRED'],
+  ACTIVE: ['PAUSED', 'CANCELLED', 'COMPLETED', 'EXPIRED'],
+  PAUSED: ['ACTIVE', 'CANCELLED', 'EXPIRED'],
+  /** Fully enqueued: cancelling or expiring still stops rows that have not been sent yet. */
+  COMPLETED: ['CANCELLED', 'EXPIRED'],
 };
 const BATCH = 500;
 
@@ -172,9 +172,10 @@ export class CampaignService implements OnModuleInit {
       if (to === 'SCHEDULED' && !campaign.scheduledAt) data.scheduledAt = new Date();
       const updated = await tx.notificationCampaign.update({ where: { id }, data });
       await onTransition?.(tx, campaign, updated);
-      if (to === 'CANCELLED') {
+      if (to === 'CANCELLED' || to === 'EXPIRED') {
+        // EXPIRED = the message is no longer relevant (terminal, like cancel, but kept distinct for reporting).
         await tx.pushOutbox.updateMany({ where: { campaignId: id, status: 'PENDING' },
-          data: { status: 'CANCELLED', lastError: 'CAMPAIGN_CANCELLED' } });
+          data: { status: to, lastError: `CAMPAIGN_${to}` } });
       }
       return updated;
     });

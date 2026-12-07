@@ -46,8 +46,8 @@ async function player(db) {
   return row.id;
 }
 
-function services(db, cfg = config(), behaviour) {
-  const push = new PushService(db, cfg);
+function services(db, cfg = config(), behaviour, live) {
+  const push = new PushService(db, cfg, live);
   const mock = new MockPushProvider(behaviour);
   push.provider = mock;
   const engagement = new EngagementService(db, cfg, push);
@@ -90,6 +90,32 @@ test('OS-40 notifications against PostgreSQL', { skip: !dbUrl }, async (t) => {
     assert.equal((await db.playerDevice.findUnique({ where: { playerId_deviceId: { playerId: bob, deviceId: install } } })).pushEnabled, false);
     await push.unregisterDevice(bob, install);
     assert.equal((await db.playerDevice.findUnique({ where: { playerId_deviceId: { playerId: bob, deviceId: install } } })).pushToken, null);
+  });
+
+  await t.test('OS-43E.1: published templates and paused automations apply at dispatch; worker runs are recorded', async () => {
+    const published = {
+      templates: { version: 3, payload: { overrides: { DUEL_RESULT_READY: { en: 'Result is in!', tr: 'Sonuç geldi!' } } } },
+      notifications: { version: 2, payload: { automations: { DUEL_EXPIRING: false } } },
+    };
+    const live = { current: (domain) => published[domain] ?? { version: 0, payload: {} } };
+    const { push, mock } = services(db, config(), undefined, live);
+    const p = await make();
+    await push.registerDevice(p, { installation_id: `e1-${p}`, platform: 'android', push_token: `e1-${p}`, permission: 'granted', locale: 'tr' });
+    await db.$transaction((tx) => raiseNotification(tx, p, 'DUEL_RESULT_READY', `e1_done:${p}`, { duel_id: 'd-e1' }));
+    await db.$transaction((tx) => raiseNotification(tx, p, 'DUEL_EXPIRING', `e1_exp:${p}`, { duel_id: 'd-e1' }));
+    const before = await db.notificationWorkerRun.count({ where: { workerId: push.workerId } });
+    await push.tick(new Date());
+    const message = mock.sent.find((m) => m.tokens.includes(`e1-${p}`));
+    assert.equal(message.body, 'Sonuç geldi!');
+    assert.equal(message.data.destination, 'DUEL_RESULT', 'destination and deep link stay fixed per type');
+    assert.equal(mock.sent.filter((m) => m.tokens.includes(`e1-${p}`)).length, 1);
+    const paused = await db.pushOutbox.findFirst({ where: { playerId: p, kind: 'DUEL_EXPIRING' } });
+    assert.deepEqual([paused.status, paused.lastError], ['SKIPPED', 'AUTOMATION_DISABLED']);
+    const runs = await db.notificationWorkerRun.findMany({ where: { workerId: push.workerId } });
+    assert.equal(runs.length, before + 1);
+    assert.ok(runs[0].processed >= 2 && runs[0].sent >= 1);
+    await push.tick(new Date());
+    assert.equal(await db.notificationWorkerRun.count({ where: { workerId: push.workerId } }), before + 1, 'idle ticks are not stored');
   });
 
   await t.test('dispatch renders the player locale, links to the inbox row, cleans invalid tokens', async () => {

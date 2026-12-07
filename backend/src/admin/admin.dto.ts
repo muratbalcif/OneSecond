@@ -208,8 +208,21 @@ export class CampaignTestDto {
   @IsUUID() player_id!: string;
 }
 
+export class AdTransactionsQuery extends PageQuery {
+  @IsOptional() @IsIn(['GRANTED', 'LIMIT_REACHED', 'PENDING']) status?: string;
+  @IsOptional() @IsIn(['shop_bonus', 'daily_bonus']) reward_type?: string;
+  @IsOptional() @IsUUID() player_id?: string;
+  @IsOptional() @Matches(/^[A-Za-z0-9_:.-]{8,128}$/) request_id?: string;
+}
+
+export class OutboxQuery extends PageQuery {
+  @IsOptional() @IsIn(['DEAD', 'BLOCKED', 'EXPIRED', 'SKIPPED', 'CANCELLED', 'PENDING', 'SENDING', 'SENT']) status?: string;
+  @IsOptional() @Matches(/^[A-Za-z0-9_]{2,32}$/) kind?: string;
+  @IsOptional() @IsUUID() campaign_id?: string;
+}
+
 export class CampaignTransitionDto extends Reasoned {
-  @IsIn(['SCHEDULED', 'ACTIVE', 'PAUSED', 'CANCELLED']) status!: string;
+  @IsIn(['SCHEDULED', 'ACTIVE', 'PAUSED', 'CANCELLED', 'EXPIRED']) status!: string;
   @IsOptional() @IsString() @MaxLength(80) confirm?: string;
 }
 

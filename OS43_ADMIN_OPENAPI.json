@@ -4765,7 +4765,9 @@
                 "ads",
                 "flags",
                 "bots",
-                "ai"
+                "ai",
+                "notifications",
+                "templates"
               ]
             }
           }
@@ -4865,7 +4867,9 @@
                 "ads",
                 "flags",
                 "bots",
-                "ai"
+                "ai",
+                "notifications",
+                "templates"
               ]
             }
           },
@@ -4973,7 +4977,9 @@
                 "ads",
                 "flags",
                 "bots",
-                "ai"
+                "ai",
+                "notifications",
+                "templates"
               ]
             }
           }
@@ -5083,7 +5089,9 @@
                 "ads",
                 "flags",
                 "bots",
-                "ai"
+                "ai",
+                "notifications",
+                "templates"
               ]
             }
           },
@@ -5201,7 +5209,9 @@
                 "ads",
                 "flags",
                 "bots",
-                "ai"
+                "ai",
+                "notifications",
+                "templates"
               ]
             }
           }
@@ -5311,7 +5321,9 @@
                 "ads",
                 "flags",
                 "bots",
-                "ai"
+                "ai",
+                "notifications",
+                "templates"
               ]
             }
           },
@@ -10089,6 +10101,789 @@
           }
         }
       }
+    },
+    "/api/v1/admin/ads/transactions": {
+      "get": {
+        "operationId": "AdminOpsController_adTransactions",
+        "parameters": [
+          {
+            "name": "X-Admin-Key-Id",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Admin-Timestamp",
+            "in": "header",
+            "description": "Unix seconds; ±300 s",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Admin-Nonce",
+            "in": "header",
+            "description": "16-64 chars [A-Za-z0-9_-], single use",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Admin-Actor",
+            "in": "header",
+            "description": "MZG Studio user id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Admin-Role",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Admin-Signature",
+            "in": "header",
+            "description": "hex HMAC-SHA256 of the RRADMIN1 canonical string",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "GRANTED",
+                "LIMIT_REACHED",
+                "PENDING"
+              ]
+            }
+          },
+          {
+            "name": "reward_type",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "shop_bonus",
+                "daily_bonus"
+              ]
+            }
+          },
+          {
+            "name": "player_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "request_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_:.-]{8,128}$"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "admin:operations"
+        ],
+        "x-permission": "ads.read",
+        "x-roles": [
+          "SUPER_ADMIN",
+          "GAME_ADMIN",
+          "PLAYER_SUPPORT",
+          "ECONOMY_MANAGER",
+          "MARKETING_MANAGER"
+        ],
+        "description": "Permission: ads.read (SUPER_ADMIN, GAME_ADMIN, PLAYER_SUPPORT, ECONOMY_MANAGER, MARKETING_MANAGER). OS-43E.1. Verified SSV callbacks; request_id also matches the provider transaction id."
+      }
+    },
+    "/api/v1/admin/ads/ssv-failures": {
+      "get": {
+        "operationId": "AdminOpsController_adSsvFailures",
+        "parameters": [
+          {
+            "name": "X-Admin-Key-Id",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Admin-Timestamp",
+            "in": "header",
+            "description": "Unix seconds; ±300 s",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Admin-Nonce",
+            "in": "header",
+            "description": "16-64 chars [A-Za-z0-9_-], single use",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Admin-Actor",
+            "in": "header",
+            "description": "MZG Studio user id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Admin-Role",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Admin-Signature",
+            "in": "header",
+            "description": "hex HMAC-SHA256 of the RRADMIN1 canonical string",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "days",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 90
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "admin:operations"
+        ],
+        "x-permission": "ads.read",
+        "x-roles": [
+          "SUPER_ADMIN",
+          "GAME_ADMIN",
+          "PLAYER_SUPPORT",
+          "ECONOMY_MANAGER",
+          "MARKETING_MANAGER"
+        ],
+        "description": "Permission: ads.read (SUPER_ADMIN, GAME_ADMIN, PLAYER_SUPPORT, ECONOMY_MANAGER, MARKETING_MANAGER). OS-43E.1. Rejected callbacks by error code (measured) and accepted outcomes."
+      }
+    },
+    "/api/v1/admin/ads/reconciliation": {
+      "get": {
+        "operationId": "AdminOpsController_adReconciliation",
+        "parameters": [
+          {
+            "name": "X-Admin-Key-Id",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Admin-Timestamp",
+            "in": "header",
+            "description": "Unix seconds; ±300 s",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Admin-Nonce",
+            "in": "header",
+            "description": "16-64 chars [A-Za-z0-9_-], single use",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Admin-Actor",
+            "in": "header",
+            "description": "MZG Studio user id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Admin-Role",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Admin-Signature",
+            "in": "header",
+            "description": "hex HMAC-SHA256 of the RRADMIN1 canonical string",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "admin:operations"
+        ],
+        "x-permission": "ads.read",
+        "x-roles": [
+          "SUPER_ADMIN",
+          "GAME_ADMIN",
+          "PLAYER_SUPPORT",
+          "ECONOMY_MANAGER",
+          "MARKETING_MANAGER"
+        ],
+        "description": "Permission: ads.read (SUPER_ADMIN, GAME_ADMIN, PLAYER_SUPPORT, ECONOMY_MANAGER, MARKETING_MANAGER). OS-43E.1. Grant/ledger mismatches over 30 days; empty lists = consistent."
+      }
+    },
+    "/api/v1/admin/ads/compatibility": {
+      "get": {
+        "operationId": "AdminOpsController_adCompatibility",
+        "parameters": [
+          {
+            "name": "X-Admin-Key-Id",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Admin-Timestamp",
+            "in": "header",
+            "description": "Unix seconds; ±300 s",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Admin-Nonce",
+            "in": "header",
+            "description": "16-64 chars [A-Za-z0-9_-], single use",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Admin-Actor",
+            "in": "header",
+            "description": "MZG Studio user id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Admin-Role",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Admin-Signature",
+            "in": "header",
+            "description": "hex HMAC-SHA256 of the RRADMIN1 canonical string",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "admin:operations"
+        ],
+        "x-permission": "ads.read",
+        "x-roles": [
+          "SUPER_ADMIN",
+          "GAME_ADMIN",
+          "PLAYER_SUPPORT",
+          "ECONOMY_MANAGER",
+          "MARKETING_MANAGER"
+        ],
+        "description": "Permission: ads.read (SUPER_ADMIN, GAME_ADMIN, PLAYER_SUPPORT, ECONOMY_MANAGER, MARKETING_MANAGER). OS-43E.1. Published ads version vs device app versions (30 days). Applied version is unavailable."
+      }
+    },
+    "/api/v1/admin/ads/kill-switch": {
+      "post": {
+        "operationId": "AdminOpsController_adKillSwitch",
+        "parameters": [
+          {
+            "name": "X-Admin-Key-Id",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Admin-Timestamp",
+            "in": "header",
+            "description": "Unix seconds; ±300 s",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Admin-Nonce",
+            "in": "header",
+            "description": "16-64 chars [A-Za-z0-9_-], single use",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Admin-Actor",
+            "in": "header",
+            "description": "MZG Studio user id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Admin-Role",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Admin-Signature",
+            "in": "header",
+            "description": "hex HMAC-SHA256 of the RRADMIN1 canonical string",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Required on every POST/PATCH (8-96 chars)",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/KillSwitchDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "admin:operations"
+        ],
+        "x-permission": "liveconfig.ads.write",
+        "x-roles": [
+          "SUPER_ADMIN",
+          "GAME_ADMIN",
+          "MARKETING_MANAGER"
+        ],
+        "description": "Permission: liveconfig.ads.write (SUPER_ADMIN, GAME_ADMIN, MARKETING_MANAGER). OS-43E.1. Publishes an ads version with every client ad surface off (kill_switch=true); off restores the last pre-kill version. SSV keeps accepting callbacks."
+      }
+    },
+    "/api/v1/admin/notifications/worker-runs": {
+      "get": {
+        "operationId": "AdminOpsController_workerRuns",
+        "parameters": [
+          {
+            "name": "X-Admin-Key-Id",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Admin-Timestamp",
+            "in": "header",
+            "description": "Unix seconds; ±300 s",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Admin-Nonce",
+            "in": "header",
+            "description": "16-64 chars [A-Za-z0-9_-], single use",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Admin-Actor",
+            "in": "header",
+            "description": "MZG Studio user id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Admin-Role",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Admin-Signature",
+            "in": "header",
+            "description": "hex HMAC-SHA256 of the RRADMIN1 canonical string",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 60
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "admin:operations"
+        ],
+        "x-permission": "notifications.read",
+        "x-roles": [
+          "SUPER_ADMIN",
+          "MARKETING_MANAGER",
+          "PLAYER_SUPPORT",
+          "ANALYTICS_VIEWER"
+        ],
+        "description": "Permission: notifications.read (SUPER_ADMIN, MARKETING_MANAGER, PLAYER_SUPPORT, ANALYTICS_VIEWER). OS-43E.1. Worker ticks that did work or failed (30-day history)."
+      }
+    },
+    "/api/v1/admin/notifications/outbox": {
+      "get": {
+        "operationId": "AdminOpsController_outbox",
+        "parameters": [
+          {
+            "name": "X-Admin-Key-Id",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Admin-Timestamp",
+            "in": "header",
+            "description": "Unix seconds; ±300 s",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Admin-Nonce",
+            "in": "header",
+            "description": "16-64 chars [A-Za-z0-9_-], single use",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Admin-Actor",
+            "in": "header",
+            "description": "MZG Studio user id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Admin-Role",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Admin-Signature",
+            "in": "header",
+            "description": "hex HMAC-SHA256 of the RRADMIN1 canonical string",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "DEAD",
+                "BLOCKED",
+                "EXPIRED",
+                "SKIPPED",
+                "CANCELLED",
+                "PENDING",
+                "SENDING",
+                "SENT"
+              ]
+            }
+          },
+          {
+            "name": "kind",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_]{2,32}$"
+            }
+          },
+          {
+            "name": "campaign_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "admin:operations"
+        ],
+        "x-permission": "notifications.read",
+        "x-roles": [
+          "SUPER_ADMIN",
+          "MARKETING_MANAGER",
+          "PLAYER_SUPPORT",
+          "ANALYTICS_VIEWER"
+        ],
+        "description": "Permission: notifications.read (SUPER_ADMIN, MARKETING_MANAGER, PLAYER_SUPPORT, ANALYTICS_VIEWER). OS-43E.1. Delivery metadata only (no payload text). Default status DEAD."
+      }
+    },
+    "/api/v1/admin/notifications/outbox/{id}/retry": {
+      "post": {
+        "operationId": "AdminOpsController_outboxRetry",
+        "parameters": [
+          {
+            "name": "X-Admin-Key-Id",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Admin-Timestamp",
+            "in": "header",
+            "description": "Unix seconds; ±300 s",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Admin-Nonce",
+            "in": "header",
+            "description": "16-64 chars [A-Za-z0-9_-], single use",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Admin-Actor",
+            "in": "header",
+            "description": "MZG Studio user id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Admin-Role",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Admin-Signature",
+            "in": "header",
+            "description": "hex HMAC-SHA256 of the RRADMIN1 canonical string",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Required on every POST/PATCH (8-96 chars)",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReasonDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "admin:operations"
+        ],
+        "x-permission": "notifications.campaign",
+        "x-roles": [
+          "SUPER_ADMIN",
+          "MARKETING_MANAGER"
+        ],
+        "description": "Permission: notifications.campaign (SUPER_ADMIN, MARKETING_MANAGER). OS-43E.1. Re-queues one unexpired DEAD or BLOCKED row; 409 OUTBOX_NOT_RETRYABLE otherwise."
+      }
     }
   },
   "info": {
@@ -10564,7 +11359,8 @@
               "SCHEDULED",
               "ACTIVE",
               "PAUSED",
-              "CANCELLED"
+              "CANCELLED",
+              "EXPIRED"
             ],
             "type": "string"
           },

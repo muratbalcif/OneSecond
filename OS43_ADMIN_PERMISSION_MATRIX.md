@@ -93,3 +93,13 @@ Kaynak kod: `backend/src/admin/permissions.ts`. Bu tablo koddan üretildi.
 | `moderation.warn` | ✓ |  |  | ✓ |  |  |  |
 
 `analytics.read` covers the new aggregate reports. `ranked.review` covers signal decisions. Existing `ranked.correct` owns score invalidation, RP correction and leaderboard refresh. Evidence inspection requires both `moderation.read` and a valid reference on the specific report.
+
+## OS-43E.1 additions
+
+| Permission | SA | GA | PS | MOD | EM | MM | AV |
+|---|:-:|:-:|:-:|:-:|:-:|:-:|:-:|
+| `ads.read` | ✓ | ✓ | ✓ |  | ✓ | ✓ |  |
+| `liveconfig.notifications.write` | ✓ |  |  |  |  | ✓ |  |
+| `liveconfig.templates.write` | ✓ |  |  |  |  | ✓ |  |
+
+`ads.read` covers transactions, SSV failures, reconciliation and compatibility; transactions include player IDs, so `ANALYTICS_VIEWER` is excluded. The ads kill switch reuses `liveconfig.ads.write`. Worker history and the outbox reuse `notifications.read`; outbox retry reuses `notifications.campaign`. Template and policy reads stay under `liveconfig.read` and `notifications.read`.
