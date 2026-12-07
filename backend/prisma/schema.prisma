@@ -8,6 +8,7 @@ datasource db {
 }
 
 model Player {
+  managedChallengeRewards ManagedChallengeReward[]
   id                String                   @id @default(uuid()) @db.Uuid
   publicCode        String                   @unique @db.VarChar(9)
   createdAt         DateTime                 @default(now())

@@ -45,7 +45,15 @@ export class LiveConfigService implements OnModuleInit, OnModuleDestroy {
         min_client_version: row.minClientVersion, published_at: row.publishedAt?.toISOString() ?? null,
       });
     }
+    for (const domain of LIVE_DOMAINS) {
+      const incoming = next.get(domain);
+      const cached = this.cache.get(domain);
+      if (cached && incoming && cached.version > incoming.version) next.set(domain, cached);
+    }
     this.cache = next;
+    const bots = this.current('bots');
+    const ai = this.current('ai');
+    this.config.setCompetitionPolicy({...bots.payload,version:bots.version}, {...ai.payload,version:ai.version,...(ai.min_client_version ? {min_client_version:ai.min_client_version} : {})});
     const flags = next.get('flags')?.payload.disabled;
     this.config.setRuntimeDisabled(Array.isArray(flags) ? flags as Feature[] : []);
   }
@@ -56,7 +64,7 @@ export class LiveConfigService implements OnModuleInit, OnModuleDestroy {
 
   /** What GET /config exposes to clients (no actor ids). */
   publicSnapshot() {
-    return { minigames: this.current('minigames'), ads: this.current('ads') };
+    return { minigames: this.current('minigames'), ads: this.current('ads'), bots: this.current('bots'), ai: this.current('ai') };
   }
 
   async history(domain: LiveDomain, limit = 50) {
@@ -101,6 +109,9 @@ export class LiveConfigService implements OnModuleInit, OnModuleDestroy {
       const errors = validate(domain, row.payload, { enabled: (flag) => this.config.flags[flag] });
       if (errors.length) throw new ApiError(422, 'CONFIG_INVALID', `Configuration is invalid: ${errors.slice(0, 10).join(', ')}`);
       const previous = await tx.liveConfigVersion.findFirst({ where: { domain, status: 'PUBLISHED' } });
+      if (previous && row.version <= previous.version) {
+        throw new ApiError(409, 'CONFIG_STALE_DRAFT', 'Create a new draft from the current policy before publishing.');
+      }
       if (previous) await tx.liveConfigVersion.update({ where: { id: previous.id }, data: { status: 'SUPERSEDED' } });
       const published = await tx.liveConfigVersion.update({
         where: { id: row.id }, data: { status: 'PUBLISHED', publishedBy: actorId, publishedAt: new Date() },

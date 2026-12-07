@@ -1,5 +1,5 @@
 import { Injectable, OnModuleInit } from '@nestjs/common';
-import { Prisma } from '@prisma/client';
+import { Prisma, type NotificationCampaign } from '@prisma/client';
 import { ApiError } from '../common/http';
 import { PrismaService } from '../common/prisma.service';
 import { Config } from '../config/config';
@@ -153,61 +153,80 @@ export class CampaignService implements OnModuleInit {
     return { queued: true };
   }
 
-  async transition(id: string, to: string, confirm?: string) {
-    const campaign = await this.get(id);
-    if (!TRANSITIONS[campaign.status]?.includes(to)) {
-      throw new ApiError(409, 'CAMPAIGN_STATE', `Cannot move a ${campaign.status} campaign to ${to}.`);
-    }
-    if (to === 'ACTIVE' && confirm !== campaign.name) {
-      throw new ApiError(400, 'CONFIRMATION_REQUIRED', 'Activation requires confirm = the exact campaign name.');
-    }
-    if (to === 'ACTIVE' && !this.config.enabled('FEATURE_NOTIFICATION_CAMPAIGNS')) {
-      throw new ApiError(409, 'FEATURE_DISABLED', 'FEATURE_NOTIFICATION_CAMPAIGNS is off.');
-    }
-    const data: Prisma.NotificationCampaignUpdateInput = { status: to };
-    if (to === 'ACTIVE' && !campaign.activatedAt) data.activatedAt = new Date();
-    if (to === 'SCHEDULED' && !campaign.scheduledAt) data.scheduledAt = new Date();
-    if (to === 'CANCELLED') {
-      await this.db.pushOutbox.updateMany({ where: { campaignId: id, status: 'PENDING' }, data: { status: 'CANCELLED', lastError: 'CAMPAIGN_CANCELLED' } });
-    }
-    return this.db.notificationCampaign.update({ where: { id }, data });
+  async transition(id: string, to: string, confirm?: string,
+    onTransition?: (tx: Prisma.TransactionClient, before: NotificationCampaign, after: NotificationCampaign) => Promise<void>) {
+    return this.db.$transaction(async (tx) => {
+      const campaign = await this.lockCampaign(tx, id);
+      if (!campaign) throw new ApiError(404, 'CAMPAIGN_NOT_FOUND', 'Campaign not found.');
+      if (!TRANSITIONS[campaign.status]?.includes(to)) {
+        throw new ApiError(409, 'CAMPAIGN_STATE', `Cannot move a ${campaign.status} campaign to ${to}.`);
+      }
+      if (to === 'ACTIVE' && confirm !== campaign.name) {
+        throw new ApiError(400, 'CONFIRMATION_REQUIRED', 'Activation requires confirm = the exact campaign name.');
+      }
+      if (to === 'ACTIVE' && !this.config.enabled('FEATURE_NOTIFICATION_CAMPAIGNS')) {
+        throw new ApiError(409, 'FEATURE_DISABLED', 'FEATURE_NOTIFICATION_CAMPAIGNS is off.');
+      }
+      const data: Prisma.NotificationCampaignUpdateInput = { status: to };
+      if (to === 'ACTIVE' && !campaign.activatedAt) data.activatedAt = new Date();
+      if (to === 'SCHEDULED' && !campaign.scheduledAt) data.scheduledAt = new Date();
+      const updated = await tx.notificationCampaign.update({ where: { id }, data });
+      await onTransition?.(tx, campaign, updated);
+      if (to === 'CANCELLED') {
+        await tx.pushOutbox.updateMany({ where: { campaignId: id, status: 'PENDING' },
+          data: { status: 'CANCELLED', lastError: 'CAMPAIGN_CANCELLED' } });
+      }
+      return updated;
+    });
   }
 
-  /** Worker hook: active, due campaigns enqueue one audience batch per tick. */
+  /** Worker hook: an audience batch and cursor move commit together under the same lock as pause or cancel. */
   async advance(now = new Date()) {
     if (!this.config.enabled('FEATURE_NOTIFICATION_CAMPAIGNS') || !this.config.enabled('FEATURE_PUSH_NOTIFICATIONS')) return 0;
     const campaigns = await this.db.notificationCampaign.findMany({
-      where: { status: 'ACTIVE', OR: [{ scheduledAt: null }, { scheduledAt: { lte: now } }] }, take: 5,
+      where: { status: 'ACTIVE', OR: [{ scheduledAt: null }, { scheduledAt: { lte: now } }] }, take: 5, select: { id: true },
     });
     let queued = 0;
-    for (const campaign of campaigns) {
-      const batch = await this.audienceBatch(campaign.audience, campaign.cursor);
-      await this.enqueueFor(campaign, batch.ids, `campaign:${campaign.id}`);
-      queued += batch.ids.length;
-      await this.db.notificationCampaign.update({
-        where: { id: campaign.id },
-        data: { cursor: batch.next, enqueued: { increment: batch.ids.length }, ...(batch.next ? {} : { status: 'COMPLETED', completedAt: now }) },
+    for (const { id } of campaigns) {
+      queued += await this.db.$transaction(async (tx) => {
+        const campaign = await this.lockCampaign(tx, id);
+        if (campaign?.status !== 'ACTIVE' || (campaign.scheduledAt && campaign.scheduledAt > now)) return 0;
+        const batch = await this.audienceBatch(campaign.audience, campaign.cursor, tx);
+        await this.enqueueFor(campaign, batch.ids, `campaign:${id}`, tx);
+        await tx.notificationCampaign.update({
+          where: { id },
+          data: { cursor: batch.next, enqueued: { increment: batch.ids.length },
+            ...(batch.next ? {} : { status: 'COMPLETED', completedAt: now }) },
+        });
+        return batch.ids.length;
       });
     }
     return queued;
   }
 
-  private async enqueueFor(campaign: { id: string; titleEn: string; bodyEn: string; titleTr: string; bodyTr: string; destination: string }, ids: string[], dedupe: string) {
+  private async lockCampaign(tx: Prisma.TransactionClient, id: string) {
+    const [locked] = await tx.$queryRaw<{ id: string }[]>`SELECT id FROM "NotificationCampaign" WHERE id = ${id}::uuid FOR UPDATE`;
+    return locked ? tx.notificationCampaign.findUnique({ where: { id: locked.id } }) : null;
+  }
+
+  private async enqueueFor(campaign: NotificationCampaign, ids: string[], dedupe: string, tx?: Prisma.TransactionClient) {
     if (!ids.length) return;
-    await this.db.$transaction(async (tx) => {
+    const enqueue = async (client: Prisma.TransactionClient) => {
       for (const playerId of ids) {
-        await enqueuePushOutbox(tx, playerId, 'CAMPAIGN_ANNOUNCEMENT', dedupe, {
+        await enqueuePushOutbox(client, playerId, 'CAMPAIGN_ANNOUNCEMENT', dedupe, {
           campaign_id: campaign.id, title_en: campaign.titleEn, body_en: campaign.bodyEn,
           title_tr: campaign.titleTr, body_tr: campaign.bodyTr, destination: campaign.destination,
         }, { campaignId: campaign.id });
       }
-    });
+    };
+    if (tx) await enqueue(tx);
+    else await this.db.$transaction(enqueue);
   }
 
   /** Players (by id cursor) with a push device who opted in to announcements and match the rules. */
-  async audienceBatch(raw: Prisma.JsonValue, cursor: string | null): Promise<{ ids: string[]; next: string | null }> {
+  async audienceBatch(raw: Prisma.JsonValue, cursor: string | null, db: Prisma.TransactionClient = this.db): Promise<{ ids: string[]; next: string | null }> {
     const rules = validateAudience(raw);
-    const devices = await this.db.playerDevice.findMany({
+    const devices = await db.playerDevice.findMany({
       where: {
         pushEnabled: true, pushToken: { not: null },
         ...(cursor ? { playerId: { gt: cursor } } : {}),
@@ -220,8 +239,8 @@ export class CampaignService implements OnModuleInit {
     if (!devices.length) return { ids: [], next: null };
     const candidates = [...new Set(devices.filter((d) => !rules.min_app_version || versionAtLeast(d.appVersion, rules.min_app_version)).map((d) => d.playerId))];
     const [settings, states] = await Promise.all([
-      this.db.playerSettings.findMany({ where: { playerId: { in: candidates } } }),
-      this.db.playerEngagementState.findMany({ where: { playerId: { in: candidates } } }),
+      db.playerSettings.findMany({ where: { playerId: { in: candidates } } }),
+      db.playerEngagementState.findMany({ where: { playerId: { in: candidates } } }),
     ]);
     const prefs = new Map(settings.map((s) => [s.playerId, normalizePrefs((s.values as Record<string, unknown>)?.push)]));
     const stateOf = new Map(states.map((s) => [s.playerId, s]));

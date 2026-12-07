@@ -1,10 +1,11 @@
-import { BadRequestException, Controller, Get, Param, Query, UseGuards } from '@nestjs/common';
+import { BadRequestException, Controller, Get, Param, ParseUUIDPipe, Query, UseGuards } from '@nestjs/common';
 import { IsIn, IsOptional } from 'class-validator';
 import { AuthGuard, AuthenticatedPlayer, CurrentPlayer } from '../auth/auth.guard';
 import { Config } from '../config/config';
 import { DAILY_SESSION_DURATION_MS } from '../competitive-runs/rules';
 import { LeaderboardQuery } from '../leaderboards/leaderboards.dto';
 import { LeaderboardService } from '../leaderboards/leaderboards.service';
+import { ManagedChallengeService } from './managed.service';
 import { DailyChallengeService } from './daily.service';
 
 class DailyQuery {
@@ -19,7 +20,13 @@ export class ChallengesController {
     private readonly flags: Config,
     private readonly boards: LeaderboardService,
     private readonly daily: DailyChallengeService,
+    private readonly managed: ManagedChallengeService,
   ) {}
+
+  @Get('managed')
+  activeManaged(@Query('cursor',new ParseUUIDPipe({optional:true})) cursor?: string) {
+    return this.managed.publicList(cursor);
+  }
 
   @Get('daily')
   today(@Query() query: DailyQuery) {

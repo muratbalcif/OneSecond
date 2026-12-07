@@ -18,7 +18,7 @@ import { LiveConfigService } from './live-config.service';
 import { can, permissionsOf, type Permission } from './permissions';
 
 /** Shared by every admin controller: HMAC auth + RBAC guard, idempotent mutations, OpenAPI headers. */
-function Admin(tag: string) {
+export function Admin(tag: string) {
   return applyDecorators(
     ApiTags(`admin:${tag}`),
     ApiHeader({ name: 'X-Admin-Key-Id', required: true }),
@@ -33,8 +33,8 @@ function Admin(tag: string) {
   );
 }
 
-const Mutation = (permission: Permission) => applyDecorators(RequirePermission(permission), HttpCode(200));
-const UUID = new ParseUUIDPipe({ exceptionFactory: () => new ApiError(400, 'INVALID_ID', 'The identifier is invalid.') });
+export const Mutation = (permission: Permission) => applyDecorators(RequirePermission(permission), HttpCode(200));
+export const UUID = new ParseUUIDPipe({ exceptionFactory: () => new ApiError(400, 'INVALID_ID', 'The identifier is invalid.') });
 
 @Controller('admin')
 @Admin('core')
@@ -261,6 +261,7 @@ export class AdminCompetitionController {
 }
 
 const WRITE_PERMISSION: Record<string, Permission> = {
+  bots: 'liveconfig.bots.write', ai: 'liveconfig.ai.write',
   minigames: 'liveconfig.minigames.write', ads: 'liveconfig.ads.write', flags: 'liveconfig.flags.write',
 };
 
@@ -280,8 +281,9 @@ export class AdminLiveConfigController {
   @Post(':domain/drafts') @Mutation('liveconfig.read')
   async draft(@Actor() actor: AdminActor, @Param('domain') domain: string, @Body() body: D.ConfigDraftDto) {
     const live = this.writable(actor, domain);
+    const reason = this.competitionReason(live,body.reason);
     const row = await this.live.createDraft(live, body, actor.actorId);
-    await this.audit.record(actor, { action: 'CONFIG_DRAFT_CREATED', targetType: 'CONFIG', targetId: `${live}:v${row.version}`, next: row });
+    await this.audit.record(actor, { action: 'CONFIG_DRAFT_CREATED', targetType: 'CONFIG', targetId: `${live}:v${row.version}`, next: row, reason });
     return row;
   }
 
@@ -306,14 +308,22 @@ export class AdminLiveConfigController {
   }
 
   @Post(':domain/:version/discard') @Mutation('liveconfig.read')
-  async discard(@Actor() actor: AdminActor, @Param('domain') domain: string, @Param('version', ParseIntPipe) version: number) {
+  async discard(@Actor() actor: AdminActor, @Param('domain') domain: string, @Param('version', ParseIntPipe) version: number, @Body() body?: D.OptionalReasonDto) {
     const live = this.writable(actor, domain);
+    const reason = this.competitionReason(live,body?.reason);
     const row = await this.live.discard(live, version);
-    await this.audit.record(actor, { action: 'CONFIG_DRAFT_DISCARDED', targetType: 'CONFIG', targetId: `${live}:v${version}`, next: row });
+    await this.audit.record(actor, { action: 'CONFIG_DRAFT_DISCARDED', targetType: 'CONFIG', targetId: `${live}:v${version}`, next: row, reason });
     return row;
   }
 
   /** Routes declare liveconfig.read; writing additionally needs the domain's own write permission. */
+  private competitionReason(domain: string, reason: string | undefined) {
+    if ((domain === 'bots' || domain === 'ai') && (!reason || reason.trim().length < 3)) {
+      throw new ApiError(400,'AUDIT_REASON_REQUIRED','An audit reason is required.');
+    }
+    return reason;
+  }
+
   private writable(actor: AdminActor, domain: string) {
     const live = this.live.domain(domain);
     if (!can(actor.role, WRITE_PERMISSION[live]!)) {
@@ -372,7 +382,7 @@ export class AdminOpsController {
   campaigns() { return this.ops.campaignList(); }
 
   @Get('notifications/campaigns/:id/preview') @RequirePermission('notifications.read')
-  campaignPreview(@Param('id', UUID) id: string) { return this.ops.campaignPreview(id); }
+  campaignPreview(@Actor() actor: AdminActor, @Param('id', UUID) id: string) { return this.ops.campaignPreview(actor, id); }
 
   @Get('notifications/metrics') @RequirePermission('analytics.read')
   notificationMetrics(@Query() query: D.DaysQuery) { return this.ops.campaignMetrics(query.days ?? 7); }

@@ -3,6 +3,7 @@ const assert = require('node:assert/strict');
 const { randomBytes, randomUUID } = require('node:crypto');
 
 const dbUrl = process.env.OS10_TEST_DATABASE_URL;
+const qaPlayerId = randomUUID();
 const SUPER = { id: 'mzg-super', secret: randomBytes(24).toString('hex') };
 const VIEWER = { id: 'mzg-viewer', secret: randomBytes(24).toString('hex') };
 const SUPPORT = { id: 'mzg-support', secret: randomBytes(24).toString('hex') };
@@ -21,14 +22,16 @@ test('OS-43A admin API over HTTP against PostgreSQL', { skip: !dbUrl, timeout: 1
   Object.assign(process.env, {
     NODE_ENV: 'test', FEATURE_ONLINE_AUTH: 'true', FEATURE_USERNAME_AUTH: 'true', FEATURE_ADMIN_API: 'true',
     FEATURE_SEASONS: 'true', FEATURE_RANKED_PLAY: 'true', FEATURE_PUSH_NOTIFICATIONS: 'true', FEATURE_NOTIFICATION_CAMPAIGNS: 'true',
-    FEATURE_SOFT_CURRENCY: 'true', FIREBASE_PROJECT_ID: 'os43-local-test', RATE_LIMIT_ENABLED: 'false',
+    FEATURE_SOFT_CURRENCY: 'true', FEATURE_MANAGED_CHALLENGES: 'true', FEATURE_AI_BATTLE: 'true', FEATURE_QUICK_MATCH: 'true', FIREBASE_PROJECT_ID: 'os43-local-test', RATE_LIMIT_ENABLED: 'false',
     COMPETITIVE_TICKET_SIGNING_KEY: randomBytes(32).toString('hex'),
     ADMIN_API_KEYS: [
       `${SUPER.id}:${SUPER.secret}:SUPER_ADMIN|GAME_ADMIN`,
       `${VIEWER.id}:${VIEWER.secret}:ANALYTICS_VIEWER`,
       `${SUPPORT.id}:${SUPPORT.secret}:PLAYER_SUPPORT|MARKETING_MANAGER`,
     ].join(','),
-    ADMIN_LARGE_GRANT_SC: '5000', ADMIN_MAX_GRANT_SC: '100000',
+    ADMIN_LARGE_GRANT_SC: '5000', ADMIN_MAX_GRANT_SC: '100000', ADMIN_TEST_PLAYER_IDS: qaPlayerId,
+    NOTIFICATION_WORKER_ENABLED: 'false', FEATURE_BOT_PLAYERS:'true', FEATURE_BOT_LEADERBOARDS:'true',
+    FEATURE_BOT_AUTO_REDUCTION:'true', BOT_PLAYER_COUNT:'0',
   });
   const { sign } = require('../dist/admin/admin-auth');
   const { hashPassword } = require('../dist/auth/password');
@@ -242,8 +245,11 @@ test('OS-43A admin API over HTTP against PostgreSQL', { skip: !dbUrl, timeout: 1
       assert.equal(good.status, 200);
       const published = await call(SUPPORT, 'MARKETING_MANAGER', 'POST', `/config/ads/${good.body.version}/publish`, { reason: 'calmer ads' });
       assert.equal(published.status, 200);
+      const stale = await su('POST', '/config/ads/drafts', { payload: { banner_enabled: true } });
       const v2 = await su('POST', '/config/ads/drafts', { payload: { interstitial_min_interval_seconds: 600 } });
       await su('POST', `/config/ads/${v2.body.version}/publish`, { reason: 'even calmer' });
+      const staleDenied = await su('POST', `/config/ads/${stale.body.version}/publish`, { reason: 'stale draft' });
+      assert.equal(staleDenied.body.error.code, 'CONFIG_STALE_DRAFT');
       const rolled = await su('POST', '/config/ads/rollback', { to_version: good.body.version, reason: 'revert' });
       assert.equal(rolled.status, 200);
       const history = await su('GET', '/config/ads');
@@ -271,6 +277,164 @@ test('OS-43A admin API over HTTP against PostgreSQL', { skip: !dbUrl, timeout: 1
       assert.equal(created.status, 200, JSON.stringify(created.body));
       const test = await call(SUPPORT, 'MARKETING_MANAGER', 'POST', `/notifications/campaigns/${created.body.id}/test`, { player_id: randomUUID() });
       assert.equal(test.body.error.code, 'NOT_A_TEST_PLAYER');
+      await db.player.create({data:{id:qaPlayerId,publicCode:nextCode()}});
+      const route = `/notifications/campaigns/${created.body.id}/test`;
+      const key = randomUUID();
+      const send = () => call(SUPPORT, 'MARKETING_MANAGER', 'POST', route, {player_id:qaPlayerId}, {idem:key});
+      assert.equal((await send()).body.queued, true);
+      assert.equal((await send()).headers.get('idempotent-replay'), 'true');
+      const rows = await db.pushOutbox.findMany({where:{campaignId:created.body.id}});
+      assert.deepEqual(rows.map(row=>row.playerId),[qaPlayerId]);
+      assert.equal(rows[0].status, 'PENDING');
+    });
+
+    await t.test('campaign activation requires a current per-actor preview and commits audit once', async () => {
+      const valid = { name: 'fixture preview gate', title_en: 'Hello', body_en: 'Fixture only',
+        title_tr: 'Merhaba', body_tr: 'Yalnızca test', destination: 'HOME',
+        scheduled_at: new Date(Date.now() + 86_400_000).toISOString() };
+      assert.equal((await su('POST', '/notifications/campaigns', {...valid, audience: {min_player_level:3}})).body.error.code, 'INVALID_AUDIENCE');
+      const created = await su('POST', '/notifications/campaigns', {...valid, audience: {platforms:['ios'], inactive_days_min:3}});
+      assert.equal(created.status, 200, JSON.stringify(created.body));
+      const route = `/notifications/campaigns/${created.body.id}`;
+      const activate = {status:'ACTIVE', confirm:valid.name, reason:'Isolated test activation'};
+      assert.equal((await su('GET', route + '/preview')).status, 200);
+      assert.equal((await su('POST', route + '/status', {status:'SCHEDULED', reason:'Future test schedule'})).status, 200);
+      assert.equal((await su('POST', route + '/status', activate)).body.error.code, 'CAMPAIGN_PREVIEW_REQUIRED');
+      assert.equal((await su('GET', route + '/preview')).status, 200);
+      assert.equal((await call(SUPPORT, 'MARKETING_MANAGER', 'POST', route + '/status', activate)).body.error.code, 'CAMPAIGN_PREVIEW_REQUIRED');
+      assert.equal((await su('POST', route + '/status', {...activate, confirm:'wrong'})).body.error.code, 'CONFIRMATION_REQUIRED');
+      const idem = randomUUID();
+      const started = await su('POST', route + '/status', activate, {idem});
+      assert.equal(started.status, 200, JSON.stringify(started.body));
+      const repeated = await su('POST', route + '/status', activate, {idem});
+      assert.equal(repeated.headers.get('idempotent-replay'), 'true');
+      assert.equal(await db.adminAuditLog.count({where:{action:'CAMPAIGN_ACTIVE',targetId:created.body.id}}),1);
+      assert.equal(await db.pushOutbox.count({where:{campaignId:created.body.id}}),0);
+      assert.equal((await su('POST', route + '/status', {status:'PAUSED', reason:'Pause fixture'})).status,200);
+      assert.equal((await su('POST', route + '/status', activate)).body.error.code,'CAMPAIGN_PREVIEW_REQUIRED');
+      assert.equal((await su('POST', route + '/status', {status:'CANCELLED', reason:'Cancel fixture'})).status,200);
+    });
+
+    await t.test('bot policy validates, reduces board population and retires synthetic inventory', async () => {
+      const { BotsService } = require('../dist/bots/bots.service');
+      const bots = app.get(BotsService);
+      const invalid = await su('POST','/config/bots/drafts',{payload:{target:501},reason:'Validate fixture'});
+      assert.equal((await su('GET',`/config/bots/${invalid.body.version}/preview`)).body.valid,false);
+      assert.equal((await su('POST',`/config/bots/${invalid.body.version}/publish`,{reason:'Reject fixture limits'})).status,422);
+      const draft = await su('POST','/config/bots/drafts',{
+        payload:{target:4,leaderboard_target:3,score_interval_minutes:5},reason:'Bound the bot inventory',
+      });
+      assert.equal(draft.status,200,JSON.stringify(draft.body));
+      assert.equal((await su('POST',`/config/bots/${draft.body.version}/publish`,{reason:'Publish fixture limits'})).status,200);
+      assert.equal(bots.visibleBotCount(2),1);
+      assert.equal(bots.visibleBotCount(3),0);
+      const bot = await db.botPlayer.create({data:{publicCode:'BOT-OS43F',username:'OS43F Synthetic',avatarId:'avatar_default',
+        regionCode:'TR',skillLevel:'BEGINNER',playStyle:'STEADY',activityLevel:'LOW',
+        preferredGameMode:'classic',scoreMultiplier:1,ratingPoints:0}});
+      const route = `/bots/${bot.id}/status`;
+      const change = {status:'RETIRED',reason:'Retire fixture bot'};
+      assert.equal((await call(SUPPORT,'MARKETING_MANAGER','POST',route,change)).status,403);
+      const idem = randomUUID();
+      const retired = await su('POST',route,change,{idem});
+      assert.equal(retired.status,200,JSON.stringify(retired.body));
+      assert.equal(retired.body.synthetic,true);
+      assert.equal(retired.body.active,false);
+      assert.equal((await su('POST',route,change,{idem})).headers.get('idempotent-replay'),'true');
+      assert.equal((await su('POST',route,{status:'ACTIVE',reason:'Reactivate fixture'})).body.error.code,'BOT_RETIRED');
+      assert.equal(await db.adminAuditLog.count({where:{action:'BOT_STATE_CHANGED',targetId:bot.id}}),1);
+    });
+
+    await t.test('managed challenge schedules, verifies evidence, and grants exactly once', async () => {
+      const { ManagedChallengeService } = require('../dist/challenges/managed.service');
+      const { CompetitionService } = require('../dist/competitive-runs/competition.service');
+      const service = app.get(ManagedChallengeService);
+      const competition = app.get(CompetitionService);
+      const definition = {kind:'DAILY',title:'Isolated trial',starts_at:new Date(Date.now()+900).toISOString(),
+        ends_at:new Date(Date.now()+60_000).toISOString(),rules:{template:'REACTION_TRIAL',games:['tap_target'],
+          rounds:3,difficulty:'EXPERT',min_correct:3,min_client_version:'1.1.0',attempt_limit:2,participant_limit:1,sc:25}};
+      const route = '/challenges/managed';
+      const created = await su('POST',route,{definition,reason:'Fixture definition'});
+      assert.equal(created.status,200,JSON.stringify(created.body));
+      const challengeId = created.body.id;
+      const challenge = route + '/' + challengeId;
+      assert.equal((await su('PATCH',challenge,{definition:{...definition,title:'Revised'},reason:'Fixture edit'})).body.version,2);
+      const duplicate = await su('POST',challenge+'/duplicate',{definition:{title:'Overlapping',starts_at:definition.starts_at,
+        ends_at:definition.ends_at},reason:'Overlap fixture'});
+      assert.equal(duplicate.status,200,JSON.stringify(duplicate.body));
+      assert.equal((await su('POST',challenge+'/status',{status:'SCHEDULED',reason:'Fixture schedule'})).status,200);
+      assert.equal((await su('POST',route+'/'+duplicate.body.id+'/status',{status:'SCHEDULED',reason:'Overlap fixture'})).body.error.code,'CHALLENGE_OVERLAP');
+      assert.equal((await su('PATCH',challenge,{definition,reason:'Frozen fixture'})).body.error.code,'CHALLENGE_FROZEN');
+      const human = await player();
+      await new Promise(resolve=>setTimeout(resolve,1000));
+      await Promise.all([service.reconcile(),service.reconcile()]);
+      await assert.rejects(competition.issueManaged(human,challengeId,{client_version:'1.0.7',idempotency_key:randomUUID()}),/compatible client/i);
+      const input = {client_version:'1.1.0',idempotency_key:randomUUID()};
+      const run = await competition.issueManaged(human,challengeId,input);
+      const repeated = await competition.issueManaged(human,challengeId,input);
+      assert.equal(repeated.run_id,run.run_id);
+      const second = await competition.issueManaged(human,challengeId,{...input,idempotency_key:randomUUID()});
+      assert.equal(second.seed,run.seed);
+      await assert.rejects(competition.issueManaged(human,challengeId,{...input,idempotency_key:randomUUID()}),/attempt limit/i);
+      const outsider = await player();
+      await assert.rejects(competition.issueManaged(outsider,challengeId,{...input,idempotency_key:randomUUID()}),/participant limit/i);
+      const practice = await competition.issueManaged(outsider,challengeId,{...input,practice:true,idempotency_key:randomUUID()});
+      assert.notEqual(practice.seed,run.seed);
+      for (const attempt of [run,second,practice]) {
+        await competition.begin(attempt===practice ? outsider : human,attempt.run_id,attempt.ticket);
+        const evidence = attempt.rounds.map(round=>({round_id:round.round_id,microgame_id:round.microgame_id,
+          challenge_digest:round.challenge_digest,outcome:'success',active_elapsed_ms:100,
+          inputs:[{x:round.x,y:round.y,at_ms:100}],pause_intervals:[]}));
+        const submit = {ticket:attempt.ticket,rounds:evidence,ruleset_version:2,session_duration_ms:300,
+          final_score:3,completion_reason:'completed',idempotency_key:randomUUID()};
+        const result = await competition.submit(attempt===practice ? outsider : human,attempt.run_id,submit);
+        assert.equal(result.status,'ACCEPTED',JSON.stringify(result));
+        assert.equal(result.qualified,attempt!==practice);
+      }
+      // A deletion hold makes the pending grant fail atomically. Release the fixture for retry.
+      await db.player.update({where:{id:human},data:{deletingAt:new Date()}});
+      await service.reconcile();
+      const failures = await su('GET',challenge+'/reward-failures');
+      assert.equal(failures.status,200,JSON.stringify(failures.body));
+      assert.equal(failures.body.items[0].failureCode,'GRANT_FAILED');
+      assert.equal(await db.currencyTransaction.count({where:{sourceId:challengeId}}),0);
+      await db.player.update({where:{id:human},data:{deletingAt:null}});
+      const retry = {player_id:human,reason:'Fixture account active again'};
+      assert.equal((await call(VIEWER,'ANALYTICS_VIEWER','POST',challenge+'/retry-reward',retry)).status,403);
+      assert.equal((await su('POST',challenge+'/retry-reward',retry)).status,200);
+      await Promise.all([service.reconcile(),service.reconcile()]);
+      assert.equal(await db.currencyTransaction.count({where:{sourceId:challengeId,sourceType:'managed_challenge'}}),1);
+      assert.equal((await db.currencyWallet.findUnique({where:{playerId:human}})).balance,25);
+      await service.reconcile(new Date(definition.ends_at));
+      assert.equal((await su('POST',challenge+'/status',{status:'ARCHIVED',reason:'Archive fixture'})).status,200);
+    });
+
+    await t.test('competition config publication rolls back and snapshots AI policy', async () => {
+      const { MatchmakingService } = require('../dist/matchmaking/matchmaking.service');
+      const { Config } = require('../dist/config/config');
+      const service = app.get(MatchmakingService);
+      const config = app.get(Config);
+      const draft = {payload:{rounds:4,timeout_seconds:30,fallback_seconds:15,categories:['reaction']},min_client_version:'1.1.0',reason:'AI fixture'};
+      const denied = await call(SUPPORT,'MARKETING_MANAGER','POST','/config/ai/drafts',draft);
+      assert.equal(denied.status,403);
+      const saved = await su('POST','/config/ai/drafts',draft);
+      assert.equal(saved.status,200,JSON.stringify(saved.body));
+      const version = saved.body.version;
+      assert.equal((await su('GET',`/config/ai/${version}/preview`)).body.valid,true);
+      assert.equal((await su('POST',`/config/ai/${version}/publish`,{reason:'AI fixture publish'})).status,200);
+      const p = await player();
+      const create = {ai_policy_version:1,client_version:'1.1.0',idempotency_key:randomUUID()};
+      const battle = await service.createAiSession(p,create);
+      assert.equal(battle.rounds,4);
+      assert.ok(battle.round_manifest.every(row=>['tap_target','dont_tap'].includes(row.microgame_id)));
+      const next = await su('POST','/config/ai/drafts',{payload:{ai_battle:false,rounds:6},reason:'Disable AI fixture'});
+      assert.equal((await su('POST',`/config/ai/${next.body.version}/publish`,{reason:'Disable new sessions'})).status,200);
+      assert.equal(config.enabled('FEATURE_AI_BATTLE'),false);
+      assert.equal((await service.start(p,battle.id)).session.rounds,4);
+      assert.equal((await service.completeBot(p,battle.id,{correct:1,incorrect:1,timeouts:2,score:1})).affects_ranked,false);
+      const rollback = await su('POST','/config/ai/rollback',{to_version:version,reason:'Restore fixture policy'});
+      assert.equal(rollback.status,200,JSON.stringify(rollback.body));
+      assert.ok(rollback.body.published.version>next.body.version);
+      assert.equal(config.enabled('FEATURE_AI_RANKED_MATCHES'),false);
     });
 
     await t.test('audit log is append-only and readable', async () => {

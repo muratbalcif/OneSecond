@@ -6,6 +6,7 @@ model MatchTicket {
   playerId           String    @db.Uuid
   player             Player    @relation(fields: [playerId], references: [id], onDelete: Cascade)
   state              String    @default("SEARCHING") @db.VarChar(16)
+  policy             Json?
   skill              Int
   autoBotFallback    Boolean   @default(false)
   idempotencyKey     String    @db.VarChar(64)
@@ -30,6 +31,7 @@ model MatchSession {
   playerBId     String?   @db.Uuid
   playerB       Player?   @relation("MatchPlayerB", fields: [playerBId], references: [id], onDelete: Cascade)
   duelId        String?   @unique @db.Uuid
+  policy        Json?
   botDifficulty String?   @db.VarChar(16)
   seed          String    @db.VarChar(64)
   rounds        Int       @default(10)
@@ -38,6 +40,7 @@ model MatchSession {
   completedAt   DateTime?
   createdAt     DateTime  @default(now())
 
+  @@index([createdAt, kind])
   @@index([playerAId, state])
   @@index([playerBId, state])
 }

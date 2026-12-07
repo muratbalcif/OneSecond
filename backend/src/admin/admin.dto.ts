@@ -53,6 +53,10 @@ export class SuspendDto extends Reasoned {
 
 export class ReasonDto extends Reasoned {}
 
+export class OptionalReasonDto {
+  @IsOptional() @IsString() @MinLength(3) @MaxLength(500) reason?: string;
+}
+
 export class WalletAdjustDto extends Reasoned {
   @IsInt() @Min(-1_000_000) @Max(1_000_000) amount!: number;
   @IsIn(['GRANT', 'CORRECTION']) kind!: 'GRANT' | 'CORRECTION';
@@ -148,6 +152,7 @@ export class LimitQuery {
 }
 
 export class ConfigDraftDto {
+  @IsOptional() @IsString() @MinLength(3) @MaxLength(500) reason?: string;
   @IsObject() payload!: Record<string, unknown>;
   @IsOptional() @IsString() @MaxLength(500) note?: string;
   @IsOptional() @IsString() @MaxLength(20) min_client_version?: string;

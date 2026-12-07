@@ -5669,3 +5669,24 @@ msgstr "Geçersiz veya güvenli olmayan reklam politikası"
 
 msgid "OS43D_FETCH_FAILED"
 msgstr "Yapılandırma yenilenemedi"
+
+msgid "CHALLENGE_CLOSED"
+msgstr "Bu mücadele kapandı."
+
+msgid "CHALLENGE_CLIENT_VERSION"
+msgstr "Bu mücadeleyi oynamak için Reflex Rush'ı güncelle."
+
+msgid "CHALLENGE_INELIGIBLE"
+msgstr "Bu mücadelenin katılım koşullarını karşılamıyorsun."
+
+msgid "CHALLENGE_ATTEMPT_LIMIT"
+msgstr "Tüm resmî deneme haklarını kullandın."
+
+msgid "CHALLENGE_FULL"
+msgstr "Bu mücadele katılımcı sınırına ulaştı."
+
+msgid "CHALLENGE_NOT_FOUND"
+msgstr "Mücadele bulunamadı."
+
+msgid "AI_CLIENT_VERSION"
+msgstr "Bu yapay zekâ karşılaşmasını oynamak için Reflex Rush'ı güncelle."

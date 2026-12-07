@@ -72,3 +72,15 @@ Kaynak kod: `backend/src/admin/permissions.ts`. Bu tablo koddan üretildi.
   - Live config yazma: `liveconfig.read` artı alanın yazma izni (`minigames` / `ads` / `flags`).
 - **Denetim:** Reddedilen her istek `AdminAuditLog` tablosuna `outcome = DENIED` olarak yazılır. Kayıtta aktör, rol, anahtar ve uç bulunur.
 - **Gizlilik:** Denetim kayıtlarındaki `token`, `secret`, `password`, `hash`, `receipt`, `credential`, `signature` ve `recovery` alanları `[redacted]` olarak yazılır. E-postalar maskelenir.
+
+## OS-43F.1 additions
+
+| Permission | SA | GA | PS | MOD | EM | MM | AV |
+|---|:-:|:-:|:-:|:-:|:-:|:-:|:-:|
+| `bots.write` | ✓ | ✓ |  |  |  |  |  |
+| `challenges.write` | ✓ | ✓ |  |  |  |  |  |
+| `challenges.rewards.retry` | ✓ |  |  |  | ✓ |  |  |
+| `liveconfig.bots.write` | ✓ | ✓ |  |  |  |  |  |
+| `liveconfig.ai.write` | ✓ | ✓ |  |  |  |  |  |
+
+`challenges.read` covers template, list, detail and reward preview. Failure inspection and retry share the narrower reward permission. `analytics.read` covers matchmaking metrics.

@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { BotsModule } from '../bots/bots.module';
 import { CompetitionModule } from '../competitive-runs/competition.module';
 import { NotificationsModule } from '../notifications/notifications.module';
+import { AdminLiveOpsController } from './admin-liveops.controller';
 import { AdminAuditService } from './admin-audit.service';
 import { AdminCompetitionService } from './admin-competition.service';
 import { AdminDashboardService } from './admin-dashboard.service';
@@ -19,7 +20,7 @@ import { AdminIdempotencyInterceptor } from './idempotency.interceptor';
   imports: [CompetitionModule, BotsModule, NotificationsModule],
   controllers: [
     AdminCoreController, AdminPlayersController, AdminSeasonsController, AdminCompetitionController, AdminLiveConfigController,
-    AdminOpsController,
+    AdminOpsController, AdminLiveOpsController,
   ],
   providers: [
     AdminAuditService, AdminGuard, AdminIdempotencyInterceptor, AdminMaintenance, AdminPlayersService, AdminDashboardService,

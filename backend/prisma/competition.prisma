@@ -1,4 +1,5 @@
 model CompetitiveRun {
+  managedAttempt ManagedChallengeAttempt?
   id            String   @id @default(uuid()) @db.Uuid
   playerId      String   @db.Uuid
   player        Player   @relation(fields: [playerId], references: [id], onDelete: Cascade)
@@ -211,4 +212,67 @@ model RankedRatingEvent {
 
   @@index([playerId, createdAt(sort: Desc)])
   @@index([seasonId, createdAt(sort: Desc)])
+}
+
+model ManagedChallenge {
+  id String @id @default(uuid()) @db.Uuid
+  kind String @db.VarChar(24)
+  title String @db.VarChar(100)
+  status String @default("DRAFT") @db.VarChar(16)
+  version Int @default(1)
+  startsAt DateTime
+  endsAt DateTime
+  rules Json
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  revisions ManagedChallengeRevision[]
+  attempts ManagedChallengeAttempt[]
+  rewards ManagedChallengeReward[]
+
+  @@index([status, startsAt])
+  @@index([status, endsAt])
+  @@index([kind, status, startsAt])
+}
+
+model ManagedChallengeRevision {
+  challengeId String @db.Uuid
+  challenge ManagedChallenge @relation(fields:[challengeId], references:[id], onDelete: Restrict)
+  version Int
+  definition Json
+  officialSeed String @db.VarChar(32)
+  createdAt DateTime @default(now())
+
+  @@id([challengeId, version])
+}
+
+model ManagedChallengeAttempt {
+  runId String @id @db.Uuid
+  run CompetitiveRun @relation(fields:[runId], references:[id], onDelete: Cascade)
+  challengeId String @db.Uuid
+  challenge ManagedChallenge @relation(fields:[challengeId], references:[id], onDelete: Restrict)
+  playerId String @db.Uuid
+  version Int
+  idempotencyKey String @db.VarChar(96)
+  createdAt DateTime @default(now())
+
+  @@index([challengeId, playerId])
+  @@unique([challengeId, playerId, idempotencyKey])
+}
+
+model ManagedChallengeReward {
+  challengeId String @db.Uuid
+  challenge ManagedChallenge @relation(fields:[challengeId], references:[id], onDelete: Restrict)
+  playerId String @db.Uuid
+  player Player @relation(fields:[playerId], references:[id], onDelete: Cascade)
+  runId String @db.Uuid
+  status String @default("PENDING") @db.VarChar(16)
+  sc Int
+  cosmetics Json
+  failureCode String? @db.VarChar(32)
+  createdAt DateTime @default(now())
+  grantedAt DateTime?
+
+  @@id([challengeId, playerId])
+  @@index([status, createdAt])
+  @@index([challengeId, status, playerId])
 }

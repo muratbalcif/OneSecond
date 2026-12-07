@@ -74,10 +74,11 @@ export interface RoundChallenge {
   expression?: string;
 }
 
-export function rankedChallenge(seed: string, roundId: number): RoundChallenge {
-  const order = rankedRoundOrder(seed);
+export function rankedChallenge(seed: string, roundId: number, games?: readonly string[], durationLimit?: number): RoundChallenge {
+  const order = games ? rankedRoundOrder(seed).filter(id => games.includes(id)) : rankedRoundOrder(seed);
   const microgame_id = order[(roundId - 1) % order.length]!;
-  const contract = contractFor(microgame_id)!;
+  const base = contractFor(microgame_id)!;
+  const contract = durationLimit ? {...base,duration_ms:Math.min(base.duration_ms,durationLimit)} : base;
   const digest = catalogSha256(`${seed}:${roundId}:${microgame_id}`);
 
   if (microgame_id === 'tap_target') {
@@ -180,9 +181,11 @@ export function validateRankedRound(
     inputs: { x: number; y: number; at_ms: number }[];
     pause_intervals: { start_ms: number; end_ms: number }[];
   },
+  games?: readonly string[], durationLimit?: number,
 ): { ok: boolean; success: boolean; suspicious: boolean; duration_ms: number } {
-  const challenge = rankedChallenge(seed, round.round_id);
-  const contract = contractFor(challenge.microgame_id);
+  const challenge = rankedChallenge(seed, round.round_id, games, durationLimit);
+  const base = contractFor(challenge.microgame_id);
+  const contract = base && {...base,duration_ms:challenge.duration_ms};
   if (!contract || round.microgame_id !== challenge.microgame_id
     || round.challenge_digest !== challenge.challenge_digest
     || !Array.isArray(round.inputs) || round.inputs.length > 1

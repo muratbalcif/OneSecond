@@ -5669,3 +5669,24 @@ msgstr "Invalid or unsafe ad policy"
 
 msgid "OS43D_FETCH_FAILED"
 msgstr "Could not refresh configuration"
+
+msgid "CHALLENGE_CLOSED"
+msgstr "This challenge is closed."
+
+msgid "CHALLENGE_CLIENT_VERSION"
+msgstr "Update Reflex Rush to play this challenge."
+
+msgid "CHALLENGE_INELIGIBLE"
+msgstr "You do not meet the eligibility rules for this challenge."
+
+msgid "CHALLENGE_ATTEMPT_LIMIT"
+msgstr "You have used all official attempts."
+
+msgid "CHALLENGE_FULL"
+msgstr "This challenge has reached its participant limit."
+
+msgid "CHALLENGE_NOT_FOUND"
+msgstr "Challenge not found."
+
+msgid "AI_CLIENT_VERSION"
+msgstr "Update Reflex Rush to play this AI Battle."

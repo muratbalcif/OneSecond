@@ -180,7 +180,13 @@ export class AdminOpsService {
 
   campaignList() { return this.campaigns.list(); }
 
-  campaignPreview(id: string) { return this.campaigns.preview(id); }
+  async campaignPreview(actor: AdminActor, id: string) {
+    const campaign = await this.campaigns.get(id);
+    const preview = await this.campaigns.preview(id);
+    await this.audit.record(actor, { action: 'CAMPAIGN_AUDIENCE_PREVIEWED', targetType: 'CAMPAIGN', targetId: id,
+      next: { audience: preview.audience, revision: campaign.updatedAt.toISOString() } });
+    return preview;
+  }
 
   campaignMetrics(days: number) {
     this.config.require('FEATURE_NOTIFICATION_ANALYTICS');
@@ -208,10 +214,18 @@ export class AdminOpsService {
   /** ACTIVE (bulk send) needs confirm = campaign name, checked by CampaignService. */
   async campaignTransition(actor: AdminActor, id: string, to: string, confirm: string | undefined, reason: string) {
     this.config.require('FEATURE_NOTIFICATION_CAMPAIGNS');
-    const before = await this.campaigns.get(id);
-    const row = await this.campaigns.transition(id, to, confirm);
-    await this.audit.record(actor, { action: `CAMPAIGN_${to}`, targetType: 'CAMPAIGN', targetId: id, previous: { status: before.status }, next: { status: row.status }, reason });
-    return row;
+    return this.campaigns.transition(id, to, confirm, async (tx, before, after) => {
+      if (to === 'ACTIVE') {
+        const preview = await tx.adminAuditLog.findFirst({ where: {
+          actorId: actor.actorId, action: 'CAMPAIGN_AUDIENCE_PREVIEWED', targetType: 'CAMPAIGN', targetId: id,
+          outcome: 'SUCCESS', createdAt: { gte: new Date(Date.now() - 300_000) },
+          newState: { path: ['revision'], equals: before.updatedAt.toISOString() },
+        }, select: { id: true } });
+        if (!preview) throw new ApiError(409, 'CAMPAIGN_PREVIEW_REQUIRED', 'Preview this campaign audience again before activation.');
+      }
+      await this.audit.record(actor, { action: `CAMPAIGN_${to}`, targetType: 'CAMPAIGN', targetId: id,
+        previous: { status: before.status }, next: { status: after.status }, reason }, tx);
+    });
   }
 
   // ---------------- Moderation ----------------

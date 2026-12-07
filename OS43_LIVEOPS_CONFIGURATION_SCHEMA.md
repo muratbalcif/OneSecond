@@ -123,3 +123,19 @@ Taslak veya planlanmış sezonda `rules` alanıyla verilir. ACTIVE sezonda deği
 - Bildirim şablonları; EN/TR metinler kodda sürümlüdür.
 - Bildirim sıklık sınırları ve sessiz saatler (`NOTIFICATION_*`).
 - `ADMIN_*` sınırları.
+
+## OS-43F.1 runtime domains
+
+`live.bots` and `live.ai` in `GET /api/v1/config` use the existing envelope (`version`, `payload`, `min_client_version`, `published_at`). Version 0 uses deployment defaults. Rollback republishes previous data with a new version. Unknown fields are rejected.
+
+| Domain | Fields |
+|---|---|
+| `bots` switches | `enabled`, `leaderboards`, `dynamic_scores`, `auto_reduction` (booleans) |
+| `bots` sizing | `target` and `leaderboard_target` integers 0–500, `score_interval_minutes` integer 1–1440 |
+| `bots` distribution | Integer percentage for each of BEGINNER, AMATEUR, INTERMEDIATE, PROFESSIONAL and ELITE, summing to 100. Used for provisioning. |
+| `ai` switches | `quick_match`, `ai_battle`, `adaptive_difficulty`, `fallback` (booleans) |
+| `ai` timing | `timeout_seconds` and `fallback_seconds` must be supplied together if changed, integers 5–120, fallback at or below timeout. `rounds` is an integer 3–10. |
+| `ai` presets | `default_difficulty` and optional `presets` keyed by easy, normal, hard, expert or legendary. Each preset has ordered pairs `reaction_ms` (integers 130–2500) and `accuracy` (0.1–0.99). |
+| `ai` catalog | `categories` is a nonempty unique subset of reaction, color, shape, logic and direction. It selects only server-supported games. |
+
+Feature switches are subject to environment flags and dependency restrictions. Deployment owns authentication, secrets and the feature environment ceiling. `FEATURE_AI_RANKED_MATCHES` is permanently false. Shipped clients retain the fixed battle recipe. Clients that implement the variable recipe opt in with `ai_policy_version: 1` and a compatible `client_version`; they use the returned `round_manifest`. Tickets and sessions keep the policy captured at admission. Bot settings apply to subsequent inventory and score reconciliation.

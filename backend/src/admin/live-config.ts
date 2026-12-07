@@ -1,3 +1,4 @@
+import { validateCompetitionPolicy } from '../config/competition-policy';
 import { FEATURES, type Feature } from '../common/features';
 import { AD_REWARD_RULES, CURRENCY_REWARDS_PER_DAY } from '../monetization/admob-ssv';
 
@@ -5,7 +6,7 @@ import { AD_REWARD_RULES, CURRENCY_REWARDS_PER_DAY } from '../monetization/admob
  * OS-43A runtime-safe configuration schemas. Pure functions: validate(payload) → errors[].
  * Live config is data, never code: no scripts, URLs or expressions are accepted anywhere.
  */
-export const LIVE_DOMAINS = ['minigames', 'ads', 'flags'] as const;
+export const LIVE_DOMAINS = ['minigames', 'ads', 'flags', 'bots', 'ai'] as const;
 export type LiveDomain = typeof LIVE_DOMAINS[number];
 
 /** Registered mini-games (data/game_rules.tres). tests/os43-admin.test.cjs keeps this list in step with the Godot file. */
@@ -61,7 +62,7 @@ export const FLAG_DEPENDENCIES: Partial<Record<Feature, Feature>> = {
 export const DEFAULTS: Record<LiveDomain, Record<string, unknown>> = {
   minigames: { games: {} },
   ads: {},
-  flags: { disabled: [] },
+  flags: { disabled: [] }, bots: {}, ai: {},
 };
 
 type Errors = string[];
@@ -75,6 +76,7 @@ export function validate(domain: LiveDomain, payload: unknown, env: { enabled: (
   if (JSON.stringify(payload).length > 64_000) return ['PAYLOAD_TOO_LARGE'];
   if (domain === 'minigames') return validateMinigames(payload);
   if (domain === 'ads') return validateAds(payload);
+  if (domain === 'bots' || domain === 'ai') return validateCompetitionPolicy(domain, payload);
   return validateFlags(payload, env);
 }
 

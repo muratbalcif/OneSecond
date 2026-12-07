@@ -387,9 +387,9 @@ export class AdminCompetitionService {
       synthetic: true,
       difficulty_distribution: skills.map((row) => ({ skill: row.skillLevel, active: row.active, count: row._count._all })),
       regions: regions.map((row) => ({ region: row.regionCode, count: row._count._all })),
-      matchmaking: { timeout_seconds: this.config.matchmakingTimeoutSeconds, bot_fallback_seconds: this.config.matchmakingBotFallbackSeconds },
+      matchmaking: { timeout_seconds: this.config.aiPolicy?.timeout_seconds ?? this.config.matchmakingTimeoutSeconds, bot_fallback_seconds: this.config.aiPolicy?.fallback_seconds ?? this.config.matchmakingBotFallbackSeconds },
       ai_battle: {
-        enabled: this.config.enabled('FEATURE_AI_BATTLE'), round_count: this.config.aiBattleRoundCount,
+        enabled: this.config.enabled('FEATURE_AI_BATTLE'), round_count: this.config.aiPolicy?.rounds ?? this.config.aiBattleRoundCount,
         adaptive_difficulty: this.config.enabled('FEATURE_AI_ADAPTIVE_DIFFICULTY'),
         matchmaking_fallback: this.config.enabled('FEATURE_AI_MATCHMAKING_FALLBACK'),
         ranked_rp: false,
@@ -397,7 +397,7 @@ export class AdminCompetitionService {
       guarantees: [
         'Bots live in BotPlayer, not Player: no devices, no push, no wallet, no purchases, no season ratings.',
         'FEATURE_AI_RANKED_MATCHES is deploy-only and refused by the API at startup when true.',
-        'Bot population and difficulty are deployment settings (BOT_* env) or ops-bots CLI; runtime kill switches cover FEATURE_BOT_*.',
+        'Versioned bots policy supplies runtime limits; BOT_* environment variables provide defaults.',
       ],
     };
   }

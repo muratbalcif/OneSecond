@@ -69,7 +69,7 @@ export class LeaderboardService {
     const player = await this.db.player.findUnique({ where: { id: playerId }, include: { profile: true } });
     const mine = player?.publicCode ?? '';
     const country = query.country ?? player?.profile?.country ?? '';
-    const botVersion = await this.bots.version();
+    const botVersion = await this.bots?.version() ?? '0';
     const cacheKey = await this.cacheKey(part, scope, country, query.period ?? 'all_time',
       query.season_id ?? '', view, query.cursor ?? '', playerId, botVersion);
     const cached = await this.readCache(cacheKey);
@@ -102,7 +102,7 @@ export class LeaderboardService {
       GROUP BY u."publicCode", p."displayName", p."avatarId", p."country", prog."snapshot"
     `;
 
-    const includeBots = view === 'page' && scope !== 'friends'
+    const includeBots = this.bots && ['classic','survival','extreme'].includes(cfg.mode_id) && view === 'page' && scope !== 'friends'
       && this.config.enabled('FEATURE_BOT_LEADERBOARDS');
     if (includeBots) {
       const realRows = await this.db.$queryRaw<RawEntry[]>(Prisma.sql`
@@ -295,8 +295,8 @@ export class LeaderboardService {
     const player = await this.db.player.findUnique({ where: { id: playerId }, include: { profile: true } });
     const mine = player?.publicCode ?? '';
     const country = query.country ?? player?.profile?.country ?? '';
-    const botVersion = await this.bots.version();
-    const cacheKey = await this.cacheKey('ranked-rp', scope, country, 'all_time', '', view, query.cursor ?? '', playerId, botVersion);
+    const botVersion = await this.bots?.version() ?? '0';
+    const cacheKey = await this.cacheKey('ranked-rp-human', scope, country, 'all_time', '', view, query.cursor ?? '', playerId, botVersion);
     const cached = await this.readCache(cacheKey);
     if (cached) return cached;
 
@@ -306,50 +306,6 @@ export class LeaderboardService {
           (f."lowId" = ${playerId}::uuid AND f."highId" = r."playerId") OR
           (f."highId" = ${playerId}::uuid AND f."lowId" = r."playerId")
       ))` : Prisma.empty;
-
-    const includeBots = view === 'page' && scope !== 'friends'
-      && this.config.enabled('FEATURE_BOT_LEADERBOARDS');
-    if (includeBots) {
-      const realRows = await this.db.$queryRaw<RawEntry[]>(Prisma.sql`
-        SELECT u."publicCode" public_code, COALESCE(p."displayName", '') display_name,
-          COALESCE(p."avatarId", 'avatar_default') avatar_id,
-          COALESCE(p."country", '') country,
-          COALESCE((prog."snapshot"->'profile'->>'total_xp')::int, 0) total_xp,
-          r."ratingPoints" score,
-          0::integer rank, 0::integer position
-        FROM "RankedRating" r
-        JOIN "Player" u ON u."id" = r."playerId"
-        LEFT JOIN "PlayerProfile" p ON p."playerId" = r."playerId"
-        LEFT JOIN "PlayerProgression" prog ON prog."playerId" = r."playerId"
-        WHERE u."deletingAt" IS NULL AND r."totalMatches" > 0
-          AND (COALESCE(p."publicProfile", false) OR r."playerId" = ${playerId}::uuid)
-          AND NOT EXISTS (SELECT 1 FROM "PlayerBlock" b WHERE
-            (b."blockerId" = ${playerId}::uuid AND b."blockedId" = r."playerId") OR
-            (b."blockedId" = ${playerId}::uuid AND b."blockerId" = r."playerId"))
-          ${friendsFilter}
-        ORDER BY score DESC, public_code LIMIT 500
-      `);
-      const visibleBots = this.bots.visibleBotCount(realRows.length);
-      const botRows = await this.bots.rpBoardRows({
-        country: scope === 'country' ? country : undefined,
-        limit: visibleBots,
-      });
-      const merged = this.mergeEntries(
-        realRows.map((row) => ({
-          public_code: row.public_code,
-          display_name: row.display_name,
-          avatar_id: row.avatar_id,
-          country: row.country,
-          level: levelFor(Number(row.total_xp) || 0),
-          score: row.score,
-          is_bot: false,
-        })),
-        botRows,
-        query.cursor,
-      );
-      await this.writeCache(cacheKey, merged);
-      return merged;
-    }
 
     let window = Prisma.sql`TRUE`;
     if (view === 'self') window = Prisma.sql`public_code = ${mine}`;

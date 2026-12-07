@@ -228,7 +228,8 @@ test('OS-40 notifications against PostgreSQL', { skip: !dbUrl }, async (t) => {
     await assert.rejects(inbox.markRead(other, seen[2]), /not found/);
     await assert.rejects(inbox.remove(other, seen[2]), /not found/);
     await inbox.markAllRead(p, 'social');
-    assert.equal((await inbox.unreadCount(p)).unread, 10);
+    const readOrRemoved = new Set(seen.slice(0,2));
+    assert.equal((await inbox.unreadCount(p)).unread, seasons.items.filter(item=>!readOrRemoved.has(item.id)).length);
   });
 
   await t.test('campaigns: opt-in audience, confirmation, pause holds queued rows', async () => {
@@ -243,10 +244,14 @@ test('OS-40 notifications against PostgreSQL', { skip: !dbUrl }, async (t) => {
     await campaigns.transition(campaign.id, 'SCHEDULED');
     await assert.rejects(campaigns.transition(campaign.id, 'ACTIVE', 'wrong'), /confirm/);
     await campaigns.transition(campaign.id, 'ACTIVE', campaign.name);
+    // Two workers may select the same campaign before either commits the first batch.
+    await Promise.all([campaigns.advance(new Date()), campaigns.advance(new Date())]);
     // Advance until the whole audience is queued (other tests' players may exist in the same database).
     for (let i = 0; i < 50 && (await campaigns.get(campaign.id)).status === 'ACTIVE'; i += 1) await campaigns.advance(new Date());
     const rows = await db.pushOutbox.findMany({ where: { campaignId: campaign.id } });
     assert.ok(rows.some((r) => r.playerId === optIn));
+    assert.equal((await campaigns.get(campaign.id)).enqueued, rows.length, 'concurrent workers never double-count a batch');
+    assert.equal(new Set(rows.map((r) => r.playerId)).size, rows.length, 'one outbox row per campaign and player');
     assert.ok(!rows.some((r) => r.playerId === optOut), 'announcements are opt-in');
     await campaigns.transition(campaign.id, 'CANCELLED');
     await push.drain(new Date());

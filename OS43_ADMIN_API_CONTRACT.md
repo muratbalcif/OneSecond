@@ -1,6 +1,6 @@
 # OS-43A — Yönetim API Sözleşmesi
 
-Tarih: 2026-12-06. Makine tarafından okunur sözleşme: `OS43_ADMIN_OPENAPI.json` (OpenAPI 3, 76 işlem, her işlemde `x-permission` ve `x-roles`).
+Tarih: 2026-12-06. Makine tarafından okunur sözleşme: `OS43_ADMIN_OPENAPI.json` (OpenAPI 3, 88 işlem, her işlemde `x-permission` ve `x-roles`).
 
 ## Kapsam
 
@@ -244,3 +244,24 @@ Tarih aralığı en fazla 92 gündür. `tz` IANA adı olmalıdır. Sorgular `sta
   "activity": { "dau": { "value": 2311, "status": "estimated", "source": "activity union", "note": "…" },
                 "active_sessions": { "value": null, "status": "unavailable", "source": "none", "note": "The client does not report sessions to the server." } } }
 ```
+
+## OS-43F.1 — Bot, AI and managed challenge operations
+
+All paths below are relative to `/api/v1/admin`. Mutations require the existing RRADMIN1 authentication, a reason (3–500 characters) and an `Idempotency-Key`. Existing bot reads and legacy daily and weekly reads retain their paths.
+
+| Method and path | Permission | Input or result |
+|---|---|---|
+| POST `/bots/{id}/status` | `bots.write` | `{status, reason}`; status is ACTIVE, INACTIVE or RETIRED. Retirement is permanent. |
+| GET `/matchmaking/metrics` | `analytics.read` | `days` 1–90 (default 7). Counts real and AI session kinds and AI difficulties. Matched search milliseconds and fallback rate cover versioned tickets. |
+| GET `/challenges/templates` | `challenges.read` | Reusable rule presets. |
+| GET `/challenges/managed` | `challenges.read` | UUID `cursor`, `limit` 1–100 (default 25); `items`, `next_cursor`. |
+| POST `/challenges/managed` | `challenges.write` | `{definition, reason}`; creates version 1 in DRAFT. |
+| GET `/challenges/managed/{id}` | `challenges.read` | Challenge, up to 50 recent revisions, measured participation, run outcomes and reward states. |
+| PATCH `/challenges/managed/{id}` | `challenges.write` | `{definition, reason}`; replaces a draft with a new revision. |
+| GET `/challenges/managed/{id}/reward-preview` | `challenges.read` | SC and cosmetics per qualifying completion and ceiling on SC exposure. Exact eligible audience is unavailable. |
+| GET `/challenges/managed/{id}/reward-failures` | `challenges.rewards.retry` | UUID player `cursor`, fixed page size of 50. |
+| POST `/challenges/managed/{id}/duplicate` | `challenges.write` | `{definition: {title, starts_at, ends_at}, reason}`; copies kind and rules to a new draft. |
+| POST `/challenges/managed/{id}/status` | `challenges.write` | `{status, reason}`; commands are SCHEDULED, CANCELLED and ARCHIVED. |
+| POST `/challenges/managed/{id}/retry-reward` | `challenges.rewards.retry` | `{player_id, reason}`; queues a failed grant. |
+
+Configuration history, drafts, preview, publish, discard and rollback accept the new `bots` and `ai` domains. Writes require the corresponding domain permission. See [configuration keys](OS43_LIVEOPS_CONFIGURATION_SCHEMA.md) and the [managed definition contract](OS43F_CHALLENGE_CONFIGURATION_SCHEMA.md).
