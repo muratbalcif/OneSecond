@@ -33,6 +33,7 @@ var owner: String = ""
 var _bound: bool = false
 var _platform: String
 var _version: String
+var _config_valid: bool
 var _games: Dictionary = {}
 var _events: Array[Dictionary] = []
 var _session: String = ""
@@ -47,6 +48,7 @@ func setup(file_path: String, platform: String, version: String, game_ids: Array
 	path = file_path
 	_platform = platform
 	_version = version
+	_config_valid = platform in ["android", "ios", "desktop"] and _version_pattern.search(version) != null
 	for id: StringName in game_ids:
 		_games[String(id)] = true
 	_load()
@@ -81,7 +83,7 @@ func set_consent(value: bool) -> void:
 
 
 func collecting() -> bool:
-	return consent and available and (owner.is_empty() or _bound)
+	return _config_valid and consent and available and (owner.is_empty() or _bound)
 
 
 func can_send() -> bool:
@@ -143,6 +145,7 @@ func purge(forget_owner: bool) -> void:
 	_events.clear()
 	consent = false
 	changed = false
+	dropped = 0
 	_session = ""
 	if forget_owner:
 		owner = ""
@@ -197,6 +200,9 @@ func _load() -> void:
 		if not event is Dictionary or not _valid_event(event, now) or seen.has(event["id"]):
 			continue
 		seen[event["id"]] = true
+		for field: String in ["difficulty", "duration_ms", "reaction_ms"]:
+			if event.has(field):
+				event[field] = int(event[field])
 		_events.append(event)
 	changed = _events.size() != data["events"].size()
 

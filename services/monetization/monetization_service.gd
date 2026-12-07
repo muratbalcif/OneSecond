@@ -119,6 +119,7 @@ func _ready() -> void:
 		CosmeticService.persist_ad_frequency, fullscreen, _reward_request_allowed)
 	rewarded_ads.recover_pending()
 	ad_provider.ad_event.connect(ad_analytics.on_ad_event)
+	ad_analytics.event_logged.connect(_track_reward_result)
 	var raw_entitlements: Variant = saved.get("purchase_entitlements", {})
 	entitlements = EntitlementService.new(raw_entitlements if raw_entitlements is Dictionary else {}, CosmeticService.persist_purchase_entitlements)
 	purchases = PurchaseService.new(purchase_provider, _catalog, entitlements, _verify_purchase, _refresh_verified_entitlements)
@@ -373,7 +374,10 @@ func begin_store_purchase(product_id: String) -> String:
 		return ""
 	_active_product_id = product_id
 	_set_flow(Flow.PURCHASING, product_id)
-	return purchases.begin_purchase(product_id)
+	var request: String = purchases.begin_purchase(product_id)
+	if not request.is_empty():
+		OnlineService.track_analytics("purchase", {"stage":"checkout_started"})
+	return request
 
 
 func restore_store_purchases() -> void:
@@ -564,6 +568,9 @@ func _on_ads_initialized() -> void:
 
 func record_run(game_mode: String, eligible: bool) -> void:
 	if SaveService.store.suppress_ads_for_first_run:
+		if eligible and game_mode == "classic":
+			OnlineService.track_analytics("onboarding", {"stage":"first_game_completed"})
+			OnlineService.track_analytics("onboarding", {"stage":"completed"})
 		SaveService.store.suppress_ads_for_first_run = false
 		SaveService.persist()
 		if banner_ads != null:
@@ -673,7 +680,10 @@ func _show_game_over_rewarded(placement_id: String, reward_type: String, session
 	context.ad_ready = true
 	context.fullscreen_active = fullscreen.is_active()
 	context.round_active = false
-	return not rewarded_ads.request_reward(context, reward_type, 1, _utc_day(), Time.get_ticks_msec()).is_empty()
+	var started: bool = not rewarded_ads.request_reward(context, reward_type, 1, _utc_day(), Time.get_ticks_msec()).is_empty()
+	if started:
+		OnlineService.track_analytics("ad_reward", {"stage":"requested"})
+	return started
 
 
 func _grant_rewarded_transaction(transaction: Dictionary) -> bool:
@@ -814,7 +824,14 @@ func _show_currency_reward(placement_id: String, reward_type: String, amount: in
 		Time.get_ticks_msec()).is_empty()
 	if not started:
 		ad_analytics.record("blocked", "rewarded", placement_id, "LIMIT_OR_COOLDOWN")
+	else:
+		OnlineService.track_analytics("ad_reward", {"stage":"requested"})
 	return started
+
+
+func _track_reward_result(event: String, params: Dictionary) -> void:
+	if event in ["reward_granted","reward_refused","show_failed"] and params.get("format") == "rewarded" and can_request_ads():
+		OnlineService.track_analytics("ad_reward", {"stage":"result_shown"})
 
 
 func _on_presentation_started(kind: String, _request_id: String) -> void:
@@ -840,6 +857,8 @@ func _on_presentation_finished(kind: String, request_id: String) -> void:
 
 
 func _on_purchase_state_changed(_request_id: String, status: String) -> void:
+	if status == "CANCELLED":
+		OnlineService.track_analytics("purchase", {"stage":"result_shown"})
 	match status:
 		"PENDING":
 			_set_flow(Flow.PENDING, _active_product_id)
@@ -899,6 +918,8 @@ func _log_iap(message: String) -> void:
 
 
 func _set_flow(state: Flow, product_id: String = "") -> void:
+	if state != flow_state and state in [Flow.COMPLETED, Flow.FAILED]:
+		OnlineService.track_analytics("purchase", {"stage":"result_shown"})
 	flow_state = state
 	if not product_id.is_empty():
 		_active_product_id = product_id

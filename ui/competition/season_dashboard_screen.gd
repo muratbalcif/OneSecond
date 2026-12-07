@@ -36,6 +36,7 @@ var _signed_in: bool = false
 
 func _ready() -> void:
 	super()
+	OnlineService.track_analytics("season", {"stage":"viewed"})
 	if not api.is_valid():
 		api = OnlineService.call_api
 	var backdrop := PremiumBackdrop.new(&"settings")

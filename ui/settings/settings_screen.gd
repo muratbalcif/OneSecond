@@ -17,7 +17,7 @@ const TITLES: Dictionary = {
 	&"sessions": "OS32_SESSION_MANAGEMENT", &"cloud_sync": "OS10_CLOUD_SYNC",
 	&"download_data": "OS32_DOWNLOAD_DATA", &"delete_account": "OS10_DELETE_ACCOUNT",
 	&"notifications": "OS32_NOTIFICATIONS", &"help": "OS31_HELP_FAQ", &"about": "OS31_ABOUT",
-	&"privacy": "OS32_PRIVACY_TERMS", &"live_ops": "OS43D_DIAGNOSTICS",
+	&"privacy": "OS32_PRIVACY_TERMS", &"live_ops": "OS43D_DIAGNOSTICS", &"analytics": "OS43G2_DIAGNOSTICS",
 }
 const ACCOUNT_PAGES: Array[StringName] = [&"change_password", &"recovery_code", &"sessions", &"cloud_sync",
 	&"download_data", &"delete_account"]
@@ -68,7 +68,7 @@ func _ready() -> void:
 func _open(next: StringName) -> void:
 	_generation += 1
 	_busy = false
-	page = &"hub" if next == &"live_ops" and not OS.is_debug_build() else next
+	page = &"hub" if next in [&"live_ops", &"analytics"] and not OS.is_debug_build() else next
 	_close_dialog()
 	if is_instance_valid(_header):
 		content.remove_child(_header)
@@ -101,6 +101,7 @@ func _open(next: StringName) -> void:
 		&"about": _about()
 		&"privacy": _privacy()
 		&"live_ops": _live_ops_diagnostics()
+		&"analytics": _analytics_diagnostics()
 		_: _hub()
 	ButtonFeedback.attach_tree(_body, FeedbackService.ui_click, _reduced)
 	_scroll.scroll_vertical = 0
@@ -113,7 +114,7 @@ func handle_back() -> void:
 		SceneRouter.progression(&"profile")
 	elif page in ACCOUNT_PAGES:
 		_open(&"account")
-	elif page == &"live_ops":
+	elif page in [&"live_ops", &"analytics"]:
 		_open(&"about")
 	else:
 		_open(&"hub")
@@ -905,6 +906,7 @@ func _about() -> void:
 	_static(_row(card, "docs", "OS32_LICENSES", SettingsRow.Kind.ACTION).with_subtitle("ABOUT_LICENSES"))
 	if OS.is_debug_build():
 		_row(card, "info", "OS43D_DIAGNOSTICS").pressed.connect(_open.bind(&"live_ops"))
+		_row(card, "info", "OS43G2_DIAGNOSTICS").pressed.connect(_open.bind(&"analytics"))
 
 
 func _on_live_ops_changed() -> void:
@@ -942,6 +944,21 @@ func _live_ops_source(source: String) -> String:
 	return tr("OS43D_BUNDLED")
 
 
+func _analytics_diagnostics() -> void:
+	if not OS.is_debug_build():
+		return
+	var snapshot: Dictionary = OnlineService.analytics_diagnostics()
+	_info(tr("OS43G2_CONSENT_STATE") % tr("OS43D_ENABLED" if snapshot.get("enabled", false) else "OS43D_DISABLED"))
+	_info(tr("OS43G2_SERVER_STATE") % tr("OS43D_ENABLED" if snapshot.get("available", false) else "OS43D_DISABLED"))
+	_info(tr("OS43G2_QUEUE_STATE") % [int(snapshot.get("queued", 0)), int(snapshot.get("dropped", 0))])
+	_info(tr("OS43G2_RETRY_STATE") % int(snapshot.get("retry_seconds", 0)))
+	var last_ack: int = int(snapshot.get("last_ack", 0))
+	var timestamp: String = Time.get_datetime_string_from_unix_time(last_ack, true) + " UTC" if last_ack > 0 else tr("OS43D_UNKNOWN")
+	_info(tr("OS43G2_LAST_ACK") % timestamp)
+	_info(str(snapshot.get("status", "OS43G2_IDLE")))
+	_secondary("OS10_REFRESH", _open.bind(&"analytics"))
+
+
 func _privacy() -> void:
 	_info("OS32_PRIVACY_SUMMARY")
 	var links := _section("privacy", "OS32_PRIVACY_TERMS", T.PURPLE_LIGHT)
@@ -949,6 +966,8 @@ func _privacy() -> void:
 	if not str(ProjectSettings.get_setting(TERMS_URL, "")).strip_edges().is_empty():
 		_link_row(links, "terms", "OS32_TERMS", TERMS_URL)
 	_privacy_choices_row(links)
+	_toggle(links, "privacy", "OS43G2_CONSENT", OnlineService.analytics_consent(), OnlineService.set_analytics_consent) \
+		.with_subtitle("OS43G2_CONSENT_DETAIL")
 	_row(links, "trash", "OS32_DELETION_INFO").with_subtitle("OS32_DELETION_INFO_HINT") \
 		.pressed.connect(_open.bind(&"account"))
 

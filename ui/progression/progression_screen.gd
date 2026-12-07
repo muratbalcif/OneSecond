@@ -50,6 +50,8 @@ var _fit_items: Array = []
 
 func _ready() -> void:
 	super()
+	if page in [&"daily", &"weekly"]:
+		OnlineService.track_analytics("challenge", {"mode":String(page),"stage":"viewed"})
 	_duration_ms = _daily_duration_ms if _daily_duration_ms > 0 else SaveService.store.round_duration_ms
 	if _premium_page():
 		_backdrop = PremiumBackdrop.new(&"progression")

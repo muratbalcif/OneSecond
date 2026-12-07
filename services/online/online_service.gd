@@ -521,12 +521,12 @@ func firebase_id_token(force_refresh: bool = false) -> String:
 
 func call_api(path: String, method: HTTPClient.Method = HTTPClient.METHOD_GET,
 		payload: Dictionary = {}, authenticated: bool = true) -> OnlineHttp.Reply:
+	if authenticated and path == "/players/me" and method == HTTPClient.METHOD_DELETE and _analytics != null:
+		_analytics.suspend()
 	var rejected := OnlineHttp.Reply.new()
 	if not configured() or not path.begins_with("/") or path.begins_with("//"):
 		rejected.code = "OFFLINE"
 		return rejected
-	if authenticated and path == "/players/me" and method == HTTPClient.METHOD_DELETE and _analytics != null:
-		_analytics.suspend()
 	var epoch: int = _epoch
 	var token: String = await _auth.token() if authenticated else ""
 	if epoch != _epoch:
@@ -593,15 +593,23 @@ func _analytics_idle() -> bool:
 func _send_analytics(body: Dictionary, permitted: Callable) -> OnlineHttp.Reply:
 	var rejected := OnlineHttp.Reply.new()
 	rejected.code = "CANCELLED"
-	if not permitted.call() or player.is_empty() or not configured():
+	if not permitted.call() or player.is_empty() or not configured() or state not in [State.ONLINE, State.DEGRADED]:
 		return rejected
 	var epoch: int = _epoch
+	var owner: Variant = player.get("id")
 	var token: String = await _auth.token()
-	if epoch != _epoch or not permitted.call():
+	if epoch != _epoch or owner != player.get("id") or not permitted.call() or state not in [State.ONLINE, State.DEGRADED]:
 		return rejected
 	if token.is_empty():
 		rejected.status = 401
 		rejected.code = "AUTH_REQUIRED"
+		return rejected
+	var reply: OnlineHttp.Reply = await _request("/analytics/events", HTTPClient.METHOD_POST, body, token)
+	if reply.status != 401 or epoch != _epoch or not permitted.call():
+		return reply
+	token = await _auth.token(true)
+	if token.is_empty() or epoch != _epoch or owner != player.get("id") or not permitted.call() \
+			or state not in [State.ONLINE, State.DEGRADED]:
 		return rejected
 	return await _request("/analytics/events", HTTPClient.METHOD_POST, body, token)
 

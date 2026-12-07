@@ -33,15 +33,14 @@ func setup(path: String, platform: String, version: String, games: Array[StringN
 
 func suspend() -> void:
 	_generation += 1
-	_failures = 0
-	_limit = Queue.MAX_BATCH
-	_next_ms = 0
+	_reset_delivery()
 	queue.purge(true)
 
 
 func update_account(owner: String, available: bool) -> void:
 	if not owner.is_empty() and queue.owner != owner:
 		_generation += 1
+		_reset_delivery()
 	queue.bind_owner(owner)
 	queue.set_available(available)
 	queue.foreground(_foreground)
@@ -51,11 +50,20 @@ func update_account(owner: String, available: bool) -> void:
 
 func set_consent(value: bool) -> void:
 	_generation += 1
+	_reset_delivery()
 	queue.set_consent(value)
 	queue.foreground(_foreground)
 	queue.save()
 	if value:
 		call_deferred("_tick")
+
+
+func _reset_delivery() -> void:
+	_failures = 0
+	_limit = Queue.MAX_BATCH
+	_next_ms = 0
+	_last_ack = 0
+	_last_status = "OS43G2_IDLE"
 
 
 func foreground(active: bool) -> void:
@@ -66,6 +74,11 @@ func foreground(active: bool) -> void:
 	if active:
 		call_deferred("_tick")
 	else:
+		_checkpoint_background.call_deferred()
+
+
+func _checkpoint_background() -> void:
+	if not _foreground:
 		queue.save()
 
 
@@ -103,7 +116,7 @@ func _tick() -> void:
 	elif reply.status == 413 or reply.status == 400 and reply.code == "ANALYTICS_INVALID":
 		_last_status = "OS43G2_REJECTED"
 		if events.size() > 1:
-			_limit = maxi(1, events.size() / 2)
+			_limit = maxi(1, floori(events.size() / 2.0))
 		else:
 			queue.acknowledge(events)
 			queue.dropped += 1

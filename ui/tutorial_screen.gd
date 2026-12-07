@@ -193,6 +193,14 @@ func _build_welcome() -> void:
 	var pad: TextureRect = W.art(_body, W.texture("gamepad"), 56.0, "Gamepad")
 	pad.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	pad.size_flags_stretch_ratio = 0.9
+	if not _replay:
+		var analytics := CheckButton.new()
+		analytics.name = "AnalyticsConsent"
+		analytics.text = "OS43G2_CONSENT"
+		analytics.tooltip_text = "OS43G2_CONSENT_DETAIL"
+		analytics.set_pressed_no_signal(OnlineService.analytics_consent())
+		analytics.toggled.connect(OnlineService.set_analytics_consent)
+		_body.add_child(analytics)
 	W.spring(_body, 0.4)
 	_set_cta("ONBOARD_START")
 
@@ -221,6 +229,7 @@ func _build_tutorial() -> void:
 	_body.add_child(_runner)
 	_runner.challenge_passed.connect(_on_challenge_passed)
 	_runner.play(challenge["id"], int(challenge["seed"]))
+	OnlineService.track_analytics("minigame_help", {"game":String(challenge["id"]),"stage":"tutorial"})
 	var target: Color = _runner.target_color()
 	if target.a > 0.0:
 		# Large target preview next to the mechanic title; the engine's own prompt ("Tap GREEN") takes the colour too.
@@ -324,6 +333,9 @@ func _on_primary() -> void:
 	HapticService.pulse(22)
 	match _step:
 		Step.WELCOME:
+			if not _replay:
+				OnlineService.track_analytics("onboarding", {"stage":"started"})
+				OnlineService.track_analytics("onboarding", {"stage":"tutorial_started"})
 			_goto(Step.TUTORIAL)
 		Step.SPEED:
 			SettingsService.set_round_duration(_selected_ms)
@@ -335,6 +347,8 @@ func _on_primary() -> void:
 func _on_challenge_passed() -> void:
 	_challenge_index += 1
 	if _challenge_index >= CHALLENGES.size():
+		if not _replay:
+			OnlineService.track_analytics("onboarding", {"stage":"tutorial_completed"})
 		_goto(Step.SPEED)
 	else:
 		_show_step()

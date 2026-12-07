@@ -168,9 +168,6 @@ func _track_finalized(session: ResultSession) -> void:
 	OnlineService.track_analytics("game_end", {"mode":mode,"outcome":"completed" if completed else "failed"})
 	if daily and completed:
 		OnlineService.track_analytics("challenge", {"mode":"daily","stage":"completed"})
-	if SaveService.store.suppress_ads_for_first_run and mode == "classic":
-		OnlineService.track_analytics("onboarding", {"stage":"first_game_completed"})
-		OnlineService.track_analytics("onboarding", {"stage":"completed"})
 
 
 func clear() -> void:

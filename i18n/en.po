@@ -5696,3 +5696,39 @@ msgstr "The analytics batch is invalid."
 
 msgid "ANALYTICS_TOO_LARGE"
 msgstr "The analytics batch is too large."
+
+msgid "OS43G2_CONSENT"
+msgstr "Share optional analytics"
+
+msgid "OS43G2_CONSENT_DETAIL"
+msgstr "Help improve Reflex Rush with gameplay and app usage data. Turning this off clears unsent events."
+
+msgid "OS43G2_DIAGNOSTICS"
+msgstr "Analytics diagnostics"
+
+msgid "OS43G2_CONSENT_STATE"
+msgstr "Sharing: %s"
+
+msgid "OS43G2_SERVER_STATE"
+msgstr "Server collection: %s"
+
+msgid "OS43G2_QUEUE_STATE"
+msgstr "Queued: %d · Discarded: %d"
+
+msgid "OS43G2_RETRY_STATE"
+msgstr "Retry delay: %d s"
+
+msgid "OS43G2_LAST_ACK"
+msgstr "Last acknowledged batch: %s"
+
+msgid "OS43G2_IDLE"
+msgstr "Waiting for events"
+
+msgid "OS43G2_ACKNOWLEDGED"
+msgstr "Batch acknowledged"
+
+msgid "OS43G2_REJECTED"
+msgstr "Server rejected an event batch"
+
+msgid "OS43G2_RETRY"
+msgstr "Waiting to retry"

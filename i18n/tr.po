@@ -5696,3 +5696,39 @@ msgstr "Analitik olay grubu geçersiz."
 
 msgid "ANALYTICS_TOO_LARGE"
 msgstr "Analitik olay grubu çok büyük."
+
+msgid "OS43G2_CONSENT"
+msgstr "İsteğe bağlı analitik verilerini paylaş"
+
+msgid "OS43G2_CONSENT_DETAIL"
+msgstr "Oyun ve uygulama kullanım verileriyle Reflex Rush'ı geliştirmeye yardım et. Kapatıldığında gönderilmemiş olaylar silinir."
+
+msgid "OS43G2_DIAGNOSTICS"
+msgstr "Analitik tanı bilgileri"
+
+msgid "OS43G2_CONSENT_STATE"
+msgstr "Paylaşım: %s"
+
+msgid "OS43G2_SERVER_STATE"
+msgstr "Sunucuda veri toplama: %s"
+
+msgid "OS43G2_QUEUE_STATE"
+msgstr "Sırada: %d · Silinen: %d"
+
+msgid "OS43G2_RETRY_STATE"
+msgstr "Yeniden deneme beklemesi: %d sn"
+
+msgid "OS43G2_LAST_ACK"
+msgstr "Son onaylanan olay grubu: %s"
+
+msgid "OS43G2_IDLE"
+msgstr "Olaylar bekleniyor"
+
+msgid "OS43G2_ACKNOWLEDGED"
+msgstr "Olay grubu onaylandı"
+
+msgid "OS43G2_REJECTED"
+msgstr "Sunucu bir olay grubunu reddetti"
+
+msgid "OS43G2_RETRY"
+msgstr "Yeniden deneme bekleniyor"

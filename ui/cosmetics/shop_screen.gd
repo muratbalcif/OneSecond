@@ -60,6 +60,7 @@ const BATCH: int = 12
 
 func _ready() -> void:
 	super()
+	OnlineService.track_analytics("economy", {"stage":"wallet_viewed"})
 	_build()
 	CosmeticService.changed.connect(_refresh)
 	CosmeticService.purchase_completed.connect(_purchase_result)
@@ -262,6 +263,8 @@ func _store_grid(node_name: String) -> GridContainer:
 
 ## Rewarded-ad SC bonus as a premium card; limits and readiness still come from MonetizationService.
 func _premium_ad_offer(daily: bool = false) -> GradientCard:
+	if MonetizationService.can_request_ads():
+		OnlineService.track_analytics("ad_reward", {"stage":"offer_viewed"})
 	var card := GradientCard.new({"radius": 15.0, "border_width": 1.4, "fill_a": Color("#0F3236"), "fill_b": Color("#0E1A2C"),
 		"gradient_angle": 1.1, "border_a": Color("#3BF5CF"), "border_b": Color("#22E6EF"),
 		"glow_color": Color(ArenaPremiumTheme.MINT, 0.30), "glow_size": 5.0, "inner_glow": 0.3}, Vector4(10, 9, 10, 9))
@@ -599,6 +602,7 @@ func _best_value_pack() -> String:
 
 
 func _open_sc_packs() -> void:
+	OnlineService.track_analytics("purchase", {"stage":"offer_viewed"})
 	if page == &"customization":
 		# Coin packs live on the Shop page; nothing is granted here.
 		SceneRouter.shop_sc()
@@ -1173,6 +1177,7 @@ func _confirm_purchase() -> void:
 	var result: Dictionary = await CosmeticService.purchase(_pending_offer)
 	_preview_label.visible = true
 	if result.get("status") == EconomyService.RESULT_SUCCESS:
+		OnlineService.track_analytics("economy", {"stage":"spend_shown"})
 		_preview_label.text = tr("COS_PURCHASE_SUCCESS")
 	else:
 		_preview_label.text = tr("COS_PURCHASE_" + str(result.get("status", "TRANSACTION_FAILED")))

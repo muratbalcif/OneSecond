@@ -28,6 +28,7 @@ if [ "${OS_SKIP_EDITOR_IMPORT:-0}" != "1" ]; then
 fi
 run_godot --quit-after 10
 ONESECOND_API_BASE_URL=http://invalid.test run_godot --script res://tests/os43d_liveops.gd -- "$test_directory"
+ONESECOND_API_BASE_URL=http://invalid.test run_godot --script res://tests/os43g_analytics.gd -- "$test_directory"
 run_godot res://tests/smoke.tscn -- smoke "$test_directory"
 run_godot res://tests/smoke.tscn -- ui_redesign "$test_directory"
 run_godot res://tests/smoke.tscn -- os30 "$test_directory"
