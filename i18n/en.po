@@ -5528,3 +5528,75 @@ msgstr "Ranking"
 
 msgid "OS45_YOUR_PROFILE"
 msgstr "Your Profile"
+
+msgid "CHOOSE_BIGGEST_NUMBER"
+msgstr "Tap the biggest number"
+
+msgid "EVEN_OR_ODD"
+msgstr "Even or odd?"
+
+msgid "ANSWER_EVEN"
+msgstr "Even"
+
+msgid "ANSWER_ODD"
+msgstr "Odd"
+
+msgid "TRUE_OR_FALSE"
+msgstr "True or false?"
+
+msgid "ANSWER_TRUE"
+msgstr "True"
+
+msgid "ANSWER_FALSE"
+msgstr "False"
+
+msgid "MATCH_SHADOW"
+msgstr "Match the shadow"
+
+msgid "FIND_CHANGED"
+msgstr "Which one changed?"
+
+msgid "COUNT_FLASHES"
+msgstr "How many flashes?"
+
+msgid "FOLLOW_EYES"
+msgstr "Swipe where the eyes look"
+
+msgid "SORT_FOOD"
+msgstr "Fruit ←  ·  Vegetable →"
+
+msgid "SORT_COLOR"
+msgstr "Swipe the ball to its color"
+
+msgid "STOP_THE_BAR"
+msgstr "Stop in the zone — it bounces!"
+
+msgid "CATCH_FALLING"
+msgstr "Tap when it's on the line"
+
+msgid "TAP_IF_MATCH"
+msgstr "Tap only if the word matches its color"
+
+msgid "FOOD_APPLE"
+msgstr "Apple"
+
+msgid "FOOD_BANANA"
+msgstr "Banana"
+
+msgid "FOOD_CHERRY"
+msgstr "Cherry"
+
+msgid "FOOD_GRAPE"
+msgstr "Grape"
+
+msgid "FOOD_CARROT"
+msgstr "Carrot"
+
+msgid "FOOD_POTATO"
+msgstr "Potato"
+
+msgid "FOOD_ONION"
+msgstr "Onion"
+
+msgid "FOOD_PEPPER"
+msgstr "Pepper"

@@ -5528,3 +5528,75 @@ msgstr "Sıralama"
 
 msgid "OS45_YOUR_PROFILE"
 msgstr "Profilin"
+
+msgid "CHOOSE_BIGGEST_NUMBER"
+msgstr "En büyük sayıya dokun"
+
+msgid "EVEN_OR_ODD"
+msgstr "Çift mi tek mi?"
+
+msgid "ANSWER_EVEN"
+msgstr "Çift"
+
+msgid "ANSWER_ODD"
+msgstr "Tek"
+
+msgid "TRUE_OR_FALSE"
+msgstr "Doğru mu yanlış mı?"
+
+msgid "ANSWER_TRUE"
+msgstr "Doğru"
+
+msgid "ANSWER_FALSE"
+msgstr "Yanlış"
+
+msgid "MATCH_SHADOW"
+msgstr "Gölgeyle eşleştir"
+
+msgid "FIND_CHANGED"
+msgstr "Hangisi değişti?"
+
+msgid "COUNT_FLASHES"
+msgstr "Kaç kez yandı?"
+
+msgid "FOLLOW_EYES"
+msgstr "Gözlerin baktığı yöne kaydır"
+
+msgid "SORT_FOOD"
+msgstr "Meyve ←  ·  Sebze →"
+
+msgid "SORT_COLOR"
+msgstr "Topu kendi rengine kaydır"
+
+msgid "STOP_THE_BAR"
+msgstr "Bölgede durdur — geri seker!"
+
+msgid "CATCH_FALLING"
+msgstr "Çizgideyken dokun"
+
+msgid "TAP_IF_MATCH"
+msgstr "Yazı kendi rengindeyse dokun"
+
+msgid "FOOD_APPLE"
+msgstr "Elma"
+
+msgid "FOOD_BANANA"
+msgstr "Muz"
+
+msgid "FOOD_CHERRY"
+msgstr "Kiraz"
+
+msgid "FOOD_GRAPE"
+msgstr "Üzüm"
+
+msgid "FOOD_CARROT"
+msgstr "Havuç"
+
+msgid "FOOD_POTATO"
+msgstr "Patates"
+
+msgid "FOOD_ONION"
+msgstr "Soğan"
+
+msgid "FOOD_PEPPER"
+msgstr "Biber"

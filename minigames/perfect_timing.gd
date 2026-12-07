@@ -16,10 +16,14 @@ func prepare() -> bool:
 	var width: float = clampf(0.32 - 0.025 * float(context.difficulty - 3), 0.16, 0.32)
 	width = minf(width, 700.0 / context.duration_ms)
 	zone = Vector2(center - width * 0.5, center + width * 0.5)
-	ChallengePrompt.mount(self, "PERFECT_TIMING")
+	ChallengePrompt.mount(self, prompt_key())
 	resized.connect(queue_redraw)
 	set_process(false)
 	return true
+
+
+func prompt_key() -> String:
+	return "PERFECT_TIMING"
 
 
 func reaction_cue_usec() -> int:

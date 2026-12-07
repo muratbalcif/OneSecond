@@ -112,7 +112,7 @@ func _stress(runner: Node, check: Callable, registry: MiniGameRegistry, host: Co
 			round.dispose()
 			continue
 		var expected: BaseMiniGame.DeadlineOutcomePolicy = BaseMiniGame.DeadlineOutcomePolicy.FAILURE
-		if entry.id == &"dont_tap":
+		if entry.id == &"dont_tap" or (entry.id == &"word_color_match" and not round.mini_game.matching):
 			expected = BaseMiniGame.DeadlineOutcomePolicy.SUCCESS_IF_UNTOUCHED
 		valid = valid and round.mini_game.deadline_policy() == expected
 		refs.append(weakref(round.mini_game))

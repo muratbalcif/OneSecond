@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="GameRules" load_steps=61 format=3]
+[gd_resource type="Resource" script_class="GameRules" load_steps=78 format=3]
 
 [ext_resource type="Script" path="res://core/game_rules.gd" id="1"]
 [ext_resource type="Script" path="res://core/mini_game_registry.gd" id="2"]
@@ -32,6 +32,11 @@
 [ext_resource type="PackedScene" path="res://minigames/gravity_switch.tscn" id="26"]
 [ext_resource type="PackedScene" path="res://minigames/flash_target.tscn" id="27"]
 [ext_resource type="PackedScene" path="res://minigames/rule_switch.tscn" id="28"]
+[ext_resource type="PackedScene" path="res://minigames/quick_choice.tscn" id="29"]
+[ext_resource type="PackedScene" path="res://minigames/swipe_rule.tscn" id="30"]
+[ext_resource type="PackedScene" path="res://minigames/stop_the_bar.tscn" id="31"]
+[ext_resource type="PackedScene" path="res://minigames/catch_falling.tscn" id="32"]
+[ext_resource type="PackedScene" path="res://minigames/word_color_match.tscn" id="33"]
 
 [sub_resource type="Resource" id="Tap"]
 script = ExtResource("3")
@@ -250,9 +255,98 @@ category = &"attention"
 minimum_difficulty = 5
 scene = ExtResource("28")
 
+[sub_resource type="Resource" id="BiggestNumber"]
+script = ExtResource("3")
+id = &"biggest_number"
+category = &"logic"
+minimum_difficulty = 2
+scene = ExtResource("29")
+
+[sub_resource type="Resource" id="EvenOdd"]
+script = ExtResource("3")
+id = &"even_odd"
+category = &"logic"
+minimum_difficulty = 2
+scene = ExtResource("29")
+
+[sub_resource type="Resource" id="TrueFalse"]
+script = ExtResource("3")
+id = &"true_false"
+category = &"logic"
+minimum_difficulty = 3
+scene = ExtResource("29")
+
+[sub_resource type="Resource" id="ShadowMatch"]
+script = ExtResource("3")
+id = &"shadow_match"
+category = &"shape"
+minimum_difficulty = 2
+scene = ExtResource("29")
+
+[sub_resource type="Resource" id="WhichChanged"]
+script = ExtResource("3")
+id = &"which_changed"
+category = &"memory"
+minimum_difficulty = 3
+minimum_preview_ms = 1100
+scene = ExtResource("29")
+
+[sub_resource type="Resource" id="CountFlashes"]
+script = ExtResource("3")
+id = &"count_flashes"
+category = &"memory"
+minimum_difficulty = 3
+minimum_preview_ms = 1300
+scene = ExtResource("29")
+
+[sub_resource type="Resource" id="FollowEyes"]
+script = ExtResource("3")
+id = &"follow_the_eyes"
+category = &"direction"
+minimum_difficulty = 2
+input_type = 1
+scene = ExtResource("30")
+
+[sub_resource type="Resource" id="SortFood"]
+script = ExtResource("3")
+id = &"sort_left_right"
+category = &"attention"
+minimum_difficulty = 3
+input_type = 1
+scene = ExtResource("30")
+
+[sub_resource type="Resource" id="ColorSide"]
+script = ExtResource("3")
+id = &"opposite_color_side"
+category = &"color"
+minimum_difficulty = 3
+input_type = 1
+scene = ExtResource("30")
+
+[sub_resource type="Resource" id="StopBar"]
+script = ExtResource("3")
+id = &"stop_the_bar"
+category = &"reflex"
+minimum_difficulty = 3
+scene = ExtResource("31")
+
+[sub_resource type="Resource" id="CatchFalling"]
+script = ExtResource("3")
+id = &"catch_falling"
+category = &"reflex"
+minimum_difficulty = 2
+scene = ExtResource("32")
+
+[sub_resource type="Resource" id="WordMatch"]
+script = ExtResource("3")
+id = &"word_color_match"
+category = &"attention"
+minimum_difficulty = 3
+scene = ExtResource("33")
+
 [sub_resource type="Resource" id="Registry"]
 script = ExtResource("2")
-definitions = Array[ExtResource("3")]([SubResource("Tap"), SubResource("Color"), SubResource("Largest"), SubResource("Odd"), SubResource("Smallest"), SubResource("Swipe"), SubResource("Reverse"), SubResource("Moving"), SubResource("Timing"), SubResource("Missing"), SubResource("ColorMemory"), SubResource("NumberMemory"), SubResource("DontTap"), SubResource("DoubleTap"), SubResource("Conflict"), SubResource("QuickMath"), SubResource("Count"), SubResource("Pair"), SubResource("Arrows"), SubResource("Escape"), SubResource("HoldRelease"), SubResource("DragToTarget"), SubResource("DodgeObstacle"), SubResource("MultiTouch"), SubResource("SequenceTap"), SubResource("MirrorMatch"), SubResource("MissingPiece"), SubResource("GravitySwitch"), SubResource("FlashTarget"), SubResource("RuleSwitch")])
+definitions = Array[ExtResource("3")]([SubResource("Tap"), SubResource("Color"), SubResource("Largest"), SubResource("Odd"), SubResource("Smallest"), SubResource("Swipe"), SubResource("Reverse"), SubResource("Moving"), SubResource("Timing"), SubResource("Missing"), SubResource("ColorMemory"), SubResource("NumberMemory"), SubResource("DontTap"), SubResource("DoubleTap"), SubResource("Conflict"), SubResource("QuickMath"), SubResource("Count"), SubResource("Pair"), SubResource("Arrows"), SubResource("Escape"), SubResource("HoldRelease"), SubResource("DragToTarget"), SubResource("DodgeObstacle"), SubResource("MultiTouch"), SubResource("SequenceTap"), SubResource("MirrorMatch"), SubResource("MissingPiece"), SubResource("GravitySwitch"), SubResource("FlashTarget"), SubResource("RuleSwitch"), SubResource("BiggestNumber"), SubResource("EvenOdd"), SubResource("TrueFalse"), SubResource("ShadowMatch"), SubResource("WhichChanged"), SubResource("CountFlashes"), SubResource("FollowEyes"), SubResource("SortFood"), SubResource("ColorSide"), SubResource("StopBar"), SubResource("CatchFalling"), SubResource("WordMatch")])
 
 [sub_resource type="Resource" id="Difficulty"]
 script = ExtResource("4")

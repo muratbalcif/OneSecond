@@ -10,11 +10,13 @@ export type LiveDomain = typeof LIVE_DOMAINS[number];
 
 /** Registered mini-games (data/game_rules.tres). tests/os43-admin.test.cjs keeps this list in step with the Godot file. */
 export const MINIGAME_IDS = [
-  'arrow_hunt', 'color_choice', 'color_conflict', 'color_memory', 'count_objects', 'dodge_obstacle', 'dont_tap',
-  'double_tap', 'drag_to_target', 'escape_gap', 'find_pair', 'flash_target', 'gravity_switch', 'hold_release',
-  'largest_shape', 'mirror_match', 'missing_number', 'missing_piece', 'moving_target', 'multi_touch', 'number_memory',
-  'odd_shape', 'perfect_timing', 'quick_math', 'reverse_swipe', 'rule_switch', 'sequence_tap', 'smallest_shape',
-  'swipe_direction', 'tap_target',
+  'arrow_hunt', 'biggest_number', 'catch_falling', 'color_choice', 'color_conflict', 'color_memory', 'count_flashes',
+  'count_objects', 'dodge_obstacle', 'dont_tap', 'double_tap', 'drag_to_target', 'escape_gap', 'even_odd',
+  'find_pair', 'flash_target', 'follow_the_eyes', 'gravity_switch', 'hold_release', 'largest_shape', 'mirror_match',
+  'missing_number', 'missing_piece', 'moving_target', 'multi_touch', 'number_memory', 'odd_shape',
+  'opposite_color_side', 'perfect_timing', 'quick_math', 'reverse_swipe', 'rule_switch', 'sequence_tap',
+  'shadow_match', 'smallest_shape', 'sort_left_right', 'stop_the_bar', 'swipe_direction', 'tap_target', 'true_false',
+  'which_changed', 'word_color_match',
 ] as const;
 /**
  * Casual modes only. Ranked, duels, official daily challenges and AI Battle use the signed RANKED_CATALOG and
