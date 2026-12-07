@@ -17,7 +17,7 @@ const TITLES: Dictionary = {
 	&"sessions": "OS32_SESSION_MANAGEMENT", &"cloud_sync": "OS10_CLOUD_SYNC",
 	&"download_data": "OS32_DOWNLOAD_DATA", &"delete_account": "OS10_DELETE_ACCOUNT",
 	&"notifications": "OS32_NOTIFICATIONS", &"help": "OS31_HELP_FAQ", &"about": "OS31_ABOUT",
-	&"privacy": "OS32_PRIVACY_TERMS",
+	&"privacy": "OS32_PRIVACY_TERMS", &"live_ops": "OS43D_DIAGNOSTICS",
 }
 const ACCOUNT_PAGES: Array[StringName] = [&"change_password", &"recovery_code", &"sessions", &"cloud_sync",
 	&"download_data", &"delete_account"]
@@ -60,13 +60,15 @@ func _ready() -> void:
 	_scroll.add_child(_pad)
 	_scroll.resized.connect(_fit_width)
 	OnlineService.changed.connect(_on_online_changed)
+	if OS.is_debug_build():
+		OnlineService.live_ops_changed.connect(_on_live_ops_changed)
 	_open(page)
 
 
 func _open(next: StringName) -> void:
 	_generation += 1
 	_busy = false
-	page = next
+	page = &"hub" if next == &"live_ops" and not OS.is_debug_build() else next
 	_close_dialog()
 	if is_instance_valid(_header):
 		content.remove_child(_header)
@@ -98,6 +100,7 @@ func _open(next: StringName) -> void:
 		&"help": _help()
 		&"about": _about()
 		&"privacy": _privacy()
+		&"live_ops": _live_ops_diagnostics()
 		_: _hub()
 	ButtonFeedback.attach_tree(_body, FeedbackService.ui_click, _reduced)
 	_scroll.scroll_vertical = 0
@@ -110,6 +113,8 @@ func handle_back() -> void:
 		SceneRouter.progression(&"profile")
 	elif page in ACCOUNT_PAGES:
 		_open(&"account")
+	elif page == &"live_ops":
+		_open(&"about")
 	else:
 		_open(&"hub")
 
@@ -898,6 +903,43 @@ func _about() -> void:
 	_static(app)
 	_static(_row(card, "info", "OS32_DEVELOPER", SettingsRow.Kind.ACTION).with_subtitle("OS32_COPYRIGHT"))
 	_static(_row(card, "docs", "OS32_LICENSES", SettingsRow.Kind.ACTION).with_subtitle("ABOUT_LICENSES"))
+	if OS.is_debug_build():
+		_row(card, "info", "OS43D_DIAGNOSTICS").pressed.connect(_open.bind(&"live_ops"))
+
+
+func _on_live_ops_changed() -> void:
+	if page == &"live_ops":
+		_open.call_deferred(page)
+
+
+func _live_ops_diagnostics() -> void:
+	if not OS.is_debug_build():
+		return
+	var status: Dictionary = OnlineService.live_ops_diagnostics()
+	var last_fetch: int = int(status.get("last_fetch_unix", 0))
+	var fetched: String = Time.get_datetime_string_from_unix_time(last_fetch, true) + " UTC" \
+		if last_fetch > 0 else tr("OS43D_UNKNOWN")
+	_info(tr("OS43D_LAST_FETCH") % fetched)
+	_info(tr("OS43D_MINIGAMES_STATUS") % [int(status.get("minigames", 0)), _live_ops_source(status.get("minigames_source", ""))])
+	_info(tr("OS43D_ADS_STATUS") % [int(status.get("ads", 0)), _live_ops_source(status.get("ads_source", ""))])
+	var problems: Dictionary = status.get("errors", {})
+	_info("OS43D_VALIDATION")
+	if problems.is_empty():
+		_info("OS43D_NO_ERRORS")
+	for domain: String in problems:
+		_info("%s · %s" % [domain, tr(str(problems[domain]))], T.PURPLE_LIGHT)
+	_info(tr("OS43D_FLAGS_STATUS") % _live_ops_source(status.get("flags_source", "")))
+	var flags: Dictionary = status.get("flags", {})
+	for flag: String in flags:
+		var state_key: String = "OS43D_UNKNOWN" if flags[flag] == null else ("OS43D_ENABLED" if flags[flag] else "OS43D_DISABLED")
+		_info("%s · %s" % [flag.trim_prefix("FEATURE_"), tr(state_key)])
+
+
+func _live_ops_source(source: String) -> String:
+	match source:
+		"network": return tr("OS43D_NETWORK")
+		"cache": return tr("OS43D_CACHE")
+	return tr("OS43D_BUNDLED")
 
 
 func _privacy() -> void:

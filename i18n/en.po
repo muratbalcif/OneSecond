@@ -5600,3 +5600,72 @@ msgstr "Onion"
 
 msgid "FOOD_PEPPER"
 msgstr "Pepper"
+
+msgid "OS43D_DIAGNOSTICS"
+msgstr "LiveOps diagnostics"
+
+msgid "OS43D_LAST_FETCH"
+msgstr "Last successful fetch · %s"
+
+msgid "OS43D_MINIGAMES_STATUS"
+msgstr "Mini games · version %d · %s"
+
+msgid "OS43D_ADS_STATUS"
+msgstr "Ad policy · version %d · %s"
+
+msgid "OS43D_FLAGS_STATUS"
+msgstr "Effective feature flags · %s"
+
+msgid "OS43D_VALIDATION"
+msgstr "Validation"
+
+msgid "OS43D_NO_ERRORS"
+msgstr "No validation errors"
+
+msgid "OS43D_NETWORK"
+msgstr "Server"
+
+msgid "OS43D_CACHE"
+msgstr "Offline cache"
+
+msgid "OS43D_BUNDLED"
+msgstr "Bundled defaults"
+
+msgid "OS43D_UNKNOWN"
+msgstr "Unavailable"
+
+msgid "OS43D_ENABLED"
+msgstr "Enabled"
+
+msgid "OS43D_DISABLED"
+msgstr "Disabled"
+
+msgid "OS43D_SCHEMA"
+msgstr "Unsupported configuration schema"
+
+msgid "OS43D_INVALID_FLAGS"
+msgstr "Invalid feature flags"
+
+msgid "OS43D_INVALID_DOMAIN"
+msgstr "Invalid publication"
+
+msgid "OS43D_CLIENT_VERSION"
+msgstr "Requires a different client version"
+
+msgid "OS43D_STALE_VERSION"
+msgstr "Ignored a stale or conflicting version"
+
+msgid "OS43D_INVALID_CACHE"
+msgstr "Invalid configuration cache"
+
+msgid "OS43D_INVALID_GAMES"
+msgstr "Invalid mini-game policy"
+
+msgid "OS43D_EMPTY_CATALOG"
+msgstr "Too few playable mini games"
+
+msgid "OS43D_INVALID_ADS"
+msgstr "Invalid or unsafe ad policy"
+
+msgid "OS43D_FETCH_FAILED"
+msgstr "Could not refresh configuration"

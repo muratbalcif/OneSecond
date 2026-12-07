@@ -176,7 +176,8 @@ func _ready() -> void:
 		_result_token = resume.result_token
 		_progression_at_start = resume.progression_baseline.duplicate(true)
 		ResultSessionService.active = resume
-	controller.begin(rules, _host, randi(), run_configuration.allow_multitouch, run_configuration, resume)
+	controller.begin(rules, _host, randi(), run_configuration.allow_multitouch, run_configuration, resume,
+		OnlineService.live_games_snapshot())
 
 
 func _process(_delta: float) -> void:
@@ -271,6 +272,14 @@ func _toggle_pause() -> void:
 		controller.pause_round()
 
 
+func _live_instruction(field: String) -> String:
+	var key: String = controller.round_instruction(field)
+	if key.is_empty():
+		return ""
+	var message: String = tr(key)
+	return message if message != key and message.length() <= 100 and not message.contains("\n") else ""
+
+
 func _refresh() -> void:
 	var phase: GameState.Phase = controller.session.phase
 	var duration: int = controller.configuration.duration_ms
@@ -297,6 +306,9 @@ func _refresh() -> void:
 			status_label.text = "ROUND_READY"
 			if controller.round.mini_game.context.modifier != null:
 				status_label.text = "%s  ·  %s" % [tr("ROUND_READY"), tr("CHALLENGE_COMBINATION")]
+			var tutorial: String = _live_instruction("tutorial_key")
+			if not tutorial.is_empty() and controller.round.mini_game.context.modifier == null:
+				status_label.text = tutorial
 			tone = DesignTokens.ACCENT
 			_update_timer(duration, phase)
 		GameState.Phase.PLAYING:
@@ -323,6 +335,9 @@ func _refresh() -> void:
 		controller.round.mini_game.visible = phase != GameState.Phase.PAUSED
 	if phase == GameState.Phase.PAUSED:
 		var subtitle: String = "%s  ·  %s" % [tr(_mode_label.text), tr("CURRENT_LEVEL") % controller.current_difficulty]
+		var guide: String = _live_instruction("guide_key")
+		if not guide.is_empty():
+			subtitle += "\n" + guide
 		pause_overlay.present(controller.scoring.score, duration, SaveService.store.sound, SaveService.store.haptics,
 			subtitle, tr("MODE_ZEN") if controller.configuration.mode_id == &"zen" else "")
 	else:

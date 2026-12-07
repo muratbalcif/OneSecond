@@ -287,6 +287,7 @@ func _build_rewarded_actions(parent: Container) -> void:
 	_rewarded_box.add_theme_constant_override("separation", ArenaPremiumTheme.px(8))
 	parent.add_child(_rewarded_box)
 	_fill_rewarded_actions()
+	OnlineService.live_ad_policy_changed.connect(_on_rewarded_policy_changed)
 	# Ready/loading/unavailable follow the ad lifecycle without rebuilding the whole result screen.
 	var provider: AdProvider = MonetizationService.ad_provider
 	if provider != null and not provider.ad_event.is_connected(_on_rewarded_ad_event):
@@ -310,6 +311,12 @@ func _fill_rewarded_actions() -> void:
 		GameResultLayout.rewarded_action(_rewarded_box, "OS27_WATCH_DOUBLE",
 			tr("OS27_DOUBLE_BODY") % [_result_session.raw_score, _result_session.raw_score * 2], Color("#F5B70A"),
 			_on_double_ad, state == "ready", state == "loading", retry)
+	_rewarded_box.visible = _rewarded_box.get_child_count() > 0
+
+
+func _on_rewarded_policy_changed() -> void:
+	if not _reward_busy:
+		_fill_rewarded_actions()
 
 
 func _on_rewarded_ad_event(result: AdResult) -> void:

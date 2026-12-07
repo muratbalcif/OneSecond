@@ -1,10 +1,15 @@
 extends Node
 
 signal changed
+signal live_ops_changed
+signal live_ad_policy_changed
 
 enum State { OFFLINE, CONNECTING, AUTHENTICATING, ONLINE, DEGRADED, SESSION_EXPIRED }
 
 const PREFIX: String = "/api/v1"
+const LiveOps = preload("res://services/online/live_ops_config.gd")
+const CONFIG_REFRESH_SECONDS: float = 300.0
+const CONFIG_MIN_REQUEST_MS: int = 15000
 const AUTH_FEATURE: String = "FEATURE_ONLINE_AUTH"
 
 var state: State = State.OFFLINE
@@ -20,6 +25,11 @@ var _auth: OnlineAuth
 var _epoch: int
 var _presence_timer: Timer
 var _presence_paused: bool = false
+var _live_ops: LiveOps
+var _config_timer: Timer
+var _config_fetching: bool = false
+var _config_last_attempt_ms: int = -CONFIG_MIN_REQUEST_MS
+var _config_last_ok: bool = false
 
 
 func _ready() -> void:
@@ -37,7 +47,20 @@ func _ready() -> void:
 		_base = ""
 	_auth.api_key = _setting("ONESECOND_FIREBASE_API_KEY", "online/firebase_api_key")
 	_load_ranked()
+	var rules := load("res://data/game_rules.tres") as GameRules
+	_live_ops = LiveOps.new(rules.registry if rules != null else null,
+		str(ProjectSettings.get_setting("application/config/version", "")))
+	_config_timer = Timer.new()
+	_config_timer.wait_time = CONFIG_REFRESH_SECONDS
+	_config_timer.ignore_time_scale = true
+	_config_timer.process_mode = Node.PROCESS_MODE_ALWAYS
+	_config_timer.timeout.connect(_refresh_config)
+	add_child(_config_timer)
+	AppState.foreground_changed.connect(_on_config_foreground)
 	if configured():
+		_live_ops.load_cache(LiveOps.cache_path(_base), _base)
+		features = _live_ops.features.duplicate()
+		_config_timer.start()
 		discover.call_deferred()
 
 
@@ -49,6 +72,17 @@ func _notification(what: int) -> void:
 	elif what == NOTIFICATION_APPLICATION_RESUMED or what == NOTIFICATION_APPLICATION_FOCUS_IN:
 		_presence_paused = false
 		_sync_presence_timer()
+
+
+
+func _on_config_foreground(active: bool) -> void:
+	if _config_timer == null or not configured():
+		return
+	if not active:
+		_config_timer.stop()
+		return
+	_config_timer.start()
+	_refresh_config.call_deferred()
 
 
 static func valid_origin(origin: String, debug: bool = false) -> bool:
@@ -67,7 +101,7 @@ func configured() -> bool:
 
 
 func enabled(feature: String) -> bool:
-	return configured() and features.get(feature, false) == true
+	return feature != "FEATURE_AI_RANKED_MATCHES" and configured() and features.get(feature, false) == true
 
 
 func has_feature(feature: String) -> bool:
@@ -75,20 +109,85 @@ func has_feature(feature: String) -> bool:
 
 
 func discover() -> bool:
-	if not configured() or state in [State.CONNECTING, State.AUTHENTICATING]:
+	return await _refresh_config(true)
+
+
+func _refresh_config(discovery: bool = false) -> bool:
+	if not configured() or not AppState.foreground or _config_fetching or (discovery and state == State.AUTHENTICATING):
 		return false
+	var now: int = Time.get_ticks_msec()
+	if now - _config_last_attempt_ms < CONFIG_MIN_REQUEST_MS:
+		return _config_last_ok
+	_config_last_attempt_ms = now
+	_config_fetching = true
 	var epoch: int = _epoch
-	_update(State.CONNECTING)
+	if discovery:
+		_update(State.CONNECTING)
+	var previous_ads: Dictionary = live_ad_policy()
+	var previous_features: Dictionary = features
 	var reply: OnlineHttp.Reply = await _request("/config", HTTPClient.METHOD_GET, {})
-	if epoch != _epoch:
+	_config_fetching = false
+	_config_last_ok = reply.ok() and reply.data is Dictionary and _live_ops.ingest(reply.data, "network")
+	if not _config_last_ok:
+		if not reply.ok():
+			_live_ops.errors["fetch"] = "OS43D_FETCH_FAILED"
+		elif not reply.data is Dictionary:
+			_live_ops.errors["fetch"] = "OS43D_INVALID_DOMAIN"
+		live_ops_changed.emit()
+		if discovery and epoch == _epoch and state == State.CONNECTING:
+			_update(State.DEGRADED, reply.code if not reply.code.is_empty() else "INVALID_RESPONSE")
 		return false
-	if not reply.ok() or not reply.data is Dictionary or not reply.data.get("features") is Dictionary:
-		_update(State.DEGRADED, reply.code)
-		return false
-	features = reply.data["features"].duplicate()
-	_update(State.ONLINE if enabled(AUTH_FEATURE) and not player.is_empty() else State.OFFLINE)
-	restore_session.call_deferred()
+	features = _live_ops.features.duplicate()
+	_live_ops.save_cache(LiveOps.cache_path(_base), _base)
+	if previous_ads != live_ad_policy() or _ad_flags_changed(previous_features):
+		live_ad_policy_changed.emit()
+	live_ops_changed.emit()
+	if epoch == _epoch and state != State.AUTHENTICATING:
+		if discovery or (enabled(AUTH_FEATURE) and state == State.OFFLINE and player.is_empty()):
+			_update(State.ONLINE if enabled(AUTH_FEATURE) and not player.is_empty() else State.OFFLINE)
+			restore_session.call_deferred()
+		elif not enabled(AUTH_FEATURE) and state == State.ONLINE:
+			_update(State.OFFLINE)
+		elif features != previous_features:
+			_sync_presence_timer()
+			changed.emit()
 	return true
+
+
+func _ad_flags_changed(previous: Dictionary) -> bool:
+	for flag: String in ["FEATURE_REWARDED_ADS", "FEATURE_REWARDED_CONTINUE", "FEATURE_REWARDED_DOUBLE_SCORE", "FEATURE_ADMOB_SSV"]:
+		if previous.get(flag) != features.get(flag):
+			return true
+	return false
+
+
+func live_games_snapshot() -> Dictionary:
+	return _live_ops.games_snapshot() if _live_ops != null else {}
+
+
+func live_ad_policy() -> Dictionary:
+	return _live_ops.ad_policy() if _live_ops != null else {}
+
+
+func live_ad_allowed(toggle: String, placement: String) -> bool:
+	return _live_ops == null or _live_ops.ad_allowed(toggle, placement)
+
+
+func live_reward_cap(type: String, local_cap: int) -> int:
+	return _live_ops.ad_reward_cap(type, local_cap) if _live_ops != null else local_cap
+
+
+func live_ops_diagnostics() -> Dictionary:
+	if not OS.is_debug_build() or _live_ops == null:
+		return {}
+	var flags: Dictionary = {}
+	for flag: String in LiveOps.KNOWN_FEATURES:
+		if flag not in LiveOps.DEPLOY_ONLY or flag == "FEATURE_AI_RANKED_MATCHES":
+			flags[flag] = features.get(flag, null) if flag != "FEATURE_AI_RANKED_MATCHES" else false
+	return {"minigames": _live_ops.version("minigames"), "minigames_source": _live_ops.source("minigames"),
+		"ads": _live_ops.version("ads"), "ads_source": _live_ops.source("ads"),
+		"flags_source": _live_ops.feature_source, "flags": flags,
+		"last_fetch_unix": _live_ops.last_fetch_unix, "errors": _live_ops.errors.duplicate()}
 
 
 ## Launch: bring back the previous session (guest or username account) from the stored refresh token so the

@@ -6,11 +6,13 @@ const HISTORY_SIZE: int = 5
 var _recent_ids: Array[StringName] = []
 var _recent_categories: Array[StringName] = []
 var _misses: Dictionary[StringName, int] = {}
+var _live_weights: Dictionary
 var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
 
 
-func _init(run_seed: int) -> void:
+func _init(run_seed: int, live_weights: Dictionary = {}) -> void:
 	_rng.seed = run_seed
+	_live_weights = live_weights.duplicate()
 
 
 func pick(registry: MiniGameRegistry, level: int, allow_multitouch: bool = false, duration_ms: int = 1000,
@@ -29,6 +31,11 @@ func pick_candidates(candidates: Array[MiniGameDefinition], profile: PlayerSkill
 			if matches[index].id == _recent_ids.back():
 				matches.remove_at(index)
 				break
+	if not _live_weights.is_empty() and matches.size() > 2:
+		var diverse: Array[MiniGameDefinition] = matches.filter(func(game: MiniGameDefinition) -> bool:
+			return _recent_ids.count(game.id) < 2)
+		if not diverse.is_empty():
+			matches = diverse
 	var selected: MiniGameDefinition = _draw(matches, profile)
 	remember(selected)
 	return selected
@@ -58,6 +65,7 @@ func _draw(matches: Array[MiniGameDefinition], profile: PlayerSkillProfile) -> M
 		if profile != null and profile.category_count(candidate.category) >= 4:
 			# Personalization is opt-in. Keep category bias too small to defeat diversity.
 			weight += roundi((1.0 - profile.category_rate(candidate.category)) * 2.0)
+		weight *= int(_live_weights.get(candidate.id, 100)) if not _live_weights.is_empty() else 1
 		weights.append(weight)
 		total += weight
 	if overdue != null:

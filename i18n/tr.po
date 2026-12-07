@@ -5600,3 +5600,72 @@ msgstr "Soğan"
 
 msgid "FOOD_PEPPER"
 msgstr "Biber"
+
+msgid "OS43D_DIAGNOSTICS"
+msgstr "LiveOps tanılama"
+
+msgid "OS43D_LAST_FETCH"
+msgstr "Son başarılı alma · %s"
+
+msgid "OS43D_MINIGAMES_STATUS"
+msgstr "Mini oyunlar · sürüm %d · %s"
+
+msgid "OS43D_ADS_STATUS"
+msgstr "Reklam politikası · sürüm %d · %s"
+
+msgid "OS43D_FLAGS_STATUS"
+msgstr "Etkin özellik bayrakları · %s"
+
+msgid "OS43D_VALIDATION"
+msgstr "Doğrulama"
+
+msgid "OS43D_NO_ERRORS"
+msgstr "Doğrulama hatası yok"
+
+msgid "OS43D_NETWORK"
+msgstr "Sunucu"
+
+msgid "OS43D_CACHE"
+msgstr "Çevrimdışı önbellek"
+
+msgid "OS43D_BUNDLED"
+msgstr "Yerleşik varsayılanlar"
+
+msgid "OS43D_UNKNOWN"
+msgstr "Kullanılamıyor"
+
+msgid "OS43D_ENABLED"
+msgstr "Açık"
+
+msgid "OS43D_DISABLED"
+msgstr "Kapalı"
+
+msgid "OS43D_SCHEMA"
+msgstr "Desteklenmeyen yapılandırma şeması"
+
+msgid "OS43D_INVALID_FLAGS"
+msgstr "Geçersiz özellik bayrakları"
+
+msgid "OS43D_INVALID_DOMAIN"
+msgstr "Geçersiz yayın"
+
+msgid "OS43D_CLIENT_VERSION"
+msgstr "Farklı bir istemci sürümü gerekiyor"
+
+msgid "OS43D_STALE_VERSION"
+msgstr "Eski veya çakışan sürüm yoksayıldı"
+
+msgid "OS43D_INVALID_CACHE"
+msgstr "Geçersiz yapılandırma önbelleği"
+
+msgid "OS43D_INVALID_GAMES"
+msgstr "Geçersiz mini oyun politikası"
+
+msgid "OS43D_EMPTY_CATALOG"
+msgstr "Oynanabilir mini oyun sayısı yetersiz"
+
+msgid "OS43D_INVALID_ADS"
+msgstr "Geçersiz veya güvenli olmayan reklam politikası"
+
+msgid "OS43D_FETCH_FAILED"
+msgstr "Yapılandırma yenilenemedi"

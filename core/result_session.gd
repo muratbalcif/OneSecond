@@ -38,6 +38,8 @@ var result_token: int = 0
 var performance_export: Dictionary = {}
 var summary_snapshot: Dictionary = {}
 var progression_baseline: Dictionary = {}
+## In-process rewarded continue preserves the same casual selection snapshot.
+var live_games: Dictionary = {}
 var configuration: RunConfiguration
 
 

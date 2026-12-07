@@ -44,6 +44,7 @@ func capture_from_gameplay(controller: GameController, previous_best: int, resul
 	session.summary_snapshot = controller.summary_snapshot()
 	session.progression_baseline = progression_baseline.duplicate(true)
 	session.configuration = _configuration_from(controller)
+	session.live_games = controller.live_games_snapshot()
 	if active != null and active.session_id == session.session_id:
 		session.continue_used = active.continue_used
 		session.double_score_used = active.double_score_used
