@@ -4,7 +4,7 @@ import type { Feature } from '../common/features';
 import { ApiError } from '../common/http';
 import { PrismaService } from '../common/prisma.service';
 import { Config } from '../config/config';
-import { DEFAULTS, diff, isVersion, LIVE_DOMAINS, validate, type LiveDomain } from './live-config';
+import { DEFAULTS, diff, isVersion, LIVE_DOMAINS, MINIGAME_CATEGORY, MINIGAME_IDS, validate, type LiveDomain } from './live-config';
 
 interface Published { version: number; payload: Record<string, unknown>; min_client_version: string | null; published_at: string | null }
 
@@ -70,6 +70,8 @@ export class LiveConfigService implements OnModuleInit, OnModuleDestroy {
   async history(domain: LiveDomain, limit = 50) {
     return {
       current_version: this.current(domain).version,
+      // The registered games (ids and categories), so the Studio catalog lists real games, not only overridden ones.
+      ...(domain === 'minigames' ? { catalog: MINIGAME_IDS.map((id) => ({ id, category: MINIGAME_CATEGORY[id] })) } : {}),
       items: await this.db.liveConfigVersion.findMany({
         where: { domain }, orderBy: { version: 'desc' }, take: Math.min(100, Math.max(1, limit)),
       }),
