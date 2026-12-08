@@ -26,6 +26,7 @@ export interface BotBoardRow {
 export class BotsService implements OnModuleInit, OnModuleDestroy {
   private readonly logger = new Logger(BotsService.name);
   private timer?: ReturnType<typeof setInterval>;
+  private lastMaintenance = 0;
   private running?: Promise<void>;
 
   constructor(
@@ -35,18 +36,17 @@ export class BotsService implements OnModuleInit, OnModuleDestroy {
   ) {}
 
   onModuleInit(): void {
-    if (!this.config.enabled('FEATURE_BOT_PLAYERS')) return;
-    const intervalMs = this.config.botScoreUpdateIntervalMinutes * 60_000;
-    this.timer = setInterval(() => {
+    if (!this.config.flags.FEATURE_BOT_PLAYERS) return;
+    const intervalMs = 60_000;
+    const tick = () => {
       if (this.running) return;
       this.running = this.tick()
         .catch((error) => this.logger.warn({ event: 'bot_tick_failed', error: String(error) }))
         .finally(() => { this.running = undefined; });
-    }, intervalMs);
+    };
+    this.timer = setInterval(tick, intervalMs);
     this.timer.unref();
-    void this.ensureSeeded().catch((error) => {
-      this.logger.warn({ event: 'bot_seed_failed', error: String(error) });
-    });
+    tick();
   }
 
   async onModuleDestroy(): Promise<void> {
@@ -58,17 +58,13 @@ export class BotsService implements OnModuleInit, OnModuleDestroy {
     if (!this.config.enabled('FEATURE_BOT_PLAYERS') && forceCount === undefined) {
       return { created: 0, total: await this.db.botPlayer.count() };
     }
-    const target = forceCount ?? this.config.botPlayerCount;
-    const existing = await this.db.botPlayer.count();
+    const target = forceCount ?? this.config.botPolicy?.target ?? this.config.botPlayerCount;
+    const existing = await this.db.botPlayer.count({where:{retiredAt:null}});
     if (existing >= target) {
       return { created: 0, total: existing };
     }
-    const taken = new Set(
-      (await this.db.playerProfile.findMany({
-        where: { displayName: { not: null } },
-        select: { displayName: true },
-      })).map((row) => (row.displayName ?? '').toLowerCase()),
-    );
+    if (!await this.acquireLock('os:bot:population', 900)) return { created: 0, total: existing };
+    const taken = new Set<string>();
     for (const bot of await this.db.botPlayer.findMany({ select: { username: true } })) {
       taken.add(bot.username.toLowerCase());
     }
@@ -128,9 +124,9 @@ export class BotsService implements OnModuleInit, OnModuleDestroy {
     return {
       total,
       active,
-      target: this.config.botPlayerCount,
-      leaderboard_target: this.config.botLeaderboardTargetSize,
-      update_interval_minutes: this.config.botScoreUpdateIntervalMinutes,
+      target: this.config.botPolicy?.target ?? this.config.botPlayerCount,
+      leaderboard_target: this.config.botPolicy?.leaderboard_target ?? this.config.botLeaderboardTargetSize,
+      update_interval_minutes: this.config.botPolicy?.score_interval_minutes ?? this.config.botScoreUpdateIntervalMinutes,
       flags: {
         FEATURE_BOT_PLAYERS: this.config.enabled('FEATURE_BOT_PLAYERS'),
         FEATURE_BOT_LEADERBOARDS: this.config.enabled('FEATURE_BOT_LEADERBOARDS'),
@@ -143,13 +139,17 @@ export class BotsService implements OnModuleInit, OnModuleDestroy {
     };
   }
 
-  async setActive(botId: string, active: boolean) {
-    const bot = await this.db.botPlayer.update({ where: { id: botId }, data: { active } });
-    await this.db.botActivityLog.create({
-      data: { botId, action: active ? 'ACTIVATE' : 'DEACTIVATE', detail: {} },
+  async setActive(botId: string, active: boolean, db: Prisma.TransactionClient = this.db, retire = false) {
+    const bot = await db.botPlayer.update({
+      where: { id: botId, ...(active ? {retiredAt:null} : {}) }, data: { active, ...(retire ? {retiredAt:new Date()} : {}) },
     });
-    await this.bumpVersion();
+    await db.botActivityLog.create({ data: { botId, action: retire ? 'RETIRE' : active ? 'ACTIVATE' : 'DEACTIVATE', detail: {} } });
+    if (db === this.db) await this.bumpVersion();
     return bot;
+  }
+
+  async invalidateBoards() {
+    await this.bumpVersion();
   }
 
   async setSkill(botId: string, skillLevel: BotSkill) {
@@ -162,14 +162,18 @@ export class BotsService implements OnModuleInit, OnModuleDestroy {
 
   async tick(): Promise<void> {
     if (!this.config.enabled('FEATURE_BOT_PLAYERS')) return;
+    if (Date.now() - this.lastMaintenance >= 60_000) {
+      this.lastMaintenance = Date.now();
+      await this.ensureSeeded();
+    }
     if (!this.config.enabled('FEATURE_BOT_DYNAMIC_SCORES')) return;
-    const locked = await this.acquireLock('os:bot:score-tick', this.config.botScoreUpdateIntervalMinutes * 60 - 5);
+    const interval = this.config.botPolicy?.score_interval_minutes ?? this.config.botScoreUpdateIntervalMinutes;
+    const locked = await this.acquireLock('os:bot:score-tick', interval * 60);
     if (!locked) return;
-    await this.ensureSeeded();
-    const bots = await this.db.botPlayer.findMany({ where: { active: true } });
+    const bots = await this.db.botPlayer.findMany({ where: { active: true }, orderBy: { id: 'asc' }, take: this.config.botPolicy?.target ?? this.config.botPlayerCount });
     if (!bots.length) return;
     const batchSize = Math.max(1, Math.ceil(bots.length * 0.28));
-    const start = Math.floor(Date.now() / (this.config.botScoreUpdateIntervalMinutes * 60_000)) % bots.length;
+    const start = Math.floor(Date.now() / (interval * 60_000)) % bots.length;
     const selected = Array.from({ length: batchSize }, (_, offset) => {
       const bot = bots[(start + offset) % bots.length];
       if (!bot) throw new Error('bot batch index missing');
@@ -243,7 +247,7 @@ export class BotsService implements OnModuleInit, OnModuleDestroy {
     `);
     return rows.map((row) => ({
       public_code: row.public_code,
-      display_name: row.username,
+      display_name: `[Bot] ${row.username}`,
       avatar_id: row.avatar_id,
       country: row.country,
       level: 1,
@@ -267,7 +271,7 @@ export class BotsService implements OnModuleInit, OnModuleDestroy {
     });
     return rows.map((row) => ({
       public_code: row.publicCode,
-      display_name: row.username,
+      display_name: `[Bot] ${row.username}`,
       avatar_id: row.avatarId,
       country: row.regionCode,
       level: 1,
@@ -280,15 +284,15 @@ export class BotsService implements OnModuleInit, OnModuleDestroy {
     if (!this.config.enabled('FEATURE_BOT_PLAYERS') || !this.config.enabled('FEATURE_BOT_LEADERBOARDS')) {
       return 0;
     }
-    if (!this.config.enabled('FEATURE_BOT_AUTO_REDUCTION')) {
-      return this.config.botLeaderboardTargetSize;
-    }
-    return Math.max(0, this.config.botLeaderboardTargetSize - Math.max(0, realPlayerCount));
+    const target = Math.min(this.config.botPolicy?.target ?? 500,
+      this.config.botPolicy?.leaderboard_target ?? this.config.botLeaderboardTargetSize);
+    if (!this.config.enabled('FEATURE_BOT_AUTO_REDUCTION')) return target;
+    return Math.max(0, target - Math.max(0, realPlayerCount));
   }
 
   async version(): Promise<string> {
     try {
-      return (await this.redis.client.get('os:bot:ver')) ?? '0';
+      return `${this.config.botPolicy?.version ?? 0}:${this.config.enabled('FEATURE_BOT_PLAYERS')}:${this.config.enabled('FEATURE_BOT_LEADERBOARDS')}:${(await this.redis.client.get('os:bot:ver')) ?? '0'}`;
     } catch {
       return '0';
     }
@@ -349,6 +353,16 @@ export class BotsService implements OnModuleInit, OnModuleDestroy {
   }
 
   private expandSkills(total: number): BotSkill[] {
+    const distribution = this.config.botPolicy?.distribution;
+    if (distribution) {
+      const counts = Object.keys(BOT_SKILL_QUOTA).map(skill => ({skill:skill as BotSkill,count:0}));
+      return Array.from({length:total}, (_,index) => {
+        const slot = counts.reduce((a,b) => ((distribution[b.skill] ?? 0) * (index+1)/100 - b.count)
+          > ((distribution[a.skill] ?? 0) * (index+1)/100 - a.count) ? b : a);
+        slot.count += 1;
+        return slot.skill;
+      });
+    }
     const skills: BotSkill[] = [];
     for (const [skill, count] of Object.entries(BOT_SKILL_QUOTA) as Array<[BotSkill, number]>) {
       for (let i = 0; i < count; i += 1) skills.push(skill);
@@ -391,7 +405,7 @@ export class BotsService implements OnModuleInit, OnModuleDestroy {
       });
       return result === 'OK';
     } catch {
-      return true; // if redis is down, still allow a single-node tick
+      return false; // Never let multiple instances bypass the population and score leases.
     }
   }
 }

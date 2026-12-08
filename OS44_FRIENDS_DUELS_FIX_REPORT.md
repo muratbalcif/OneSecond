@@ -169,7 +169,15 @@ cd backend && LC_ALL=en_US.UTF-8 sh test/run-isolated.sh
 
 ### 5.1 Godot regresyonu
 
-GODOT_RESULTS_PLACEHOLDER
+| Paket | Sonuç |
+|---|---|
+| `os44_identity` (yeni) | 32/32 ✓ |
+| `os45_friends_ui` (yeni, OS-45 arkadaş ekranı tasarımı) | 180/180 ✓ |
+| `os22_friends`, `os23_duels`, `os24_seasons`, `os27`, `os28_auth`, `os12_*`, `os14/15`, `os16`, `os19`, `os20`, `os20_1`, `os21` | ✓ (os19/20/21'deki `ERROR:` satırları baz çizgide de var) |
+| Smoke (`smoke.tscn -- smoke`) | 718 ✓ / 7 ✗. Baz çizgiyle birebir aynı; düşen 7 test oyun sonu ve yeniden başlatma akışında, arkadaş ve düello ekranlarıyla ilgisi yok. |
+| `os37` smoke, `os09_daily`, `os11_ui` | ✗. Baz çizgide de düşüyorlardı. |
+| `os09_migration`, `os11_migration` | 300 sn sınırında zaman aşımı. Arkadaş ve kimlik koduna dokunmuyorlar; ayrı incelenmeli. |
+| `os29_shop_preview` | Koşulmadı; baz çizgide takılıyor. |
 
 ## 6. Dağıtım (elle; yapılmadı)
 

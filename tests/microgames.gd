@@ -12,9 +12,14 @@ const CATALOG_IDS: Array[StringName] = [
 	&"hold_release", &"drag_to_target", &"dodge_obstacle", &"multi_touch", &"sequence_tap",
 	&"mirror_match", &"missing_piece", &"gravity_switch", &"flash_target", &"rule_switch",
 ]
+const QUICK_IDS: Array[StringName] = [
+	&"biggest_number", &"even_odd", &"true_false", &"shadow_match", &"which_changed", &"count_flashes",
+	&"follow_the_eyes", &"sort_left_right", &"opposite_color_side", &"stop_the_bar", &"catch_falling",
+	&"word_color_match",
+]
 const LEVELS: Array[int] = [
 	1, 2, 2, 2, 2, 2, 4, 3, 3, 3, 3, 3, 2, 2, 4, 3, 2, 3, 3, 3,
-	3, 2, 3, 3, 3, 3, 3, 4, 2, 5,
+	3, 2, 3, 3, 3, 3, 3, 4, 2, 5, 2, 2, 3, 2, 3, 3, 2, 3, 3, 3, 2, 3,
 ]
 const RESOLUTIONS: Array[Vector2i] = [
 	Vector2i(360, 640), Vector2i(390, 844), Vector2i(412, 915), Vector2i(540, 960),
@@ -42,8 +47,8 @@ func run() -> void:
 	var ids: Array[StringName] = []
 	for definition: MiniGameDefinition in registry.definitions:
 		ids.append(definition.id)
-	_check.call(ids.size() == 30 and registry.is_valid() and (IDS + ADVANCED_IDS + CATALOG_IDS).all(ids.has),
-		"exactly thirty unique games are registered, including the original twenty")
+	_check.call(ids.size() == 42 and registry.is_valid() and (IDS + ADVANCED_IDS + CATALOG_IDS + QUICK_IDS).all(ids.has),
+		"exactly forty-two unique games are registered, including the original thirty")
 	_test_difficulty(registry, rules.difficulty.maximum_level)
 
 	_host = Control.new()
@@ -66,6 +71,7 @@ func run() -> void:
 	await preload("res://tests/os042_gestures.gd").new().run(_runner, _check, registry)
 	await preload("res://tests/os042_motion.gd").new().run(_runner, _check, registry)
 	await preload("res://tests/os042_puzzles.gd").new().run(_runner, _check, registry)
+	await preload("res://tests/quick_microgames.gd").new().run(_runner, _check, registry)
 	await _test_layouts(registry, rules)
 	_host.queue_free()
 	await _runner.get_tree().process_frame
@@ -86,10 +92,11 @@ func _test_difficulty(registry: MiniGameRegistry, maximum_level: int) -> void:
 			previous = left.id
 	_check.call(valid, "all levels preserve seeded selection and avoid eligible back-to-back repeats")
 	for definition: MiniGameDefinition in registry.definitions:
-		var index: int = (IDS + ADVANCED_IDS + CATALOG_IDS).find(definition.id)
+		var index: int = (IDS + ADVANCED_IDS + CATALOG_IDS + QUICK_IDS).find(definition.id)
 		var expected: MiniGameDefinition.InputType = MiniGameDefinition.InputType.TAP
 		match definition.id:
-			&"swipe_direction", &"reverse_swipe", &"dodge_obstacle":
+			&"swipe_direction", &"reverse_swipe", &"dodge_obstacle", &"follow_the_eyes", &"sort_left_right", \
+					&"opposite_color_side":
 				expected = MiniGameDefinition.InputType.SWIPE
 			&"drag_to_target": expected = MiniGameDefinition.InputType.DRAG
 			&"hold_release": expected = MiniGameDefinition.InputType.HOLD_RELEASE
@@ -353,7 +360,7 @@ func _test_layouts(registry: MiniGameRegistry, rules: GameRules) -> void:
 						valid = valid and bounds.encloses(cell) and cell.size.x >= 180
 				screen.queue_free()
 				await _runner.get_tree().process_frame
-			_check.call(valid, "thirty %s layouts fit %s under SafeScreen" % [locale, physical])
+			_check.call(valid, "all %s layouts fit %s under SafeScreen" % [locale, physical])
 	TranslationServer.set_locale(original_locale)
 	SettingsService.one_handed = original_one_handed
 	viewport.queue_free()

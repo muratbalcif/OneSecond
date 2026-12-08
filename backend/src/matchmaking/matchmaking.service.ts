@@ -5,6 +5,8 @@ import { randomBytes } from 'node:crypto';
 import { ApiError } from '../common/http';
 import { PrismaService } from '../common/prisma.service';
 import { RedisService } from '../common/redis.service';
+import { GAME_CATEGORIES, type AiPolicy } from '../config/competition-policy';
+import { rankedChallenge, rankedRoundOrder } from '../competitive-runs/catalog';
 import { Config } from '../config/config';
 import { compareResults, DuelsService } from '../social/duels.service';
 import {
@@ -67,8 +69,43 @@ export class MatchmakingService {
     private readonly duels: DuelsService,
   ) {}
 
-  private get timeoutMs() { return this.config.matchmakingTimeoutSeconds * 1000; }
-  private get fallbackMs() { return this.config.matchmakingBotFallbackSeconds * 1000; }
+  private newPolicy(input: Record<string, unknown>): AiPolicy & { adaptive: boolean; offer: boolean; compatible: boolean } {
+    const policy = this.config.aiPolicy ?? {version:0};
+    const compatible = input.ai_policy_version === 1;
+    if (compatible && policy.min_client_version) {
+      const client = input.client_version;
+      const numeric = (version:string) => version.split('.').reduce((n,v)=>n*1000+Number(v),0);
+      if (typeof client !== 'string' || !/^\d{1,3}\.\d{1,3}\.\d{1,3}$/.test(client)
+        || numeric(client) < numeric(policy.min_client_version)) {
+        throw new ApiError(409,'AI_CLIENT_VERSION','A compatible AI Battle client is required.');
+      }
+    }
+    return {
+      version: policy.version,
+      timeout_seconds: policy.timeout_seconds ?? this.config.matchmakingTimeoutSeconds,
+      fallback_seconds: policy.fallback_seconds ?? this.config.matchmakingBotFallbackSeconds,
+      rounds: compatible ? policy.rounds ?? this.config.aiBattleRoundCount : this.config.aiBattleRoundCount,
+      adaptive: this.config.enabled('FEATURE_AI_ADAPTIVE_DIFFICULTY'),
+      offer: this.config.enabled('FEATURE_AI_BATTLE'),
+      compatible,
+      ...(compatible && policy.default_difficulty ? {default_difficulty:policy.default_difficulty} : {}),
+      ...(compatible && policy.presets ? {presets:policy.presets} : {}),
+      ...(compatible && policy.categories ? {categories:policy.categories} : {}),
+    };
+  }
+
+  private ticketPolicy(ticket: MatchTicket) {
+    return ticket.policy as ReturnType<MatchmakingService['newPolicy']> | null ?? {
+      version:0, timeout_seconds:this.config.matchmakingTimeoutSeconds,
+      fallback_seconds:this.config.matchmakingBotFallbackSeconds, rounds:this.config.aiBattleRoundCount,
+      adaptive:this.config.flags?.FEATURE_AI_ADAPTIVE_DIFFICULTY ?? this.config.enabled('FEATURE_AI_ADAPTIVE_DIFFICULTY'),
+      offer:this.config.flags?.FEATURE_AI_BATTLE ?? this.config.enabled('FEATURE_AI_BATTLE'), compatible:false,
+    };
+  }
+
+  private games(policy: AiPolicy | null): string[] | undefined {
+    return policy?.categories?.flatMap(category => [...GAME_CATEGORIES[category]]);
+  }
 
   private async serial<T>(work: (tx: Prisma.TransactionClient) => Promise<T>): Promise<T> {
     for (let attempt = 0; ; attempt += 1) {
@@ -89,6 +126,7 @@ export class MatchmakingService {
     this.config.require('FEATURE_QUICK_MATCH');
     const input = body(raw);
     const key = idempotencyKey(input.idempotency_key);
+    const policy = this.newPolicy(input);
     const autoBot = input.auto_bot_fallback === true && this.config.enabled('FEATURE_AI_MATCHMAKING_FALLBACK');
     await this.redis.rate('matchmaking', playerId, 30);
     await this.expireStale(playerId);
@@ -103,14 +141,13 @@ export class MatchmakingService {
       }
       const rating = await tx.rankedRating.findUnique({ where: { playerId } });
       return tx.matchTicket.create({
-        data: { playerId, idempotencyKey: key, autoBotFallback: autoBot, skill: rating?.ratingPoints ?? 1000 },
+        data: { playerId, idempotencyKey: key, autoBotFallback: autoBot, policy: { ...policy } as Prisma.InputJsonObject, skill: rating?.ratingPoints ?? 1000 },
       });
     });
     return this.view(await this.advance(ticket));
   }
 
   async poll(playerId: string, id: string) {
-    this.config.require('FEATURE_QUICK_MATCH');
     // Staleness is judged before this poll refreshes it: a client back after 20 s finds EXPIRED.
     await this.expireStale(playerId);
     const ticket = await this.ownTicket(playerId, id);
@@ -120,14 +157,12 @@ export class MatchmakingService {
   }
 
   async cancel(playerId: string, id: string) {
-    this.config.require('FEATURE_QUICK_MATCH');
     const ticket = await this.ownTicket(playerId, id);
     await this.db.matchTicket.updateMany({ where: { id: ticket.id, state: 'SEARCHING' }, data: { state: 'CANCELLED' } });
     return this.view(await this.ownTicket(playerId, id));
   }
 
   async keepSearching(playerId: string, id: string) {
-    this.config.require('FEATURE_QUICK_MATCH');
     const ticket = await this.ownTicket(playerId, id);
     const now = new Date();
     await this.db.matchTicket.updateMany({
@@ -139,10 +174,9 @@ export class MatchmakingService {
 
   /** "Play against AI" on the searching screen: wins only if no real match landed first. */
   async acceptBot(playerId: string, id: string, raw: unknown = {}) {
-    this.config.require('FEATURE_QUICK_MATCH');
-    this.config.require('FEATURE_AI_BATTLE');
     const input = raw && typeof raw === 'object' ? raw as Record<string, unknown> : {};
     const ticket = await this.ownTicket(playerId, id);
+    if (!this.ticketPolicy(ticket).offer) throw new ApiError(404,'FEATURE_DISABLED','AI fallback is unavailable.');
     const requested = isDifficulty(input.difficulty) ? input.difficulty : null;
     return this.view(await this.fallbackToBot(ticket, requested));
   }
@@ -190,8 +224,8 @@ export class MatchmakingService {
     const paired = await this.tryPair(ticket, elapsed, now);
     if (paired) return paired;
     const keepSearching = ticket.keepSearchingUntil != null && ticket.keepSearchingUntil > now;
-    if (elapsed >= this.fallbackMs && ticket.autoBotFallback && !keepSearching
-        && this.config.enabled('FEATURE_AI_MATCHMAKING_FALLBACK') && this.config.enabled('FEATURE_AI_BATTLE')) {
+    const policy = this.ticketPolicy(ticket);
+    if (elapsed >= (policy.fallback_seconds ?? 10) * 1000 && ticket.autoBotFallback && !keepSearching && policy.offer) {
       return this.fallbackToBot(ticket, null);
     }
     return ticket;
@@ -199,16 +233,17 @@ export class MatchmakingService {
 
   private async tryPair(ticket: MatchTicket, elapsed: number, now: Date): Promise<MatchTicket | null> {
     // Redis serialises pairing across API instances; Postgres conditional updates stay the real guard.
+    const lease = randomBytes(12).toString('hex');
     let locked = false;
     try {
-      locked = (await this.redis.client.set(PAIR_LOCK, ticket.id, { NX: true, PX: 2_000 })) === 'OK';
+      locked = (await this.redis.client.set(PAIR_LOCK, lease, { NX: true, PX: 2_000 })) === 'OK';
       if (!locked) return null;
     } catch {
       locked = false;
     }
     try {
       return await this.serial(async (tx) => {
-        const window = skillWindow(elapsed, this.timeoutMs);
+        const window = skillWindow(elapsed, (this.ticketPolicy(ticket).timeout_seconds ?? 15) * 1000);
         const candidates = await tx.matchTicket.findMany({
           where: {
             state: 'SEARCHING', id: { not: ticket.id }, playerId: { not: ticket.playerId },
@@ -244,7 +279,10 @@ export class MatchmakingService {
       if (error instanceof Lost) return this.db.matchTicket.findUniqueOrThrow({ where: { id: ticket.id } });
       throw error;
     } finally {
-      if (locked) await this.redis.client.del(PAIR_LOCK).catch(() => undefined);
+      if (locked) await this.redis.client.eval(
+        "if redis.call('GET', KEYS[1]) == ARGV[1] then return redis.call('DEL', KEYS[1]) end return 0",
+        {keys:[PAIR_LOCK],arguments:[lease]},
+      ).catch(() => undefined);
     }
   }
 
@@ -255,7 +293,7 @@ export class MatchmakingService {
           where: { id: ticket.id, state: 'SEARCHING' }, data: { state: 'AI_FALLBACK' },
         });
         if (moved.count !== 1) throw new Lost();
-        const session = await this.createBotSession(tx, ticket.playerId, requested);
+        const session = await this.createBotSession(tx, ticket.playerId, requested, this.ticketPolicy(ticket));
         return tx.matchTicket.update({ where: { id: ticket.id }, data: { sessionId: session.id } });
       });
     } catch (error) {
@@ -287,7 +325,7 @@ export class MatchmakingService {
       if (await this.activeSession(tx, playerId)) {
         throw new ApiError(409, 'MATCH_SESSION_ACTIVE', 'Finish or leave your current match first.');
       }
-      const created = await this.createBotSession(tx, playerId, requested);
+      const created = await this.createBotSession(tx, playerId, requested, this.newPolicy(input));
       await tx.matchTicket.create({
         data: { playerId, idempotencyKey: key, state: 'AI_FALLBACK', skill: 0, sessionId: created.id },
       });
@@ -296,15 +334,15 @@ export class MatchmakingService {
     return this.sessionView(playerId, session);
   }
 
-  private async createBotSession(tx: Prisma.TransactionClient, playerId: string, requested: AiDifficulty | null) {
-    let difficulty: AiDifficulty = requested ?? 'normal';
-    if (!requested && this.config.enabled('FEATURE_AI_ADAPTIVE_DIFFICULTY')) {
+  private async createBotSession(tx: Prisma.TransactionClient, playerId: string, requested: AiDifficulty | null, policy: ReturnType<MatchmakingService['newPolicy']>) {
+    let difficulty: AiDifficulty = requested ?? policy.default_difficulty ?? 'normal';
+    if (!requested && policy.adaptive) {
       difficulty = await this.adaptiveFor(tx, playerId);
     }
     return tx.matchSession.create({
       data: {
         kind: 'BOT', playerAId: playerId, botDifficulty: difficulty, seed: randomBytes(16).toString('hex'),
-        rounds: this.config.aiBattleRoundCount, expiresAt: new Date(Date.now() + SESSION_TTL_MS),
+        rounds: policy.rounds, policy: { ...policy } as Prisma.InputJsonObject, expiresAt: new Date(Date.now() + SESSION_TTL_MS),
       },
     });
   }
@@ -319,11 +357,11 @@ export class MatchmakingService {
     const results = recent.map((row) => (row.result as { outcome?: string } | null)?.outcome ?? '').reverse();
     const mine = recent.map((row) => (row.result as { player?: { correct?: number; average_reaction_ms?: number } } | null)?.player);
     const reactions = mine.map((p) => p?.average_reaction_ms).filter((v): v is number => typeof v === 'number');
-    const corrects = mine.map((p) => p?.correct).filter((v): v is number => typeof v === 'number');
+    const corrects = mine.flatMap((p,index) => typeof p?.correct === 'number' ? [p.correct / recent[index]!.rounds] : []);
     return adaptiveDifficulty({
       rating_points: rating?.ratingPoints ?? null,
       average_reaction_ms: reactions.length ? reactions.reduce((a, b) => a + b, 0) / reactions.length : null,
-      success_rate: corrects.length ? corrects.reduce((a, b) => a + b, 0) / (corrects.length * 10) : null,
+      success_rate: corrects.length ? corrects.reduce((a, b) => a + b, 0) / corrects.length : null,
       recent_results: results,
     });
   }
@@ -367,7 +405,6 @@ export class MatchmakingService {
       await this.db.matchSession.updateMany({ where: { id, state: 'READY' }, data: { state: 'IN_PROGRESS' } });
       return { session: await this.session(playerId, id), run };
     }
-    this.config.require('FEATURE_AI_BATTLE');
     if (session.expiresAt <= new Date() || !ACTIVE_SESSION.includes(session.state)) {
       throw new ApiError(409, 'MATCH_SESSION_CLOSED', 'This match is no longer available.');
     }
@@ -388,9 +425,9 @@ export class MatchmakingService {
    * nothing again. Writes only PlayerAiStats — never RP, seasons, duel stats or leaderboards.
    */
   async completeBot(playerId: string, id: string, raw: unknown) {
-    this.config.require('FEATURE_AI_BATTLE');
     const input = body(raw);
-    const rounds = this.config.aiBattleRoundCount;
+    const owned = await this.ownSession(playerId,id);
+    const rounds = owned.rounds;
     const correct = boundedInt(input.correct, 0, rounds, 'INVALID_RESULT');
     const incorrect = boundedInt(input.incorrect, 0, rounds, 'INVALID_RESULT');
     const timeouts = boundedInt(input.timeouts, 0, rounds, 'INVALID_RESULT');
@@ -407,7 +444,8 @@ export class MatchmakingService {
         throw new ApiError(409, 'MATCH_SESSION_CLOSED', 'This match is no longer available.');
       }
       const difficulty = session.botDifficulty as AiDifficulty;
-      const bot = simulateBot(session.seed, difficulty, session.rounds);
+      const policy = session.policy as AiPolicy | null;
+      const bot = simulateBot(session.seed, difficulty, session.rounds, policy?.presets?.[difficulty], this.games(policy));
       const cmp = compareResults(
         { score, correct, timeouts, reaction },
         { score: bot.score, correct: bot.correct, timeouts: bot.timeouts, reaction: bot.average_reaction_ms },
@@ -461,6 +499,7 @@ export class MatchmakingService {
   // -------------------------------------------------------------------------------------------------
 
   view(ticket: MatchTicket, now = new Date()) {
+    const policy = this.ticketPolicy(ticket);
     const elapsed = Math.max(0, now.getTime() - ticket.createdAt.getTime());
     const keepSearching = ticket.keepSearchingUntil != null && ticket.keepSearchingUntil > now;
     return {
@@ -469,10 +508,9 @@ export class MatchmakingService {
       elapsed_ms: elapsed,
       session_id: ticket.sessionId,
       auto_bot_fallback: ticket.autoBotFallback,
-      fallback_offered: ticket.state === 'SEARCHING' && elapsed >= this.timeoutMs && !keepSearching
-        && this.config.enabled('FEATURE_AI_BATTLE'),
-      timeout_seconds: this.config.matchmakingTimeoutSeconds,
-      bot_fallback_seconds: this.config.matchmakingBotFallbackSeconds,
+      fallback_offered: ticket.state === 'SEARCHING' && elapsed >= (policy.timeout_seconds ?? 15) * 1000 && !keepSearching && policy.offer,
+      timeout_seconds: policy.timeout_seconds,
+      bot_fallback_seconds: policy.fallback_seconds,
     };
   }
 
@@ -499,8 +537,14 @@ export class MatchmakingService {
         color: profile.color, is_bot: true,
       };
     }
+    const policy = session.policy as ReturnType<MatchmakingService['newPolicy']> | null;
+    const games = this.games(policy);
     return {
       id: session.id, kind: session.kind, state, rounds: session.rounds,
+      ...(session.kind === 'BOT' && policy?.compatible ? { ai_policy_version: 1, publication_version: policy.version,
+        round_order: rankedRoundOrder(session.seed).filter(game=>!games || games.includes(game)),
+        round_manifest: Array.from({length:session.rounds}, (_,index)=>rankedChallenge(session.seed,index+1,games)),
+        bot_preset: policy.presets?.[session.botDifficulty as AiDifficulty] ?? null } : {}),
       seed: session.kind === 'BOT' ? session.seed : undefined,
       duel_id: session.duelId, expires_at: session.expiresAt, opponent,
       result: session.result ?? null, affects_ranked: false,

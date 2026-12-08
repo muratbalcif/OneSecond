@@ -4,6 +4,8 @@ extends Node
 signal changed
 signal progression_event(event: ProgressionEvent)
 signal round_scored(score: int)
+signal round_began(game_id: StringName, difficulty: int)
+signal round_observed(sample: RoundPerformance)
 signal finished(score: int, reason: StringName)
 
 var progression_clock: ProgressionClock = ProgressionClock.new()
@@ -36,23 +38,24 @@ var configuration: RunConfigurationSnapshot:
 	get: return session.configuration
 	set(_value): pass
 
+const CasualLiveOps = preload("res://core/modes/casual_live_ops.gd")
 const GENERATION_ATTEMPTS: int = 3
 var _foreground: bool = true
 var _adaptive: AdaptiveDifficultyController = AdaptiveDifficultyController.new()
 var _previous_category: StringName
 var _host: Control
 var _selector: MiniGameSelector
+var _live_games: Dictionary = {}
 var _phase_timer: RoundTimer = RoundTimer.new()
 
 
 func begin(config: GameRules, host: Control, run_seed: int, allow_multitouch: bool = false,
-		run_configuration: RunConfiguration = null, resume: ResultSession = null) -> void:
+		run_configuration: RunConfiguration = null, resume: ResultSession = null, live_games: Dictionary = {}) -> void:
 	_run_id = Crypto.new().generate_random_bytes(16).hex_encode()
 	rules = config
 	_host = host
 	var settings: RunConfiguration = run_configuration if run_configuration != null else RunConfiguration.new(1000, allow_multitouch)
 	session = GameSession.new(run_seed, settings)
-	_selector = MiniGameSelector.new(configuration.seed)
 	_mode = GameModeRegistry.by_id(configuration.mode_id)
 	session.phase_changed.connect(_on_phase_changed)
 	round.resolved.connect(_on_resolved)
@@ -65,6 +68,8 @@ func begin(config: GameRules, host: Control, run_seed: int, allow_multitouch: bo
 		reason = &"ROUND_UNAVAILABLE"
 		_game_over()
 		return
+	_live_games = CasualLiveOps.for_run(rules.registry, configuration, live_games if resume == null else resume.live_games)
+	_selector = MiniGameSelector.new(configuration.seed, CasualLiveOps.weights(_live_games))
 	_policy = ModePolicy.new(_mode)
 	round.untimed = _mode.untimed
 	lives = configuration.initial_lives
@@ -108,7 +113,7 @@ func _prepare_round() -> void:
 		else:
 			current_difficulty = baseline
 
-		var pool: Array[MiniGameDefinition] = ModePolicy.eligible_for(rules.registry, configuration, current_difficulty)
+		var pool: Array[MiniGameDefinition] = _eligible_for_round()
 		if pool.is_empty() and (round.untimed or _mode.category_required):
 			for level: int in range(current_difficulty + 1, 11):
 				pool = ModePolicy.eligible_for(rules.registry, configuration, level)
@@ -121,6 +126,39 @@ func _prepare_round() -> void:
 	round.dispose()
 	reason = &"SESSION_COMPLETE" if _session_started else &"ROUND_UNAVAILABLE"
 	_game_over()
+
+
+func _eligible_for_round() -> Array[MiniGameDefinition]:
+	var local: Array[MiniGameDefinition] = ModePolicy.eligible_for(rules.registry, configuration, current_difficulty)
+	if _live_games.is_empty():
+		return local
+	var pool: Array[MiniGameDefinition] = CasualLiveOps.filtered(local, configuration, current_difficulty, _live_games)
+	if not pool.is_empty():
+		return pool
+	# A publication can leave the current tier empty on this device. Keep using eligible games from the
+	# frozen publication and prefer the easier tier if both are equally far from the requested tier.
+	var target: int = current_difficulty
+	for distance: int in range(1, 10):
+		for level: int in [target - distance, target + distance]:
+			if level < 1 or level > 10:
+				continue
+			pool = CasualLiveOps.filtered(ModePolicy.eligible_for(rules.registry, configuration, level),
+				configuration, level, _live_games)
+			if not pool.is_empty():
+				current_difficulty = level
+				return pool
+	return local
+
+
+func live_games_snapshot() -> Dictionary:
+	return _live_games.duplicate(true)
+
+
+func round_instruction(key: String) -> String:
+	if not is_instance_valid(round.mini_game):
+		return ""
+	var rule: Dictionary = _live_games.get(String(round.mini_game.context.definition.id), {})
+	return str(rule.get(key, ""))
 
 
 func _prepare_candidate(definition: MiniGameDefinition, eligible: Array[MiniGameDefinition]) -> bool:
@@ -193,6 +231,7 @@ func _process(_delta: float) -> void:
 					if _session_started and session_clock.remaining_usec() < _minimum_active_ms * 1000:
 						_end_marathon()
 						return
+					round_began.emit(round.mini_game.context.definition.id, current_difficulty)
 					round.start()
 					session.advance(GameState.Phase.PLAYING)
 			elif not _foreground:
@@ -291,6 +330,7 @@ func _on_resolved(id: int, success: bool, failure_reason: StringName) -> void:
 	sample.reaction_usec = round.reaction_usec
 	sample.reaction_window_usec = round.reaction_window_usec
 	performance.record(sample)
+	round_observed.emit(sample)
 	_settled_rounds += 1
 	_active_round_ms += floori(float(sample.active_usec) / 1000.0)
 	var summary: RunPerformance = performance.summary()

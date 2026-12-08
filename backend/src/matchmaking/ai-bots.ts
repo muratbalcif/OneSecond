@@ -85,10 +85,11 @@ function shape(style: PlayStyle, a: number, b: number): number {
 }
 
 /** Reaction is clamped above the catalog's human floor (never "suspicious") and below the round limit. */
-export function simulateBot(seed: string, difficulty: AiDifficulty, rounds = 10): BotResult {
-  const profile = BOT_PROFILES[difficulty];
+export function simulateBot(seed: string, difficulty: AiDifficulty, rounds = 10,
+  overrides?: { reaction_ms: [number,number]; accuracy: [number,number] }, games?: readonly string[]): BotResult {
+  const profile = {...BOT_PROFILES[difficulty], ...overrides};
   const accuracy = profile.accuracy[0] + botUnit(seed, difficulty, 0, 0) * (profile.accuracy[1] - profile.accuracy[0]);
-  const order = rankedRoundOrder(seed);
+  const order = games ? rankedRoundOrder(seed).filter(id => games.includes(id)) : rankedRoundOrder(seed);
   const out: BotRound[] = [];
   let reactionSum = 0;
   let reactionCount = 0;

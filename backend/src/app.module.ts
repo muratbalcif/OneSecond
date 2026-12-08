@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { AnalyticsModule } from './analytics/analytics.module';
 import { AuthModule } from './auth/auth.module';
 import { CloudSyncModule } from './cloud-sync/cloud-sync.module';
 import { CommonModule } from './common/common.module';
@@ -18,7 +19,7 @@ import { AdminModule } from './admin/admin.module';
   imports: [
     CommonModule, AuthModule, PlayersModule, ModerationModule, HealthModule,
     CompetitionModule, SocialModule, CloudSyncModule, EconomyModule, MonetizationModule,
-    NotificationsModule, BotsModule, MatchmakingModule, AdminModule,
+    NotificationsModule, BotsModule, MatchmakingModule, AdminModule, AnalyticsModule,
   ],
 })
 export class AppModule {}

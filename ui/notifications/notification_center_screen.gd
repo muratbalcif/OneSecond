@@ -190,6 +190,7 @@ func _card(item: Dictionary) -> void:
 
 
 func _open(item: Dictionary) -> void:
+	OnlineService.track_analytics("notification", {"stage":"opened"})
 	var id: String = str(item.get("id", ""))
 	var link: Dictionary = DeepLinkRouter.parse({"version": DeepLinkRouter.VERSION, "notification_id": id,
 		"type": item.get("type", ""), "destination": item.get("destination", ""), "entity_id": item.get("entity_id", "")})

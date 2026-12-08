@@ -13,10 +13,12 @@ func _run() -> void:
 	_check(ResourceLoader.exists("res://scenes/competition_leaderboards.tscn"), "leaderboard scene exists")
 	_check(ResourceLoader.exists("res://ui/competition/competition_hub_screen.gd"), "competition hub script exists")
 	_check(ResourceLoader.exists("res://ui/competition/leaderboard_screen.gd"), "leaderboard script exists")
-	_check(ArcadeBottomNavigation.DESTINATIONS[1]["key"] == "NAV_COMPETITION", "bottom nav uses Competition")
-	_check(ArcadeBottomNavigation.DESTINATIONS[1]["icon"] == &"trophy", "competition nav uses trophy icon")
-	_check(SceneRouter.COMPETITION_PATH == "res://scenes/competition.tscn", "router exposes competition path")
-	_check(SceneRouter.COMPETITION_LEADERBOARDS_PATH == "res://scenes/competition_leaderboards.tscn",
+	var navigation_constants: Dictionary = load("res://ui/components/arcade_bottom_navigation.gd").get_script_constant_map()
+	var routes: Dictionary = root.get_node("SceneRouter").get_script().get_script_constant_map()
+	_check(navigation_constants["DESTINATIONS"][1]["key"] == "NAV_COMPETITION", "bottom nav uses Competition")
+	_check(navigation_constants["DESTINATIONS"][1]["icon"] == &"trophy", "competition nav uses trophy icon")
+	_check(routes["COMPETITION_PATH"] == "res://scenes/competition.tscn", "router exposes competition path")
+	_check(routes["COMPETITION_LEADERBOARDS_PATH"] == "res://scenes/competition_leaderboards.tscn",
 		"router exposes leaderboard path")
 
 	var locale: String = TranslationServer.get_locale()

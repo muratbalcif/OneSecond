@@ -77,6 +77,24 @@ export class MonetizationService {
    * grant is refused by a limit) so AdMob does not retry it.
    */
   async acceptAdMobSsv(rawQuery: string, now = new Date()) {
+    try {
+      return await this.verifyAdMobSsv(rawQuery, now);
+    } catch (error) {
+      // OS-43E.1 failure metrics: only the error code and ad unit, never the user, signature or custom data.
+      if (error instanceof ApiError && error.code !== 'FEATURE_DISABLED') {
+        const adUnit = /(?:^|&)ad_unit=([^&]{1,64})/.exec(rawQuery)?.[1] ?? null;
+        try {
+          await this.db.adSsvRejection.create({ data: { code: error.code.slice(0, 48), adUnit } });
+          await this.db.adSsvRejection.deleteMany({ where: { createdAt: { lt: new Date(now.getTime() - 90 * 86_400_000) } } });
+        } catch {
+          // Metrics only: a failed write must never change the callback's answer.
+        }
+      }
+      throw error;
+    }
+  }
+
+  private async verifyAdMobSsv(rawQuery: string, now: Date) {
     this.config.require('FEATURE_ADMOB_SSV');
     const callback = parseSsvQuery(rawQuery);
     const pem = await this.adMobKeys.key(callback.keyId);
@@ -130,21 +148,25 @@ export class MonetizationService {
         const limits = this.live?.current('ads').payload.rewarded_daily_limits as Record<string, number> | undefined;
         const perDay = Math.min(rule.perDay, typeof limits?.[rewardType] === 'number' ? limits[rewardType] : rule.perDay);
         const refused = sameType >= perDay || combined >= CURRENCY_REWARDS_PER_DAY;
+        // OS-43E.1: a published ads policy may lower (never raise) the payout; validation enforces 1..rule.amount.
+        const amounts = this.live?.current('ads').payload.rewarded_amounts as Record<string, number> | undefined;
+        const configured = amounts?.[rewardType];
+        const amount = typeof configured === 'number' && Number.isInteger(configured) && configured > 0 ? Math.min(rule.amount, configured) : rule.amount;
         await tx.rewardedAdGrant.create({
           data: {
-            playerId, requestId, placementId: placementId.slice(0, 64), rewardType, rewardAmount: refused ? 0 : rule.amount,
+            playerId, requestId, placementId: placementId.slice(0, 64), rewardType, rewardAmount: refused ? 0 : amount,
             providerTransactionId, status: refused ? 'LIMIT_REACHED' : 'GRANTED', grantedAt: refused ? null : now,
           },
         });
         if (!refused) {
           await tx.currencyTransaction.create({
             data: {
-              playerId, id: ledgerId, transactionType: 'EARN', amount: rule.amount,
+              playerId, id: ledgerId, transactionType: 'EARN', amount,
               sourceType: `rewarded_ad_${rewardType}`, sourceId: requestId, synchronizationStatus: 'SERVER_CONFIRMED',
             },
           });
           await tx.currencyWallet.update({
-            where: { playerId }, data: { balance: { increment: rule.amount }, revision: { increment: 1 } },
+            where: { playerId }, data: { balance: { increment: amount }, revision: { increment: 1 } },
           });
         }
         return { ok: true, duplicate: false, status: refused ? 'LIMIT_REACHED' : 'GRANTED', request_id: requestId };

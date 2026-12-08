@@ -8,6 +8,8 @@ datasource db {
 }
 
 model Player {
+  analyticsEvents AnalyticsEvent[]
+  managedChallengeRewards ManagedChallengeReward[]
   id                String                   @id @default(uuid()) @db.Uuid
   publicCode        String                   @unique @db.VarChar(9)
   createdAt         DateTime                 @default(now())
@@ -113,7 +115,7 @@ model PlayerProfile {
 }
 
 model SocialNotification {
-  id        String    @id @default(uuid()) @db.Uuid
+  id        String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   playerId  String    @db.Uuid
   player    Player    @relation(fields: [playerId], references: [id], onDelete: Cascade)
   kind      String    @db.VarChar(32)
@@ -143,7 +145,8 @@ model PlayerDevice {
   playerId    String   @db.Uuid
   deviceId    String   @db.VarChar(128)
   platform    String   @default("unknown") @db.VarChar(16)
-  pushToken   String?  @unique @db.VarChar(512)
+  /// PostgreSQL enforces uniqueness for non-null values with the OS-25 partial index.
+  pushToken   String?  @db.VarChar(512)
   pushEnabled Boolean  @default(true)
   appVersion  String?  @db.VarChar(32)
   lastSeenAt  DateTime @default(now())
@@ -163,7 +166,7 @@ model PlayerDevice {
 }
 
 model PushOutbox {
-  id          String   @id @default(uuid()) @db.Uuid
+  id          String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   playerId    String   @db.Uuid
   player      Player   @relation(fields: [playerId], references: [id], onDelete: Cascade)
   kind        String   @db.VarChar(32)
@@ -174,7 +177,7 @@ model PushOutbox {
   availableAt DateTime @default(now())
   lastError   String?  @db.VarChar(160)
   createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  updatedAt   DateTime @default(now()) @updatedAt
   /// OS-40 dispatch metadata: policy category, engagement budget, worker lease, expiry.
   category        String    @default("social") @db.VarChar(16)
   engagement      Boolean   @default(false)
@@ -194,7 +197,7 @@ model PushOutbox {
 
 /// OS-40 admin campaigns. Audience is a validated JSON rule set, never SQL.
 model NotificationCampaign {
-  id          String    @id @default(uuid()) @db.Uuid
+  id          String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   name        String    @db.VarChar(80)
   status      String    @default("DRAFT") @db.VarChar(16)
   category    String    @default("announcements") @db.VarChar(16)
@@ -211,14 +214,14 @@ model NotificationCampaign {
   cursor      String?   @db.Uuid
   enqueued    Int       @default(0)
   createdAt   DateTime  @default(now())
-  updatedAt   DateTime  @updatedAt
+  updatedAt   DateTime  @default(now()) @updatedAt
 
   @@index([status, scheduledAt])
 }
 
 /// OS-40 delivery log (no tokens). Pruned after NOTIFICATION_DELIVERY_LOG_RETENTION_DAYS.
 model NotificationDeliveryEvent {
-  id        String   @id @default(uuid()) @db.Uuid
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   outboxId  String?  @db.Uuid
   playerId  String   @db.Uuid
   player    Player   @relation(fields: [playerId], references: [id], onDelete: Cascade)
@@ -242,7 +245,7 @@ model PlayerEngagementState {
   retentionStage    Int       @default(0)
   retentionStageAt  DateTime?
   lastScheduledDate String?   @db.Char(10)
-  updatedAt         DateTime  @updatedAt
+  updatedAt         DateTime  @default(now()) @updatedAt
 
   @@index([lastActiveAt])
 }
@@ -308,6 +311,7 @@ model Friendship {
   high      Player @relation("FriendHigh", fields: [highId], references: [id], onDelete: Cascade)
 
   @@unique([lowId, highId])
+  @@index([lowId])
   @@index([highId])
 }
 
@@ -328,6 +332,7 @@ model PlayerReport {
   targetId     String   @db.Uuid
   category     String   @db.VarChar(32)
   detail       String?  @db.VarChar(500)
+  priority     String   @default("NORMAL") @db.VarChar(8)
   reviewStatus String   @default("PENDING") @db.VarChar(16)
   assignedTo   String?  @db.VarChar(64)
   resolution   String?  @db.VarChar(32)
@@ -342,6 +347,7 @@ model PlayerReport {
   @@index([reporterId, createdAt])
   @@index([reporterId, targetId, category])
   @@index([reviewStatus, createdAt])
+  @@index([priority, reviewStatus, createdAt])
 }
 
 model Duel {
@@ -411,7 +417,7 @@ model PlayerDuelStats {
   bestScore     Int      @default(0)
   currentStreak Int      @default(0)
   bestStreak    Int      @default(0)
-  updatedAt     DateTime @updatedAt
+  updatedAt     DateTime @default(now()) @updatedAt
   player        Player   @relation(fields: [playerId], references: [id], onDelete: Cascade)
 }
 
@@ -424,7 +430,7 @@ model DuelHeadToHead {
   draws       Int      @default(0)
   lastOutcome String?  @db.VarChar(24)
   lastDuelId  String?  @db.Uuid
-  updatedAt   DateTime @updatedAt
+  updatedAt   DateTime @default(now()) @updatedAt
   low         Player   @relation("H2HLow", fields: [lowId], references: [id], onDelete: Cascade)
   high        Player   @relation("H2HHigh", fields: [highId], references: [id], onDelete: Cascade)
 
@@ -500,6 +506,8 @@ model MonetizationPurchase {
   @@unique([platform, transactionId])
   @@index([playerId, createdAt])
   @@index([playerId, productId, status])
+  @@index([verifiedAt])
+  @@index([revokedAt])
   @@index([createdAt])
 }
 
@@ -513,7 +521,7 @@ model MonetizationEntitlement {
   revokedAt     DateTime?
   player        Player   @relation(fields: [playerId], references: [id], onDelete: Cascade)
 
-  @@unique([playerId, entitlementId, transactionId])
+  @@unique([playerId, entitlementId, transactionId], map: "MonetizationEntitlement_playerId_entitlementId_transactionId_ke")
   @@index([playerId, entitlementId, revokedAt])
 }
 

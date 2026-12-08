@@ -8,6 +8,7 @@ var _profile: Dictionary = {}
 
 func _ready() -> void:
 	super()
+	OnlineService.track_analytics("challenge", {"mode":"daily","stage":"viewed"})
 	header("OS21_DAILY_TITLE", SceneRouter.competition)
 	_status = label("", DesignTokens.CAPTION, DesignTokens.ACCENT)
 	OnlineService.changed.connect(_refresh_status)

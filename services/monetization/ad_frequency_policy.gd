@@ -4,6 +4,9 @@ extends RefCounted
 const SCHEMA_VERSION: int = 1
 
 var _config: Resource
+var _live_policy: Dictionary = {}
+var _last_interstitial_run: int = -1
+var _live_cadence_used: bool = false
 var _day: String = ""
 var _daily_interstitials: int
 var _daily_rewarded: int
@@ -16,6 +19,21 @@ var _last_rewarded_msec: int = -1
 func _init(config: Resource, payload: Dictionary = {}) -> void:
 	_config = config
 	_restore(payload)
+
+
+func apply_live_policy(policy: Dictionary) -> void:
+	_live_policy = policy.duplicate()
+	_live_cadence_used = _live_cadence_used or policy.has("interstitial_every_n_completed_runs")
+
+
+func _minimum(key: String) -> int:
+	var bundled: int = int(_config.get(key))
+	return maxi(bundled, int(_live_policy.get(key, bundled)))
+
+
+func _maximum(key: String) -> int:
+	var bundled: int = int(_config.get(key))
+	return clampi(int(_live_policy.get(key, bundled)), 0, bundled)
 
 
 func record_completed_run(utc_day: String, game_mode: String, eligible: bool) -> void:
@@ -37,22 +55,23 @@ func can_show_interstitial(context: AdRequestContext, utc_day: String, monotonic
 			or not context.result_presented or not context.natural_game_over or context.abandoned \
 			or context.technical_error or context.game_mode in ["zen", "ranked", "ranked_duel", "duel", "practice"]:
 		return false
-	var grace: int = int(_config.get("first_session_grace_runs"))
-	var minimum_runs: int = maxi(int(_config.get("interstitial_min_completed_runs")), grace + 1 if grace > 0 else 0)
+	var grace: int = _minimum("first_session_grace_runs")
+	var minimum_runs: int = maxi(_minimum("interstitial_min_completed_runs"), grace + 1 if grace > 0 else 0)
 	if _completed_runs < minimum_runs:
 		return false
-	var every_n: int = int(_config.get("interstitial_every_n_completed_runs"))
-	if every_n > 0 and _completed_runs % every_n != 0:
+	var every_n: int = _minimum("interstitial_every_n_completed_runs")
+	if every_n > 0 and (_completed_runs % every_n != 0 or (_live_cadence_used and _last_interstitial_run >= 0 \
+			and _completed_runs - _last_interstitial_run < every_n)):
 		return false
-	if _session_interstitials >= int(_config.get("interstitial_max_per_session")):
+	if _session_interstitials >= _maximum("interstitial_max_per_session"):
 		return false
-	if _daily_interstitials >= int(_config.get("interstitial_max_per_day")):
+	if _daily_interstitials >= _maximum("interstitial_max_per_day"):
 		return false
-	if _within_cooldown(_last_interstitial_msec, monotonic_msec, int(_config.get("interstitial_min_interval_seconds"))):
+	if _within_cooldown(_last_interstitial_msec, monotonic_msec, _minimum("interstitial_min_interval_seconds")):
 		return false
 	# OS-27: never follow a rewarded ad with an interstitial sooner than 120s
 	# (or the configured interstitial interval when longer).
-	var after_rewarded: int = maxi(120, int(_config.get("interstitial_min_interval_seconds")))
+	var after_rewarded: int = maxi(120, _minimum("interstitial_min_interval_seconds"))
 	if _within_cooldown(_last_rewarded_msec, monotonic_msec, after_rewarded):
 		return false
 	return true
@@ -63,15 +82,16 @@ func record_interstitial_shown(utc_day: String, monotonic_msec: int) -> void:
 		return
 	_daily_interstitials += 1
 	_session_interstitials += 1
+	_last_interstitial_run = _completed_runs
 	_last_interstitial_msec = monotonic_msec
 
 
 func can_show_rewarded(utc_day: String, monotonic_msec: int) -> bool:
 	if not _roll_day(utc_day):
 		return false
-	if _daily_rewarded >= int(_config.get("rewarded_max_per_day")):
+	if _daily_rewarded >= _maximum("rewarded_max_per_day"):
 		return false
-	return not _within_cooldown(_last_rewarded_msec, monotonic_msec, int(_config.get("rewarded_cooldown_seconds")))
+	return not _within_cooldown(_last_rewarded_msec, monotonic_msec, _minimum("rewarded_cooldown_seconds"))
 
 
 func record_rewarded_shown(utc_day: String, monotonic_msec: int) -> void:
@@ -89,7 +109,7 @@ func export_data() -> Dictionary:
 func daily_rewarded_remaining(utc_day: String) -> int:
 	if not _roll_day(utc_day):
 		return 0
-	return maxi(0, int(_config.get("rewarded_max_per_day")) - _daily_rewarded)
+	return maxi(0, _maximum("rewarded_max_per_day") - _daily_rewarded)
 
 
 func _roll_day(utc_day: String) -> bool:
@@ -116,7 +136,7 @@ func _restore(payload: Dictionary) -> void:
 
 
 func _within_cooldown(last_msec: int, now_msec: int, seconds: int) -> bool:
-	return last_msec >= 0 and now_msec >= last_msec and now_msec - last_msec < seconds * 1000
+	return last_msec >= 0 and now_msec - last_msec < seconds * 1000
 
 
 func _valid_day(value: String) -> bool:

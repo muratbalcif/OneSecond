@@ -97,6 +97,8 @@ func _run() -> void:
 		await preload("res://tests/os34_ranked_seasons.gd").new().run(self, check, directory)
 	elif arguments[0] == "layout":
 		await preload("res://tests/os06_ui.gd").new()._layout(self, check)
+	elif arguments[0] == "os29":
+		await preload("res://tests/os29_shop_preview.gd").new().run(self, check)
 	elif arguments[0] == "matrix":
 		var matrix_rules := load("res://data/game_rules.tres") as GameRules
 		await preload("res://tests/os05_duration.gd").new().matrix(self, check, matrix_rules)
@@ -336,7 +338,7 @@ func _test_scene_flow(profile_path: String) -> void:
 	check(screen.run_score == 1 and screen.failure_reason == &"ROUND_TIMEOUT", "game over receives score and reason")
 	check(screen.run_performance.progression_xp >= 25,
 		"OS-09 real gameplay applies round and eligible completion XP to the result")
-	_press("ACTION_RESTART")
+	_press("OS27_PLAY_AGAIN")
 	if not await _wait_scene(GAMEPLAY):
 		return
 	controller = get_tree().current_scene.get("controller") as GameController
@@ -347,7 +349,7 @@ func _test_scene_flow(profile_path: String) -> void:
 	controller.round.timer.start(0)
 	if not await _wait_scene(GAME_OVER):
 		return
-	_press("ACTION_RESTART")
+	_press("OS27_PLAY_AGAIN")
 	if not await _wait_scene(GAMEPLAY):
 		return
 	check(not is_instance_valid(controller), "second restart releases the previous gameplay controller")

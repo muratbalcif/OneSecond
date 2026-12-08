@@ -46,8 +46,8 @@ async function player(db) {
   return row.id;
 }
 
-function services(db, cfg = config(), behaviour) {
-  const push = new PushService(db, cfg);
+function services(db, cfg = config(), behaviour, live) {
+  const push = new PushService(db, cfg, live);
   const mock = new MockPushProvider(behaviour);
   push.provider = mock;
   const engagement = new EngagementService(db, cfg, push);
@@ -90,6 +90,32 @@ test('OS-40 notifications against PostgreSQL', { skip: !dbUrl }, async (t) => {
     assert.equal((await db.playerDevice.findUnique({ where: { playerId_deviceId: { playerId: bob, deviceId: install } } })).pushEnabled, false);
     await push.unregisterDevice(bob, install);
     assert.equal((await db.playerDevice.findUnique({ where: { playerId_deviceId: { playerId: bob, deviceId: install } } })).pushToken, null);
+  });
+
+  await t.test('OS-43E.1: published templates and paused automations apply at dispatch; worker runs are recorded', async () => {
+    const published = {
+      templates: { version: 3, payload: { overrides: { DUEL_RESULT_READY: { en: 'Result is in!', tr: 'Sonuç geldi!' } } } },
+      notifications: { version: 2, payload: { automations: { DUEL_EXPIRING: false } } },
+    };
+    const live = { current: (domain) => published[domain] ?? { version: 0, payload: {} } };
+    const { push, mock } = services(db, config(), undefined, live);
+    const p = await make();
+    await push.registerDevice(p, { installation_id: `e1-${p}`, platform: 'android', push_token: `e1-${p}`, permission: 'granted', locale: 'tr' });
+    await db.$transaction((tx) => raiseNotification(tx, p, 'DUEL_RESULT_READY', `e1_done:${p}`, { duel_id: 'd-e1' }));
+    await db.$transaction((tx) => raiseNotification(tx, p, 'DUEL_EXPIRING', `e1_exp:${p}`, { duel_id: 'd-e1' }));
+    const before = await db.notificationWorkerRun.count({ where: { workerId: push.workerId } });
+    await push.tick(new Date());
+    const message = mock.sent.find((m) => m.tokens.includes(`e1-${p}`));
+    assert.equal(message.body, 'Sonuç geldi!');
+    assert.equal(message.data.destination, 'DUEL_RESULT', 'destination and deep link stay fixed per type');
+    assert.equal(mock.sent.filter((m) => m.tokens.includes(`e1-${p}`)).length, 1);
+    const paused = await db.pushOutbox.findFirst({ where: { playerId: p, kind: 'DUEL_EXPIRING' } });
+    assert.deepEqual([paused.status, paused.lastError], ['SKIPPED', 'AUTOMATION_DISABLED']);
+    const runs = await db.notificationWorkerRun.findMany({ where: { workerId: push.workerId } });
+    assert.equal(runs.length, before + 1);
+    assert.ok(runs[0].processed >= 2 && runs[0].sent >= 1);
+    await push.tick(new Date());
+    assert.equal(await db.notificationWorkerRun.count({ where: { workerId: push.workerId } }), before + 1, 'idle ticks are not stored');
   });
 
   await t.test('dispatch renders the player locale, links to the inbox row, cleans invalid tokens', async () => {
@@ -228,7 +254,8 @@ test('OS-40 notifications against PostgreSQL', { skip: !dbUrl }, async (t) => {
     await assert.rejects(inbox.markRead(other, seen[2]), /not found/);
     await assert.rejects(inbox.remove(other, seen[2]), /not found/);
     await inbox.markAllRead(p, 'social');
-    assert.equal((await inbox.unreadCount(p)).unread, 10);
+    const readOrRemoved = new Set(seen.slice(0,2));
+    assert.equal((await inbox.unreadCount(p)).unread, seasons.items.filter(item=>!readOrRemoved.has(item.id)).length);
   });
 
   await t.test('campaigns: opt-in audience, confirmation, pause holds queued rows', async () => {
@@ -243,10 +270,14 @@ test('OS-40 notifications against PostgreSQL', { skip: !dbUrl }, async (t) => {
     await campaigns.transition(campaign.id, 'SCHEDULED');
     await assert.rejects(campaigns.transition(campaign.id, 'ACTIVE', 'wrong'), /confirm/);
     await campaigns.transition(campaign.id, 'ACTIVE', campaign.name);
+    // Two workers may select the same campaign before either commits the first batch.
+    await Promise.all([campaigns.advance(new Date()), campaigns.advance(new Date())]);
     // Advance until the whole audience is queued (other tests' players may exist in the same database).
     for (let i = 0; i < 50 && (await campaigns.get(campaign.id)).status === 'ACTIVE'; i += 1) await campaigns.advance(new Date());
     const rows = await db.pushOutbox.findMany({ where: { campaignId: campaign.id } });
     assert.ok(rows.some((r) => r.playerId === optIn));
+    assert.equal((await campaigns.get(campaign.id)).enqueued, rows.length, 'concurrent workers never double-count a batch');
+    assert.equal(new Set(rows.map((r) => r.playerId)).size, rows.length, 'one outbox row per campaign and player');
     assert.ok(!rows.some((r) => r.playerId === optOut), 'announcements are opt-in');
     await campaigns.transition(campaign.id, 'CANCELLED');
     await push.drain(new Date());

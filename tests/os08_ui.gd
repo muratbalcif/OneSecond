@@ -82,7 +82,7 @@ func _survival_result(tree: SceneTree, check: Callable) -> void:
 	var result := tree.current_scene as MenuScreen
 	check.call(result.is_new_record() and result.run_score == 8 and _has_stat(result, tr("LIVES_CONSUMED") % 3),
 		"Survival results show lives used and evaluate their own record")
-	var again: Button = _button(result, &"ACTION_RESTART")
+	var again: Button = _button(result, &"OS27_PLAY_AGAIN")
 	if again == null:
 		check.call(false, "Survival result exposes Play Again")
 		return

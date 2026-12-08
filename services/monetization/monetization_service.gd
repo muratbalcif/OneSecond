@@ -79,6 +79,7 @@ func _ready() -> void:
 	_catalog = load("res://data/monetization/product_catalog.tres") as MonetizationProductCatalog
 	var admob: AdMobAdProvider = AdMobAdProvider.new() if _ad_config.ads_enabled and AdMobAdProvider.available() else null
 	if admob != null:
+		admob.load_guard = _provider_load_allowed
 		admob.rewards_by_placement = {
 			PLACEMENT_SHOP_BONUS: [RewardedAdService.SHOP_BONUS, int(reward_config.get("shop_bonus_sc"))],
 			PLACEMENT_DAILY_BONUS: [RewardedAdService.DAILY_BONUS, int(reward_config.get("daily_bonus_sc"))],
@@ -118,6 +119,7 @@ func _ready() -> void:
 		CosmeticService.persist_ad_frequency, fullscreen, _reward_request_allowed)
 	rewarded_ads.recover_pending()
 	ad_provider.ad_event.connect(ad_analytics.on_ad_event)
+	ad_analytics.event_logged.connect(_track_reward_result)
 	var raw_entitlements: Variant = saved.get("purchase_entitlements", {})
 	entitlements = EntitlementService.new(raw_entitlements if raw_entitlements is Dictionary else {}, CosmeticService.persist_purchase_entitlements)
 	purchases = PurchaseService.new(purchase_provider, _catalog, entitlements, _verify_purchase, _refresh_verified_entitlements)
@@ -131,6 +133,8 @@ func _ready() -> void:
 	_load_pending_verifications(saved)
 	_update_active_profile()
 	OnlineService.changed.connect(_update_active_profile)
+	OnlineService.live_ad_policy_changed.connect(_apply_live_ad_policy)
+	frequency.apply_live_policy(OnlineService.live_ad_policy())
 	ads_enabled = false
 	purchases_enabled = false
 	consent.changed.connect(_on_consent_changed)
@@ -184,8 +188,60 @@ func can_request_ads() -> bool:
 		and consent != null and consent.ads_may_be_requested()
 
 
+func _apply_live_ad_policy() -> void:
+	if frequency != null:
+		frequency.apply_live_policy(OnlineService.live_ad_policy())
+	if banner_ads != null:
+		banner_ads.on_entitlements_changed()
+	if ad_provider != null and AppState.foreground and can_request_ads() and not _ranked_session_active:
+		ad_provider.resume()
+	availability_changed.emit()
+
+
+func _provider_load_allowed(format: String, placement: String) -> bool:
+	if not AppState.foreground or not can_request_ads() or _ranked_session_active:
+		return false
+	if format == "interstitial":
+		return _ad_config.interstitial_enabled and _live_interstitial_allowed() and forced_ads_allowed()
+	if not _ad_config.rewarded_enabled:
+		return false
+	if not placement.is_empty():
+		return _reward_placement_allowed(placement)
+	for key: String in [PLACEMENT_SHOP_BONUS, PLACEMENT_DAILY_BONUS, PLACEMENT_GAME_OVER_CONTINUE, PLACEMENT_GAME_OVER_DOUBLE_SCORE]:
+		if _reward_placement_allowed(key):
+			return true
+	return false
+
+
+func _live_interstitial_allowed() -> bool:
+	return OnlineService.live_ad_allowed("interstitial_enabled", "result_interstitial")
+
+
+func _reward_placement_allowed(placement: String) -> bool:
+	if _ranked_session_active or (frequency != null and frequency.daily_rewarded_remaining(_utc_day()) <= 0) \
+			or (OnlineService.has_feature("FEATURE_REWARDED_ADS") and not OnlineService.enabled("FEATURE_REWARDED_ADS")):
+		return false
+	match placement:
+		PLACEMENT_GAME_OVER_CONTINUE:
+			return feature_rewarded_continue()
+		PLACEMENT_GAME_OVER_DOUBLE_SCORE:
+			return feature_rewarded_double_score()
+		PLACEMENT_SHOP_BONUS:
+			return shop_bonus_remaining() > 0
+		PLACEMENT_DAILY_BONUS:
+			return daily_bonus_available()
+	return false
+
+
+func _currency_reward_available(placement: String) -> bool:
+	return (not OnlineService.has_feature("FEATURE_REWARDED_ADS") or OnlineService.enabled("FEATURE_REWARDED_ADS")) \
+		and OnlineService.live_ad_allowed(placement, placement) and (OnlineService.player.is_empty() \
+		or not OnlineService.has_feature("FEATURE_ADMOB_SSV") or OnlineService.enabled("FEATURE_ADMOB_SSV"))
+
+
 func _reward_request_allowed(context: AdRequestContext) -> bool:
 	return context != null and can_request_ads() and _ad_config.rewarded_enabled \
+		and _reward_placement_allowed(context.placement_id) \
 		and context.consent_permits_ads and context.foreground and not context.round_active \
 		and not context.purchase_active and not context.fullscreen_active \
 		and fullscreen != null and not fullscreen.is_active()
@@ -289,7 +345,8 @@ func _ads_suppressed_for_onboarding() -> bool:
 
 
 func _banners_may_show() -> bool:
-	return can_request_ads() and not _ads_suppressed_for_onboarding() and not _ranked_session_active
+	return AppState.foreground and can_request_ads() and not _ads_suppressed_for_onboarding() and not _ranked_session_active \
+		and OnlineService.live_ad_allowed("banner_enabled", "menu_banner")
 
 
 func banner_reserved_height() -> int:
@@ -317,7 +374,10 @@ func begin_store_purchase(product_id: String) -> String:
 		return ""
 	_active_product_id = product_id
 	_set_flow(Flow.PURCHASING, product_id)
-	return purchases.begin_purchase(product_id)
+	var request: String = purchases.begin_purchase(product_id)
+	if not request.is_empty():
+		OnlineService.track_analytics("purchase", {"stage":"checkout_started"})
+	return request
 
 
 func restore_store_purchases() -> void:
@@ -499,7 +559,7 @@ func _on_consent_changed() -> void:
 
 func _on_ads_initialized() -> void:
 	ads_enabled = true
-	if interstitial_ads != null:
+	if interstitial_ads != null and _live_interstitial_allowed():
 		interstitial_ads.ensure_loaded(PLACEMENT_GAME_OVER)
 	if banner_ads != null:
 		banner_ads.on_entitlements_changed()
@@ -508,24 +568,27 @@ func _on_ads_initialized() -> void:
 
 func record_run(game_mode: String, eligible: bool) -> void:
 	if SaveService.store.suppress_ads_for_first_run:
+		if eligible and game_mode == "classic":
+			OnlineService.track_analytics("onboarding", {"stage":"first_game_completed"})
+			OnlineService.track_analytics("onboarding", {"stage":"completed"})
 		SaveService.store.suppress_ads_for_first_run = false
 		SaveService.persist()
 		if banner_ads != null:
 			banner_ads.on_entitlements_changed()
 	if frequency != null:
 		frequency.record_completed_run(_utc_day(), game_mode, eligible)
-	if interstitial_ads != null and forced_ads_allowed():
+	if interstitial_ads != null and _live_interstitial_allowed() and forced_ads_allowed():
 		interstitial_ads.ensure_loaded(PLACEMENT_GAME_OVER)
 
 
 func feature_rewarded_continue() -> bool:
-	return _feature_rewarded_gate(bool(_ad_config.feature_rewarded_continue) if _ad_config != null else false,
-		"FEATURE_REWARDED_CONTINUE")
+	return OnlineService.live_ad_allowed("rewarded_continue", "result_continue") \
+		and _feature_rewarded_gate(_ad_config != null and _ad_config.feature_rewarded_continue, "FEATURE_REWARDED_CONTINUE")
 
 
 func feature_rewarded_double_score() -> bool:
-	return _feature_rewarded_gate(bool(_ad_config.feature_rewarded_double_score) if _ad_config != null else false,
-		"FEATURE_REWARDED_DOUBLE_SCORE")
+	return OnlineService.live_ad_allowed("rewarded_double_score", "result_double_score") \
+		and _feature_rewarded_gate(_ad_config != null and _ad_config.feature_rewarded_double_score, "FEATURE_REWARDED_DOUBLE_SCORE")
 
 
 func _feature_rewarded_gate(local_enabled: bool, feature: String) -> bool:
@@ -543,12 +606,12 @@ func _feature_rewarded_gate(local_enabled: bool, feature: String) -> bool:
 
 func note_result_finalized(_game_mode: String) -> void:
 	_result_finalized_for_interstitial = true
-	if interstitial_ads != null and forced_ads_allowed():
+	if interstitial_ads != null and _live_interstitial_allowed() and forced_ads_allowed():
 		interstitial_ads.ensure_loaded(PLACEMENT_GAME_OVER)
 
 
 func show_game_over_interstitial(game_mode: String, natural: bool) -> bool:
-	if interstitial_ads == null or not forced_ads_allowed():
+	if interstitial_ads == null or _ranked_session_active or not _live_interstitial_allowed() or not forced_ads_allowed():
 		return false
 	if not _result_finalized_for_interstitial:
 		return false
@@ -573,7 +636,7 @@ func show_game_over_interstitial(game_mode: String, natural: bool) -> bool:
 
 
 func game_over_rewarded_ready(placement_id: String) -> bool:
-	return can_request_ads() and _ad_config.rewarded_enabled and ad_provider != null \
+	return _reward_placement_allowed(placement_id) and can_request_ads() and _ad_config.rewarded_enabled and ad_provider != null \
 		and ad_provider.is_rewarded_ready(placement_id)
 
 
@@ -617,7 +680,10 @@ func _show_game_over_rewarded(placement_id: String, reward_type: String, session
 	context.ad_ready = true
 	context.fullscreen_active = fullscreen.is_active()
 	context.round_active = false
-	return not rewarded_ads.request_reward(context, reward_type, 1, _utc_day(), Time.get_ticks_msec()).is_empty()
+	var started: bool = not rewarded_ads.request_reward(context, reward_type, 1, _utc_day(), Time.get_ticks_msec()).is_empty()
+	if started:
+		OnlineService.track_analytics("ad_reward", {"stage":"requested"})
+	return started
 
 
 func _grant_rewarded_transaction(transaction: Dictionary) -> bool:
@@ -679,14 +745,15 @@ func _poll_ssv_pending() -> void:
 
 
 func rewarded_ready() -> bool:
-	return can_request_ads() and _ad_config.rewarded_enabled and ad_provider.is_rewarded_ready(PLACEMENT_SHOP_BONUS)
+	return game_over_rewarded_ready(PLACEMENT_SHOP_BONUS)
 
 
 func shop_bonus_remaining() -> int:
-	if rewarded_ads == null:
+	if rewarded_ads == null or not _currency_reward_available("shop_bonus"):
 		return 0
 	var used: int = rewarded_ads.reward_count_today(RewardedAdService.SHOP_BONUS, _utc_day())
-	var own: int = maxi(0, int(load(REWARD_CONFIG_PATH).get("shop_bonus_daily_limit")) - used)
+	var limit: int = OnlineService.live_reward_cap("shop_bonus", int(load(REWARD_CONFIG_PATH).get("shop_bonus_daily_limit")))
+	var own: int = maxi(0, limit - used)
 	return mini(own, currency_rewards_remaining())
 
 
@@ -699,8 +766,8 @@ func currency_rewards_remaining() -> int:
 
 
 func daily_bonus_available() -> bool:
-	return rewarded_ads != null and currency_rewards_remaining() > 0 \
-		and rewarded_ads.reward_count_today(RewardedAdService.DAILY_BONUS, _utc_day()) == 0
+	return rewarded_ads != null and _currency_reward_available("daily_bonus") and currency_rewards_remaining() > 0 \
+		and rewarded_ads.reward_count_today(RewardedAdService.DAILY_BONUS, _utc_day()) < OnlineService.live_reward_cap("daily_bonus", 1)
 
 
 func show_shop_bonus_ad() -> bool:
@@ -718,7 +785,7 @@ func show_daily_bonus_ad() -> bool:
 
 ## "ready", "loading" or "unavailable" for a rewarded placement (drives the localized button states).
 func rewarded_state(placement_id: String) -> String:
-	if ad_provider == null or not can_request_ads() or not _ad_config.rewarded_enabled:
+	if ad_provider == null or not can_request_ads() or not _ad_config.rewarded_enabled or not _reward_placement_allowed(placement_id):
 		return "unavailable"
 	if ad_provider.is_rewarded_ready(placement_id):
 		return "ready"
@@ -726,12 +793,14 @@ func rewarded_state(placement_id: String) -> String:
 
 
 func retry_rewarded(placement_id: String) -> void:
-	if ad_provider != null and can_request_ads():
+	if ad_provider != null and can_request_ads() and _reward_placement_allowed(placement_id):
 		ad_analytics.record("request", "rewarded", placement_id, "RETRY")
 		ad_provider.resume()
 
 
 func _show_currency_reward(placement_id: String, reward_type: String, amount: int) -> bool:
+	if not _reward_placement_allowed(placement_id):
+		return false
 	ad_analytics.record("request", "rewarded", placement_id)
 	if rewarded_ads == null or not can_request_ads() or not _ad_config.rewarded_enabled \
 			or not ad_provider.is_rewarded_ready(placement_id):
@@ -755,7 +824,14 @@ func _show_currency_reward(placement_id: String, reward_type: String, amount: in
 		Time.get_ticks_msec()).is_empty()
 	if not started:
 		ad_analytics.record("blocked", "rewarded", placement_id, "LIMIT_OR_COOLDOWN")
+	else:
+		OnlineService.track_analytics("ad_reward", {"stage":"requested"})
 	return started
+
+
+func _track_reward_result(event: String, params: Dictionary) -> void:
+	if event in ["reward_granted","reward_refused","show_failed"] and params.get("format") == "rewarded" and can_request_ads():
+		OnlineService.track_analytics("ad_reward", {"stage":"result_shown"})
 
 
 func _on_presentation_started(kind: String, _request_id: String) -> void:
@@ -781,6 +857,8 @@ func _on_presentation_finished(kind: String, request_id: String) -> void:
 
 
 func _on_purchase_state_changed(_request_id: String, status: String) -> void:
+	if status == "CANCELLED":
+		OnlineService.track_analytics("purchase", {"stage":"result_shown"})
 	match status:
 		"PENDING":
 			_set_flow(Flow.PENDING, _active_product_id)
@@ -840,6 +918,8 @@ func _log_iap(message: String) -> void:
 
 
 func _set_flow(state: Flow, product_id: String = "") -> void:
+	if state != flow_state and state in [Flow.COMPLETED, Flow.FAILED]:
+		OnlineService.track_analytics("purchase", {"stage":"result_shown"})
 	flow_state = state
 	if not product_id.is_empty():
 		_active_product_id = product_id

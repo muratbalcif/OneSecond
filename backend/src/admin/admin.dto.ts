@@ -33,6 +33,8 @@ export class RangeQuery {
 export class PlayerSearchQuery extends PageQuery {
   @IsOptional() @IsString() @MinLength(2) @MaxLength(120) q?: string;
   @IsOptional() @IsIn(['active', 'suspended', 'deleting']) status?: 'active' | 'suspended' | 'deleting';
+  @IsOptional() @IsIn(['registered', 'guest']) account?: 'registered' | 'guest';
+  @IsOptional() @IsIn(['created_desc', 'created_asc']) sort?: 'created_desc' | 'created_asc';
   @IsOptional() @IsString() @MaxLength(32) league?: string;
   @IsOptional() @IsIn(['android', 'ios', 'web', 'desktop']) platform?: string;
   @IsOptional() @Matches(ISO) registered_from?: string;
@@ -47,11 +49,16 @@ export class PlayerSectionParam {
 }
 
 export class SuspendDto extends Reasoned {
+  @IsOptional() @IsUUID() confirm?: string;
   @IsIn(['TEMPORARY', 'PERMANENT']) kind!: 'TEMPORARY' | 'PERMANENT';
   @IsOptional() @Matches(ISO) ends_at?: string;
 }
 
 export class ReasonDto extends Reasoned {}
+
+export class OptionalReasonDto {
+  @IsOptional() @IsString() @MinLength(3) @MaxLength(500) reason?: string;
+}
 
 export class WalletAdjustDto extends Reasoned {
   @IsInt() @Min(-1_000_000) @Max(1_000_000) amount!: number;
@@ -72,6 +79,10 @@ export class PlayerMessageDto extends Reasoned {
 
 export class NoteDto {
   @IsString() @MinLength(1) @MaxLength(2000) body!: string;
+}
+
+export class ReportNoteDto extends NoteDto {
+  @IsString() @MinLength(3) @MaxLength(500) reason!: string;
 }
 
 export class DeletionReviewDto extends Reasoned {
@@ -148,6 +159,7 @@ export class LimitQuery {
 }
 
 export class ConfigDraftDto {
+  @IsOptional() @IsString() @MinLength(3) @MaxLength(500) reason?: string;
   @IsObject() payload!: Record<string, unknown>;
   @IsOptional() @IsString() @MaxLength(500) note?: string;
   @IsOptional() @IsString() @MaxLength(20) min_client_version?: string;
@@ -196,12 +208,28 @@ export class CampaignTestDto {
   @IsUUID() player_id!: string;
 }
 
+export class AdTransactionsQuery extends PageQuery {
+  @IsOptional() @IsIn(['GRANTED', 'LIMIT_REACHED', 'PENDING']) status?: string;
+  @IsOptional() @IsIn(['shop_bonus', 'daily_bonus']) reward_type?: string;
+  @IsOptional() @IsUUID() player_id?: string;
+  @IsOptional() @Matches(/^[A-Za-z0-9_:.-]{8,128}$/) request_id?: string;
+}
+
+export class OutboxQuery extends PageQuery {
+  @IsOptional() @IsIn(['DEAD', 'BLOCKED', 'EXPIRED', 'SKIPPED', 'CANCELLED', 'PENDING', 'SENDING', 'SENT']) status?: string;
+  @IsOptional() @Matches(/^[A-Za-z0-9_]{2,32}$/) kind?: string;
+  @IsOptional() @IsUUID() campaign_id?: string;
+}
+
 export class CampaignTransitionDto extends Reasoned {
-  @IsIn(['SCHEDULED', 'ACTIVE', 'PAUSED', 'CANCELLED']) status!: string;
+  @IsIn(['SCHEDULED', 'ACTIVE', 'PAUSED', 'CANCELLED', 'EXPIRED']) status!: string;
   @IsOptional() @IsString() @MaxLength(80) confirm?: string;
 }
 
+export const REPORT_PRIORITIES = ['LOW','NORMAL','HIGH','URGENT'] as const;
+
 export class ReportsQuery extends PageQuery {
+  @IsOptional() @IsIn(REPORT_PRIORITIES) priority?: string;
   @IsOptional() @IsString() @MaxLength(32) status?: string;
   @IsOptional() @IsString() @MaxLength(32) category?: string;
   @IsOptional() @IsUUID() target_id?: string;
@@ -210,13 +238,15 @@ export class ReportsQuery extends PageQuery {
 
 class EvidenceRef {
   @IsIn(['RUN', 'DUEL', 'NOTE', 'MESSAGE']) type!: 'RUN' | 'DUEL' | 'NOTE' | 'MESSAGE';
-  @IsString() @MaxLength(64) id!: string;
+  @IsUUID() id!: string;
 }
 
 export class ReportUpdateDto extends Reasoned {
+  @IsOptional() @IsIn(REPORT_PRIORITIES) priority?: string;
+  @IsOptional() @IsUUID() confirm?: string;
   @IsOptional() @IsIn(['PENDING', 'IN_REVIEW', 'ACTIONED', 'DISMISSED']) status?: string;
   @IsOptional() @IsString() @MaxLength(64) assigned_to?: string | null;
-  @IsOptional() @IsString() @MaxLength(1000) resolution?: string;
+  @IsOptional() @IsString() @MaxLength(32) resolution?: string;
   @IsOptional() @IsArray() @ArrayMaxSize(20) @ValidateNested({ each: true }) @Type(() => EvidenceRef) evidence?: EvidenceRef[];
 }
 
@@ -224,11 +254,12 @@ export class AppealsQuery {
   @IsOptional() @IsIn(['PENDING', 'UPHELD', 'OVERTURNED']) status?: string;
 }
 
-export class AppealRecordDto {
+export class AppealRecordDto extends Reasoned {
   @IsString() @MinLength(3) @MaxLength(2000) note!: string;
 }
 
 export class AppealDecisionDto extends Reasoned {
+  @IsUUID() confirm!: string;
   @IsIn(['UPHELD', 'OVERTURNED']) decision!: 'UPHELD' | 'OVERTURNED';
 }
 

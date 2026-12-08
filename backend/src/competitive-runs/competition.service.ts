@@ -5,8 +5,11 @@ import { Config } from '../config/config';
 import { PrismaService } from '../common/prisma.service';
 import { RedisService } from '../common/redis.service';
 import { ApiError } from '../common/http';
+import { retainRisk, scoreOutlier } from './risk';
 import { LeaderboardService } from '../leaderboards/leaderboards.service';
 import { RankedRatingService } from '../ranked/rating.service';
+import { ManagedChallengeService } from '../challenges/managed.service';
+import type { ManagedRules } from '../challenges/managed-rules';
 import { DailyChallengeService } from '../challenges/daily.service';
 import { SeasonsService } from '../seasons/seasons.service';
 import { DuelsService } from '../social/duels.service';
@@ -37,7 +40,8 @@ export class CompetitionService {
     private readonly redis: RedisService, private readonly leaderboards: LeaderboardService,
     private readonly ratings: RankedRatingService, private readonly daily: DailyChallengeService,
     private readonly seasons: SeasonsService,
-    @Inject(forwardRef(() => DuelsService)) private readonly duels: DuelsService) {}
+    @Inject(forwardRef(() => DuelsService)) private readonly duels: DuelsService,
+    private readonly managed: ManagedChallengeService) {}
 
   async issue(playerId: string, cfg: RunConfig, seed?: string, db: Prisma.TransactionClient = this.db) {
     this.config.require(cfg.mode_id === 'duel' ? 'FEATURE_DUELS'
@@ -114,6 +118,30 @@ export class CompetitionService {
     return payload;
   }
 
+  async issueManaged(playerId: string, id: string, input: {client_version:string;practice?:boolean;idempotency_key:string}) {
+    await this.redis.rate('competitive-start',playerId,12);
+    const now = new Date();
+    const practice = input.practice === true;
+    const run = await this.db.$transaction(async tx => {
+      const {row,replay,seed} = await this.managed.admit(tx,id,playerId,input.client_version,practice,input.idempotency_key,now);
+      if (replay) return replay;
+      const rules = row.rules as unknown as ManagedRules;
+      const cfg: RunConfig = {mode_id:'managed',challenge_id:id, duration_ms:rules.duration_ms,
+        ruleset_version:RANKED_CATALOG_VERSION,client_version:input.client_version,capability_partition:'one_handed',
+        assistance_partition:'standard',managed:{version:row.version,games:rules.games,rounds:rules.rounds,practice}};
+      const p = `managed:${id}:v${row.version}:${practice ? 'practice' : 'official'}`;
+      const created = await tx.competitiveRun.create({data:{playerId,seed:seed!,partition:p,config:cfg as unknown as Prisma.InputJsonValue,
+        issuedAt:now,expiresAt:new Date(Math.min(row.endsAt.valueOf(),now.valueOf()+30*60_000)),status:'PENDING'}});
+      if (!practice) await tx.managedChallengeAttempt.create({data:{challengeId:id,playerId,runId:created.id,
+        version:row.version,idempotencyKey:input.idempotency_key}});
+      return created;
+    });
+    const cfg = run.config as unknown as RunConfig;
+    return {run_id:run.id,seed:run.seed,config:cfg,status:run.status,expires_at:run.expiresAt,ruleset_version:RANKED_CATALOG_VERSION,
+      ticket:this.sign(run.id,playerId,run.seed,run.partition,run.expiresAt),practice:cfg.managed!.practice,
+      rounds:Array.from({length:cfg.managed!.rounds},(_,index)=>rankedChallenge(run.seed,index+1,cfg.managed!.games,cfg.duration_ms))};
+  }
+
   async begin(playerId: string, runId: string, ticket: string) {
     await this.redis.rate('competitive-begin', playerId, 20);
     const run = await this.find(playerId, runId);
@@ -148,13 +176,20 @@ export class CompetitionService {
     this.requireMode(run.config);
     this.verify(run, input.ticket);
     const cfg = run.config as unknown as RunConfig;
-    if (cfg.mode_id !== 'ranked' && cfg.mode_id !== 'daily') {
+    if (cfg.mode_id !== 'ranked' && cfg.mode_id !== 'daily' && cfg.mode_id !== 'managed') {
       throw new ApiError(400, 'UNSUPPORTED_RULESET', 'The competitive run request could not be processed.');
     }
     if (run.submissionKey === input.idempotency_key && run.receipt) return run.receipt;
     if (!OPEN_STATUSES.includes(run.status as typeof OPEN_STATUSES[number])) {
       if (run.submissionKey === input.idempotency_key) return run.receipt;
       throw new ApiError(409, 'TICKET_USED', 'The competitive run request could not be processed.');
+    }
+
+    if (cfg.mode_id === 'managed') {
+      const receipt = {run_id:run.id,status:'ABANDONED',penalty_applied:false};
+      await this.db.competitiveRun.updateMany({where:{id:run.id,status:{in:[...OPEN_STATUSES]}},
+        data:{status:'ABANDONED',receipt,submissionKey:input.idempotency_key}});
+      return (await this.find(playerId,runId)).receipt;
     }
 
     const officialDaily = cfg.mode_id === 'daily' && !isDailyPractice(cfg);
@@ -318,6 +353,9 @@ export class CompetitionService {
     this.verify(run, input.ticket);
     const cfg = run.config as unknown as RunConfig;
     const expectedRuleset = isCatalogMode(cfg) ? RANKED_CATALOG_VERSION : 1;
+    if (Number.isSafeInteger(input.ruleset_version) && input.ruleset_version !== expectedRuleset) {
+      await retainRisk(this.db,run.id,'CONFIG_VERSION_MISMATCH',{expected:expectedRuleset,received:input.ruleset_version});
+    }
     if (!/^[a-zA-Z0-9_-]{8,96}$/.test(input.idempotency_key ?? '') || !Array.isArray(input.rounds)
       || input.rounds.length > CHUNK_SIZE || input.ruleset_version !== expectedRuleset) {
       throw new ApiError(400, 'INVALID_SUBMISSION', 'The competitive run request could not be processed.');
@@ -325,6 +363,7 @@ export class CompetitionService {
     if (!OPEN_STATUSES.includes(run.status as typeof OPEN_STATUSES[number])
       && run.status !== 'ABANDONED') {
       if (run.submissionKey === input.idempotency_key) return run.receipt;
+      await retainRisk(this.db,run.id,'DUPLICATE_SUBMISSION',{previous_status:run.status});
       throw new ApiError(409, 'TICKET_USED', 'The competitive run request could not be processed.');
     }
     // Allow resume submit during network-abandon grace when ticket still valid.
@@ -338,6 +377,7 @@ export class CompetitionService {
       await this.markExpired(run);
       throw new ApiError(409, 'TICKET_EXPIRED', 'The competitive run request could not be processed.');
     }
+    if (cfg.mode_id === 'managed' && run.status !== 'STARTED') throw new ApiError(409,'TICKET_USED','Start the challenge attempt before submitting.');
     const rounds = [...((run.evidence as unknown as ChunkLog | null)?.rounds ?? []), ...input.rounds];
     const verified = replay(cfg, run.seed, rounds, input);
     const sinceIssue = Date.now() - run.issuedAt.getTime();
@@ -363,8 +403,27 @@ export class CompetitionService {
         if (latest?.submissionKey === input.idempotency_key) return latest.receipt;
         throw new ApiError(409, 'TICKET_USED', 'The competitive run request could not be processed.');
       }
+      if (!eligible || automated) {
+        const firstInputs = rounds.flatMap(round=>Number.isFinite(round?.inputs?.[0]?.at_ms) ? [round.inputs[0]!.at_ms] : []);
+        const summary = {rounds:rounds.length,sub_40_ms:firstInputs.filter(ms=>ms>=0 && ms<40).length,
+          server_elapsed_ms:sinceIssue,reported_duration_ms:input.session_duration_ms};
+        await retainRisk(db,run.id,!verified ? 'INVALID_EVIDENCE' : automated ? 'ABNORMAL_REACTION' : 'IMPOSSIBLE_DURATION',summary);
+        const recent = await db.competitiveRun.findMany({where:{playerId,status:{in:['REJECTED','REVIEW_REQUIRED']},
+          issuedAt:{gte:new Date(Date.now()-7*86_400_000)}},orderBy:{issuedAt:'desc'},select:{id:true},take:3});
+        if (recent.length===3) await retainRisk(db,run.id,'REPEATED_REJECTIONS',{minimum_runs:3,window_days:7});
+      } else if (cfg.mode_id==='ranked') {
+        const baseline = await db.competitiveScore.findMany({where:{playerId,partition:run.partition},
+          orderBy:{acceptedAt:'desc'},select:{score:true},take:40});
+        const outlier = scoreOutlier(baseline.map(row=>row.score),verified!.score);
+        if (outlier) await retainRisk(db,run.id,'SCORE_OUTLIER',outlier);
+      }
       const practice = isDailyPractice(cfg);
-      if (status === 'ACCEPTED' && cfg.mode_id === 'duel') {
+      if (cfg.mode_id === 'managed') {
+        receipt.practice = cfg.managed!.practice;
+        receipt.qualified = status === 'ACCEPTED' && !cfg.managed!.practice
+          && await this.managed.qualifyingCompletion(db,run.id,verified!.score);
+        await db.competitiveRun.update({where:{id:run.id},data:{receipt:receipt as Prisma.InputJsonValue}});
+      } else if (status === 'ACCEPTED' && cfg.mode_id === 'duel') {
         const stats = matchStatsFromRounds(rounds);
         await this.duels.recordAcceptedRun(db, playerId, cfg.challenge_id!, run.id, verified!.score, stats);
         receipt.stats = stats;
@@ -408,12 +467,22 @@ export class CompetitionService {
         await db.competitiveRun.update({ where: { id: run.id }, data: { receipt: receipt as Prisma.InputJsonValue } });
       }
       return receipt;
-    }, { isolationLevel: 'Serializable' }).then(async (result) => {
+    }, { isolationLevel: 'Serializable' }).catch(async (error:unknown) => {
+      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code==='P2034') {
+        const latest = await this.db.competitiveRun.findUnique({where:{id:run.id},select:{status:true,submissionKey:true,receipt:true}});
+        if (latest?.submissionKey && latest.submissionKey===input.idempotency_key) return latest.receipt;
+        if (latest?.submissionKey) {
+          await retainRisk(this.db,run.id,'DUPLICATE_SUBMISSION',{previous_status:latest.status});
+          throw new ApiError(409,'TICKET_USED','The competitive run request could not be processed.');
+        }
+      }
+      throw error;
+    }).then(async (result) => {
       if (result && (result as { status?: string }).status === 'ACCEPTED' && cfg.mode_id === 'duel') {
         await this.duels.resolveIfReady(cfg.challenge_id!);
       }
       if (result && (result as { status?: string }).status === 'ACCEPTED' && cfg.mode_id !== 'duel'
-        && !isDailyPractice(cfg)) {
+        && cfg.mode_id !== 'managed' && !isDailyPractice(cfg)) {
         await this.leaderboards.invalidatePartition(run.partition);
         if (cfg.mode_id === 'ranked') {
           const seasonId = typeof cfg.season_id === 'string' ? cfg.season_id : null;
@@ -497,6 +566,7 @@ export class CompetitionService {
 
   private requireMode(config: unknown) {
     const mode = (config as RunConfig).mode_id;
+    if (mode === 'managed') return;
     this.config.require(mode === 'duel' ? 'FEATURE_DUELS'
       : mode === 'daily' ? 'FEATURE_ONLINE_DAILY_CHALLENGES' : 'FEATURE_RANKED_PLAY');
   }

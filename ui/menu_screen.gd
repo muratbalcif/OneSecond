@@ -191,6 +191,8 @@ func _build_game_over() -> void:
 		return
 	content.add_theme_constant_override("separation", 12)
 	_result_session = ResultSessionService.active
+	if _result_session != null and (_result_session.result_token != result_token or _result_session.raw_score != run_score):
+		_result_session = null
 	if _result_session == null:
 		_result_session = ResultSession.new()
 		_result_session.raw_score = run_score
@@ -238,6 +240,12 @@ func _build_game_over() -> void:
 		var reaction: String = "—" if run_performance.average_reaction_ms < 0 else tr("OS27_REACTION_MS") % run_performance.average_reaction_ms
 		stats.append({"icon": "st_stopwatch", "value": reaction, "label": "OS27_AVG_REACTION", "tone": ArenaPremiumTheme.GM_CYAN})
 		GameResultLayout.stats_row(details, stats)
+		for stat: Array in _mode_stats(_result_session.mode_id):
+			var stat_label := ArenaPremiumTheme.label(details, tr(stat[0]) % stat[1], 13, ArenaPremiumTheme.GM_TEXT_MUTED)
+			stat_label.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+			stat_label.accessibility_name = stat_label.text
+			stat_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			details.add_child(stat_label)
 		var rewards: Array[Dictionary] = []
 		if run_performance.progression_xp > 0:
 			rewards.append({"icon": "st_play", "value": "+%d XP" % run_performance.progression_xp, "label": "OS27_XP_EARNED", "tone": ArenaPremiumTheme.GM_MINT, "ratio": 1.2})
@@ -287,6 +295,7 @@ func _build_rewarded_actions(parent: Container) -> void:
 	_rewarded_box.add_theme_constant_override("separation", ArenaPremiumTheme.px(8))
 	parent.add_child(_rewarded_box)
 	_fill_rewarded_actions()
+	OnlineService.live_ad_policy_changed.connect(_on_rewarded_policy_changed)
 	# Ready/loading/unavailable follow the ad lifecycle without rebuilding the whole result screen.
 	var provider: AdProvider = MonetizationService.ad_provider
 	if provider != null and not provider.ad_event.is_connected(_on_rewarded_ad_event):
@@ -310,6 +319,12 @@ func _fill_rewarded_actions() -> void:
 		GameResultLayout.rewarded_action(_rewarded_box, "OS27_WATCH_DOUBLE",
 			tr("OS27_DOUBLE_BODY") % [_result_session.raw_score, _result_session.raw_score * 2], Color("#F5B70A"),
 			_on_double_ad, state == "ready", state == "loading", retry)
+	_rewarded_box.visible = _rewarded_box.get_child_count() > 0
+
+
+func _on_rewarded_policy_changed() -> void:
+	if not _reward_busy:
+		_fill_rewarded_actions()
 
 
 func _on_rewarded_ad_event(result: AdResult) -> void:

@@ -1,18 +1,16 @@
-extends SceneTree
+extends RefCounted
+
+var _tree: SceneTree
 
 
-func _initialize() -> void:
-	call_deferred("_run")
-
-
-func _run() -> void:
+func run(runner: Node, check: Callable) -> void:
+	_tree = runner.get_tree()
 	var failures: Array[String] = []
 	var catalog: CosmeticCatalog = load("res://data/cosmetics/catalog.tres") as CosmeticCatalog
 	if catalog == null:
-		printerr("OS-29: catalog missing")
-		quit(1)
+		check.call(false, "OS-29: catalog missing")
 		return
-	var cosmetics: Node = root.get_node_or_null("/root/CosmeticService")
+	var cosmetics: Node = _tree.root.get_node_or_null("/root/CosmeticService")
 	if cosmetics == null:
 		failures.append("CosmeticService autoload missing")
 	var offer_ids := PackedStringArray()
@@ -69,16 +67,16 @@ func _run() -> void:
 	var wallet_before: int = int(cosmetics.wallet_balance()) if cosmetics != null else -1
 	var loadout_before: Dictionary = cosmetics.loadout.to_dictionary() if cosmetics != null else {}
 	var dialog := ProductPreviewDialog.new()
-	root.add_child(dialog)
-	await process_frame
+	_tree.root.add_child(dialog)
+	await _tree.process_frame
 	var theme_item: CosmeticDefinition = catalog.get_item("theme_cyberpunk")
 	dialog.open_cosmetic(theme_item, false, false, true)
-	await process_frame
+	await _tree.process_frame
 	var effect_item: CosmeticDefinition = catalog.get_item("effect_electric")
 	dialog.open_cosmetic(effect_item, false, false, true)
-	await process_frame
+	await _tree.process_frame
 	dialog.close()
-	await process_frame
+	await _tree.process_frame
 	# Full coverage: every offer mounts a dedicated renderer (no bare-icon fallback).
 	for item: CosmeticDefinition in catalog.all_items():
 		dialog.open_cosmetic(item, false, false, true)
@@ -87,7 +85,7 @@ func _run() -> void:
 			failures.append("no preview renderer: %s" % item.cosmetic_id)
 		if item.category == CosmeticDefinition.Category.SOUND and SoundPreviewRenderer.available_events(item.cosmetic_id).is_empty():
 			failures.append("sound pack has no playable events: %s" % item.cosmetic_id)
-		await process_frame
+		await _tree.process_frame
 		if renderer is EffectPreviewRenderer:
 			var effect_renderer := renderer as EffectPreviewRenderer
 			effect_renderer.replay()
@@ -106,7 +104,7 @@ func _run() -> void:
 		secondary.pressed.emit()
 		if dialog.get("_offer_id") != bundle.bundle_id:
 			failures.append("back to bundle failed: %s" % bundle.bundle_id)
-		await process_frame
+		await _tree.process_frame
 	for product: PurchaseProduct in products.products:
 		dialog.open_iap(product.product_id)
 		var action: ArcadeButton = dialog.get("_action")
@@ -116,9 +114,9 @@ func _run() -> void:
 		# No store in headless tests: the price must show unavailable, never a made-up amount.
 		if product.product_id.begins_with("onesecond_coins_") and (not action.disabled or action.text != dialog.tr("MONETIZATION_PRICE_UNAVAILABLE")):
 			failures.append("coin pack shows price without store: %s" % product.product_id)
-		await process_frame
+		await _tree.process_frame
 	dialog.close()
-	await process_frame
+	await _tree.process_frame
 	if dialog.get("_active_renderer") != null or (dialog.get("_preview_host") as Control).get_child_count() != 0:
 		failures.append("preview state not cleared on close")
 	_check_dynamic_keys(catalog, products, failures)
@@ -139,12 +137,12 @@ func _run() -> void:
 			failures.append("sound_event_stream helper failed")
 	var scene: PackedScene = load("res://scenes/cosmetic_shop.tscn") as PackedScene
 	var screen: Control = scene.instantiate() as Control
-	root.add_child(screen)
-	await process_frame
+	_tree.root.add_child(screen)
+	await _tree.process_frame
 	var shop_preview: ProductPreviewDialog = screen.get("_preview_dialog")
 	shop_preview.open_cosmetic(catalog.get_item("theme_sunset"), false, false, true)
 	(shop_preview.get("_action") as ArcadeButton).pressed.emit()
-	await process_frame
+	await _tree.process_frame
 	if shop_preview.visible or not (screen.get("_dialog") as Control).visible:
 		failures.append("buy from preview must show the confirmation sheet above the shop")
 	(screen.get("_dialog") as Control).hide()
@@ -158,12 +156,12 @@ func _run() -> void:
 	dialog.queue_free()
 	screen.queue_free()
 	ShopProductIcons.clear_cache()
-	await process_frame
-	await process_frame
+	await _tree.process_frame
+	await _tree.process_frame
 	print("OS-29 shop preview: %d offers, %d unique icons, %d failures" % [offer_ids.size(), hashes.size(), failures.size()])
 	for failure: String in failures:
 		printerr("FAIL: %s" % failure)
-	quit(1 if not failures.is_empty() else 0)
+	check.call(failures.is_empty(), "OS-29 shop preview")
 
 
 func _check_dynamic_keys(catalog: CosmeticCatalog, products: MonetizationProductCatalog, failures: Array[String]) -> void:
@@ -189,7 +187,7 @@ func _check_dynamic_keys(catalog: CosmeticCatalog, products: MonetizationProduct
 func _check_card_tap(failures: Array[String]) -> void:
 	var card := ShopProductCard.new()
 	card.size = Vector2(300, 400)
-	root.add_child(card)
+	_tree.root.add_child(card)
 	var opened: Array[int] = [0]
 	card.preview_requested.connect(func() -> void: opened[0] += 1)
 	card.call("_on_gui_input", _click(Vector2(50, 50), true))

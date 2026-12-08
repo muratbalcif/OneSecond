@@ -5378,3 +5378,357 @@ msgstr "You're already friends."
 
 msgid "OS44_DUEL_ALREADY_ACTIVE"
 msgstr "You already have an active duel with this player."
+
+msgid "OS10_ACCEPT"
+msgstr "Accept"
+
+msgid "OS10_ADD_FRIEND"
+msgstr "Add Friend"
+
+msgid "OS10_ALLOW_REQUESTS"
+msgstr "Allow friend requests"
+
+msgid "OS10_BLOCK"
+msgstr "Block"
+
+msgid "OS10_BLOCKED"
+msgstr "Blocked players"
+
+msgid "OS10_DECLINE"
+msgstr "Decline"
+
+msgid "OS10_INCOMING"
+msgstr "Incoming"
+
+msgid "OS10_OUTGOING"
+msgstr "Sent"
+
+msgid "OS10_REMOVE_FRIEND"
+msgstr "Remove Friend"
+
+msgid "OS10_REPORT"
+msgstr "Report"
+
+msgid "OS10_REPORT_DETAILS"
+msgstr "What happened?"
+
+msgid "OS10_SEARCH"
+msgstr "Search"
+
+msgid "OS10_SEND_REPORT"
+msgstr "Send Report"
+
+msgid "OS10_UNBLOCK"
+msgstr "Unblock"
+
+msgid "OS10_REMATCH"
+msgstr "Rematch"
+
+msgid "OS10_DUEL_UNAVAILABLE"
+msgstr "This duel is no longer available."
+
+msgid "OS10_TICKET_INVALID"
+msgstr "This game could not be started. Please try again."
+
+msgid "OS45_CONFIRM_BLOCK"
+msgstr "Block %s? They won't be able to find you, add you or challenge you."
+
+msgid "OS45_CONFIRM_REMOVE"
+msgstr "Remove %s from your friends?"
+
+msgid "OS45_DAYS_SHORT"
+msgstr "%d d"
+
+msgid "OS45_HOURS_SHORT"
+msgstr "%d h"
+
+msgid "OS45_MINUTES_SHORT"
+msgstr "%d min"
+
+msgid "OS45_LAST_SEEN"
+msgstr "Last seen %s ago"
+
+msgid "OS45_EMPTY_FRIENDS_HINT"
+msgstr "Search a username or friend code above to add your first friend."
+
+msgid "OS45_EMPTY_INCOMING"
+msgstr "No incoming requests"
+
+msgid "OS45_EMPTY_OUTGOING"
+msgstr "No sent requests"
+
+msgid "OS45_EMPTY_REQUESTS_HINT"
+msgstr "Requests appear here when you or other players send them."
+
+msgid "OS45_FRIENDS_RANKING"
+msgstr "Friends ranking"
+
+msgid "OS45_FRIENDS_SUBTITLE"
+msgstr "Add friends, manage requests and challenge them."
+
+msgid "OS45_FRIEND_CODE"
+msgstr "Friend Code"
+
+msgid "OS45_FRIEND_CODE_INFO"
+msgstr "Share this code or your username. Friends can paste either into search to add you."
+
+msgid "OS45_FULL_LEADERBOARD"
+msgstr "Full leaderboards"
+
+msgid "OS45_GOT_IT"
+msgstr "Got it"
+
+msgid "OS45_LEVEL_SHORT"
+msgstr "Lv. %d"
+
+msgid "OS45_MORE_ACTIONS"
+msgstr "More actions"
+
+msgid "OS45_MY_FRIENDS"
+msgstr "My Friends"
+
+msgid "OS45_NO_BLOCKED"
+msgstr "You haven't blocked anyone."
+
+msgid "OS45_PENDING_COUNT"
+msgstr "%d pending requests"
+
+msgid "OS45_REPORT_PROMPT"
+msgstr "Report %s to the moderation team."
+
+msgid "OS45_REPORT_SENT"
+msgstr "Report sent. Thank you."
+
+msgid "OS45_REQUEST_SENT"
+msgstr "Request Sent"
+
+msgid "OS45_SAVED"
+msgstr "Saved"
+
+msgid "OS45_SEARCH_RESULTS"
+msgstr "Search Results"
+
+msgid "OS45_STATS_HIDDEN"
+msgstr "This player keeps their statistics private."
+
+msgid "OS45_STAT_ACCURACY"
+msgstr "Accuracy"
+
+msgid "OS45_STAT_BEST_SCORE"
+msgstr "Best score"
+
+msgid "OS45_STAT_HIGHEST_LEAGUE"
+msgstr "Highest league"
+
+msgid "OS45_STAT_RANKED_GAMES"
+msgstr "Ranked games"
+
+msgid "OS45_TAB_RANKING"
+msgstr "Ranking"
+
+msgid "OS45_YOUR_PROFILE"
+msgstr "Your Profile"
+
+msgid "CHOOSE_BIGGEST_NUMBER"
+msgstr "Tap the biggest number"
+
+msgid "EVEN_OR_ODD"
+msgstr "Even or odd?"
+
+msgid "ANSWER_EVEN"
+msgstr "Even"
+
+msgid "ANSWER_ODD"
+msgstr "Odd"
+
+msgid "TRUE_OR_FALSE"
+msgstr "True or false?"
+
+msgid "ANSWER_TRUE"
+msgstr "True"
+
+msgid "ANSWER_FALSE"
+msgstr "False"
+
+msgid "MATCH_SHADOW"
+msgstr "Match the shadow"
+
+msgid "FIND_CHANGED"
+msgstr "Which one changed?"
+
+msgid "COUNT_FLASHES"
+msgstr "How many flashes?"
+
+msgid "FOLLOW_EYES"
+msgstr "Swipe where the eyes look"
+
+msgid "SORT_FOOD"
+msgstr "Fruit ←  ·  Vegetable →"
+
+msgid "SORT_COLOR"
+msgstr "Swipe the ball to its color"
+
+msgid "STOP_THE_BAR"
+msgstr "Stop in the zone — it bounces!"
+
+msgid "CATCH_FALLING"
+msgstr "Tap when it's on the line"
+
+msgid "TAP_IF_MATCH"
+msgstr "Tap only if the word matches its color"
+
+msgid "FOOD_APPLE"
+msgstr "Apple"
+
+msgid "FOOD_BANANA"
+msgstr "Banana"
+
+msgid "FOOD_CHERRY"
+msgstr "Cherry"
+
+msgid "FOOD_GRAPE"
+msgstr "Grape"
+
+msgid "FOOD_CARROT"
+msgstr "Carrot"
+
+msgid "FOOD_POTATO"
+msgstr "Potato"
+
+msgid "FOOD_ONION"
+msgstr "Onion"
+
+msgid "FOOD_PEPPER"
+msgstr "Pepper"
+
+msgid "OS43D_DIAGNOSTICS"
+msgstr "LiveOps diagnostics"
+
+msgid "OS43D_LAST_FETCH"
+msgstr "Last successful fetch · %s"
+
+msgid "OS43D_MINIGAMES_STATUS"
+msgstr "Mini games · version %d · %s"
+
+msgid "OS43D_ADS_STATUS"
+msgstr "Ad policy · version %d · %s"
+
+msgid "OS43D_FLAGS_STATUS"
+msgstr "Effective feature flags · %s"
+
+msgid "OS43D_VALIDATION"
+msgstr "Validation"
+
+msgid "OS43D_NO_ERRORS"
+msgstr "No validation errors"
+
+msgid "OS43D_NETWORK"
+msgstr "Server"
+
+msgid "OS43D_CACHE"
+msgstr "Offline cache"
+
+msgid "OS43D_BUNDLED"
+msgstr "Bundled defaults"
+
+msgid "OS43D_UNKNOWN"
+msgstr "Unavailable"
+
+msgid "OS43D_ENABLED"
+msgstr "Enabled"
+
+msgid "OS43D_DISABLED"
+msgstr "Disabled"
+
+msgid "OS43D_SCHEMA"
+msgstr "Unsupported configuration schema"
+
+msgid "OS43D_INVALID_FLAGS"
+msgstr "Invalid feature flags"
+
+msgid "OS43D_INVALID_DOMAIN"
+msgstr "Invalid publication"
+
+msgid "OS43D_CLIENT_VERSION"
+msgstr "Requires a different client version"
+
+msgid "OS43D_STALE_VERSION"
+msgstr "Ignored a stale or conflicting version"
+
+msgid "OS43D_INVALID_CACHE"
+msgstr "Invalid configuration cache"
+
+msgid "OS43D_INVALID_GAMES"
+msgstr "Invalid mini-game policy"
+
+msgid "OS43D_EMPTY_CATALOG"
+msgstr "Too few playable mini games"
+
+msgid "OS43D_INVALID_ADS"
+msgstr "Invalid or unsafe ad policy"
+
+msgid "OS43D_FETCH_FAILED"
+msgstr "Could not refresh configuration"
+
+msgid "CHALLENGE_CLOSED"
+msgstr "This challenge is closed."
+
+msgid "CHALLENGE_CLIENT_VERSION"
+msgstr "Update Reflex Rush to play this challenge."
+
+msgid "CHALLENGE_INELIGIBLE"
+msgstr "You do not meet the eligibility rules for this challenge."
+
+msgid "CHALLENGE_ATTEMPT_LIMIT"
+msgstr "You have used all official attempts."
+
+msgid "CHALLENGE_FULL"
+msgstr "This challenge has reached its participant limit."
+
+msgid "CHALLENGE_NOT_FOUND"
+msgstr "Challenge not found."
+
+msgid "AI_CLIENT_VERSION"
+msgstr "Update Reflex Rush to play this AI Battle."
+
+msgid "ANALYTICS_INVALID"
+msgstr "The analytics batch is invalid."
+
+msgid "ANALYTICS_TOO_LARGE"
+msgstr "The analytics batch is too large."
+
+msgid "OS43G2_CONSENT"
+msgstr "Share optional analytics"
+
+msgid "OS43G2_CONSENT_DETAIL"
+msgstr "Help improve Reflex Rush with gameplay and app usage data. Turning this off clears unsent events."
+
+msgid "OS43G2_DIAGNOSTICS"
+msgstr "Analytics diagnostics"
+
+msgid "OS43G2_CONSENT_STATE"
+msgstr "Sharing: %s"
+
+msgid "OS43G2_SERVER_STATE"
+msgstr "Server collection: %s"
+
+msgid "OS43G2_QUEUE_STATE"
+msgstr "Queued: %d · Discarded: %d"
+
+msgid "OS43G2_RETRY_STATE"
+msgstr "Retry delay: %d s"
+
+msgid "OS43G2_LAST_ACK"
+msgstr "Last acknowledged batch: %s"
+
+msgid "OS43G2_IDLE"
+msgstr "Waiting for events"
+
+msgid "OS43G2_ACKNOWLEDGED"
+msgstr "Batch acknowledged"
+
+msgid "OS43G2_REJECTED"
+msgstr "Server rejected an event batch"
+
+msgid "OS43G2_RETRY"
+msgstr "Waiting to retry"

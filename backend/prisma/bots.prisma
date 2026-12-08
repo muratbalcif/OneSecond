@@ -11,6 +11,7 @@ model BotPlayer {
   preferredGameMode  String     @db.VarChar(24)
   scoreMultiplier    Float      @default(1.0)
   ratingPoints       Int        @default(1000)
+  retiredAt          DateTime?
   active             Boolean    @default(true)
   createdAt          DateTime   @default(now())
   updatedAt          DateTime   @updatedAt
@@ -35,7 +36,7 @@ model BotScore {
   createdAt    DateTime  @default(now())
 
   @@unique([botId, partition, periodKind, periodKey])
-  @@index([partition, periodKind, periodKey, score(sort: Desc)])
+  @@index([partition, periodKind, periodKey, score(sort: Desc)], map: "BotScore_partition_period_score_idx")
   @@index([botId, updatedAt])
 }
 

@@ -96,6 +96,25 @@ test('live config: minigames validation refuses unknown games, bad ranges and em
   assert.deepEqual(validate('minigames', []), ['PAYLOAD_NOT_OBJECT']);
 });
 
+test('OS-43E.1 live config: notification policy, templates and ad payouts', () => {
+  assert.deepEqual(validate('notifications', { max_daily_reminders: 1, min_interval_hours: 12, automations: { RETENTION_DAY_30: false } }), []);
+  assert.ok(validate('notifications', { max_daily_reminders: 99 }).includes('MAX_DAILY_REMINDERS_RANGE'));
+  assert.ok(validate('notifications', { automations: { CAMPAIGN_ANNOUNCEMENT: false } }).includes('UNKNOWN_AUTOMATION:CAMPAIGN_ANNOUNCEMENT'));
+  assert.ok(validate('notifications', { quiet_hours_start: 0 }).some((e) => e.includes('UNKNOWN_FIELD')));
+  assert.deepEqual(validate('templates', { overrides: { RANK_PROMOTION: { en: 'You made it to {league}!', tr: '{league} ligindesin!' } } }), []);
+  assert.ok(validate('templates', { overrides: { RANK_PROMOTION: { en: 'Hi {name}', tr: 'Selam' } } }).includes('RANK_PROMOTION:EN_UNKNOWN_VARIABLE:name'));
+  assert.ok(validate('templates', { overrides: { SEASON_STARTED: { en: 'Go to https://evil.example', tr: 'x' } } }).includes('SEASON_STARTED:EN_UNSAFE_TEXT'));
+  assert.ok(validate('templates', { overrides: { SEASON_STARTED: { en: 'www.x.co', tr: 'x' } } }).includes('SEASON_STARTED:EN_UNSAFE_TEXT'));
+  assert.ok(validate('templates', { overrides: { SEASON_STARTED: { en: 'x'.repeat(161), tr: 'x' } } }).includes('SEASON_STARTED:EN_TOO_LONG'));
+  assert.ok(validate('templates', { overrides: { SEASON_STARTED: { en: 'Only English' } } }).includes('SEASON_STARTED:TR_REQUIRED'));
+  assert.ok(validate('templates', { overrides: { SUPPORT_MESSAGE: { en: 'x', tr: 'y' } } }).includes('UNKNOWN_TEMPLATE:SUPPORT_MESSAGE'));
+  assert.ok(validate('templates', { overrides: { SEASON_STARTED: { en: 'x', tr: 'y', title: 'z' } } }).some((e) => e.includes('UNKNOWN_FIELD')));
+  assert.deepEqual(validate('ads', { rewarded_amounts: { shop_bonus: 10 }, kill_switch: true }), []);
+  assert.ok(validate('ads', { rewarded_amounts: { shop_bonus: 26 } }).includes('SHOP_BONUS_AMOUNT_ABOVE_SERVER_CAP'));
+  assert.ok(validate('ads', { rewarded_amounts: { shop_bonus: 0 } }).includes('SHOP_BONUS_AMOUNT_ABOVE_SERVER_CAP'));
+  assert.ok(validate('ads', { rewarded_amounts: { jackpot: 1 } }).includes('UNKNOWN_REWARD_TYPE:jackpot'));
+});
+
 test('live config: ads may only get stricter than the OS-39 safety floors', () => {
   assert.deepEqual(validate('ads', { interstitial_min_interval_seconds: 300, interstitial_max_per_day: 6, banner_enabled: false }), []);
   assert.ok(validate('ads', { interstitial_min_interval_seconds: 30 }).some((e) => e.includes('SAFETY_FLOOR')));

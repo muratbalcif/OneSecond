@@ -20,7 +20,7 @@ function harness(db, flags = {}) {
     async rate() {},
     client: {
       async incr() { return 1; }, async expire() { return 1; }, async set() { return 'OK'; },
-      async del() { return 1; }, async get() { return null; }, async mGet(k) { return k.map(() => null); },
+      async eval() { return 1; }, async del() { return 1; }, async get() { return null; }, async mGet(k) { return k.map(() => null); },
     },
   };
   const competition = new CompetitionService(db, config, redis,

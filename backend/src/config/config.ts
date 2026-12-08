@@ -1,3 +1,4 @@
+import type { AiPolicy, BotPolicy } from './competition-policy';
 import { Injectable } from '@nestjs/common';
 import { readFileSync } from 'node:fs';
 import { ApiError } from '../common/http';
@@ -71,6 +72,9 @@ export class Config {
       return v.toLowerCase();
     });
   /** Runtime kill switches published through live config (can only turn an env-enabled feature off). */
+  botPolicy: BotPolicy = {version:0};
+  aiPolicy: AiPolicy = {version:0};
+  private competitionDisabled: ReadonlySet<Feature> = new Set();
   private runtimeDisabled: ReadonlySet<Feature> = new Set();
   /** Optional allow-list for AdMob SSV callbacks (ad unit numeric ids, comma separated). Empty = any unit. */
   readonly adMobRewardedAdUnits = (process.env.ADMOB_SSV_AD_UNITS ?? '').split(',').map((v) => v.trim()).filter(Boolean);
@@ -113,11 +117,14 @@ export class Config {
       : process.env.COMPETITIVE_TICKET_SIGNING_KEY ?? '';
     this.ticketSigningKey = Buffer.from(supplied, 'utf8');
     if ((this.enabled('FEATURE_RANKED_PLAY') || this.enabled('FEATURE_DUELS')
-        || this.enabled('FEATURE_ONLINE_DAILY_CHALLENGES')) && this.ticketSigningKey.length < 32) {
+        || this.enabled('FEATURE_ONLINE_DAILY_CHALLENGES') || this.enabled('FEATURE_MANAGED_CHALLENGES')) && this.ticketSigningKey.length < 32) {
       throw new Error('COMPETITIVE_TICKET_SIGNING_KEY requires at least 32 bytes');
     }
-    if (this.flags.FEATURE_AI_RANKED_MATCHES) {
+    if (envBoolean('FEATURE_AI_RANKED_MATCHES')) {
       throw new Error('FEATURE_AI_RANKED_MATCHES must stay false: AI matches never change ranked RP');
+    }
+    if (this.production && this.enabled('FEATURE_ADMOB_SSV') && this.adMobRewardedAdUnits.length === 0) {
+      throw new Error('ADMOB_SSV_AD_UNITS is required when production SSV is enabled');
     }
     if (this.production && process.env.FIREBASE_AUTH_EMULATOR_HOST) {
       throw new Error('FIREBASE_AUTH_EMULATOR_HOST is forbidden in production');
@@ -149,7 +156,8 @@ export class Config {
   }
 
   enabled(feature: Feature): boolean {
-    return this.flags[feature] && !this.runtimeDisabled.has(feature);
+    return feature !== 'FEATURE_AI_RANKED_MATCHES' && this.flags[feature]
+      && !this.runtimeDisabled.has(feature) && !this.competitionDisabled.has(feature);
   }
 
   /** Env flags after runtime kill switches; what clients see in GET /config. */
@@ -161,6 +169,23 @@ export class Config {
 
   setRuntimeDisabled(features: Iterable<Feature>): void {
     this.runtimeDisabled = new Set(features);
+  }
+
+  setCompetitionPolicy(bots: BotPolicy & Record<string, unknown>, ai: AiPolicy & Record<string, unknown>): void {
+    this.botPolicy = bots;
+    this.aiPolicy = ai;
+    const fields: [unknown, Feature][] = [
+      [bots.enabled,'FEATURE_BOT_PLAYERS'], [bots.leaderboards,'FEATURE_BOT_LEADERBOARDS'],
+      [bots.dynamic_scores,'FEATURE_BOT_DYNAMIC_SCORES'], [bots.auto_reduction,'FEATURE_BOT_AUTO_REDUCTION'],
+      [ai.quick_match,'FEATURE_QUICK_MATCH'], [ai.ai_battle,'FEATURE_AI_BATTLE'],
+      [ai.adaptive_difficulty,'FEATURE_AI_ADAPTIVE_DIFFICULTY'], [ai.fallback,'FEATURE_AI_MATCHMAKING_FALLBACK'],
+    ];
+    const disabled = new Set(fields.filter(([value])=>value === false).map(([,feature])=>feature));
+    if (disabled.has('FEATURE_BOT_PLAYERS')) {
+      for (const feature of ['FEATURE_BOT_LEADERBOARDS','FEATURE_BOT_DYNAMIC_SCORES','FEATURE_BOT_AUTO_REDUCTION'] as const) disabled.add(feature);
+    }
+    if (disabled.has('FEATURE_QUICK_MATCH') || disabled.has('FEATURE_AI_BATTLE')) disabled.add('FEATURE_AI_MATCHMAKING_FALLBACK');
+    this.competitionDisabled = disabled;
   }
 
   require(feature: Feature): void {

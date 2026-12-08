@@ -41,6 +41,8 @@ var _current_duration: int
 var _current_challenge: Dictionary = {}
 var _abandon_sent: bool
 var _prepared_frame: int
+var _telemetry_running: bool
+var _telemetry_game: String
 ## Round outcome per round id: success, failed, timeout or void (technical, counts for nobody).
 var _outcomes: Dictionary[int, String] = {}
 ## OS-37 AI Battle: the bot's whole match is fixed from the seed before round 1 and revealed round by round.
@@ -210,6 +212,7 @@ func _set_frame(border: Color) -> void:
 
 
 func _exit_tree() -> void:
+	_end_telemetry("abandoned")
 	MonetizationService.set_ranked_session_active(false)
 	_round.dispose()
 	# Ambiguous disconnect: request network grace rather than intentional RP penalty.
@@ -306,6 +309,7 @@ func _process(_delta: float) -> void:
 			if _phase.expired() and _renderer_ready():
 				Input.flush_buffered_events()
 				if _session.phase == GameState.Phase.COUNTDOWN:
+					_begin_telemetry_round()
 					_round.start()
 					_session.advance(GameState.Phase.PLAYING)
 					_update_hud("OS20_GO" if _is_ladder else "OS10_RANKED_GO")
@@ -349,6 +353,14 @@ func _resolve(id: int, success: bool, _reason: StringName) -> void:
 		digest = str(target.manifest["digest"])
 		input = target.evidence
 	var duration_used: int = _current_duration if input.is_empty() else int(input[0]["at_ms"])
+	if not _telemetry_game.is_empty():
+		var observed: Dictionary = {"mode":ticket.mode,"game":_telemetry_game,"difficulty":1,
+			"outcome":"success" if success else ("timeout" if input.is_empty() else "failed")}
+		var reaction: int = floori(_round.reaction_usec / 1000.0)
+		if success and reaction >= 1 and reaction <= 60000:
+			observed["reaction_ms"] = reaction
+		OnlineService.track_analytics("minigame_outcome", observed)
+		_telemetry_game = ""
 	_rounds.append({"round_id": id, "microgame_id": microgame_id, "challenge_digest": digest,
 		"outcome": "success" if success else "failed", "active_elapsed_ms": duration_used,
 		"inputs": input.duplicate(true), "pause_intervals": _pauses.duplicate(true)})
@@ -374,6 +386,29 @@ func _resolve(id: int, success: bool, _reason: StringName) -> void:
 		_update_hud("")
 
 
+func _begin_telemetry_round() -> void:
+	if not _telemetry_running:
+		_telemetry_running = true
+		OnlineService.track_analytics("game_start", {"mode":ticket.mode})
+		if ticket.mode == "daily" and not ticket.practice:
+			OnlineService.track_analytics("challenge", {"mode":"daily","stage":"started"})
+	_telemetry_game = String(_round.mini_game.context.definition.id) if _is_ladder else "tap_target"
+	OnlineService.track_analytics("minigame_selected", {"mode":ticket.mode,"game":_telemetry_game,"difficulty":1})
+
+
+func _end_telemetry(outcome: String) -> void:
+	if not _telemetry_running:
+		return
+	_telemetry_running = false
+	if not _telemetry_game.is_empty():
+		OnlineService.track_analytics("minigame_outcome",
+			{"mode":ticket.mode,"game":_telemetry_game,"difficulty":1,"outcome":"abandoned"})
+		_telemetry_game = ""
+	OnlineService.track_analytics("game_end", {"mode":ticket.mode,"outcome":outcome})
+	if outcome == "completed" and ticket.mode == "daily" and not ticket.practice:
+		OnlineService.track_analytics("challenge", {"mode":"daily","stage":"completed"})
+
+
 ## Mint for correct (with check), pink for a wrong answer, amber for a timeout; a short pulse on the arena.
 func _feedback(kind: String) -> void:
 	_outcomes[_session.round_id] = kind
@@ -392,6 +427,7 @@ func _feedback(kind: String) -> void:
 
 
 func _complete(eligible: bool) -> void:
+	_end_telemetry("completed" if eligible and ticket.uses_fixed_round_count() else ("failed" if eligible else "abandoned"))
 	_round.dispose()
 	if _session.phase == GameState.Phase.PAUSED:
 		_session.advance(_session.suspended)
@@ -535,6 +571,7 @@ func _leave_match() -> void:
 	if _abandon_sent or ticket == null:
 		return
 	_abandon_sent = true
+	_end_telemetry("abandoned")
 	if _confirm != null:
 		_confirm.hide()
 	if ticket.is_ai_battle():

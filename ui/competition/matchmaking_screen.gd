@@ -122,6 +122,12 @@ func begin() -> void:
 
 ## Server state -> screen. Safe to call with the same state repeatedly.
 func apply_ticket(data: Dictionary) -> void:
+	var state: String = str(data.get("state", ""))
+	if state != str(ticket.get("state", "")) or data.get("id") != ticket.get("id"):
+		var stage: String = {"SEARCHING":"queued","MATCH_FOUND":"matched","AI_FALLBACK":"ai_fallback",
+			"CANCELLED":"cancelled","EXPIRED":"expired"}.get(state, "")
+		if not stage.is_empty():
+			OnlineService.track_analytics("matchmaking", {"mode":"quick_match","stage":stage})
 	ticket = data.duplicate(true)
 	fallback_seconds = int(ticket.get("bot_fallback_seconds", fallback_seconds))
 	match str(ticket.get("state", "")):
@@ -184,6 +190,8 @@ func cancel_search() -> void:
 	if reply.ok() and reply.data is Dictionary and str(reply.data.get("state", "")) in ["MATCH_FOUND", "AI_FALLBACK"]:
 		apply_ticket(reply.data)
 		return
+	if reply.ok():
+		OnlineService.track_analytics("matchmaking", {"mode":"quick_match","stage":"cancelled"})
 	ticket["state"] = "CANCELLED"
 	_leave(SceneRouter.competition)
 

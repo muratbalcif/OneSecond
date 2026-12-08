@@ -78,6 +78,18 @@ func _run() -> void:
 	_check(events.filter(func(item: AdResult) -> bool: return item.request_id == "req-2" \
 		and item.event_type == &"AD_REWARD_EARNED").is_empty(), "unknown placements never grant a reward")
 
+	bridge.ad_dismissed.emit("rewarded", "req-2")
+	await process_frame
+	provider.load_guard = func(_format: String, _placement: String) -> bool: return false
+	bridge.rewarded_ready = false
+	var calls_before: int = bridge.calls.size()
+	provider.resume()
+	_check(bridge.calls.size() == calls_before, "live policy can suppress native preload and retry requests")
+	provider.load_guard = func(format: String, _placement: String) -> bool: return format == "rewarded"
+	provider.resume()
+	_check(bridge.calls.size() == calls_before + 1 and bridge.calls[-1].begins_with("loadRewarded:"),
+		"restored policy resumes preloading only allowed formats")
+
 	bridge.free()
 	print("OS-12 AdMob provider: %d checks, %d failures" % [_checks, _failures])
 	quit(1 if _failures > 0 else 0)

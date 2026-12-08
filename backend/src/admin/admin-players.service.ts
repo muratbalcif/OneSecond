@@ -8,12 +8,16 @@ import { raiseNotification } from '../notifications/outbox';
 import { maskEmail, type AdminActor } from './admin-context';
 import { AdminAuditService } from './admin-audit.service';
 import { can } from './permissions';
+import { levelFor } from '../leaderboards/leaderboards.service';
 
+const totalXp = (snapshot: unknown) =>
+  Math.max(0, Number((snapshot as { profile?: { total_xp?: unknown } } | null)?.profile?.total_xp) || 0);
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const PUBLIC_CODE = /^OS-[A-HJ-NP-Z2-9]{6}$/;
 
 export interface PlayerSearch {
   q?: string; status?: 'active' | 'suspended' | 'deleting'; league?: string; platform?: string;
+  account?: 'registered' | 'guest'; sort?: 'created_desc' | 'created_asc';
   registered_from?: string; registered_to?: string; active_from?: string; active_to?: string;
   cursor?: string; limit?: number;
 }
@@ -47,6 +51,8 @@ export class AdminPlayersService {
     if (query.status === 'deleting') and.push({ deletingAt: { not: null } });
     if (query.status === 'active') and.push({ deletingAt: null, suspensions: { none: activeSuspension(now) } });
     if (query.status === 'suspended') and.push({ suspensions: { some: activeSuspension(now) } });
+    if (query.account === 'registered') and.push({ credential: { isNot: null } });
+    if (query.account === 'guest') and.push({ credential: { is: null } });
     if (query.league) and.push({ rankedRating: { league: query.league } });
     if (query.platform) and.push({ devices: { some: { platform: query.platform } } });
     if (query.registered_from || query.registered_to) {
@@ -56,7 +62,7 @@ export class AdminPlayersService {
       and.push({ engagementState: { lastActiveAt: { ...(query.active_from ? { gte: new Date(query.active_from) } : {}), ...(query.active_to ? { lt: new Date(query.active_to) } : {}) } } });
     }
     const rows = await this.db.player.findMany({
-      where: { AND: and }, orderBy: [{ createdAt: 'desc' }, { id: 'desc' }], take: take + 1,
+      where: { AND: and }, orderBy: query.sort === 'created_asc' ? [{ createdAt: 'asc' }, { id: 'asc' }] : [{ createdAt: 'desc' }, { id: 'desc' }], take: take + 1,
       ...(query.cursor && UUID.test(query.cursor) ? { cursor: { id: query.cursor }, skip: 1 } : {}),
       select: {
         id: true, publicCode: true, createdAt: true, deletingAt: true,
@@ -64,6 +70,9 @@ export class AdminPlayersService {
         credential: { select: { username: true, recoveryEmail: true, lastLoginAt: true } },
         rankedRating: { select: { league: true, ratingPoints: true } },
         engagementState: { select: { lastActiveAt: true } },
+        currencyWallet: { select: { balance: true } },
+        // shortcut: reads the whole progression snapshot for <=100 rows; move total_xp to a column if lists get slow.
+        progression: { select: { snapshot: true } },
         suspensions: { where: activeSuspension(now), select: { kind: true, endsAt: true }, take: 1 },
       },
     });
@@ -76,6 +85,8 @@ export class AdminPlayersService {
       display_name: row.profile?.displayName ?? null, username: row.credential?.username ?? null,
       email: row.credential?.recoveryEmail ? (pii ? row.credential.recoveryEmail : maskEmail(row.credential.recoveryEmail)) : null,
       country: row.profile?.country ?? null, account: row.credential ? 'username' : 'guest_or_firebase',
+      total_xp: totalXp(row.progression?.snapshot), level: levelFor(totalXp(row.progression?.snapshot)),
+      sc_balance: row.currencyWallet?.balance ?? 0,
       league: row.rankedRating?.league ?? null, rating_points: row.rankedRating?.ratingPoints ?? null,
       created_at: row.createdAt, last_active_at: row.engagementState?.lastActiveAt ?? null,
       last_login_at: row.credential?.lastLoginAt ?? null,
@@ -218,11 +229,15 @@ export class AdminPlayersService {
 
   // --- Mutations (all audited inside the same transaction) ---
 
-  async suspend(actor: AdminActor, playerId: string, input: { kind: 'TEMPORARY' | 'PERMANENT'; reason: string; ends_at?: string }) {
+  async suspend(actor: AdminActor, playerId: string, input: { kind: 'TEMPORARY' | 'PERMANENT'; reason: string; ends_at?: string; confirm?: string }) {
     const id = this.uuid(playerId);
     if (input.kind === 'PERMANENT' && !can(actor.role, 'players.suspend.permanent')) {
       throw new ApiError(403, 'ADMIN_PERMISSION_DENIED', 'Permanent suspension needs players.suspend.permanent.');
     }
+    if (input.kind==='PERMANENT' && input.confirm!==id) {
+      throw new ApiError(409,'CONFIRMATION_REQUIRED','Confirm the player ID before applying a permanent suspension.');
+    }
+    if (input.reason.trim().length<3) throw new ApiError(400,'AUDIT_REASON_REQUIRED','An audit reason is required.');
     const endsAt = input.kind === 'TEMPORARY' ? new Date(input.ends_at ?? '') : null;
     if (input.kind === 'TEMPORARY' && (!endsAt || Number.isNaN(endsAt.getTime()) || endsAt <= new Date()
       || endsAt.getTime() - Date.now() > 365 * 86_400_000)) {
@@ -356,11 +371,16 @@ export class AdminPlayersService {
     });
   }
 
-  async addNote(actor: AdminActor, targetType: 'PLAYER' | 'REPORT', targetId: string, body: string) {
+  async addNote(actor: AdminActor, targetType: 'PLAYER' | 'REPORT', targetId: string, body: string, reason?: string) {
     if (targetType === 'PLAYER') await this.mustPlayer(this.uuid(targetId));
     return this.db.$transaction(async (tx) => {
+      if (targetType==='REPORT') {
+        const [report] = await tx.$queryRaw<{id:string}[]>`SELECT id FROM "PlayerReport" WHERE id=${targetId}::uuid FOR UPDATE`;
+        if (!report) throw new ApiError(404,'REPORT_NOT_FOUND','Report not found.');
+        if (!reason || reason.trim().length<3) throw new ApiError(400,'AUDIT_REASON_REQUIRED','An audit reason is required.');
+      }
       const note = await tx.adminNote.create({ data: { targetType, targetId, body, actorId: actor.actorId } });
-      await this.audit.record(actor, { action: 'NOTE_ADDED', targetType, targetId, next: { note_id: note.id } }, tx);
+      await this.audit.record(actor, { action: 'NOTE_ADDED', targetType, targetId, next: { note_id: note.id }, reason }, tx);
       return note;
     });
   }

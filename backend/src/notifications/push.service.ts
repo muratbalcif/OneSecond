@@ -1,10 +1,11 @@
-import { Injectable, Logger, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
+import { Injectable, Logger, OnModuleDestroy, OnModuleInit, Optional } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { randomUUID } from 'node:crypto';
 import { ApiError } from '../common/http';
 import type { Feature } from '../common/features';
 import { PrismaService } from '../common/prisma.service';
 import { Config } from '../config/config';
+import { LiveConfigService } from '../admin/live-config.service';
 import {
   CATALOG, catalogType, deepLink, leagueName, localizedParams, normalizeLocale, render, type Category, type NotificationType,
 } from './catalog';
@@ -71,7 +72,12 @@ export class PushService implements OnModuleInit, OnModuleDestroy {
   /** Hooks run on each worker tick before draining (scheduler, retention, campaigns). */
   readonly tickHooks: Array<(now: Date) => Promise<unknown>> = [];
 
-  constructor(private readonly db: PrismaService, private readonly config: Config) {}
+  constructor(private readonly db: PrismaService, private readonly config: Config, @Optional() private readonly live?: LiveConfigService) {}
+
+  /** Published OS-43E.1 notification policy (empty before the first publish). */
+  private policy(): Record<string, unknown> {
+    return this.live?.current('notifications').payload ?? {};
+  }
 
   onModuleInit(): void {
     if (!this.config.notificationWorkerEnabled) return;
@@ -90,10 +96,32 @@ export class PushService implements OnModuleInit, OnModuleDestroy {
   }
 
   async tick(now = new Date()) {
+    const hookErrors: string[] = [];
     for (const hook of this.tickHooks) {
-      await hook(now).catch((error) => this.log.warn(`Notification hook failed: ${errorName(error)}`));
+      await hook(now).catch((error) => {
+        hookErrors.push(errorName(error));
+        this.log.warn(`Notification hook failed: ${errorName(error)}`);
+      });
     }
-    return this.drain(now);
+    let result = { processed: 0, sent: 0, failed: 0 };
+    let error: string | null = null;
+    try {
+      result = await this.drain(now);
+      return result;
+    } catch (caught) {
+      error = errorName(caught);
+      throw caught;
+    } finally {
+      // Execution history: idle ticks are not recorded, so the table only grows with real work or errors.
+      if (result.processed > 0 || hookErrors.length || error) {
+        await this.db.notificationWorkerRun.create({ data: {
+          workerId: this.workerId, startedAt: now, finishedAt: new Date(), processed: result.processed, sent: result.sent,
+          failed: result.failed, hookErrors: hookErrors.slice(0, 10), error: error?.slice(0, 160) ?? null,
+        } }).catch((cause) => this.log.warn(`Worker history write failed: ${errorName(cause)}`));
+        await this.db.notificationWorkerRun.deleteMany({ where: { startedAt: { lt: new Date(now.getTime() - 30 * 86_400_000) } } })
+          .catch(() => undefined);
+      }
+    }
   }
 
   // ---------------------------------------------------------------- devices
@@ -312,6 +340,11 @@ export class PushService implements OnModuleInit, OnModuleDestroy {
       return 'SKIPPED';
     }
     const entry = CATALOG[type];
+    const automations = this.policy().automations as Record<string, unknown> | undefined;
+    if (automations?.[type] === false) {
+      await this.finish(row, 'SKIPPED', 'AUTOMATION_DISABLED', now);
+      return 'SKIPPED';
+    }
     if (!this.categoryEnabled(entry.category)) {
       await this.finish(row, 'SKIPPED', 'FEATURE_DISABLED', now);
       return 'SKIPPED';
@@ -352,9 +385,10 @@ export class PushService implements OnModuleInit, OnModuleDestroy {
       const decision = decide({
         now, prefs, category: entry.category, engagement: entry.engagement, sentEngagement,
         limits: {
-          maxDaily: this.config.notificationMaxDailyReminders,
-          maxWeekly: this.config.notificationMaxWeeklyEngagement,
-          minIntervalHours: this.config.notificationMinReminderIntervalHours,
+          // A published policy can only tighten the deployment caps.
+          maxDaily: tighter(this.config.notificationMaxDailyReminders, this.policy().max_daily_reminders, Math.min),
+          maxWeekly: tighter(this.config.notificationMaxWeeklyEngagement, this.policy().max_weekly_engagement, Math.min),
+          minIntervalHours: tighter(this.config.notificationMinReminderIntervalHours, this.policy().min_interval_hours, Math.max),
           quietStart: this.config.notificationQuietHoursStart,
           quietEnd: this.config.notificationQuietHoursEnd,
         },
@@ -394,7 +428,8 @@ export class PushService implements OnModuleInit, OnModuleDestroy {
     const params: Record<string, unknown> = { ...payload };
     if (type === 'RANK_PROMOTION' && typeof payload.league_id === 'string') params.league = leagueName(payload.league_id, verdict.locale);
     Object.assign(params, localizedParams(type, verdict.locale, payload));
-    const text = render(type, verdict.locale, params);
+    const override = (this.live?.current('templates').payload.overrides as Record<string, Record<string, string>> | undefined)?.[type]?.[verdict.locale];
+    const text = render(type, verdict.locale, params, override);
     const unread = await this.db.socialNotification.count({ where: { playerId: row.playerId, readAt: null, deletedAt: null } });
     const tokens = devices.map((d) => d.pushToken!);
     const result = await this.provider.send({
@@ -440,3 +475,7 @@ function errorName(error: unknown): string {
 }
 
 export type { NotificationType };
+
+function tighter(base: number, live: unknown, pick: (a: number, b: number) => number) {
+  return typeof live === 'number' && Number.isFinite(live) ? pick(base, live) : base;
+}

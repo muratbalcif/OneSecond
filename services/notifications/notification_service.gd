@@ -314,6 +314,8 @@ func _flush_pending_link() -> void:
 	_store.set_value("state", "pending_route", "")
 	_save_store()
 	DeepLinkRouter.route(link)
+	if link.get("destination", DeepLinkRouter.FALLBACK) != DeepLinkRouter.FALLBACK:
+		OnlineService.track_analytics("notification", {"stage":"destination_viewed"})
 
 
 func _show_banner(payload: Dictionary) -> void:
@@ -526,6 +528,8 @@ func _seconds_until_local(minute_of_day: int) -> int:
 
 ## Privacy-conscious funnel counters: event names and coarse params only (no ids, no tokens).
 func _track(event: String, params: Dictionary) -> void:
+	if event == "notification_opened":
+		OnlineService.track_analytics("notification", {"stage":"opened"})
 	analytics[event] = int(analytics.get(event, 0)) + 1
 	if OS.is_debug_build() or OnlineService.enabled("FEATURE_NOTIFICATION_ANALYTICS"):
 		print("[NOTIF] %s %s" % [event, JSON.stringify(params)])

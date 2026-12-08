@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { BotsService } from '../bots/bots.service';
@@ -244,13 +245,14 @@ export class AdminCompetitionService {
     return { items, next_cursor: rows.length > take ? items[items.length - 1]?.id ?? null : null };
   }
 
-  async run(id: string) {
+  async run(id: string, evidence = false) {
     const row = await this.db.competitiveRun.findUnique({
       where: { id: this.uuid(id) },
       include: { score: true, ratingEvent: true },
+      omit: {submissionKey:true,seed:true,evidence:!evidence},
     });
     if (!row) throw new ApiError(404, 'RUN_NOT_FOUND', 'Run not found.');
-    const correction = await this.db.rankedRatingCorrection.findUnique({ where: { competitiveRunId: row.id } });
+    const correction = await this.db.rankedRatingCorrection.findUnique({ where: { competitiveRunId: row.id }, omit:{requestBodyHash:true,requestKeyHash:true} });
     return { run: row, invalidation: correction };
   }
 
@@ -263,6 +265,8 @@ export class AdminCompetitionService {
       const status = input.decision === 'CLEAR' ? 'REVIEW_CLEARED' : 'REJECTED';
       const moved = await tx.competitiveRun.updateMany({ where: { id: run.id, status: 'REVIEW_REQUIRED' }, data: { status } });
       if (!moved.count) throw new ApiError(409, 'RUN_NOT_IN_REVIEW', 'The run was reviewed concurrently.');
+      await tx.competitiveRiskSignal.updateMany({where:{runId:run.id,reviewStatus:'PENDING'},
+        data:{reviewStatus:input.decision==='CLEAR'?'CLEARED':'CONFIRMED',reviewedBy:actor.actorId,reviewedAt:new Date()}});
       await this.audit.record(actor, { action: `RUN_REVIEW_${input.decision}`, targetType: 'RUN', targetId: run.id, previous: { status: run.status }, next: { status, player_id: run.playerId }, reason: input.reason }, tx);
       return { run_id: run.id, status };
     });
@@ -293,12 +297,25 @@ export class AdminCompetitionService {
     return { run_id: result.run_id, duplicate: result.duplicate };
   }
 
-  async correctRp(actor: AdminActor, playerId: string, input: { delta: number; reason: string }) {
+  async correctRp(actor: AdminActor, playerId: string, input: { delta: number; reason: string }, key: string) {
     if (!Number.isInteger(input.delta) || input.delta === 0 || Math.abs(input.delta) > 5000) {
       throw new ApiError(400, 'INVALID_DELTA', 'delta must be a non-zero integer within ±5000.');
     }
+    if (input.reason.trim().length<3) throw new ApiError(400,'AUDIT_REASON_REQUIRED','An audit reason is required.');
+    const digest = (value:string) => createHash('sha256').update(value).digest('hex');
+    const requestKeyHash = digest(actor.keyId+':'+key);
+    const requestBodyHash = digest(JSON.stringify([actor.actorId, playerId, input.delta, input.reason]));
     const result = await this.db.$transaction(async (tx) => {
-      const correction = await this.applyRp(tx, actor, this.uuid(playerId), input.delta, input.reason, 'ADMIN_CORRECTION', undefined, null);
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${requestKeyHash},0))`;
+      const existing = await tx.rankedRatingCorrection.findUnique({where:{requestKeyHash}});
+      if (existing) {
+        if (existing.requestBodyHash!==requestBodyHash) throw new ApiError(422,'IDEMPOTENCY_KEY_REUSED','This correction key was used for another request.');
+        const {requestBodyHash: _bodyHash,requestKeyHash: _keyHash,...receipt} = existing;
+        return receipt;
+      }
+      const row = await this.applyRp(tx, actor, this.uuid(playerId), input.delta, input.reason, 'ADMIN_CORRECTION', undefined, null);
+      await tx.rankedRatingCorrection.update({where:{id:row.id},data:{requestKeyHash,requestBodyHash}});
+      const {requestBodyHash: _bodyHash,requestKeyHash: _keyHash,...correction} = row;
       await this.audit.record(actor, { action: 'RP_CORRECTED', targetType: 'PLAYER', targetId: playerId, next: correction, reason: input.reason }, tx);
       return correction;
     });
@@ -306,11 +323,11 @@ export class AdminCompetitionService {
     return result;
   }
 
-  async refreshLeaderboards(actor: AdminActor, partitions: string[]) {
+  async refreshLeaderboards(actor: AdminActor, partitions: string[], reason: string) {
     for (const part of partitions) await this.leaderboards.invalidatePartition(part);
     const season = await this.db.competitiveSeason.findFirst({ where: { status: 'ACTIVE' }, select: { id: true } });
     await this.rating.invalidateRpBoards(season?.id ?? null);
-    await this.audit.record(actor, { action: 'LEADERBOARD_CACHE_REFRESHED', targetType: 'LEADERBOARD', next: { partitions } });
+    await this.audit.record(actor, { action: 'LEADERBOARD_CACHE_REFRESHED', targetType: 'LEADERBOARD', next: { partitions }, reason });
     return { refreshed: partitions.length + 1 };
   }
 
@@ -326,21 +343,23 @@ export class AdminCompetitionService {
     const active = seasonId === undefined
       ? await tx.competitiveSeason.findFirst({ where: { status: 'ACTIVE' }, select: { id: true } })
       : seasonId ? await tx.competitiveSeason.findFirst({ where: { id: seasonId, status: 'ACTIVE' }, select: { id: true } }) : null;
-    if (active) {
-      const seasonRating = await tx.seasonPlayerRating.findUnique({ where: { seasonId_playerId: { seasonId: active.id, playerId } } });
+    const lockedSeason = active ? (await tx.$queryRaw<{id:string}[]>`
+      SELECT id FROM "CompetitiveSeason" WHERE id=${active.id}::uuid AND status='ACTIVE' FOR UPDATE`)[0] : undefined;
+    if (lockedSeason) {
+      const seasonRating = await tx.seasonPlayerRating.findUnique({ where: { seasonId_playerId: { seasonId: lockedSeason.id, playerId } } });
       if (seasonRating) {
         const next = Math.max(0, seasonRating.currentRating + delta);
-        await tx.seasonPlayerRating.update({ where: { seasonId_playerId: { seasonId: active.id, playerId } }, data: { currentRating: next, currentLeague: leagueFor(next).id } });
+        await tx.seasonPlayerRating.update({ where: { seasonId_playerId: { seasonId: lockedSeason.id, playerId } }, data: { currentRating: next, currentLeague: leagueFor(next).id } });
       }
     }
     const row = await tx.rankedRatingCorrection.create({
       data: {
-        playerId, seasonId: active?.id ?? null, competitiveRunId: runId, kind,
+        playerId, seasonId: lockedSeason?.id ?? null, competitiveRunId: runId, kind,
         previousRating: rating!.ratingPoints, delta: newRating - rating!.ratingPoints, newRating,
         previousLeague: rating!.league, newLeague, reason, actorId: actor.actorId,
       },
     });
-    return { ...row, seasonId: active?.id ?? null };
+    return { ...row, seasonId: lockedSeason?.id ?? null };
   }
 
   // ---------------- Challenges ----------------
@@ -387,9 +406,9 @@ export class AdminCompetitionService {
       synthetic: true,
       difficulty_distribution: skills.map((row) => ({ skill: row.skillLevel, active: row.active, count: row._count._all })),
       regions: regions.map((row) => ({ region: row.regionCode, count: row._count._all })),
-      matchmaking: { timeout_seconds: this.config.matchmakingTimeoutSeconds, bot_fallback_seconds: this.config.matchmakingBotFallbackSeconds },
+      matchmaking: { timeout_seconds: this.config.aiPolicy?.timeout_seconds ?? this.config.matchmakingTimeoutSeconds, bot_fallback_seconds: this.config.aiPolicy?.fallback_seconds ?? this.config.matchmakingBotFallbackSeconds },
       ai_battle: {
-        enabled: this.config.enabled('FEATURE_AI_BATTLE'), round_count: this.config.aiBattleRoundCount,
+        enabled: this.config.enabled('FEATURE_AI_BATTLE'), round_count: this.config.aiPolicy?.rounds ?? this.config.aiBattleRoundCount,
         adaptive_difficulty: this.config.enabled('FEATURE_AI_ADAPTIVE_DIFFICULTY'),
         matchmaking_fallback: this.config.enabled('FEATURE_AI_MATCHMAKING_FALLBACK'),
         ranked_rp: false,
@@ -397,7 +416,7 @@ export class AdminCompetitionService {
       guarantees: [
         'Bots live in BotPlayer, not Player: no devices, no push, no wallet, no purchases, no season ratings.',
         'FEATURE_AI_RANKED_MATCHES is deploy-only and refused by the API at startup when true.',
-        'Bot population and difficulty are deployment settings (BOT_* env) or ops-bots CLI; runtime kill switches cover FEATURE_BOT_*.',
+        'Versioned bots policy supplies runtime limits; BOT_* environment variables provide defaults.',
       ],
     };
   }

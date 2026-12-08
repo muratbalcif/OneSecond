@@ -56,9 +56,10 @@ function fakeDb() {
   return db;
 }
 
-function service(db = fakeDb()) {
+function service(db = fakeDb(), adsPolicy = {}) {
   const config = { require() {}, adMobRewardedAdUnits: [] };
-  const monetization = new MonetizationService(db, config);
+  const live = { current: () => ({ version: 1, payload: adsPolicy }) };
+  const monetization = new MonetizationService(db, config, live);
   monetization.adMobKeys = new AdMobKeyCache(async () => ({ keys: [{ keyId: 42, pem: PEM }] }));
   return { monetization, db };
 }
@@ -140,4 +141,29 @@ test('reward status is PENDING until the callback, then reports the grant', asyn
   const status = await monetization.rewardStatus(PLAYER, 'ad_123456_abcdef01');
   assert.equal(status.status, 'GRANTED');
   assert.equal(status.wallet_balance, 25);
+});
+
+test('OS-43E.1: a published policy lowers (never raises) the payout; ledger and wallet agree', async () => {
+  const lowered = service(fakeDb(), { rewarded_amounts: { shop_bonus: 10 } });
+  assert.equal((await lowered.monetization.acceptAdMobSsv(signedQuery(), NOW)).status, 'GRANTED');
+  assert.equal(lowered.db.state.wallet.get(PLAYER).balance, 10);
+  assert.equal(lowered.db.state.ledger[0].amount, 10);
+  assert.equal(lowered.db.state.grants[0].rewardAmount, 10);
+  const raised = service(fakeDb(), { rewarded_amounts: { shop_bonus: 9999 } });
+  await raised.monetization.acceptAdMobSsv(signedQuery(), NOW);
+  assert.equal(raised.db.state.wallet.get(PLAYER).balance, 25);
+});
+
+test('OS-43E.1: rejected callbacks are counted by code without player data; a failed write changes nothing', async () => {
+  const db = fakeDb();
+  const rejections = [];
+  db.adSsvRejection = { create: async ({ data }) => { rejections.push(data); }, deleteMany: async () => ({ count: 0 }) };
+  const { monetization } = service(db);
+  await assert.rejects(monetization.acceptAdMobSsv(signedQuery().replace('shop_bonus', 'daily_bonus'), NOW), /invalid/);
+  await assert.rejects(monetization.acceptAdMobSsv(signedQuery({ user: 'not-a-uuid' }), NOW), /user id/);
+  assert.deepEqual(rejections.map((row) => row.code), ['SSV_INVALID_SIGNATURE', 'SSV_INVALID_USER']);
+  assert.deepEqual(Object.keys(rejections[0]).sort(), ['adUnit', 'code']);
+  assert.equal(rejections[0].adUnit, '1905581670');
+  db.adSsvRejection.create = async () => { throw new Error('db down'); };
+  await assert.rejects(monetization.acceptAdMobSsv(signedQuery({ keyId: '7' }), NOW), /not known/);
 });

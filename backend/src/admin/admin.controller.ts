@@ -18,7 +18,7 @@ import { LiveConfigService } from './live-config.service';
 import { can, permissionsOf, type Permission } from './permissions';
 
 /** Shared by every admin controller: HMAC auth + RBAC guard, idempotent mutations, OpenAPI headers. */
-function Admin(tag: string) {
+export function Admin(tag: string) {
   return applyDecorators(
     ApiTags(`admin:${tag}`),
     ApiHeader({ name: 'X-Admin-Key-Id', required: true }),
@@ -33,8 +33,8 @@ function Admin(tag: string) {
   );
 }
 
-const Mutation = (permission: Permission) => applyDecorators(RequirePermission(permission), HttpCode(200));
-const UUID = new ParseUUIDPipe({ exceptionFactory: () => new ApiError(400, 'INVALID_ID', 'The identifier is invalid.') });
+export const Mutation = (permission: Permission) => applyDecorators(RequirePermission(permission), HttpCode(200));
+export const UUID = new ParseUUIDPipe({ exceptionFactory: () => new ApiError(400, 'INVALID_ID', 'The identifier is invalid.') });
 
 @Controller('admin')
 @Admin('core')
@@ -131,8 +131,8 @@ export class AdminPlayersController {
   }
 
   @Post(':id/rp-corrections') @Mutation('ranked.correct')
-  correctRp(@Actor() actor: AdminActor, @Param('id', UUID) id: string, @Body() body: D.RpCorrectionDto) {
-    return this.competition.correctRp(actor, id, body);
+  correctRp(@Actor() actor: AdminActor, @Param('id', UUID) id: string, @Body() body: D.RpCorrectionDto, @Headers('idempotency-key') key: string) {
+    return this.competition.correctRp(actor, id, body, key);
   }
 
   @Post(':id/deletion-review') @Mutation('players.deletion.review')
@@ -219,13 +219,13 @@ export class AdminCompetitionController {
   global(@Query() query: D.GlobalBoardQuery) { return this.competition.globalLeaderboard(query.country, query.limit, query.offset); }
 
   @Post('leaderboards/refresh') @Mutation('ranked.correct')
-  refresh(@Actor() actor: AdminActor, @Body() body: D.RefreshBoardsDto) { return this.competition.refreshLeaderboards(actor, body.partitions); }
+  refresh(@Actor() actor: AdminActor, @Body() body: D.RefreshBoardsDto) { return this.competition.refreshLeaderboards(actor, body.partitions, body.reason); }
 
   @Get('runs') @RequirePermission('ranked.read')
   runs(@Query() query: D.RunsQuery) { return this.competition.runs(query); }
 
   @Get('runs/:id') @RequirePermission('ranked.read')
-  run(@Param('id', UUID) id: string) { return this.competition.run(id); }
+  run(@Actor() actor: AdminActor, @Param('id', UUID) id: string) { return this.competition.run(id, can(actor.role,'integrity.read')); }
 
   @Post('runs/:id/review') @Mutation('ranked.review')
   review(@Actor() actor: AdminActor, @Param('id', UUID) id: string, @Body() body: D.RunReviewDto) {
@@ -261,7 +261,9 @@ export class AdminCompetitionController {
 }
 
 const WRITE_PERMISSION: Record<string, Permission> = {
+  bots: 'liveconfig.bots.write', ai: 'liveconfig.ai.write',
   minigames: 'liveconfig.minigames.write', ads: 'liveconfig.ads.write', flags: 'liveconfig.flags.write',
+  notifications: 'liveconfig.notifications.write', templates: 'liveconfig.templates.write',
 };
 
 @Controller('admin/config')
@@ -280,8 +282,9 @@ export class AdminLiveConfigController {
   @Post(':domain/drafts') @Mutation('liveconfig.read')
   async draft(@Actor() actor: AdminActor, @Param('domain') domain: string, @Body() body: D.ConfigDraftDto) {
     const live = this.writable(actor, domain);
+    const reason = this.competitionReason(live,body.reason);
     const row = await this.live.createDraft(live, body, actor.actorId);
-    await this.audit.record(actor, { action: 'CONFIG_DRAFT_CREATED', targetType: 'CONFIG', targetId: `${live}:v${row.version}`, next: row });
+    await this.audit.record(actor, { action: 'CONFIG_DRAFT_CREATED', targetType: 'CONFIG', targetId: `${live}:v${row.version}`, next: row, reason });
     return row;
   }
 
@@ -306,14 +309,22 @@ export class AdminLiveConfigController {
   }
 
   @Post(':domain/:version/discard') @Mutation('liveconfig.read')
-  async discard(@Actor() actor: AdminActor, @Param('domain') domain: string, @Param('version', ParseIntPipe) version: number) {
+  async discard(@Actor() actor: AdminActor, @Param('domain') domain: string, @Param('version', ParseIntPipe) version: number, @Body() body?: D.OptionalReasonDto) {
     const live = this.writable(actor, domain);
+    const reason = this.competitionReason(live,body?.reason);
     const row = await this.live.discard(live, version);
-    await this.audit.record(actor, { action: 'CONFIG_DRAFT_DISCARDED', targetType: 'CONFIG', targetId: `${live}:v${version}`, next: row });
+    await this.audit.record(actor, { action: 'CONFIG_DRAFT_DISCARDED', targetType: 'CONFIG', targetId: `${live}:v${version}`, next: row, reason });
     return row;
   }
 
   /** Routes declare liveconfig.read; writing additionally needs the domain's own write permission. */
+  private competitionReason(domain: string, reason: string | undefined) {
+    if ((domain === 'bots' || domain === 'ai') && (!reason || reason.trim().length < 3)) {
+      throw new ApiError(400,'AUDIT_REASON_REQUIRED','An audit reason is required.');
+    }
+    return reason;
+  }
+
   private writable(actor: AdminActor, domain: string) {
     const live = this.live.domain(domain);
     if (!can(actor.role, WRITE_PERMISSION[live]!)) {
@@ -359,6 +370,32 @@ export class AdminOpsController {
     return this.ops.adMetrics(from, to);
   }
 
+  @Get('ads/transactions') @RequirePermission('ads.read')
+  adTransactions(@Query() query: D.AdTransactionsQuery) { return this.ops.adTransactions(query); }
+
+  @Get('ads/ssv-failures') @RequirePermission('ads.read')
+  adSsvFailures(@Query() query: D.DaysQuery) { return this.ops.adSsvFailures(query.days ?? 7); }
+
+  @Get('ads/reconciliation') @RequirePermission('ads.read')
+  adReconciliation() { return this.ops.adReconciliation(); }
+
+  @Get('ads/compatibility') @RequirePermission('ads.read')
+  adCompatibility() { return this.ops.adCompatibility(); }
+
+  @Post('ads/kill-switch') @Mutation('liveconfig.ads.write')
+  adKillSwitch(@Actor() actor: AdminActor, @Body() body: D.KillSwitchDto) { return this.ops.adKillSwitch(actor, body); }
+
+  @Get('notifications/worker-runs') @RequirePermission('notifications.read')
+  workerRuns(@Query() query: D.LimitQuery) { return this.ops.workerRuns(query.limit ?? 50); }
+
+  @Get('notifications/outbox') @RequirePermission('notifications.read')
+  outbox(@Query() query: D.OutboxQuery) { return this.ops.outbox(query); }
+
+  @Post('notifications/outbox/:id/retry') @Mutation('notifications.campaign')
+  outboxRetry(@Actor() actor: AdminActor, @Param('id', UUID) id: string, @Body() body: D.ReasonDto) {
+    return this.ops.outboxRetry(actor, id, body.reason);
+  }
+
   @Get('notifications/settings') @RequirePermission('notifications.read')
   notificationSettings() { return this.ops.notificationSettings(); }
 
@@ -372,7 +409,7 @@ export class AdminOpsController {
   campaigns() { return this.ops.campaignList(); }
 
   @Get('notifications/campaigns/:id/preview') @RequirePermission('notifications.read')
-  campaignPreview(@Param('id', UUID) id: string) { return this.ops.campaignPreview(id); }
+  campaignPreview(@Actor() actor: AdminActor, @Param('id', UUID) id: string) { return this.ops.campaignPreview(actor, id); }
 
   @Get('notifications/metrics') @RequirePermission('analytics.read')
   notificationMetrics(@Query() query: D.DaysQuery) { return this.ops.campaignMetrics(query.days ?? 7); }
@@ -402,8 +439,8 @@ export class AdminOpsController {
   }
 
   @Post('moderation/reports/:id/notes') @Mutation('moderation.write')
-  reportNote(@Actor() actor: AdminActor, @Param('id', UUID) id: string, @Body() body: D.NoteDto) {
-    return this.players.addNote(actor, 'REPORT', id, body.body);
+  reportNote(@Actor() actor: AdminActor, @Param('id', UUID) id: string, @Body() body: D.ReportNoteDto) {
+    return this.players.addNote(actor, 'REPORT', id, body.body, body.reason);
   }
 
   @Get('moderation/appeals') @RequirePermission('moderation.read')
@@ -411,7 +448,7 @@ export class AdminOpsController {
 
   @Post('moderation/suspensions/:id/appeal') @Mutation('moderation.write')
   recordAppeal(@Actor() actor: AdminActor, @Param('id', UUID) id: string, @Body() body: D.AppealRecordDto) {
-    return this.ops.recordAppeal(actor, id, body.note);
+    return this.ops.recordAppeal(actor, id, body.note, body.reason);
   }
 
   @Post('moderation/suspensions/:id/appeal-decision') @Mutation('players.suspend')

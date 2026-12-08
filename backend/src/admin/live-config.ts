@@ -1,20 +1,24 @@
+import { validateCompetitionPolicy } from '../config/competition-policy';
 import { FEATURES, type Feature } from '../common/features';
 import { AD_REWARD_RULES, CURRENCY_REWARDS_PER_DAY } from '../monetization/admob-ssv';
+import { CATALOG, FREE_TEXT_TYPES } from '../notifications/catalog';
 
 /**
  * OS-43A runtime-safe configuration schemas. Pure functions: validate(payload) → errors[].
  * Live config is data, never code: no scripts, URLs or expressions are accepted anywhere.
  */
-export const LIVE_DOMAINS = ['minigames', 'ads', 'flags'] as const;
+export const LIVE_DOMAINS = ['minigames', 'ads', 'flags', 'bots', 'ai', 'notifications', 'templates'] as const;
 export type LiveDomain = typeof LIVE_DOMAINS[number];
 
 /** Registered mini-games (data/game_rules.tres). tests/os43-admin.test.cjs keeps this list in step with the Godot file. */
 export const MINIGAME_IDS = [
-  'arrow_hunt', 'color_choice', 'color_conflict', 'color_memory', 'count_objects', 'dodge_obstacle', 'dont_tap',
-  'double_tap', 'drag_to_target', 'escape_gap', 'find_pair', 'flash_target', 'gravity_switch', 'hold_release',
-  'largest_shape', 'mirror_match', 'missing_number', 'missing_piece', 'moving_target', 'multi_touch', 'number_memory',
-  'odd_shape', 'perfect_timing', 'quick_math', 'reverse_swipe', 'rule_switch', 'sequence_tap', 'smallest_shape',
-  'swipe_direction', 'tap_target',
+  'arrow_hunt', 'biggest_number', 'catch_falling', 'color_choice', 'color_conflict', 'color_memory', 'count_flashes',
+  'count_objects', 'dodge_obstacle', 'dont_tap', 'double_tap', 'drag_to_target', 'escape_gap', 'even_odd',
+  'find_pair', 'flash_target', 'follow_the_eyes', 'gravity_switch', 'hold_release', 'largest_shape', 'mirror_match',
+  'missing_number', 'missing_piece', 'moving_target', 'multi_touch', 'number_memory', 'odd_shape',
+  'opposite_color_side', 'perfect_timing', 'quick_math', 'reverse_swipe', 'rule_switch', 'sequence_tap',
+  'shadow_match', 'smallest_shape', 'sort_left_right', 'stop_the_bar', 'swipe_direction', 'tap_target', 'true_false',
+  'which_changed', 'word_color_match',
 ] as const;
 /**
  * Casual modes only. Ranked, duels, official daily challenges and AI Battle use the signed RANKED_CATALOG and
@@ -59,8 +63,20 @@ export const FLAG_DEPENDENCIES: Partial<Record<Feature, Feature>> = {
 export const DEFAULTS: Record<LiveDomain, Record<string, unknown>> = {
   minigames: { games: {} },
   ads: {},
-  flags: { disabled: [] },
+  flags: { disabled: [] }, bots: {}, ai: {},
+  notifications: {}, templates: { overrides: {} },
 };
+
+/** Catalog types the worker sends on its own (not campaign or support free text): the automations admins may pause. */
+export const AUTOMATED_TYPES = Object.keys(CATALOG).filter((type) => !FREE_TEXT_TYPES.includes(type));
+/** Frequency caps may only tighten the NOTIFICATION_* deployment values; these bounds only reject nonsense. */
+export const NOTIFICATION_LIMITS = { max_daily_reminders: [0, 10], max_weekly_engagement: [0, 50], min_interval_hours: [1, 168] } as const;
+export const TEMPLATE_MAX_LENGTH = 160;
+/** Ads kill switch: everything a client may show is off. SSV stays on so ads already watched still pay out. */
+export const ADS_KILLED = {
+  banner_enabled: false, interstitial_enabled: false, rewarded_continue: false, rewarded_double_score: false,
+  shop_bonus: false, daily_bonus: false, placements: [], kill_switch: true,
+} as const;
 
 type Errors = string[];
 const isObject = (value: unknown): value is Record<string, unknown> =>
@@ -73,6 +89,9 @@ export function validate(domain: LiveDomain, payload: unknown, env: { enabled: (
   if (JSON.stringify(payload).length > 64_000) return ['PAYLOAD_TOO_LARGE'];
   if (domain === 'minigames') return validateMinigames(payload);
   if (domain === 'ads') return validateAds(payload);
+  if (domain === 'bots' || domain === 'ai') return validateCompetitionPolicy(domain, payload);
+  if (domain === 'notifications') return validateNotifications(payload);
+  if (domain === 'templates') return validateTemplates(payload);
   return validateFlags(payload, env);
 }
 
@@ -119,8 +138,18 @@ function validateMinigames(payload: Record<string, unknown>): Errors {
 
 function validateAds(payload: Record<string, unknown>): Errors {
   const errors: Errors = [];
-  const bools = ['banner_enabled', 'interstitial_enabled', 'rewarded_continue', 'rewarded_double_score', 'shop_bonus', 'daily_bonus'];
-  unknownKeys(payload, [...bools, ...Object.keys(AD_FLOORS), 'rewarded_daily_limits', 'placements'], '', errors);
+  const bools = ['banner_enabled', 'interstitial_enabled', 'rewarded_continue', 'rewarded_double_score', 'shop_bonus', 'daily_bonus', 'kill_switch'];
+  unknownKeys(payload, [...bools, ...Object.keys(AD_FLOORS), 'rewarded_daily_limits', 'rewarded_amounts', 'placements'], '', errors);
+  const amounts = payload.rewarded_amounts;
+  if (amounts !== undefined) {
+    if (!isObject(amounts)) errors.push('REWARDED_AMOUNTS_NOT_OBJECT');
+    else for (const [type, value] of Object.entries(amounts)) {
+      const rule = AD_REWARD_RULES[type];
+      // Server payouts may be lowered, never raised above the reviewed amount.
+      if (!rule) errors.push(`UNKNOWN_REWARD_TYPE:${type}`);
+      else if (!isInt(value, 1, rule.amount)) errors.push(`${type.toUpperCase()}_AMOUNT_ABOVE_SERVER_CAP`);
+    }
+  }
   for (const key of bools) if (payload[key] !== undefined && typeof payload[key] !== 'boolean') errors.push(`${key.toUpperCase()}_NOT_BOOLEAN`);
   for (const [key, floor] of Object.entries(AD_FLOORS)) {
     const value = payload[key];
@@ -141,6 +170,47 @@ function validateAds(payload: Record<string, unknown>): Errors {
   if (payload.placements !== undefined && (!Array.isArray(payload.placements)
     || !payload.placements.every((p) => (SAFE_PLACEMENTS as readonly unknown[]).includes(p)))) {
     errors.push('UNSAFE_PLACEMENT');
+  }
+  return errors;
+}
+
+function validateNotifications(payload: Record<string, unknown>): Errors {
+  const errors: Errors = [];
+  unknownKeys(payload, [...Object.keys(NOTIFICATION_LIMITS), 'automations'], '', errors);
+  for (const [key, [min, max]] of Object.entries(NOTIFICATION_LIMITS)) {
+    if (payload[key] !== undefined && !isInt(payload[key], min, max)) errors.push(`${key.toUpperCase()}_RANGE`);
+  }
+  const automations = payload.automations;
+  if (automations !== undefined) {
+    if (!isObject(automations)) errors.push('AUTOMATIONS_NOT_OBJECT');
+    else for (const [type, value] of Object.entries(automations)) {
+      if (!AUTOMATED_TYPES.includes(type)) errors.push(`UNKNOWN_AUTOMATION:${type}`);
+      else if (typeof value !== 'boolean') errors.push(`${type}:NOT_BOOLEAN`);
+    }
+  }
+  return errors;
+}
+
+const placeholders = (text = '') => new Set(Array.from(text.matchAll(/\{(\w+)\}/g), (match) => match[1]));
+
+function validateTemplates(payload: Record<string, unknown>): Errors {
+  const errors: Errors = [];
+  unknownKeys(payload, ['overrides'], '', errors);
+  const overrides = payload.overrides;
+  if (!isObject(overrides)) return [...errors, 'OVERRIDES_NOT_OBJECT'];
+  for (const [type, raw] of Object.entries(overrides)) {
+    if (!AUTOMATED_TYPES.includes(type)) { errors.push(`UNKNOWN_TEMPLATE:${type}`); continue; }
+    if (!isObject(raw)) { errors.push(`${type}:NOT_OBJECT`); continue; }
+    unknownKeys(raw, ['en', 'tr'], `${type}:`, errors);
+    const text = CATALOG[type as keyof typeof CATALOG].text as Record<string, string>;
+    const allowed = new Set([...placeholders(text.en), ...placeholders(text.tr)]);
+    for (const locale of ['en', 'tr']) {
+      const value = raw[locale];
+      if (typeof value !== 'string' || !value.trim()) { errors.push(`${type}:${locale.toUpperCase()}_REQUIRED`); continue; }
+      if (value.length > TEMPLATE_MAX_LENGTH) errors.push(`${type}:${locale.toUpperCase()}_TOO_LONG`);
+      if (/https?:|www\.|:\/\/|[<>]|[\u0000-\u001f]/i.test(value)) errors.push(`${type}:${locale.toUpperCase()}_UNSAFE_TEXT`);
+      for (const name of placeholders(value)) if (!allowed.has(name)) errors.push(`${type}:${locale.toUpperCase()}_UNKNOWN_VARIABLE:${name}`);
+    }
   }
   return errors;
 }

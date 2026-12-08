@@ -1,5 +1,5 @@
-import { BadRequestException, Body, Controller, Get, Param, Post, UseGuards } from '@nestjs/common';
-import { ValidateNested, ArrayMaxSize, IsArray, IsIn, IsInt, IsOptional, IsString, Length, Matches, Max, Min } from 'class-validator';
+import { BadRequestException, Body, Controller, Get, Param, ParseUUIDPipe, Post, UseGuards } from '@nestjs/common';
+import { ValidateNested, ArrayMaxSize, IsArray, IsBoolean, IsIn, IsInt, IsOptional, IsString, Length, Matches, Max, Min } from 'class-validator';
 import { Type } from 'class-transformer';
 import { AuthGuard, AuthenticatedPlayer, CurrentPlayer } from '../auth/auth.guard';
 import { CompetitionService } from './competition.service';
@@ -100,10 +100,21 @@ class AbandonRequest {
   idempotency_key!: string;
 }
 
+class ManagedRunRequest {
+  @Matches(/^\d{1,3}\.\d{1,3}\.\d{1,3}$/) client_version!: string;
+  @Matches(/^[a-zA-Z0-9_-]{8,96}$/) idempotency_key!: string;
+  @IsOptional() @IsBoolean() practice?: boolean;
+}
+
 @Controller('competitive-runs')
 @UseGuards(AuthGuard)
 export class CompetitionController {
   constructor(private readonly runs: CompetitionService) {}
+
+  @Post('managed/:id/start')
+  startManaged(@CurrentPlayer() player: AuthenticatedPlayer, @Param('id',ParseUUIDPipe) id: string, @Body() body: ManagedRunRequest) {
+    return this.runs.issueManaged(player.id,id,body);
+  }
 
   @Post('start')
   start(@CurrentPlayer() player: AuthenticatedPlayer, @Body() config: RunRequest) {

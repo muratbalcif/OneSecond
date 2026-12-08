@@ -1,10 +1,17 @@
 extends Node
 
 signal changed
+signal live_ops_changed
+signal live_ad_policy_changed
 
 enum State { OFFLINE, CONNECTING, AUTHENTICATING, ONLINE, DEGRADED, SESSION_EXPIRED }
 
 const PREFIX: String = "/api/v1"
+const AnalyticsUploader = preload("res://services/online/analytics_uploader.gd")
+const ANALYTICS_FEATURE: String = "FEATURE_ANALYTICS_INGESTION"
+const LiveOps = preload("res://services/online/live_ops_config.gd")
+const CONFIG_REFRESH_SECONDS: float = 300.0
+const CONFIG_MIN_REQUEST_MS: int = 15000
 const AUTH_FEATURE: String = "FEATURE_ONLINE_AUTH"
 
 var state: State = State.OFFLINE
@@ -20,6 +27,12 @@ var _auth: OnlineAuth
 var _epoch: int
 var _presence_timer: Timer
 var _presence_paused: bool = false
+var _live_ops: LiveOps
+var _config_timer: Timer
+var _config_fetching: bool = false
+var _config_last_attempt_ms: int = -CONFIG_MIN_REQUEST_MS
+var _config_last_ok: bool = false
+var _analytics: AnalyticsUploader
 
 
 func _ready() -> void:
@@ -37,8 +50,22 @@ func _ready() -> void:
 		_base = ""
 	_auth.api_key = _setting("ONESECOND_FIREBASE_API_KEY", "online/firebase_api_key")
 	_load_ranked()
+	var rules := load("res://data/game_rules.tres") as GameRules
+	_live_ops = LiveOps.new(rules.registry if rules != null else null,
+		str(ProjectSettings.get_setting("application/config/version", "")))
+	_config_timer = Timer.new()
+	_config_timer.wait_time = CONFIG_REFRESH_SECONDS
+	_config_timer.ignore_time_scale = true
+	_config_timer.process_mode = Node.PROCESS_MODE_ALWAYS
+	_config_timer.timeout.connect(_refresh_config)
+	add_child(_config_timer)
+	AppState.foreground_changed.connect(_on_config_foreground)
 	if configured():
-		discover.call_deferred()
+		_live_ops.load_cache(LiveOps.cache_path(_base), _base)
+		features = _live_ops.features.duplicate()
+		_config_timer.start()
+		_setup_analytics(rules)
+	discover.call_deferred()
 
 
 func _notification(what: int) -> void:
@@ -49,6 +76,17 @@ func _notification(what: int) -> void:
 	elif what == NOTIFICATION_APPLICATION_RESUMED or what == NOTIFICATION_APPLICATION_FOCUS_IN:
 		_presence_paused = false
 		_sync_presence_timer()
+
+
+
+func _on_config_foreground(active: bool) -> void:
+	if _config_timer == null or not configured():
+		return
+	if not active:
+		_config_timer.stop()
+		return
+	_config_timer.start()
+	_refresh_config.call_deferred()
 
 
 static func valid_origin(origin: String, debug: bool = false) -> bool:
@@ -67,7 +105,7 @@ func configured() -> bool:
 
 
 func enabled(feature: String) -> bool:
-	return configured() and features.get(feature, false) == true
+	return feature != "FEATURE_AI_RANKED_MATCHES" and configured() and features.get(feature, false) == true
 
 
 func has_feature(feature: String) -> bool:
@@ -75,20 +113,85 @@ func has_feature(feature: String) -> bool:
 
 
 func discover() -> bool:
-	if not configured() or state in [State.CONNECTING, State.AUTHENTICATING]:
+	return await _refresh_config(true)
+
+
+func _refresh_config(discovery: bool = false) -> bool:
+	if not configured() or not AppState.foreground or _config_fetching or (discovery and state == State.AUTHENTICATING):
 		return false
+	var now: int = Time.get_ticks_msec()
+	if now - _config_last_attempt_ms < CONFIG_MIN_REQUEST_MS:
+		return _config_last_ok
+	_config_last_attempt_ms = now
+	_config_fetching = true
 	var epoch: int = _epoch
-	_update(State.CONNECTING)
+	if discovery:
+		_update(State.CONNECTING)
+	var previous_ads: Dictionary = live_ad_policy()
+	var previous_features: Dictionary = features
 	var reply: OnlineHttp.Reply = await _request("/config", HTTPClient.METHOD_GET, {})
-	if epoch != _epoch:
+	_config_fetching = false
+	_config_last_ok = reply.ok() and reply.data is Dictionary and _live_ops.ingest(reply.data, "network")
+	if not _config_last_ok:
+		if not reply.ok():
+			_live_ops.errors["fetch"] = "OS43D_FETCH_FAILED"
+		elif not reply.data is Dictionary:
+			_live_ops.errors["fetch"] = "OS43D_INVALID_DOMAIN"
+		live_ops_changed.emit()
+		if discovery and epoch == _epoch and state == State.CONNECTING:
+			_update(State.DEGRADED, reply.code if not reply.code.is_empty() else "INVALID_RESPONSE")
 		return false
-	if not reply.ok() or not reply.data is Dictionary or not reply.data.get("features") is Dictionary:
-		_update(State.DEGRADED, reply.code)
-		return false
-	features = reply.data["features"].duplicate()
-	_update(State.ONLINE if enabled(AUTH_FEATURE) and not player.is_empty() else State.OFFLINE)
-	restore_session.call_deferred()
+	features = _live_ops.features.duplicate()
+	_live_ops.save_cache(LiveOps.cache_path(_base), _base)
+	if previous_ads != live_ad_policy() or _ad_flags_changed(previous_features):
+		live_ad_policy_changed.emit()
+	live_ops_changed.emit()
+	if epoch == _epoch and state != State.AUTHENTICATING:
+		if discovery or (enabled(AUTH_FEATURE) and state == State.OFFLINE and player.is_empty()):
+			_update(State.ONLINE if enabled(AUTH_FEATURE) and not player.is_empty() else State.OFFLINE)
+			restore_session.call_deferred()
+		elif not enabled(AUTH_FEATURE) and state == State.ONLINE:
+			_update(State.OFFLINE)
+		elif features != previous_features:
+			_sync_presence_timer()
+			changed.emit()
 	return true
+
+
+func _ad_flags_changed(previous: Dictionary) -> bool:
+	for flag: String in ["FEATURE_REWARDED_ADS", "FEATURE_REWARDED_CONTINUE", "FEATURE_REWARDED_DOUBLE_SCORE", "FEATURE_ADMOB_SSV"]:
+		if previous.get(flag) != features.get(flag):
+			return true
+	return false
+
+
+func live_games_snapshot() -> Dictionary:
+	return _live_ops.games_snapshot() if _live_ops != null else {}
+
+
+func live_ad_policy() -> Dictionary:
+	return _live_ops.ad_policy() if _live_ops != null else {}
+
+
+func live_ad_allowed(toggle: String, placement: String) -> bool:
+	return _live_ops == null or _live_ops.ad_allowed(toggle, placement)
+
+
+func live_reward_cap(type: String, local_cap: int) -> int:
+	return _live_ops.ad_reward_cap(type, local_cap) if _live_ops != null else local_cap
+
+
+func live_ops_diagnostics() -> Dictionary:
+	if not OS.is_debug_build() or _live_ops == null:
+		return {}
+	var flags: Dictionary = {}
+	for flag: String in LiveOps.KNOWN_FEATURES:
+		if flag not in LiveOps.DEPLOY_ONLY or flag == "FEATURE_AI_RANKED_MATCHES":
+			flags[flag] = features.get(flag, null) if flag != "FEATURE_AI_RANKED_MATCHES" else false
+	return {"minigames": _live_ops.version("minigames"), "minigames_source": _live_ops.source("minigames"),
+		"ads": _live_ops.version("ads"), "ads_source": _live_ops.source("ads"),
+		"flags_source": _live_ops.feature_source, "flags": flags,
+		"last_fetch_unix": _live_ops.last_fetch_unix, "errors": _live_ops.errors.duplicate()}
 
 
 ## Launch: bring back the previous session (guest or username account) from the stored refresh token so the
@@ -271,6 +374,8 @@ func account_switch_required(incoming_player_id: String) -> bool:
 
 
 func clear_local_account_cache() -> void:
+	if _analytics != null:
+		_analytics.suspend()
 	## Prevent previous player's private cache from leaking after account switch.
 	if _cloud != null:
 		_cloud.owners.clear()
@@ -416,6 +521,8 @@ func firebase_id_token(force_refresh: bool = false) -> String:
 
 func call_api(path: String, method: HTTPClient.Method = HTTPClient.METHOD_GET,
 		payload: Dictionary = {}, authenticated: bool = true) -> OnlineHttp.Reply:
+	if authenticated and path == "/players/me" and method == HTTPClient.METHOD_DELETE and _analytics != null:
+		_analytics.suspend()
 	var rejected := OnlineHttp.Reply.new()
 	if not configured() or not path.begins_with("/") or path.begins_with("//"):
 		rejected.code = "OFFLINE"
@@ -449,6 +556,80 @@ func call_api(path: String, method: HTTPClient.Method = HTTPClient.METHOD_GET,
 		elif reply.ok() and not player.is_empty():
 			_update(State.ONLINE)
 	return reply
+
+
+func _setup_analytics(rules: GameRules) -> void:
+	_analytics = AnalyticsUploader.new()
+	add_child(_analytics)
+	var games: Array[StringName] = []
+	if rules != null and rules.registry != null:
+		for definition: MiniGameDefinition in rules.registry.definitions:
+			if definition != null:
+				games.append(definition.id)
+	var platform: String = "android" if OS.has_feature("android") else ("ios" if OS.has_feature("ios") else "desktop")
+	_analytics.setup("user://os43g_analytics_" + _base.sha256_text().substr(0, 24) + ".json", platform,
+		str(ProjectSettings.get_setting("application/config/version", "")), games, _send_analytics, _analytics_idle)
+	AppState.foreground_changed.connect(_analytics.foreground)
+	_analytics.foreground(AppState.foreground)
+	live_ops_changed.connect(_sync_analytics)
+	changed.connect(_sync_analytics)
+	_sync_analytics()
+
+
+func _sync_analytics() -> void:
+	var id: String = str(player.get("id", ""))
+	var owner: String = (_base + "|" + id).sha256_text() if not id.is_empty() else ""
+	_analytics.update_account(owner, enabled(ANALYTICS_FEATURE) and enabled(AUTH_FEATURE))
+
+
+func _analytics_idle() -> bool:
+	var current: Node = get_tree().current_scene
+	if current == null or current.scene_file_path.ends_with("bootstrap.tscn"):
+		return false
+	return current.scene_file_path not in [SceneRouter.GAMEPLAY_PATH, SceneRouter.RANKED_PATH, "res://scenes/tutorial.tscn"]
+
+
+
+func _send_analytics(body: Dictionary, permitted: Callable) -> OnlineHttp.Reply:
+	var rejected := OnlineHttp.Reply.new()
+	rejected.code = "CANCELLED"
+	if not permitted.call() or player.is_empty() or not configured() or state not in [State.ONLINE, State.DEGRADED]:
+		return rejected
+	var epoch: int = _epoch
+	var owner: Variant = player.get("id")
+	var token: String = await _auth.token()
+	if epoch != _epoch or owner != player.get("id") or not permitted.call() or state not in [State.ONLINE, State.DEGRADED]:
+		return rejected
+	if token.is_empty():
+		rejected.status = 401
+		rejected.code = "AUTH_REQUIRED"
+		return rejected
+	var reply: OnlineHttp.Reply = await _request("/analytics/events", HTTPClient.METHOD_POST, body, token)
+	if reply.status != 401 or epoch != _epoch or not permitted.call():
+		return reply
+	token = await _auth.token(true)
+	if token.is_empty() or epoch != _epoch or owner != player.get("id") or not permitted.call() \
+			or state not in [State.ONLINE, State.DEGRADED]:
+		return rejected
+	return await _request("/analytics/events", HTTPClient.METHOD_POST, body, token)
+
+
+func set_analytics_consent(value: bool) -> void:
+	if _analytics != null:
+		_analytics.set_consent(value)
+
+
+func analytics_consent() -> bool:
+	return _analytics != null and _analytics.queue.consent
+
+
+func track_analytics(event: String, fields: Dictionary = {}) -> void:
+	if _analytics != null:
+		_analytics.queue.track(event, fields)
+
+
+func analytics_diagnostics() -> Dictionary:
+	return _analytics.diagnostics() if _analytics != null and OS.is_debug_build() else {}
 
 
 func _request(path: String, method: HTTPClient.Method, payload: Dictionary,

@@ -133,8 +133,10 @@ export function normalizeLocale(value: unknown): Locale {
 }
 
 /** Renders title/body for a locale. Placeholders only take sanitized, length-limited payload strings. */
-export function render(type: NotificationType, locale: Locale, params: Record<string, unknown> = {}): { title: string; body: string } {
-  const body = CATALOG[type].text[locale].replace(/\{(\w+)\}/g, (_match, key: string) => {
+export function render(type: NotificationType, locale: Locale, params: Record<string, unknown> = {},
+    template?: string): { title: string; body: string } {
+  // template: a published OS-43E.1 override, already validated to use only this type's placeholders.
+  const body = (template ?? CATALOG[type].text[locale]).replace(/\{(\w+)\}/g, (_match, key: string) => {
     const value = params[key];
     return typeof value === 'string' || typeof value === 'number' ? String(value).slice(0, 160) : '';
   });

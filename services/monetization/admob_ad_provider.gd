@@ -14,6 +14,7 @@ const RETRY_SECONDS: int = 30
 
 ## placement_id -> [reward_type, amount]; AdMob's own reward item is ignored so the console setting cannot change payouts.
 var rewards_by_placement: Dictionary = {}
+var load_guard: Callable
 var _bridge: Object
 var _config: AdConfig
 var _rewarded_unit: String = ""
@@ -75,8 +76,9 @@ func is_presenting() -> bool:
 	return _presenting
 
 
-func load_rewarded(_placement_id: String) -> void:
-	if _initialized and not _rewarded_unit.is_empty():
+func load_rewarded(placement_id: String) -> void:
+	if _initialized and not _rewarded_unit.is_empty() \
+			and (not load_guard.is_valid() or bool(load_guard.call("rewarded", placement_id))):
 		_bridge.call("loadRewarded", _rewarded_unit)
 
 
@@ -121,8 +123,9 @@ func resume() -> void:
 		_bridge.call("loadBanner", _banner_unit)
 
 
-func load_interstitial(_placement_id: String) -> void:
-	if _initialized and not _interstitial_unit.is_empty():
+func load_interstitial(placement_id: String) -> void:
+	if _initialized and not _interstitial_unit.is_empty() \
+			and (not load_guard.is_valid() or bool(load_guard.call("interstitial", placement_id))):
 		_bridge.call("loadInterstitial", _interstitial_unit)
 
 

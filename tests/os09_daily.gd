@@ -145,6 +145,8 @@ func _shared_engine(source: GameRules) -> void:
 	_check(controller.session.phase == GameState.Phase.GAME_OVER and controller.scoring.score == 5
 		and controller.performance.summary().failed_rounds == 5 and not controller.configuration.record_eligible,
 		"shared controller counts five successes and five timeouts, then ends after round ten")
+	controller.emit_run_completed_if_needed()
+	controller.emit_run_completed_if_needed()
 	_check(_events.size() == 11 and _events.back().kind == ProgressionEvent.Kind.DAILY_CHALLENGE_COMPLETED
 		and _events.back().rounds == 10 and _events.back().challenge_id == contract.id
 		and _events.back().timestamp == SUNDAY + 86400,

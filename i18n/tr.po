@@ -5378,3 +5378,357 @@ msgstr "Zaten arkadaşsınız."
 
 msgid "OS44_DUEL_ALREADY_ACTIVE"
 msgstr "Bu oyuncuyla zaten aktif bir düellon var."
+
+msgid "OS10_ACCEPT"
+msgstr "Kabul Et"
+
+msgid "OS10_ADD_FRIEND"
+msgstr "Arkadaş Ekle"
+
+msgid "OS10_ALLOW_REQUESTS"
+msgstr "Arkadaşlık isteklerine izin ver"
+
+msgid "OS10_BLOCK"
+msgstr "Engelle"
+
+msgid "OS10_BLOCKED"
+msgstr "Engellenen oyuncular"
+
+msgid "OS10_DECLINE"
+msgstr "Reddet"
+
+msgid "OS10_INCOMING"
+msgstr "Gelen"
+
+msgid "OS10_OUTGOING"
+msgstr "Gönderilen"
+
+msgid "OS10_REMOVE_FRIEND"
+msgstr "Arkadaşlıktan Çıkar"
+
+msgid "OS10_REPORT"
+msgstr "Bildir"
+
+msgid "OS10_REPORT_DETAILS"
+msgstr "Ne oldu?"
+
+msgid "OS10_SEARCH"
+msgstr "Ara"
+
+msgid "OS10_SEND_REPORT"
+msgstr "Bildirimi Gönder"
+
+msgid "OS10_UNBLOCK"
+msgstr "Engeli Kaldır"
+
+msgid "OS10_REMATCH"
+msgstr "Rövanş"
+
+msgid "OS10_DUEL_UNAVAILABLE"
+msgstr "Bu düello artık mevcut değil."
+
+msgid "OS10_TICKET_INVALID"
+msgstr "Oyun başlatılamadı. Lütfen tekrar dene."
+
+msgid "OS45_CONFIRM_BLOCK"
+msgstr "%s engellensin mi? Seni bulamaz, ekleyemez ve meydan okuyamaz."
+
+msgid "OS45_CONFIRM_REMOVE"
+msgstr "%s arkadaşlarından çıkarılsın mı?"
+
+msgid "OS45_DAYS_SHORT"
+msgstr "%d g"
+
+msgid "OS45_HOURS_SHORT"
+msgstr "%d sa"
+
+msgid "OS45_MINUTES_SHORT"
+msgstr "%d dk"
+
+msgid "OS45_LAST_SEEN"
+msgstr "%s önce görüldü"
+
+msgid "OS45_EMPTY_FRIENDS_HINT"
+msgstr "İlk arkadaşını eklemek için yukarıdan kullanıcı adı veya arkadaş kodu ara."
+
+msgid "OS45_EMPTY_INCOMING"
+msgstr "Gelen istek yok"
+
+msgid "OS45_EMPTY_OUTGOING"
+msgstr "Gönderilen istek yok"
+
+msgid "OS45_EMPTY_REQUESTS_HINT"
+msgstr "Sen veya diğer oyuncular istek gönderdiğinde burada görünür."
+
+msgid "OS45_FRIENDS_RANKING"
+msgstr "Arkadaş sıralaması"
+
+msgid "OS45_FRIENDS_SUBTITLE"
+msgstr "Arkadaş ekle, istekleri yönet ve meydan oku."
+
+msgid "OS45_FRIEND_CODE"
+msgstr "Arkadaş Kodu"
+
+msgid "OS45_FRIEND_CODE_INFO"
+msgstr "Bu kodu veya kullanıcı adını paylaş. Arkadaşların seni eklemek için bunlardan birini aramaya yapıştırabilir."
+
+msgid "OS45_FULL_LEADERBOARD"
+msgstr "Tüm sıralamalar"
+
+msgid "OS45_GOT_IT"
+msgstr "Anladım"
+
+msgid "OS45_LEVEL_SHORT"
+msgstr "Sv. %d"
+
+msgid "OS45_MORE_ACTIONS"
+msgstr "Diğer işlemler"
+
+msgid "OS45_MY_FRIENDS"
+msgstr "Arkadaşlarım"
+
+msgid "OS45_NO_BLOCKED"
+msgstr "Kimseyi engellemedin."
+
+msgid "OS45_PENDING_COUNT"
+msgstr "%d bekleyen istek"
+
+msgid "OS45_REPORT_PROMPT"
+msgstr "%s adlı oyuncuyu moderasyon ekibine bildir."
+
+msgid "OS45_REPORT_SENT"
+msgstr "Bildirim gönderildi. Teşekkürler."
+
+msgid "OS45_REQUEST_SENT"
+msgstr "İstek Gönderildi"
+
+msgid "OS45_SAVED"
+msgstr "Kaydedildi"
+
+msgid "OS45_SEARCH_RESULTS"
+msgstr "Arama Sonuçları"
+
+msgid "OS45_STATS_HIDDEN"
+msgstr "Bu oyuncu istatistiklerini gizli tutuyor."
+
+msgid "OS45_STAT_ACCURACY"
+msgstr "İsabet"
+
+msgid "OS45_STAT_BEST_SCORE"
+msgstr "En iyi skor"
+
+msgid "OS45_STAT_HIGHEST_LEAGUE"
+msgstr "En yüksek lig"
+
+msgid "OS45_STAT_RANKED_GAMES"
+msgstr "Dereceli maç"
+
+msgid "OS45_TAB_RANKING"
+msgstr "Sıralama"
+
+msgid "OS45_YOUR_PROFILE"
+msgstr "Profilin"
+
+msgid "CHOOSE_BIGGEST_NUMBER"
+msgstr "En büyük sayıya dokun"
+
+msgid "EVEN_OR_ODD"
+msgstr "Çift mi tek mi?"
+
+msgid "ANSWER_EVEN"
+msgstr "Çift"
+
+msgid "ANSWER_ODD"
+msgstr "Tek"
+
+msgid "TRUE_OR_FALSE"
+msgstr "Doğru mu yanlış mı?"
+
+msgid "ANSWER_TRUE"
+msgstr "Doğru"
+
+msgid "ANSWER_FALSE"
+msgstr "Yanlış"
+
+msgid "MATCH_SHADOW"
+msgstr "Gölgeyle eşleştir"
+
+msgid "FIND_CHANGED"
+msgstr "Hangisi değişti?"
+
+msgid "COUNT_FLASHES"
+msgstr "Kaç kez yandı?"
+
+msgid "FOLLOW_EYES"
+msgstr "Gözlerin baktığı yöne kaydır"
+
+msgid "SORT_FOOD"
+msgstr "Meyve ←  ·  Sebze →"
+
+msgid "SORT_COLOR"
+msgstr "Topu kendi rengine kaydır"
+
+msgid "STOP_THE_BAR"
+msgstr "Bölgede durdur — geri seker!"
+
+msgid "CATCH_FALLING"
+msgstr "Çizgideyken dokun"
+
+msgid "TAP_IF_MATCH"
+msgstr "Yazı kendi rengindeyse dokun"
+
+msgid "FOOD_APPLE"
+msgstr "Elma"
+
+msgid "FOOD_BANANA"
+msgstr "Muz"
+
+msgid "FOOD_CHERRY"
+msgstr "Kiraz"
+
+msgid "FOOD_GRAPE"
+msgstr "Üzüm"
+
+msgid "FOOD_CARROT"
+msgstr "Havuç"
+
+msgid "FOOD_POTATO"
+msgstr "Patates"
+
+msgid "FOOD_ONION"
+msgstr "Soğan"
+
+msgid "FOOD_PEPPER"
+msgstr "Biber"
+
+msgid "OS43D_DIAGNOSTICS"
+msgstr "LiveOps tanılama"
+
+msgid "OS43D_LAST_FETCH"
+msgstr "Son başarılı alma · %s"
+
+msgid "OS43D_MINIGAMES_STATUS"
+msgstr "Mini oyunlar · sürüm %d · %s"
+
+msgid "OS43D_ADS_STATUS"
+msgstr "Reklam politikası · sürüm %d · %s"
+
+msgid "OS43D_FLAGS_STATUS"
+msgstr "Etkin özellik bayrakları · %s"
+
+msgid "OS43D_VALIDATION"
+msgstr "Doğrulama"
+
+msgid "OS43D_NO_ERRORS"
+msgstr "Doğrulama hatası yok"
+
+msgid "OS43D_NETWORK"
+msgstr "Sunucu"
+
+msgid "OS43D_CACHE"
+msgstr "Çevrimdışı önbellek"
+
+msgid "OS43D_BUNDLED"
+msgstr "Yerleşik varsayılanlar"
+
+msgid "OS43D_UNKNOWN"
+msgstr "Kullanılamıyor"
+
+msgid "OS43D_ENABLED"
+msgstr "Açık"
+
+msgid "OS43D_DISABLED"
+msgstr "Kapalı"
+
+msgid "OS43D_SCHEMA"
+msgstr "Desteklenmeyen yapılandırma şeması"
+
+msgid "OS43D_INVALID_FLAGS"
+msgstr "Geçersiz özellik bayrakları"
+
+msgid "OS43D_INVALID_DOMAIN"
+msgstr "Geçersiz yayın"
+
+msgid "OS43D_CLIENT_VERSION"
+msgstr "Farklı bir istemci sürümü gerekiyor"
+
+msgid "OS43D_STALE_VERSION"
+msgstr "Eski veya çakışan sürüm yoksayıldı"
+
+msgid "OS43D_INVALID_CACHE"
+msgstr "Geçersiz yapılandırma önbelleği"
+
+msgid "OS43D_INVALID_GAMES"
+msgstr "Geçersiz mini oyun politikası"
+
+msgid "OS43D_EMPTY_CATALOG"
+msgstr "Oynanabilir mini oyun sayısı yetersiz"
+
+msgid "OS43D_INVALID_ADS"
+msgstr "Geçersiz veya güvenli olmayan reklam politikası"
+
+msgid "OS43D_FETCH_FAILED"
+msgstr "Yapılandırma yenilenemedi"
+
+msgid "CHALLENGE_CLOSED"
+msgstr "Bu mücadele kapandı."
+
+msgid "CHALLENGE_CLIENT_VERSION"
+msgstr "Bu mücadeleyi oynamak için Reflex Rush'ı güncelle."
+
+msgid "CHALLENGE_INELIGIBLE"
+msgstr "Bu mücadelenin katılım koşullarını karşılamıyorsun."
+
+msgid "CHALLENGE_ATTEMPT_LIMIT"
+msgstr "Tüm resmî deneme haklarını kullandın."
+
+msgid "CHALLENGE_FULL"
+msgstr "Bu mücadele katılımcı sınırına ulaştı."
+
+msgid "CHALLENGE_NOT_FOUND"
+msgstr "Mücadele bulunamadı."
+
+msgid "AI_CLIENT_VERSION"
+msgstr "Bu yapay zekâ karşılaşmasını oynamak için Reflex Rush'ı güncelle."
+
+msgid "ANALYTICS_INVALID"
+msgstr "Analitik olay grubu geçersiz."
+
+msgid "ANALYTICS_TOO_LARGE"
+msgstr "Analitik olay grubu çok büyük."
+
+msgid "OS43G2_CONSENT"
+msgstr "İsteğe bağlı analitik verilerini paylaş"
+
+msgid "OS43G2_CONSENT_DETAIL"
+msgstr "Oyun ve uygulama kullanım verileriyle Reflex Rush'ı geliştirmeye yardım et. Kapatıldığında gönderilmemiş olaylar silinir."
+
+msgid "OS43G2_DIAGNOSTICS"
+msgstr "Analitik tanı bilgileri"
+
+msgid "OS43G2_CONSENT_STATE"
+msgstr "Paylaşım: %s"
+
+msgid "OS43G2_SERVER_STATE"
+msgstr "Sunucuda veri toplama: %s"
+
+msgid "OS43G2_QUEUE_STATE"
+msgstr "Sırada: %d · Silinen: %d"
+
+msgid "OS43G2_RETRY_STATE"
+msgstr "Yeniden deneme beklemesi: %d sn"
+
+msgid "OS43G2_LAST_ACK"
+msgstr "Son onaylanan olay grubu: %s"
+
+msgid "OS43G2_IDLE"
+msgstr "Olaylar bekleniyor"
+
+msgid "OS43G2_ACKNOWLEDGED"
+msgstr "Olay grubu onaylandı"
+
+msgid "OS43G2_REJECTED"
+msgstr "Sunucu bir olay grubunu reddetti"
+
+msgid "OS43G2_RETRY"
+msgstr "Yeniden deneme bekleniyor"

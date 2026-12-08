@@ -36,8 +36,8 @@ class ConfigController {
     return {
       features: this.config.effectiveFlags(), utcTime: new Date().toISOString(),
       matchmaking: {
-        timeout_seconds: this.config.matchmakingTimeoutSeconds,
-        bot_fallback_seconds: this.config.matchmakingBotFallbackSeconds,
+        timeout_seconds: this.config.aiPolicy.timeout_seconds ?? this.config.matchmakingTimeoutSeconds,
+        bot_fallback_seconds: this.config.aiPolicy.fallback_seconds ?? this.config.matchmakingBotFallbackSeconds,
         ai_battle_round_count: this.config.aiBattleRoundCount,
       },
       live: this.live.publicSnapshot(),

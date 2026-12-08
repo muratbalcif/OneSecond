@@ -72,3 +72,34 @@ Kaynak kod: `backend/src/admin/permissions.ts`. Bu tablo koddan üretildi.
   - Live config yazma: `liveconfig.read` artı alanın yazma izni (`minigames` / `ads` / `flags`).
 - **Denetim:** Reddedilen her istek `AdminAuditLog` tablosuna `outcome = DENIED` olarak yazılır. Kayıtta aktör, rol, anahtar ve uç bulunur.
 - **Gizlilik:** Denetim kayıtlarındaki `token`, `secret`, `password`, `hash`, `receipt`, `credential`, `signature` ve `recovery` alanları `[redacted]` olarak yazılır. E-postalar maskelenir.
+
+## OS-43F.1 additions
+
+| Permission | SA | GA | PS | MOD | EM | MM | AV |
+|---|:-:|:-:|:-:|:-:|:-:|:-:|:-:|
+| `bots.write` | ✓ | ✓ |  |  |  |  |  |
+| `challenges.write` | ✓ | ✓ |  |  |  |  |  |
+| `challenges.rewards.retry` | ✓ |  |  |  | ✓ |  |  |
+| `liveconfig.bots.write` | ✓ | ✓ |  |  |  |  |  |
+| `liveconfig.ai.write` | ✓ | ✓ |  |  |  |  |  |
+
+`challenges.read` covers template, list, detail and reward preview. Failure inspection and retry share the narrower reward permission. `analytics.read` covers matchmaking metrics.
+
+## OS-43G.1 additions
+
+| Permission | SA | GA | PS | MOD | EM | MM | AV |
+|---|:-:|:-:|:-:|:-:|:-:|:-:|:-:|
+| `integrity.read` | ✓ | ✓ |  | ✓ |  |  |  |
+| `moderation.warn` | ✓ |  |  | ✓ |  |  |  |
+
+`analytics.read` covers the new aggregate reports. `ranked.review` covers signal decisions. Existing `ranked.correct` owns score invalidation, RP correction and leaderboard refresh. Evidence inspection requires both `moderation.read` and a valid reference on the specific report.
+
+## OS-43E.1 additions
+
+| Permission | SA | GA | PS | MOD | EM | MM | AV |
+|---|:-:|:-:|:-:|:-:|:-:|:-:|:-:|
+| `ads.read` | ✓ | ✓ | ✓ |  | ✓ | ✓ |  |
+| `liveconfig.notifications.write` | ✓ |  |  |  |  | ✓ |  |
+| `liveconfig.templates.write` | ✓ |  |  |  |  | ✓ |  |
+
+`ads.read` covers transactions, SSV failures, reconciliation and compatibility; transactions include player IDs, so `ANALYTICS_VIEWER` is excluded. The ads kill switch reuses `liveconfig.ads.write`. Worker history and the outbox reuse `notifications.read`; outbox retry reuses `notifications.campaign`. Template and policy reads stay under `liveconfig.read` and `notifications.read`.

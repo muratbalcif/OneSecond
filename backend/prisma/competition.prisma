@@ -1,4 +1,6 @@
 model CompetitiveRun {
+  riskSignals   CompetitiveRiskSignal[]
+  managedAttempt ManagedChallengeAttempt?
   id            String   @id @default(uuid()) @db.Uuid
   playerId      String   @db.Uuid
   player        Player   @relation(fields: [playerId], references: [id], onDelete: Cascade)
@@ -31,6 +33,7 @@ model CompetitiveScore {
 
   @@index([partition, acceptedAt])
   @@index([playerId, partition])
+  @@index([playerId, partition, acceptedAt])
   @@index([partition, score])
 }
 
@@ -45,7 +48,7 @@ model CompetitiveSeason {
   startsAt            DateTime
   endsAt              DateTime
   rulesetVersion      Int      @default(1)
-  status              String   @default("DRAFT") @db.VarChar(24)
+  status              String   @default("UPCOMING")
   rewardPolicyVersion Int      @default(1)
   resetConfigVersion  Int      @default(1)
   /// OS-43A per-season rules (reward tiers, carryover, eligibility). Null = season-config.ts defaults. Frozen once ACTIVE.
@@ -94,7 +97,7 @@ model OnlineDailyAttempt {
   runId     String?  @unique @db.Uuid
   run       CompetitiveRun? @relation(fields: [runId], references: [id], onDelete: SetNull)
   status    String   @default("RESERVED") @db.VarChar(24)
-  updatedAt DateTime @updatedAt
+  updatedAt DateTime @default(now()) @updatedAt
 
   @@id([playerId, utcDate])
   @@index([status])
@@ -107,7 +110,7 @@ model OnlineDailyStreak {
   currentStreak Int      @default(0)
   longestStreak Int      @default(0)
   lastUtcDate   String?  @db.Char(10)
-  updatedAt     DateTime @updatedAt
+  updatedAt     DateTime @default(now()) @updatedAt
 }
 
 model SeasonReward {
@@ -146,15 +149,16 @@ model SeasonPlayerRating {
   countryRank      Int?
   resetApplied     Boolean  @default(false)
   createdAt        DateTime @default(now())
-  updatedAt        DateTime @updatedAt
+  updatedAt        DateTime @default(now()) @updatedAt
 
   @@id([seasonId, playerId])
   @@index([seasonId, currentRating(sort: Desc)])
   @@index([playerId])
+  @@index([seasonId, finalRating(sort: Desc)])
 }
 
 model SeasonFinalizationJob {
-  id             String    @id @default(uuid()) @db.Uuid
+  id             String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   seasonId       String    @unique @db.Uuid
   season         CompetitiveSeason @relation(fields: [seasonId], references: [id], onDelete: Cascade)
   status         String    @default("PENDING") @db.VarChar(24)
@@ -209,6 +213,72 @@ model RankedRatingEvent {
   averageReactionMs Int?
   createdAt        DateTime @default(now())
 
+  @@index([playerId, seasonId, createdAt(sort: Desc)])
   @@index([playerId, createdAt(sort: Desc)])
   @@index([seasonId, createdAt(sort: Desc)])
+  @@index([createdAt])
+}
+
+model ManagedChallenge {
+  id String @id @default(uuid()) @db.Uuid
+  kind String @db.VarChar(24)
+  title String @db.VarChar(100)
+  status String @default("DRAFT") @db.VarChar(16)
+  version Int @default(1)
+  startsAt DateTime
+  endsAt DateTime
+  rules Json
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  revisions ManagedChallengeRevision[]
+  attempts ManagedChallengeAttempt[]
+  rewards ManagedChallengeReward[]
+
+  @@index([status, startsAt])
+  @@index([status, endsAt])
+  @@index([kind, status, startsAt])
+}
+
+model ManagedChallengeRevision {
+  challengeId String @db.Uuid
+  challenge ManagedChallenge @relation(fields:[challengeId], references:[id], onDelete: Restrict)
+  version Int
+  definition Json
+  officialSeed String @db.VarChar(32)
+  createdAt DateTime @default(now())
+
+  @@id([challengeId, version])
+}
+
+model ManagedChallengeAttempt {
+  runId String @id @db.Uuid
+  run CompetitiveRun @relation(fields:[runId], references:[id], onDelete: Cascade)
+  challengeId String @db.Uuid
+  challenge ManagedChallenge @relation(fields:[challengeId], references:[id], onDelete: Restrict)
+  playerId String @db.Uuid
+  version Int
+  idempotencyKey String @db.VarChar(96)
+  createdAt DateTime @default(now())
+
+  @@index([challengeId, playerId])
+  @@index([createdAt])
+  @@unique([challengeId, playerId, idempotencyKey])
+}
+
+model ManagedChallengeReward {
+  challengeId String @db.Uuid
+  challenge ManagedChallenge @relation(fields:[challengeId], references:[id], onDelete: Restrict)
+  playerId String @db.Uuid
+  player Player @relation(fields:[playerId], references:[id], onDelete: Cascade)
+  runId String @db.Uuid
+  status String @default("PENDING") @db.VarChar(16)
+  sc Int
+  cosmetics Json
+  failureCode String? @db.VarChar(32)
+  createdAt DateTime @default(now())
+  grantedAt DateTime?
+
+  @@id([challengeId, playerId])
+  @@index([status, createdAt])
+  @@index([challengeId, status, playerId])
 }
