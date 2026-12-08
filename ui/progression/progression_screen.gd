@@ -291,6 +291,9 @@ func _identity(parent: Container) -> void:
 	lines.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(lines)
 	var display_name: String = profile["display_name"]
+	if display_name.is_empty():
+		# Signed-in accounts are named by the server; only a true offline profile is a "local player".
+		display_name = OnlineService.account_name()
 	ProgressionWidgets.text(lines, display_name if not display_name.is_empty() else tr("PROG_LOCAL_PLAYER"),
 		DesignTokens.HEADING).auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	var level: Dictionary = domain.level_progress()

@@ -18,7 +18,7 @@ const QUICK_IDS: Array[StringName] = [
 	&"word_color_match",
 ]
 const LEVELS: Array[int] = [
-	1, 2, 2, 2, 2, 2, 4, 3, 3, 3, 3, 3, 2, 2, 4, 3, 2, 3, 3, 3,
+	1, 1, 2, 1, 2, 2, 4, 3, 3, 3, 3, 3, 2, 2, 4, 3, 2, 3, 3, 3,
 	3, 2, 3, 3, 3, 3, 3, 4, 2, 5, 2, 2, 3, 2, 3, 3, 2, 3, 3, 3, 2, 3,
 ]
 const RESOLUTIONS: Array[Vector2i] = [

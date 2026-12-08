@@ -391,7 +391,8 @@ func _guest_state() -> void:
 	lines.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	lines.alignment = BoxContainer.ALIGNMENT_CENTER
 	top.add_child(lines)
-	var title := T.label(self, "OS28_GUEST" if OnlineService.is_guest_session() else "OS30_LOCAL_PLAYER", 19, T.TEXT)
+	var title := T.label(self, "OS28_GUEST" if OnlineService.is_guest_session() else \
+		(OnlineService.account_name() if not OnlineService.account_name().is_empty() else "OS30_LOCAL_PLAYER"), 19, T.TEXT)
 	title.name = "GuestTitle"
 	title.add_theme_font_override("font", T.font(self, 1.0))
 	lines.add_child(title)
