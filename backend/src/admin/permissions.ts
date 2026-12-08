@@ -43,6 +43,7 @@ export const PERMISSIONS = {
   'liveconfig.flags.write': ['SUPER_ADMIN'],
   'liveconfig.notifications.write': ['SUPER_ADMIN', 'MARKETING_MANAGER'],
   'liveconfig.templates.write': ['SUPER_ADMIN', 'MARKETING_MANAGER'],
+  'liveconfig.economy.write': ['SUPER_ADMIN', 'ECONOMY_MANAGER'],
   'ads.read': ['SUPER_ADMIN', 'GAME_ADMIN', 'PLAYER_SUPPORT', 'ECONOMY_MANAGER', 'MARKETING_MANAGER'],
   'notifications.read': ['SUPER_ADMIN', 'MARKETING_MANAGER', 'PLAYER_SUPPORT', 'ANALYTICS_VIEWER'],
   'notifications.send': ['SUPER_ADMIN', 'PLAYER_SUPPORT', 'MARKETING_MANAGER'],

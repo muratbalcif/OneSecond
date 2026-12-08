@@ -1,7 +1,6 @@
 import { createHash } from 'node:crypto';
 import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
-import { DAILY_COMPLETION_SC, DAILY_STREAK_MILESTONES } from '../challenges/daily-rewards';
 import type { Feature } from '../common/features';
 import { ApiError } from '../common/http';
 import { PrismaService } from '../common/prisma.service';
@@ -10,11 +9,10 @@ import { AD_REWARD_RULES, CURRENCY_REWARDS_PER_DAY } from '../monetization/admob
 import { CampaignService, type CampaignInput } from '../notifications/campaign.service';
 import { raiseNotification } from '../notifications/outbox';
 import { CATALOG } from '../notifications/catalog';
-import { DUEL_REWARDS } from '../social/duel-rewards';
 import { DEFAULT_SEASON_RULES } from '../seasons/season-config';
 import type { AdminActor } from './admin-context';
 import { AdminAuditService } from './admin-audit.service';
-import { ADS_KILLED, AUTOMATED_TYPES, TEMPLATE_MAX_LENGTH, withDependents } from './live-config';
+import { ADS_KILLED, AUTOMATED_TYPES, TEMPLATE_MAX_LENGTH, economyPolicy, withDependents } from './live-config';
 import { LiveConfigService } from './live-config.service';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -42,14 +40,18 @@ export class AdminOpsService {
 
   // ---------------- Economy ----------------
 
-  /** Reward amounts are versioned in code (deploy-only); live tuning is limited to the catalog and ads policy. */
+  /** Effective rewards: the published economy policy over the code defaults; env grant limits stay the ceiling. */
   economyConfig() {
+    const policy = economyPolicy(this.live.current('economy').payload, this.config);
     return {
-      daily_challenge: { completion_sc: DAILY_COMPLETION_SC, streak_milestones: DAILY_STREAK_MILESTONES },
+      daily_challenge: { completion_sc: policy.daily_completion_sc, streak_milestones: policy.streak_milestones },
       season_rewards_default: { min_verified_matches: DEFAULT_SEASON_RULES.minVerifiedMatches, by_league: DEFAULT_SEASON_RULES.byLeague },
-      duel_rewards: DUEL_REWARDS,
+      duel_rewards: policy.duel,
       rewarded_ads: { rules: AD_REWARD_RULES, currency_rewards_per_day: CURRENCY_REWARDS_PER_DAY, live_policy: this.live.current('ads') },
-      admin_limits: { large_grant_sc: this.config.adminLargeGrantSc, max_grant_sc: this.config.adminMaxGrantSc },
+      admin_limits: policy.admin_limits,
+      env_limits: { large_grant_sc: this.config.adminLargeGrantSc, max_grant_sc: this.config.adminMaxGrantSc },
+      code_defaults: economyPolicy({}, this.config),
+      live_policy: this.live.current('economy'),
     };
   }
 

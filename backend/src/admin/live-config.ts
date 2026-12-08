@@ -2,12 +2,14 @@ import { validateCompetitionPolicy } from '../config/competition-policy';
 import { FEATURES, type Feature } from '../common/features';
 import { AD_REWARD_RULES, CURRENCY_REWARDS_PER_DAY } from '../monetization/admob-ssv';
 import { CATALOG, FREE_TEXT_TYPES } from '../notifications/catalog';
+import { DAILY_COMPLETION_SC, DAILY_STREAK_MILESTONES } from '../challenges/daily-rewards';
+import { DUEL_REWARDS } from '../social/duel-rewards';
 
 /**
  * OS-43A runtime-safe configuration schemas. Pure functions: validate(payload) → errors[].
  * Live config is data, never code: no scripts, URLs or expressions are accepted anywhere.
  */
-export const LIVE_DOMAINS = ['minigames', 'ads', 'flags', 'bots', 'ai', 'notifications', 'templates'] as const;
+export const LIVE_DOMAINS = ['minigames', 'ads', 'flags', 'bots', 'ai', 'notifications', 'templates', 'economy'] as const;
 export type LiveDomain = typeof LIVE_DOMAINS[number];
 
 /** Registered mini-games (data/game_rules.tres). tests/os43-admin.test.cjs keeps this list in step with the Godot file. */
@@ -25,7 +27,7 @@ export const MINIGAME_CATALOG: Record<typeof MINIGAME_IDS[number], { category: s
   arrow_hunt: { category: 'attention', min_difficulty: 3, name: { en: 'Arrow Hunt', tr: 'Ok Avı' } },
   biggest_number: { category: 'logic', min_difficulty: 2, name: { en: 'Biggest Number', tr: 'En Büyük Sayı' } },
   catch_falling: { category: 'reflex', min_difficulty: 2, name: { en: 'Catch the Falling', tr: 'Düşeni Yakala' } },
-  color_choice: { category: 'color', min_difficulty: 2, name: { en: 'Color Choice', tr: 'Renk Seçimi' } },
+  color_choice: { category: 'color', min_difficulty: 1, name: { en: 'Color Choice', tr: 'Renk Seçimi' } },
   color_conflict: { category: 'attention', min_difficulty: 4, name: { en: 'Color Conflict', tr: 'Renk Çatışması' } },
   color_memory: { category: 'memory', min_difficulty: 3, name: { en: 'Color Memory', tr: 'Renk Hafızası' } },
   count_flashes: { category: 'memory', min_difficulty: 3, name: { en: 'Count the Flashes', tr: 'Işıkları Say' } },
@@ -48,7 +50,7 @@ export const MINIGAME_CATALOG: Record<typeof MINIGAME_IDS[number], { category: s
   moving_target: { category: 'reflex', min_difficulty: 3, name: { en: 'Moving Target', tr: 'Hareketli Hedef' } },
   multi_touch: { category: 'reflex', min_difficulty: 3, name: { en: 'Multi Touch', tr: 'Çoklu Dokunuş' } },
   number_memory: { category: 'memory', min_difficulty: 3, name: { en: 'Number Memory', tr: 'Sayı Hafızası' } },
-  odd_shape: { category: 'shape', min_difficulty: 2, name: { en: 'Odd Shape Out', tr: 'Farklı Şekil' } },
+  odd_shape: { category: 'shape', min_difficulty: 1, name: { en: 'Odd Shape Out', tr: 'Farklı Şekil' } },
   opposite_color_side: { category: 'color', min_difficulty: 3, name: { en: 'Opposite Color Side', tr: 'Zıt Renk Tarafı' } },
   perfect_timing: { category: 'reflex', min_difficulty: 3, name: { en: 'Perfect Timing', tr: 'Kusursuz Zamanlama' } },
   quick_math: { category: 'logic', min_difficulty: 3, name: { en: 'Quick Math', tr: 'Hızlı Matematik' } },
@@ -109,7 +111,7 @@ export const DEFAULTS: Record<LiveDomain, Record<string, unknown>> = {
   minigames: { games: {} },
   ads: {},
   flags: { disabled: [] }, bots: {}, ai: {},
-  notifications: {}, templates: { overrides: {} },
+  notifications: {}, templates: { overrides: {} }, economy: {},
 };
 
 /** Catalog types the worker sends on its own (not campaign or support free text): the automations admins may pause. */
@@ -137,6 +139,7 @@ export function validate(domain: LiveDomain, payload: unknown, env: { enabled: (
   if (domain === 'bots' || domain === 'ai') return validateCompetitionPolicy(domain, payload);
   if (domain === 'notifications') return validateNotifications(payload);
   if (domain === 'templates') return validateTemplates(payload);
+  if (domain === 'economy') return validateEconomy(payload);
   return validateFlags(payload, env);
 }
 
@@ -325,4 +328,61 @@ export function effectiveCatalog(payload: unknown) {
       overridden: Object.keys(entry).length > 0,
     };
   });
+}
+
+/** Admin-managed SC rewards. Unset fields keep the code defaults; values are bounded so a typo cannot flood the economy. */
+export const ECONOMY_REWARD_MAX_SC = 10_000;
+const ECONOMY_REWARD_FIELDS = ['daily_completion_sc', 'duel_completion_sc', 'duel_victory_bonus_sc', 'duel_draw_bonus_sc'] as const;
+export type EconomyPolicy = {
+  daily_completion_sc: number;
+  streak_milestones: { streak: number; sc: number; claim_id: string }[];
+  duel: { completionSc: number; victoryBonusSc: number; drawBonusSc: number; dailyRewardedDuels: number };
+  admin_limits: { large_grant_sc: number; max_grant_sc: number };
+};
+
+function validateEconomy(payload: Record<string, unknown>): Errors {
+  const errors: Errors = [];
+  unknownKeys(payload, [...ECONOMY_REWARD_FIELDS, 'duel_daily_rewarded', 'streak_milestones', 'admin_large_grant_sc', 'admin_max_grant_sc'], '', errors);
+  for (const key of ECONOMY_REWARD_FIELDS) {
+    if (payload[key] !== undefined && !isInt(payload[key], 0, ECONOMY_REWARD_MAX_SC)) errors.push(`${key.toUpperCase()}_RANGE`);
+  }
+  if (payload.duel_daily_rewarded !== undefined && !isInt(payload.duel_daily_rewarded, 0, 50)) errors.push('DUEL_DAILY_REWARDED_RANGE');
+  const milestones = payload.streak_milestones;
+  if (milestones !== undefined) {
+    if (!isObject(milestones)) errors.push('STREAK_MILESTONES_NOT_OBJECT');
+    // Claim ids are keyed by streak, so only the existing streaks can be repriced.
+    else for (const [streak, sc] of Object.entries(milestones)) {
+      if (!DAILY_STREAK_MILESTONES.some((entry) => String(entry.streak) === streak)) errors.push(`UNKNOWN_STREAK_MILESTONE:${streak}`);
+      else if (!isInt(sc, 0, ECONOMY_REWARD_MAX_SC)) errors.push(`STREAK_${streak}_RANGE`);
+    }
+  }
+  // The deployment env values stay the hard ceiling; the admin value may only tighten them.
+  for (const key of ['admin_large_grant_sc', 'admin_max_grant_sc']) {
+    if (payload[key] !== undefined && !isInt(payload[key], 1, 10_000_000)) errors.push(`${key.toUpperCase()}_RANGE`);
+  }
+  if (Number.isInteger(payload.admin_large_grant_sc) && Number.isInteger(payload.admin_max_grant_sc)
+    && (payload.admin_large_grant_sc as number) > (payload.admin_max_grant_sc as number)) errors.push('LARGE_GRANT_ABOVE_MAX_GRANT');
+  return errors;
+}
+
+export function economyPolicy(payload: Record<string, unknown>, env: { adminLargeGrantSc: number; adminMaxGrantSc: number }): EconomyPolicy {
+  const pick = (key: string, fallback: number) => (Number.isInteger(payload[key]) ? payload[key] as number : fallback);
+  const milestones = isObject(payload.streak_milestones) ? payload.streak_milestones : {};
+  const maxGrant = Math.min(pick('admin_max_grant_sc', env.adminMaxGrantSc), env.adminMaxGrantSc);
+  return {
+    daily_completion_sc: pick('daily_completion_sc', DAILY_COMPLETION_SC),
+    streak_milestones: DAILY_STREAK_MILESTONES.map((entry) => ({
+      ...entry, sc: Number.isInteger(milestones[String(entry.streak)]) ? milestones[String(entry.streak)] as number : entry.sc,
+    })),
+    duel: {
+      completionSc: pick('duel_completion_sc', DUEL_REWARDS.completionSc),
+      victoryBonusSc: pick('duel_victory_bonus_sc', DUEL_REWARDS.victoryBonusSc),
+      drawBonusSc: pick('duel_draw_bonus_sc', DUEL_REWARDS.drawBonusSc),
+      dailyRewardedDuels: pick('duel_daily_rewarded', DUEL_REWARDS.dailyRewardedDuels),
+    },
+    admin_limits: {
+      large_grant_sc: Math.min(pick('admin_large_grant_sc', env.adminLargeGrantSc), env.adminLargeGrantSc, maxGrant),
+      max_grant_sc: maxGrant,
+    },
+  };
 }
