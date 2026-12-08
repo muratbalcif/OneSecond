@@ -5,7 +5,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { parseAdminKeys, sign, signatureMatches, canonical, bodyHash, timestampFresh } = require('../dist/admin/admin-auth');
 const { ROLES, PERMISSIONS, can, permissionsOf } = require('../dist/admin/permissions');
-const { validate, MINIGAME_IDS, MINIGAME_CATEGORY, CASUAL_MODES, RUNTIME_FLAGS, DEPLOY_ONLY_FLAGS, withDependents, diff } = require('../dist/admin/live-config');
+const { validate, MINIGAME_IDS, MINIGAME_CATALOG, effectiveCatalog, CASUAL_MODES, RUNTIME_FLAGS, DEPLOY_ONLY_FLAGS, withDependents, diff } = require('../dist/admin/live-config');
 const { redact, maskEmail, PERMISSION_KEY } = require('../dist/admin/admin-context');
 const controllers = require('../dist/admin/admin.controller');
 const { validateSeasonRules, rulesFor, rewardForLeague, DEFAULT_SEASON_RULES } = require('../dist/seasons/season-config');
@@ -81,8 +81,25 @@ test('MINIGAME_IDS match data/game_rules.tres', () => {
   const tres = fs.readFileSync(path.join(__dirname, '../../data/game_rules.tres'), 'utf8');
   const ids = [...tres.matchAll(/^id = &"([a-z0-9_]+)"/gm)].map((m) => m[1]);
   assert.deepEqual([...MINIGAME_IDS].sort(), [...new Set(ids)].sort());
-  const categories = Object.fromEntries([...tres.matchAll(/^id = &"([a-z0-9_]+)"\n(?:[^\n]*\n)*?category = &"([a-z]+)"/gm)].map((m) => [m[1], m[2]]));
-  assert.deepEqual(MINIGAME_CATEGORY, categories);
+  // Each sub_resource block: its id, category and minimum_difficulty (default 1) must match the backend catalog.
+  for (const block of tres.split('[sub_resource').slice(1)) {
+    const id = block.match(/^id = &"([a-z0-9_]+)"/m)?.[1];
+    if (!id) continue;
+    assert.equal(MINIGAME_CATALOG[id].category, block.match(/^category = &"([a-z]+)"/m)[1], id);
+    assert.equal(MINIGAME_CATALOG[id].min_difficulty, Number(block.match(/^minimum_difficulty = (\d+)/m)?.[1] ?? 1), id);
+    assert.ok(MINIGAME_CATALOG[id].name.en && MINIGAME_CATALOG[id].name.tr, id);
+  }
+});
+
+test('effective catalog merges published overrides over registry defaults without widening them', () => {
+  const rows = effectiveCatalog({ games: { quick_math: { enabled: false, min_difficulty: 1, max_difficulty: 6, modes: ['zen'] }, tap_target: { weight: 0 } } });
+  assert.equal(rows.length, MINIGAME_IDS.length);
+  const math = rows.find((row) => row.id === 'quick_math');
+  assert.deepEqual([math.enabled, math.min_difficulty, math.max_difficulty, math.modes, math.overridden], [false, 3, 6, ['zen'], true]);
+  assert.equal(rows.find((row) => row.id === 'tap_target').enabled, false);
+  const plain = rows.find((row) => row.id === 'even_odd');
+  assert.deepEqual([plain.enabled, plain.weight, plain.round_durations_ms.length, plain.overridden], [true, 100, 5, false]);
+  assert.equal(effectiveCatalog(undefined).filter((row) => row.enabled).length, MINIGAME_IDS.length);
 });
 
 test('live config: minigames validation refuses unknown games, bad ranges and empty modes', () => {

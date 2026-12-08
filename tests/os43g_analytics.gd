@@ -77,6 +77,13 @@ func _lifecycle_and_persistence() -> void:
 	_check(reload.batch() == batch, "offline restore preserves event IDs, payload, and numeric types")
 	reload.acknowledge(batch)
 	_check(reload.batch().is_empty(), "acknowledged replay drains exactly the sent batch")
+	reload.track("game_start", {"mode":"classic","config_version":4})
+	reload.track("game_start", {"mode":"classic","config_version":-1})
+	reload.track("game_end", {"mode":"classic","outcome":"completed","config_version":4})
+	var starts: Array[Dictionary] = reload.batch()
+	_check(starts.size() == 1 and int(starts[0]["config_version"]) == 4,
+		"game_start reports the applied minigames config version; invalid or misplaced versions are dropped")
+	reload.acknowledge(starts)
 	reload.set_consent(false)
 	_check(not FileAccess.file_exists(_path), "revoking consent clears persisted telemetry")
 	queue.purge(true)

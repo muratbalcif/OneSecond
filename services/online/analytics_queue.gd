@@ -234,7 +234,8 @@ func _valid_fields(type: String, fields: Dictionary) -> bool:
 		if not fields.has(key):
 			return false
 	for key: Variant in fields:
-		if key not in required and not (key == "reaction_ms" and type == "minigame_outcome" and fields.get("outcome") == "success"):
+		if key not in required and not (key == "reaction_ms" and type == "minigame_outcome" and fields.get("outcome") == "success") \
+				and not (key == "config_version" and type == "game_start"):
 			return false
 		var value: Variant = fields[key]
 		match key:
@@ -250,6 +251,8 @@ func _valid_fields(type: String, fields: Dictionary) -> bool:
 				if not _integer(value, 0, MAX_DURATION_MS): return false
 			"reaction_ms":
 				if not _integer(value, 1, 60000): return false
+			"config_version":
+				if not _integer(value, 0, 2147483647): return false
 			"stage":
 				if value not in STAGES.get(type, []): return false
 			"outcome":

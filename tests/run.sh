@@ -44,6 +44,8 @@ run_suite() {
 run_suite --quit-after 10
 run_suite --script res://tests/os43d_liveops.gd -- "$test_directory"
 run_suite --script res://tests/os43g_analytics.gd -- "$test_directory"
+# Skips unless OS43_MINIGAMES_FIXTURE points at a backend-written /config document (tests/minigames-flow.sh).
+run_suite --script res://tests/os43_minigame_sync.gd
 run_suite res://tests/smoke.tscn -- smoke "$test_directory"
 run_suite res://tests/smoke.tscn -- ui_redesign "$test_directory"
 run_suite res://tests/smoke.tscn -- os30 "$test_directory"

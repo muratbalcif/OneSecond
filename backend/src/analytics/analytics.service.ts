@@ -22,6 +22,8 @@ const collected = 'Authenticated client event stream';
 const unavailable = (source: string) => metric(null,source);
 const countRate = (n: number, total: number) => total > 0 ? n/total : null;
 
+const CASUAL = ['classic','survival','extreme','zen','focus','marathon','practice'];
+
 @Injectable()
 export class AnalyticsService {
   constructor(private readonly db: PrismaService, private readonly redis: RedisService) {}
@@ -207,9 +209,11 @@ export class AnalyticsService {
     };
   }
 
+  /** Client-reported casual play (offline modes); ranked, daily, duels and other server-verified modes are counted apart. */
   private async minigames(tx: Prisma.TransactionClient,from:Date,to:Date,where:Prisma.Sql) {
     type Row = {game:string;plays:number;successes:number;failures:number;timeouts:number;abandoned:number;selected:number;
-      repeated:number;sequence_samples:number;tutorials:number;hints:number;samples:number;p50:number|null;p95:number|null};
+      repeated:number;sequence_samples:number;tutorials:number;hints:number;samples:number;p50:number|null;p95:number|null;
+      casual_plays:number;casual_successes:number;casual_abandoned:number;practice_plays:number;competitive_plays:number;casual_p50:number|null};
     const rows = await tx.$queryRaw<Row[]>`
       WITH events AS (
         SELECT e.* FROM "AnalyticsEvent" e JOIN "Player" p ON p.id=e."playerId"
@@ -227,6 +231,12 @@ export class AnalyticsService {
         count(*) FILTER (WHERE type='minigame_selected')::int selected,
         (SELECT count(*)::int FROM sequence s WHERE s.game=e.game AND s.previous=e.game) repeated,
         (SELECT count(*)::int FROM sequence s WHERE s.game=e.game AND s.previous IS NOT NULL) sequence_samples,
+        count(*) FILTER (WHERE type='minigame_outcome' AND mode IN (${Prisma.join(CASUAL)}))::int casual_plays,
+        count(*) FILTER (WHERE type='minigame_outcome' AND outcome='success' AND mode IN (${Prisma.join(CASUAL)}))::int casual_successes,
+        count(*) FILTER (WHERE type='minigame_outcome' AND outcome='abandoned' AND mode IN (${Prisma.join(CASUAL)}))::int casual_abandoned,
+        count(*) FILTER (WHERE type='minigame_outcome' AND mode='practice')::int practice_plays,
+        count(*) FILTER (WHERE type='minigame_outcome' AND mode NOT IN (${Prisma.join(CASUAL)}))::int competitive_plays,
+        percentile_cont(0.5) WITHIN GROUP (ORDER BY "reactionMs") FILTER (WHERE mode IN (${Prisma.join(CASUAL)})) casual_p50,
         count(*) FILTER (WHERE stage='tutorial')::int tutorials,
         count(*) FILTER (WHERE stage='hint')::int hints,
         count("reactionMs")::int samples,
@@ -239,7 +249,8 @@ export class AnalyticsService {
       GROUP BY e.game,e.difficulty,e.outcome ORDER BY e.game,e.difficulty,e.outcome`;
     const selected = rows.reduce((sum,row)=>sum+row.selected,0);
     return {source:collected,status:rows.length ? 'measured' : 'unavailable',items:rows.map(row=>({
-      ...row,success_rate:countRate(row.successes,row.plays),failure_rate:countRate(row.failures,row.plays),
+      ...row,success_rate:countRate(row.successes,row.plays),
+      casual_success_rate:countRate(row.casual_successes,row.casual_plays),casual_abandonment_rate:countRate(row.casual_abandoned,row.casual_plays),failure_rate:countRate(row.failures,row.plays),
       timeout_rate:countRate(row.timeouts,row.plays),abandonment_rate:countRate(row.abandoned,row.plays),
       selection_frequency:countRate(row.selected,selected),repetition_rate:countRate(row.repeated,row.sequence_samples),
       recommendations:[

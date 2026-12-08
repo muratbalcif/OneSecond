@@ -17,6 +17,8 @@ model AnalyticsEvent {
   reactionMs  Int?
   durationMs  Int?
   stage       String?  @db.VarChar(24)
+  /// minigames live-config version applied to the run (game_start only); null for older clients.
+  configVersion Int?
 
   @@id([playerId, id])
   @@index([occurredAt, playerId, id])

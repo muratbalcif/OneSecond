@@ -20,9 +20,50 @@ export const MINIGAME_IDS = [
   'shadow_match', 'smallest_shape', 'sort_left_right', 'stop_the_bar', 'swipe_direction', 'tap_target', 'true_false',
   'which_changed', 'word_color_match',
 ] as const;
-/** Category per game, from data/game_rules.tres (same test). Shown in the Studio catalog. */
-export const MINIGAME_CATEGORY: Record<typeof MINIGAME_IDS[number], string> = {
-  arrow_hunt: 'attention', biggest_number: 'logic', catch_falling: 'reflex', color_choice: 'color', color_conflict: 'attention', color_memory: 'memory', count_flashes: 'memory', count_objects: 'attention', dodge_obstacle: 'reflex', dont_tap: 'attention', double_tap: 'reflex', drag_to_target: 'direction', escape_gap: 'reflex', even_odd: 'logic', find_pair: 'memory', flash_target: 'attention', follow_the_eyes: 'direction', gravity_switch: 'direction', hold_release: 'reflex', largest_shape: 'shape', mirror_match: 'logic', missing_number: 'logic', missing_piece: 'logic', moving_target: 'reflex', multi_touch: 'reflex', number_memory: 'memory', odd_shape: 'shape', opposite_color_side: 'color', perfect_timing: 'reflex', quick_math: 'logic', reverse_swipe: 'direction', rule_switch: 'attention', sequence_tap: 'memory', shadow_match: 'shape', smallest_shape: 'shape', sort_left_right: 'attention', stop_the_bar: 'reflex', swipe_direction: 'direction', tap_target: 'reaction', true_false: 'logic', which_changed: 'memory', word_color_match: 'attention',
+/** Defaults from data/game_rules.tres (kept in step by test) plus display names for Studio. Live overrides merge over these. */
+export const MINIGAME_CATALOG: Record<typeof MINIGAME_IDS[number], { category: string; min_difficulty: number; name: { en: string; tr: string } }> = {
+  arrow_hunt: { category: 'attention', min_difficulty: 3, name: { en: 'Arrow Hunt', tr: 'Ok Avı' } },
+  biggest_number: { category: 'logic', min_difficulty: 2, name: { en: 'Biggest Number', tr: 'En Büyük Sayı' } },
+  catch_falling: { category: 'reflex', min_difficulty: 2, name: { en: 'Catch the Falling', tr: 'Düşeni Yakala' } },
+  color_choice: { category: 'color', min_difficulty: 2, name: { en: 'Color Choice', tr: 'Renk Seçimi' } },
+  color_conflict: { category: 'attention', min_difficulty: 4, name: { en: 'Color Conflict', tr: 'Renk Çatışması' } },
+  color_memory: { category: 'memory', min_difficulty: 3, name: { en: 'Color Memory', tr: 'Renk Hafızası' } },
+  count_flashes: { category: 'memory', min_difficulty: 3, name: { en: 'Count the Flashes', tr: 'Işıkları Say' } },
+  count_objects: { category: 'attention', min_difficulty: 2, name: { en: 'Count the Objects', tr: 'Nesneleri Say' } },
+  dodge_obstacle: { category: 'reflex', min_difficulty: 3, name: { en: 'Dodge the Obstacle', tr: 'Engelden Kaç' } },
+  dont_tap: { category: 'attention', min_difficulty: 2, name: { en: "Don't Tap", tr: 'Dokunma' } },
+  double_tap: { category: 'reflex', min_difficulty: 2, name: { en: 'Double Tap', tr: 'Çift Dokunuş' } },
+  drag_to_target: { category: 'direction', min_difficulty: 2, name: { en: 'Drag to Target', tr: 'Hedefe Sürükle' } },
+  escape_gap: { category: 'reflex', min_difficulty: 3, name: { en: 'Escape the Gap', tr: 'Boşluktan Kaç' } },
+  even_odd: { category: 'logic', min_difficulty: 2, name: { en: 'Even or Odd', tr: 'Tek mi Çift mi' } },
+  find_pair: { category: 'memory', min_difficulty: 3, name: { en: 'Find the Pair', tr: 'Eşini Bul' } },
+  flash_target: { category: 'attention', min_difficulty: 2, name: { en: 'Flash Target', tr: 'Parlayan Hedef' } },
+  follow_the_eyes: { category: 'direction', min_difficulty: 2, name: { en: 'Follow the Eyes', tr: 'Gözleri Takip Et' } },
+  gravity_switch: { category: 'direction', min_difficulty: 4, name: { en: 'Gravity Switch', tr: 'Yerçekimi Değişimi' } },
+  hold_release: { category: 'reflex', min_difficulty: 3, name: { en: 'Hold and Release', tr: 'Basılı Tut ve Bırak' } },
+  largest_shape: { category: 'shape', min_difficulty: 2, name: { en: 'Largest Shape', tr: 'En Büyük Şekil' } },
+  mirror_match: { category: 'logic', min_difficulty: 3, name: { en: 'Mirror Match', tr: 'Ayna Eşleşmesi' } },
+  missing_number: { category: 'logic', min_difficulty: 3, name: { en: 'Missing Number', tr: 'Eksik Sayı' } },
+  missing_piece: { category: 'logic', min_difficulty: 3, name: { en: 'Missing Piece', tr: 'Eksik Parça' } },
+  moving_target: { category: 'reflex', min_difficulty: 3, name: { en: 'Moving Target', tr: 'Hareketli Hedef' } },
+  multi_touch: { category: 'reflex', min_difficulty: 3, name: { en: 'Multi Touch', tr: 'Çoklu Dokunuş' } },
+  number_memory: { category: 'memory', min_difficulty: 3, name: { en: 'Number Memory', tr: 'Sayı Hafızası' } },
+  odd_shape: { category: 'shape', min_difficulty: 2, name: { en: 'Odd Shape Out', tr: 'Farklı Şekil' } },
+  opposite_color_side: { category: 'color', min_difficulty: 3, name: { en: 'Opposite Color Side', tr: 'Zıt Renk Tarafı' } },
+  perfect_timing: { category: 'reflex', min_difficulty: 3, name: { en: 'Perfect Timing', tr: 'Kusursuz Zamanlama' } },
+  quick_math: { category: 'logic', min_difficulty: 3, name: { en: 'Quick Math', tr: 'Hızlı Matematik' } },
+  reverse_swipe: { category: 'direction', min_difficulty: 4, name: { en: 'Reverse Swipe', tr: 'Ters Kaydırma' } },
+  rule_switch: { category: 'attention', min_difficulty: 5, name: { en: 'Rule Switch', tr: 'Kural Değişimi' } },
+  sequence_tap: { category: 'memory', min_difficulty: 3, name: { en: 'Sequence Tap', tr: 'Sıralı Dokunuş' } },
+  shadow_match: { category: 'shape', min_difficulty: 2, name: { en: 'Shadow Match', tr: 'Gölge Eşleşmesi' } },
+  smallest_shape: { category: 'shape', min_difficulty: 2, name: { en: 'Smallest Shape', tr: 'En Küçük Şekil' } },
+  sort_left_right: { category: 'attention', min_difficulty: 3, name: { en: 'Sort Left or Right', tr: 'Sağa Sola Ayır' } },
+  stop_the_bar: { category: 'reflex', min_difficulty: 3, name: { en: 'Stop the Bar', tr: 'Çubuğu Durdur' } },
+  swipe_direction: { category: 'direction', min_difficulty: 2, name: { en: 'Swipe Direction', tr: 'Kaydırma Yönü' } },
+  tap_target: { category: 'reaction', min_difficulty: 1, name: { en: 'Tap the Target', tr: 'Hedefe Dokun' } },
+  true_false: { category: 'logic', min_difficulty: 3, name: { en: 'True or False', tr: 'Doğru mu Yanlış mı' } },
+  which_changed: { category: 'memory', min_difficulty: 3, name: { en: 'What Changed?', tr: 'Ne Değişti?' } },
+  word_color_match: { category: 'attention', min_difficulty: 3, name: { en: 'Word Color Match', tr: 'Kelime Renk Eşleşmesi' } },
 };
 /**
  * Casual modes only. Ranked, duels, official daily challenges and AI Battle use the signed RANKED_CATALOG and
@@ -261,4 +302,27 @@ export function diff(before: Record<string, unknown>, after: Record<string, unkn
     if (JSON.stringify(before[key]) !== JSON.stringify(after[key])) changes.push({ key, before: before[key] ?? null, after: after[key] ?? null });
   }
   return changes;
+}
+
+/**
+ * Every registered game with its defaults merged with a published minigames payload, as the client applies it
+ * between runs: overrides narrow the registry, they never widen it (the bundled min difficulty still applies).
+ */
+export function effectiveCatalog(payload: unknown) {
+  const games = isObject(payload) && isObject(payload.games) ? payload.games : {};
+  return MINIGAME_IDS.map((id) => {
+    const base = MINIGAME_CATALOG[id];
+    const entry = isObject(games[id]) ? games[id] as Record<string, unknown> : {};
+    const min = Math.max(base.min_difficulty, Number(entry.min_difficulty ?? 1));
+    return {
+      id, name: base.name, category: base.category, default_min_difficulty: base.min_difficulty,
+      enabled: entry.enabled !== false && entry.weight !== 0,
+      weight: typeof entry.weight === 'number' ? entry.weight : 100,
+      modes: Array.isArray(entry.modes) ? entry.modes : [...CASUAL_MODES],
+      min_difficulty: min, max_difficulty: Number(entry.max_difficulty ?? 10),
+      round_durations_ms: Array.isArray(entry.round_durations_ms) ? entry.round_durations_ms : [...ROUND_DURATIONS_MS],
+      min_client_version: typeof entry.min_client_version === 'string' ? entry.min_client_version : null,
+      overridden: Object.keys(entry).length > 0,
+    };
+  });
 }

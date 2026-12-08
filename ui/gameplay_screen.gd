@@ -34,6 +34,7 @@ var _last_phase: GameState.Phase = GameState.Phase.IDLE
 var _input_point: Vector2 = Vector2.INF
 
 var _analytics_mode: String
+var _analytics_config_version: int = 0
 var _analytics_game: String
 var _analytics_difficulty: int
 var _analytics_running: bool
@@ -186,6 +187,8 @@ func _ready() -> void:
 		ResultSessionService.active = resume
 	_analytics_mode = "daily" if run_configuration.daily_challenge != null else String(run_configuration.mode_id)
 	_analytics_run_seen = resume != null
+	# Read together with the snapshot: the version reported is the one this run actually applies.
+	_analytics_config_version = OnlineService.live_games_version()
 	controller.begin(rules, _host, randi(), run_configuration.allow_multitouch, run_configuration, resume,
 		OnlineService.live_games_snapshot())
 
@@ -463,7 +466,10 @@ func _analytics_round_began(id: StringName, difficulty: int) -> void:
 	if not _analytics_running:
 		_analytics_running = true
 		if not _analytics_run_seen:
-			OnlineService.track_analytics("game_start", {"mode":_analytics_mode})
+			var start: Dictionary = {"mode":_analytics_mode}
+			if _analytics_mode != "daily":
+				start["config_version"] = _analytics_config_version
+			OnlineService.track_analytics("game_start", start)
 			if _analytics_mode == "daily":
 				OnlineService.track_analytics("challenge", {"mode":"daily","stage":"started"})
 		_analytics_run_seen = true

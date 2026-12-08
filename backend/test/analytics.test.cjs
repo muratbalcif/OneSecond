@@ -19,3 +19,11 @@ test('analytics rejects unsupported versions, fields, invalid combinations and o
     {version:1,events:Array.from({length:51},()=>event)},
   ]) assert.throws(()=>validateBatch(body,at));
 });
+
+test('game_start may report the applied minigames config version; other events may not', () => {
+  const start = {id:randomUUID(), type:'game_start', at:at.toISOString(), platform:'android', locale:'tr', app_version:'1.2.3', mode:'classic'};
+  assert.equal(validateBatch({version:1,events:[{...start,config_version:7}]},at)[0].configVersion,7);
+  assert.equal(validateBatch({version:1,events:[start]},at)[0].configVersion,undefined);
+  assert.throws(()=>validateBatch({version:1,events:[{...start,config_version:-1}]},at));
+  assert.throws(()=>validateBatch({version:1,events:[{...event,config_version:7}]},at));
+});

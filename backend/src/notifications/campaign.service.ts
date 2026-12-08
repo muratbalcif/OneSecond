@@ -263,7 +263,7 @@ export class CampaignService implements OnModuleInit {
   /** Aggregate delivery metrics (counts only, no identifiers). */
   async metrics(since: Date) {
     const events = await this.db.notificationDeliveryEvent.groupBy({
-      by: ['kind', 'event'], where: { createdAt: { gte: since } }, _count: { _all: true },
+      by: ['kind', 'event', 'errorCode'], where: { createdAt: { gte: since } }, _count: { _all: true },
     });
     const [opened, delivered] = await Promise.all([
       this.db.socialNotification.count({ where: { openedAt: { gte: since } } }),
@@ -272,7 +272,8 @@ export class CampaignService implements OnModuleInit {
     const tokens = await this.db.playerDevice.groupBy({ by: ['platform', 'permission'], where: { pushToken: { not: null } }, _count: { _all: true } });
     return {
       since: since.toISOString(),
-      delivery: events.map((e) => ({ kind: e.kind, event: e.event, count: e._count._all })),
+      // reason is the worker's skip/failure code (e.g. NO_DEVICE, QUIET_HOURS); never a token or player id.
+      delivery: events.map((e) => ({ kind: e.kind, event: e.event, reason: e.errorCode, count: e._count._all })),
       sent: delivered, opened,
       devices: tokens.map((t) => ({ platform: t.platform, permission: t.permission, count: t._count._all })),
     };

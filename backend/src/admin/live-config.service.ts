@@ -4,7 +4,7 @@ import type { Feature } from '../common/features';
 import { ApiError } from '../common/http';
 import { PrismaService } from '../common/prisma.service';
 import { Config } from '../config/config';
-import { DEFAULTS, diff, isVersion, LIVE_DOMAINS, MINIGAME_CATEGORY, MINIGAME_IDS, validate, type LiveDomain } from './live-config';
+import { DEFAULTS, diff, isVersion, effectiveCatalog, LIVE_DOMAINS, validate, type LiveDomain } from './live-config';
 
 interface Published { version: number; payload: Record<string, unknown>; min_client_version: string | null; published_at: string | null }
 
@@ -67,11 +67,38 @@ export class LiveConfigService implements OnModuleInit, OnModuleDestroy {
     return { minigames: this.current('minigames'), ads: this.current('ads'), bots: this.current('bots'), ai: this.current('ai') };
   }
 
+  /**
+   * Measured from game_start analytics (consented, non-deleting players, last 7 days). Clients older than the
+   * config_version field report null and are counted separately, never as a version.
+   */
+  async clientSync(now = new Date()) {
+    const since = new Date(now.getTime() - 7 * 86_400_000);
+    const [versions, apps] = await Promise.all([
+      this.db.$queryRaw<{ version: number; players: number; runs: number; last_seen: Date }[]>`
+        SELECT e."configVersion" AS version, count(DISTINCT e."playerId")::int AS players, count(*)::int AS runs, max(e."occurredAt") AS last_seen
+        FROM "AnalyticsEvent" e JOIN "Player" p ON p.id = e."playerId"
+        WHERE e.type = 'game_start' AND e."configVersion" IS NOT NULL AND e."occurredAt" >= ${since} AND p."deletingAt" IS NULL
+        GROUP BY 1 ORDER BY 1 DESC LIMIT 20`,
+      this.db.$queryRaw<{ app_version: string; platform: string; players: number; reporting: number }[]>`
+        SELECT e."appVersion" AS app_version, e.platform, count(DISTINCT e."playerId")::int AS players,
+          count(DISTINCT e."playerId") FILTER (WHERE e."configVersion" IS NOT NULL)::int AS reporting
+        FROM "AnalyticsEvent" e JOIN "Player" p ON p.id = e."playerId"
+        WHERE e.type = 'game_start' AND e."occurredAt" >= ${since} AND p."deletingAt" IS NULL
+        GROUP BY 1, 2 ORDER BY 3 DESC LIMIT 50`,
+    ]);
+    return {
+      window_days: 7, source: 'AnalyticsEvent game_start (consented clients)',
+      applied_versions: versions.map((row) => ({ ...row, last_seen: row.last_seen.toISOString() })),
+      last_sync_at: versions.reduce<string | null>((latest, row) => !latest || row.last_seen.toISOString() > latest ? row.last_seen.toISOString() : latest, null),
+      app_versions: apps,
+    };
+  }
+
   async history(domain: LiveDomain, limit = 50) {
     return {
       current_version: this.current(domain).version,
-      // The registered games (ids and categories), so the Studio catalog lists real games, not only overridden ones.
-      ...(domain === 'minigames' ? { catalog: MINIGAME_IDS.map((id) => ({ id, category: MINIGAME_CATEGORY[id] })) } : {}),
+      // Every registered game merged with the live publication, and what clients report having applied.
+      ...(domain === 'minigames' ? { catalog: effectiveCatalog(this.current('minigames').payload), client_sync: await this.clientSync() } : {}),
       items: await this.db.liveConfigVersion.findMany({
         where: { domain }, orderBy: { version: 'desc' }, take: Math.min(100, Math.max(1, limit)),
       }),

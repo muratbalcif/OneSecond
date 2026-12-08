@@ -169,6 +169,11 @@ func live_games_snapshot() -> Dictionary:
 	return _live_ops.games_snapshot() if _live_ops != null else {}
 
 
+## Publication version behind live_games_snapshot(); 0 means the bundled defaults.
+func live_games_version() -> int:
+	return _live_ops.version("minigames") if _live_ops != null else 0
+
+
 func live_ad_policy() -> Dictionary:
 	return _live_ops.ad_policy() if _live_ops != null else {}
 
