@@ -14,15 +14,39 @@ export type LiveDomain = typeof LIVE_DOMAINS[number];
 
 /** Registered mini-games (data/game_rules.tres). tests/os43-admin.test.cjs keeps this list in step with the Godot file. */
 export const MINIGAME_IDS = [
-  'arrow_hunt', 'biggest_number', 'catch_falling', 'color_choice', 'color_conflict', 'color_memory', 'count_flashes',
-  'count_objects', 'dodge_obstacle', 'dont_tap', 'double_tap', 'drag_to_target', 'escape_gap', 'even_odd',
-  'find_pair', 'flash_target', 'follow_the_eyes', 'gravity_switch', 'hold_release', 'largest_shape', 'mirror_match',
-  'missing_number', 'missing_piece', 'moving_target', 'multi_touch', 'number_memory', 'odd_shape',
-  'opposite_color_side', 'perfect_timing', 'quick_math', 'reverse_swipe', 'rule_switch', 'sequence_tap',
-  'shadow_match', 'smallest_shape', 'sort_left_right', 'stop_the_bar', 'swipe_direction', 'tap_target', 'true_false',
-  'which_changed', 'word_color_match',
+  'arrow_hunt', 'biggest_number', 'catch_falling', 'color_choice', 'color_conflict', 'color_conflict_pro',
+  'color_memory', 'count_flashes', 'count_objects', 'dodge_obstacle', 'dont_tap', 'double_rule', 'double_tap',
+  'drag_to_target', 'dual_focus', 'escape_gap', 'even_odd', 'fake_target', 'find_pair', 'flash_target',
+  'follow_the_eyes', 'gravity_switch', 'hold_release', 'largest_shape', 'logic_grid', 'math_chain', 'memory_grid',
+  'mirror_match', 'missing_number', 'missing_pattern', 'missing_piece', 'moving_target', 'multi_touch',
+  'number_hunt', 'number_memory', 'odd_shape', 'opposite_color_side', 'path_memory', 'perfect_timing',
+  'precision_stop', 'quick_math', 'reverse_memory', 'reverse_swipe', 'rotating_shapes', 'rule_switch',
+  'sequence_tap', 'shadow_match', 'smallest_shape', 'sort_left_right', 'stop_the_bar', 'swipe_direction',
+  'symbol_decoder', 'tap_target', 'target_sequence', 'true_false', 'visual_trap', 'which_changed',
+  'word_color_match',
 ] as const;
 /** Defaults from data/game_rules.tres (kept in step by test) plus display names for Studio. Live overrides merge over these. */
+/** OS45 catalog revision; bump when games or their metadata change. Competitive play uses its own server catalog. */
+export const MINIGAME_CATALOG_VERSION = 'os45-1';
+/** OS45 mechanics: shortest playable round per game (others accept 1 s). Admin durations may never go below it. */
+export const MINIGAME_MIN_DURATION_MS: Partial<Record<typeof MINIGAME_IDS[number], number>> = {
+  color_conflict_pro: 2000,
+  double_rule: 2000,
+  dual_focus: 3000,
+  fake_target: 1000,
+  logic_grid: 3000,
+  math_chain: 3000,
+  memory_grid: 2000,
+  missing_pattern: 2000,
+  number_hunt: 3000,
+  path_memory: 3000,
+  precision_stop: 2000,
+  reverse_memory: 3000,
+  rotating_shapes: 2000,
+  symbol_decoder: 3000,
+  target_sequence: 2000,
+  visual_trap: 1000,
+};
 export const MINIGAME_CATALOG: Record<typeof MINIGAME_IDS[number], { category: string; min_difficulty: number; name: { en: string; tr: string } }> = {
   arrow_hunt: { category: 'attention', min_difficulty: 3, name: { en: 'Arrow Hunt', tr: 'Ok Avı' } },
   biggest_number: { category: 'logic', min_difficulty: 2, name: { en: 'Biggest Number', tr: 'En Büyük Sayı' } },
@@ -66,6 +90,22 @@ export const MINIGAME_CATALOG: Record<typeof MINIGAME_IDS[number], { category: s
   true_false: { category: 'logic', min_difficulty: 3, name: { en: 'True or False', tr: 'Doğru mu Yanlış mı' } },
   which_changed: { category: 'memory', min_difficulty: 3, name: { en: 'What Changed?', tr: 'Ne Değişti?' } },
   word_color_match: { category: 'attention', min_difficulty: 3, name: { en: 'Word Color Match', tr: 'Kelime Renk Eşleşmesi' } },
+  color_conflict_pro: { category: 'attention', min_difficulty: 4, name: { en: 'Colour Conflict Pro', tr: 'Renk Çatışması Pro' } },
+  double_rule: { category: 'attention', min_difficulty: 3, name: { en: 'Double Rule', tr: 'Çift Kural' } },
+  dual_focus: { category: 'attention', min_difficulty: 5, name: { en: 'Dual Focus', tr: 'Çift Odak' } },
+  fake_target: { category: 'attention', min_difficulty: 4, name: { en: 'Fake Target', tr: 'Sahte Hedef' } },
+  logic_grid: { category: 'logic', min_difficulty: 5, name: { en: 'Logic Grid', tr: 'Mantık Izgarası' } },
+  math_chain: { category: 'logic', min_difficulty: 4, name: { en: 'Math Chain', tr: 'İşlem Zinciri' } },
+  memory_grid: { category: 'memory', min_difficulty: 3, name: { en: 'Memory Grid', tr: 'Hafıza Izgarası' } },
+  missing_pattern: { category: 'shape', min_difficulty: 3, name: { en: 'Missing Pattern', tr: 'Eksik Desen' } },
+  number_hunt: { category: 'attention', min_difficulty: 3, name: { en: 'Number Hunt', tr: 'Sayı Avı' } },
+  path_memory: { category: 'memory', min_difficulty: 4, name: { en: 'Path Memory', tr: 'Yol Hafızası' } },
+  precision_stop: { category: 'reflex', min_difficulty: 5, name: { en: 'Precision Stop', tr: 'Hassas Durdurma' } },
+  reverse_memory: { category: 'memory', min_difficulty: 4, name: { en: 'Reverse Memory', tr: 'Ters Hafıza' } },
+  rotating_shapes: { category: 'shape', min_difficulty: 4, name: { en: 'Rotating Shapes', tr: 'Dönen Şekiller' } },
+  symbol_decoder: { category: 'logic', min_difficulty: 4, name: { en: 'Symbol Decoder', tr: 'Sembol Çözücü' } },
+  target_sequence: { category: 'reflex', min_difficulty: 5, name: { en: 'Target Sequence', tr: 'Hedef Sırası' } },
+  visual_trap: { category: 'attention', min_difficulty: 3, name: { en: 'Visual Trap', tr: 'Görsel Tuzak' } },
 };
 /**
  * Casual modes only. Ranked, duels, official daily challenges and AI Battle use the signed RANKED_CATALOG and
@@ -167,6 +207,9 @@ function validateMinigames(payload: Record<string, unknown>): Errors {
     if (raw.round_durations_ms !== undefined && (!Array.isArray(raw.round_durations_ms) || !raw.round_durations_ms.length
       || !raw.round_durations_ms.every((d) => (ROUND_DURATIONS_MS as readonly unknown[]).includes(d)))) {
       errors.push(`${id}:DURATIONS_INVALID`);
+    } else if (Array.isArray(raw.round_durations_ms)
+      && raw.round_durations_ms.some((d) => Number(d) < minDuration(id as typeof MINIGAME_IDS[number]))) {
+      errors.push(`${id}:DURATION_BELOW_MINIMUM`);
     }
     for (const key of ['tutorial_key', 'guide_key'] as const) {
       if (raw[key] !== undefined && (typeof raw[key] !== 'string' || !KEY_NAME.test(raw[key] as string))) errors.push(`${id}:${key.toUpperCase()}_INVALID`);
@@ -311,6 +354,10 @@ export function diff(before: Record<string, unknown>, after: Record<string, unkn
  * Every registered game with its defaults merged with a published minigames payload, as the client applies it
  * between runs: overrides narrow the registry, they never widen it (the bundled min difficulty still applies).
  */
+function minDuration(id: typeof MINIGAME_IDS[number]): number {
+  return MINIGAME_MIN_DURATION_MS[id] ?? 1000;
+}
+
 export function effectiveCatalog(payload: unknown) {
   const games = isObject(payload) && isObject(payload.games) ? payload.games : {};
   return MINIGAME_IDS.map((id) => {
@@ -323,9 +370,14 @@ export function effectiveCatalog(payload: unknown) {
       weight: typeof entry.weight === 'number' ? entry.weight : 100,
       modes: Array.isArray(entry.modes) ? entry.modes : [...CASUAL_MODES],
       min_difficulty: min, max_difficulty: Number(entry.max_difficulty ?? 10),
-      round_durations_ms: Array.isArray(entry.round_durations_ms) ? entry.round_durations_ms : [...ROUND_DURATIONS_MS],
+      round_durations_ms: Array.isArray(entry.round_durations_ms) ? entry.round_durations_ms
+        : ROUND_DURATIONS_MS.filter((ms) => ms >= minDuration(id)),
       min_client_version: typeof entry.min_client_version === 'string' ? entry.min_client_version : null,
       overridden: Object.keys(entry).length > 0,
+      // OS45 read-only metadata from the bundled game; competitive play stays on its own server catalog.
+      min_duration_ms: minDuration(id), recommended_duration_ms: Math.max(3000, minDuration(id)),
+      supported_difficulties: ['easy', 'normal', 'hard', 'expert'], competitive: false,
+      catalog_version: MINIGAME_CATALOG_VERSION,
     };
   });
 }

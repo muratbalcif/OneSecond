@@ -135,8 +135,13 @@ func lamp_lit() -> bool:
 	return elapsed_ms < flashes * FLASH_PERIOD_MS and elapsed_ms % FLASH_PERIOD_MS < FLASH_ON_MS
 
 
+## Wide layout: prompt, a reference band, then two answer columns.
+func _wide() -> bool:
+	return _kind in WIDE_KINDS
+
+
 func _layout() -> void:
-	if _kind not in WIDE_KINDS:
+	if not _wide():
 		super()
 		return
 	var gap: float = ArenaPremiumTheme.px(ArenaPremiumTheme.ANSWER_GAP)

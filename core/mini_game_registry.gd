@@ -20,7 +20,7 @@ func eligible(level: int, allow_multitouch: bool = false, duration_ms: int = 100
 	var matches: Array[MiniGameDefinition] = []
 	var effective_duration: int = RoundDuration.normalize(duration_ms)
 	for definition: MiniGameDefinition in definitions:
-		if definition == null or not definition.is_valid():
+		if definition == null or not definition.is_valid() or not definition.enabled:
 			continue
 		if not category.is_empty() and definition.category != category:
 			continue

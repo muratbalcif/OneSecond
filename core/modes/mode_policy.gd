@@ -46,7 +46,10 @@ static func eligible_for(registry: MiniGameRegistry, snapshot: RunConfigurationS
 		return definitions
 	for game: MiniGameDefinition in registry.eligible(level, snapshot.allow_multitouch and mode.allows_multitouch,
 			snapshot.duration_ms, snapshot.allow_color_only, snapshot.selected_category):
-		if not mode.untimed or game.id in ZEN_GAMES:
+		if not snapshot.practice_game.is_empty():
+			if mode.untimed and game.id == snapshot.practice_game:
+				definitions.append(game)
+		elif not mode.untimed or game.id in ZEN_GAMES:
 			definitions.append(game)
 	return definitions
 

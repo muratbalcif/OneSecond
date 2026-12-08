@@ -9,6 +9,8 @@ var allow_multitouch: bool
 var personalized: bool
 var allow_color_only: bool
 var practice_difficulty: int
+## OS45 single-game practice (Zen only): every round plays this game.
+var practice_game: StringName
 var seed_override: int
 var _requested_duration: int
 
@@ -26,7 +28,7 @@ func _init(duration: int = 1000, multitouch: bool = false, practice: bool = fals
 
 
 func snapshot(seed_value: int = 0) -> RunConfigurationSnapshot:
-	return RunConfigurationSnapshot.new(duration_ms, allow_multitouch, personalized, allow_color_only, mode_id, selected_category, practice_difficulty, seed_value, daily_challenge)
+	return RunConfigurationSnapshot.new(duration_ms, allow_multitouch, personalized, allow_color_only, mode_id, selected_category, practice_difficulty, seed_value, daily_challenge, practice_game)
 
 func validated(registry: MiniGameRegistry) -> RefCounted:
 	if daily_challenge != null:
@@ -48,6 +50,9 @@ func validated(registry: MiniGameRegistry) -> RefCounted:
 	if not definition.category_required and not definition.untimed and not selected_category.is_empty():
 		return null
 	if practice_difficulty < 0 or practice_difficulty > 10 or (practice_difficulty > 0 and not definition.untimed):
+		return null
+	if not practice_game.is_empty() and (not definition.untimed or registry.definitions.all(
+			func(game: MiniGameDefinition) -> bool: return game.id != practice_game)):
 		return null
 	var cfg: RunConfigurationSnapshot = snapshot()
 	var first: int = practice_difficulty if practice_difficulty > 0 else definition.minimum_level

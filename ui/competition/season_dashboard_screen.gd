@@ -503,7 +503,7 @@ func _reward_card(entry: Dictionary, rating: Dictionary, reward: Dictionary, sea
 			break
 	for cosmetic: Variant in entry.get("cosmetics", []) if entry.get("cosmetics") is Array else []:
 		var item: CosmeticDefinition = CosmeticService.catalog.get_item(str(cosmetic)) if CosmeticService.catalog != null else null
-		CP.line(column, box, tr(item.title_key) if item != null else str(cosmetic), 9.5, T.TEXT_SECONDARY, 0.0, false)
+		CP.line(column, box, tr(item.title_key) if item != null else tr(reward_kind_key(str(cosmetic))), 9.5, T.TEXT_SECONDARY, 0.0, false)
 	var amount: int = int(entry.get("sc", 0))
 	if amount > 0:
 		row.add_child(T.icon("coin", 19))
@@ -668,3 +668,11 @@ func _exit_tree() -> void:
 		_timer.stop()
 	if OnlineService.changed.is_connected(_on_online_changed):
 		OnlineService.changed.disconnect(_on_online_changed)
+
+
+## Season cosmetics live on the server only; never show their raw IDs, name the reward type instead.
+static func reward_kind_key(cosmetic_id: String) -> String:
+	for kind: String in ["badge", "frame", "avatar", "title"]:
+		if cosmetic_id.ends_with("_" + kind):
+			return "SEASON_REWARD_" + kind.to_upper()
+	return "SEASON_REWARD_ITEM"

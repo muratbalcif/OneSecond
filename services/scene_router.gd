@@ -67,6 +67,24 @@ func play(configuration: RunConfiguration = null) -> void:
 	_request(GAMEPLAY_PATH, 0, &"", validated)
 
 
+func library() -> void:
+	_request("res://scenes/game_library.tscn")
+
+
+## Untimed single-game practice in Zen: no records, RP or verified rewards; failures retry the same game.
+func practice(game_id: StringName, tier: int) -> void:
+	var registry: MiniGameRegistry = (load("res://data/game_rules.tres") as GameRules).registry
+	for definition: MiniGameDefinition in registry.definitions:
+		if definition.id == game_id:
+			var run: RunConfiguration = ModePresentation.configured_run(&"zen", GameCatalog.practice_duration(definition), &"",
+				GameCatalog.practice_level(definition, tier))
+			run.practice_game = game_id
+			run.allow_multitouch = true
+			run.allow_color_only = true
+			play(run)
+			return
+
+
 func modes() -> void:
 	_request("res://scenes/mode_selection.tscn")
 

@@ -107,7 +107,7 @@ func _stress(runner: Node, check: Callable, registry: MiniGameRegistry, host: Co
 	var round := RoundController.new(RoundTimer.new(_now))
 	for index: int in range(1200):
 		var entry: MiniGameDefinition = registry.definitions[index % count]
-		if not round.prepare(MiniGameContext.new(entry, index + 1, entry.minimum_difficulty, index), host):
+		if not round.prepare(MiniGameContext.new(entry, index + 1, entry.minimum_difficulty, index, entry.minimum_duration_ms), host):
 			valid = false
 			round.dispose()
 			continue

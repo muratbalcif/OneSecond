@@ -5840,3 +5840,336 @@ msgstr "%s left"
 
 msgid "OS34_SEASON_REFERENCE_REWARDS"
 msgstr "Earn rewards for the league you reach by season end."
+
+msgid "SEASON_REWARD_BADGE"
+msgstr "Season badge"
+
+msgid "SEASON_REWARD_FRAME"
+msgstr "Season frame"
+
+msgid "SEASON_REWARD_AVATAR"
+msgstr "Season avatar"
+
+msgid "SEASON_REWARD_TITLE"
+msgstr "Season title"
+
+msgid "SEASON_REWARD_ITEM"
+msgstr "Season reward"
+
+msgid "MATH_CHAIN"
+msgstr "Apply each step in order"
+
+msgid "SYMBOL_DECODER"
+msgstr "Decode the symbols and solve"
+
+msgid "MISSING_PATTERN"
+msgstr "Choose what comes next"
+
+msgid "DOUBLE_RULE_SIZED"
+msgstr "Choose the %s %s %s"
+
+msgid "LOGIC_GRID"
+msgstr "Choose: %s"
+
+msgid "LOGIC_AND"
+msgstr "%s and %s"
+
+msgid "LOGIC_OR"
+msgstr "%s or %s"
+
+msgid "LOGIC_NOT"
+msgstr "not %s"
+
+msgid "VISUAL_TRAP"
+msgstr "Find the one that is different"
+
+msgid "MEMORY_GRID"
+msgstr "Remember the lit cells, then tap them"
+
+msgid "PATH_MEMORY"
+msgstr "Remember the path, then tap it in order"
+
+msgid "REVERSE_MEMORY"
+msgstr "Remember the order, then tap it backwards"
+
+msgid "NUMBER_HUNT_UP"
+msgstr "Tap the numbers from smallest to largest"
+
+msgid "NUMBER_HUNT_DOWN"
+msgstr "Tap the numbers from largest to smallest"
+
+msgid "SIZE_SMALL"
+msgstr "small"
+
+msgid "SIZE_BIG"
+msgstr "big"
+
+msgid "ROUND_WRONG_CELL"
+msgstr "That cell was not lit"
+
+msgid "GAME_MATH_CHAIN"
+msgstr "Math Chain"
+
+msgid "GAME_SYMBOL_DECODER"
+msgstr "Symbol Decoder"
+
+msgid "GAME_MISSING_PATTERN"
+msgstr "Missing Pattern"
+
+msgid "GAME_DOUBLE_RULE"
+msgstr "Double Rule"
+
+msgid "GAME_LOGIC_GRID"
+msgstr "Logic Grid"
+
+msgid "GAME_VISUAL_TRAP"
+msgstr "Visual Trap"
+
+msgid "GAME_MEMORY_GRID"
+msgstr "Memory Grid"
+
+msgid "GAME_PATH_MEMORY"
+msgstr "Path Memory"
+
+msgid "GAME_REVERSE_MEMORY"
+msgstr "Reverse Memory"
+
+msgid "GAME_NUMBER_HUNT"
+msgstr "Number Hunt"
+
+msgid "DOUBLE_RULE"
+msgstr "Choose the shape that matches every rule"
+
+msgid "LOGIC_GRID_HELP"
+msgstr "Choose the shape that fits all conditions"
+
+msgid "COLOR_PRO_WORD"
+msgstr "Choose the colour the word names"
+
+msgid "COLOR_PRO_INK"
+msgstr "Choose the colour of the letters"
+
+msgid "COLOR_PRO_BACKGROUND"
+msgstr "Choose the background colour"
+
+msgid "COLOR_PRO_MARK"
+msgstr "Choose the colour of the triangle"
+
+msgid "ROTATING_SHAPES"
+msgstr "Find the same shape, only rotated"
+
+msgid "FAKE_TARGET"
+msgstr "Tap the real target: a ring with a dot"
+
+msgid "TARGET_SEQUENCE"
+msgstr "Tap the moving numbers in order"
+
+msgid "DUAL_FOCUS"
+msgstr "Tap each ball as soon as it lights up"
+
+msgid "PRECISION_STOP"
+msgstr "Stop the needle inside the green zone"
+
+msgid "ROUND_DECOY"
+msgstr "That was a decoy"
+
+msgid "ROUND_TOO_EARLY"
+msgstr "Too early"
+
+msgid "GAME_COLOR_CONFLICT_PRO"
+msgstr "Colour Conflict Pro"
+
+msgid "GAME_ROTATING_SHAPES"
+msgstr "Rotating Shapes"
+
+msgid "GAME_FAKE_TARGET"
+msgstr "Fake Target"
+
+msgid "GAME_TARGET_SEQUENCE"
+msgstr "Target Sequence"
+
+msgid "GAME_DUAL_FOCUS"
+msgstr "Dual Focus"
+
+msgid "GAME_PRECISION_STOP"
+msgstr "Precision Stop"
+
+msgid "GAME_TAP_TARGET"
+msgstr "Tap Target"
+
+msgid "GAME_COLOR_CHOICE"
+msgstr "Color Choice"
+
+msgid "GAME_LARGEST_SHAPE"
+msgstr "Largest Shape"
+
+msgid "GAME_ODD_SHAPE"
+msgstr "Odd Shape"
+
+msgid "GAME_SMALLEST_SHAPE"
+msgstr "Smallest Shape"
+
+msgid "GAME_SWIPE_DIRECTION"
+msgstr "Swipe Direction"
+
+msgid "GAME_REVERSE_SWIPE"
+msgstr "Reverse Swipe"
+
+msgid "GAME_MOVING_TARGET"
+msgstr "Moving Target"
+
+msgid "GAME_PERFECT_TIMING"
+msgstr "Perfect Timing"
+
+msgid "GAME_MISSING_NUMBER"
+msgstr "Missing Number"
+
+msgid "GAME_COLOR_MEMORY"
+msgstr "Color Memory"
+
+msgid "GAME_NUMBER_MEMORY"
+msgstr "Number Memory"
+
+msgid "GAME_DONT_TAP"
+msgstr "Don't Tap"
+
+msgid "GAME_DOUBLE_TAP"
+msgstr "Double Tap"
+
+msgid "GAME_COLOR_CONFLICT"
+msgstr "Color Conflict"
+
+msgid "GAME_QUICK_MATH"
+msgstr "Quick Math"
+
+msgid "GAME_COUNT_OBJECTS"
+msgstr "Count Objects"
+
+msgid "GAME_FIND_PAIR"
+msgstr "Find the Pair"
+
+msgid "GAME_ARROW_HUNT"
+msgstr "Arrow Hunt"
+
+msgid "GAME_ESCAPE_GAP"
+msgstr "Escape Gap"
+
+msgid "GAME_HOLD_RELEASE"
+msgstr "Hold & Release"
+
+msgid "GAME_DRAG_TO_TARGET"
+msgstr "Drag to Target"
+
+msgid "GAME_DODGE_OBSTACLE"
+msgstr "Dodge Obstacle"
+
+msgid "GAME_MULTI_TOUCH"
+msgstr "Multi Touch"
+
+msgid "GAME_SEQUENCE_TAP"
+msgstr "Sequence Tap"
+
+msgid "GAME_MIRROR_MATCH"
+msgstr "Mirror Match"
+
+msgid "GAME_MISSING_PIECE"
+msgstr "Missing Piece"
+
+msgid "GAME_GRAVITY_SWITCH"
+msgstr "Gravity Switch"
+
+msgid "GAME_FLASH_TARGET"
+msgstr "Flash Target"
+
+msgid "GAME_RULE_SWITCH"
+msgstr "Rule Switch"
+
+msgid "GAME_BIGGEST_NUMBER"
+msgstr "Biggest Number"
+
+msgid "GAME_EVEN_ODD"
+msgstr "Even or Odd"
+
+msgid "GAME_TRUE_FALSE"
+msgstr "True or False"
+
+msgid "GAME_SHADOW_MATCH"
+msgstr "Shadow Match"
+
+msgid "GAME_WHICH_CHANGED"
+msgstr "Which Changed"
+
+msgid "GAME_COUNT_FLASHES"
+msgstr "Count Flashes"
+
+msgid "GAME_FOLLOW_THE_EYES"
+msgstr "Follow the Eyes"
+
+msgid "GAME_SORT_LEFT_RIGHT"
+msgstr "Sort Left/Right"
+
+msgid "GAME_OPPOSITE_COLOR_SIDE"
+msgstr "Color Sides"
+
+msgid "GAME_STOP_THE_BAR"
+msgstr "Stop the Bar"
+
+msgid "GAME_CATCH_FALLING"
+msgstr "Catch Falling"
+
+msgid "GAME_WORD_COLOR_MATCH"
+msgstr "Word Color Match"
+
+msgid "LIBRARY_TITLE"
+msgstr "Game Library"
+
+msgid "LIBRARY_OPEN"
+msgstr "Mini-game library"
+
+msgid "LIBRARY_SEARCH"
+msgstr "Search games"
+
+msgid "LIBRARY_COUNT"
+msgstr "%d games"
+
+msgid "LIBRARY_EMPTY"
+msgstr "No games match"
+
+msgid "LIBRARY_ALL"
+msgstr "All"
+
+msgid "LIBRARY_REFLEX"
+msgstr "Reflex"
+
+msgid "LIBRARY_MEMORY"
+msgstr "Memory"
+
+msgid "LIBRARY_ATTENTION"
+msgstr "Attention"
+
+msgid "LIBRARY_LOGIC"
+msgstr "Logic"
+
+msgid "LIBRARY_PRECISION"
+msgstr "Precision"
+
+msgid "LIBRARY_CALCULATION"
+msgstr "Calculation"
+
+msgid "LIBRARY_HARD"
+msgstr "Hard"
+
+msgid "LIBRARY_EXPERT"
+msgstr "Expert"
+
+msgid "LIBRARY_PRACTICE"
+msgstr "Practice"
+
+msgid "LIBRARY_UNLOCK"
+msgstr "Unlocks at level %d"
+
+msgid "LIBRARY_TIERS"
+msgstr "Easy → Expert: more options, distractors and steps"
+
+msgid "LIBRARY_MISTAKE"
+msgstr "Common mistake: rushing before reading the instruction"

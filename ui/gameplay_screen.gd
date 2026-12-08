@@ -307,6 +307,22 @@ func _show_help() -> void:
 		_refresh()
 
 
+## OS45: the first time a game appears in a local mode, show its quick help before the timer starts.
+## Never in Daily or competitive rounds (those reject help pauses); stored per game id and tutorial version.
+func _first_encounter_tutorial(phase: GameState.Phase) -> void:
+	if phase != GameState.Phase.COUNTDOWN or _help_pausing or run_configuration == null \
+			or run_configuration.daily_challenge != null or controller.round.mini_game == null:
+		return
+	var game: BaseMiniGame = controller.round.mini_game
+	if not is_instance_valid(game) or game.competitive() or game.context == null:
+		return
+	var id: StringName = game.context.definition.id
+	if id not in GameCatalog.OS45_GAMES or SaveService.store.tutorial_seen(id):
+		return
+	SaveService.store.mark_tutorial_seen(id)
+	_show_help.call_deferred()
+
+
 func _close_help() -> void:
 	if not AppState.foreground or not _help_pausing:
 		return
@@ -357,6 +373,7 @@ func _live_instruction(field: String) -> String:
 
 func _refresh() -> void:
 	var phase: GameState.Phase = controller.session.phase
+	_first_encounter_tutorial(phase)
 	var duration: int = controller.configuration.duration_ms
 	_hud.display_score(controller.scoring.score, controller.combo.streak)
 	var definition: GameModeDefinition = GameModeRegistry.by_id(controller.configuration.mode_id)

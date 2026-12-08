@@ -218,7 +218,7 @@ func matrix(runner: Node, check: Callable, rules: GameRules) -> void:
 					await runner.get_tree().process_frame
 	await runner.get_tree().process_frame
 	var released: bool = refs.all(func(reference: WeakRef) -> bool: return reference.get_ref() == null)
-	check.call(valid and covered.size() == 42 and count == refs.size() and released and host.get_child_count() == 0,
+	check.call(valid and covered.size() == 58 and count == refs.size() and released and host.get_child_count() == 0,
 		"matrix: %d eligible game/duration/level combinations prepared, started and released" % count)
 	host.queue_free()
 	await runner.get_tree().process_frame

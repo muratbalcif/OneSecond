@@ -84,7 +84,7 @@ func _visit_duration_routes(tree: SceneTree, check: Callable) -> void:
 	if duration_row != null:
 		duration_row.pressed.emit()
 	await tree.process_frame
-	var option: Button = _button(tree.current_scene, RoundDuration.label_key(4000))
+	var option := tree.current_scene.find_child("Option_4000", true, false) as Button
 	if option == null:
 		check.call(false, "duration selector offers 4s")
 		return

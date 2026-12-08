@@ -5840,3 +5840,336 @@ msgstr "%s kaldı"
 
 msgid "OS34_SEASON_REFERENCE_REWARDS"
 msgstr "Sezon sonunda ulaştığın lige göre ödüller kazanırsın."
+
+msgid "SEASON_REWARD_BADGE"
+msgstr "Sezon rozeti"
+
+msgid "SEASON_REWARD_FRAME"
+msgstr "Sezon çerçevesi"
+
+msgid "SEASON_REWARD_AVATAR"
+msgstr "Sezon avatarı"
+
+msgid "SEASON_REWARD_TITLE"
+msgstr "Sezon unvanı"
+
+msgid "SEASON_REWARD_ITEM"
+msgstr "Sezon ödülü"
+
+msgid "MATH_CHAIN"
+msgstr "Adımları sırayla uygula"
+
+msgid "SYMBOL_DECODER"
+msgstr "Sembolleri çöz ve hesapla"
+
+msgid "MISSING_PATTERN"
+msgstr "Sıradakini seç"
+
+msgid "DOUBLE_RULE_SIZED"
+msgstr "%s %s %s seç"
+
+msgid "LOGIC_GRID"
+msgstr "Seç: %s"
+
+msgid "LOGIC_AND"
+msgstr "%s ve %s"
+
+msgid "LOGIC_OR"
+msgstr "%s veya %s"
+
+msgid "LOGIC_NOT"
+msgstr "%s olmayan"
+
+msgid "VISUAL_TRAP"
+msgstr "Farklı olanı bul"
+
+msgid "MEMORY_GRID"
+msgstr "Yanan kareleri hatırla, sonra dokun"
+
+msgid "PATH_MEMORY"
+msgstr "Yolu hatırla, sonra sırayla dokun"
+
+msgid "REVERSE_MEMORY"
+msgstr "Sırayı hatırla, sonra tersten dokun"
+
+msgid "NUMBER_HUNT_UP"
+msgstr "Sayılara küçükten büyüğe dokun"
+
+msgid "NUMBER_HUNT_DOWN"
+msgstr "Sayılara büyükten küçüğe dokun"
+
+msgid "SIZE_SMALL"
+msgstr "küçük"
+
+msgid "SIZE_BIG"
+msgstr "büyük"
+
+msgid "ROUND_WRONG_CELL"
+msgstr "O kare yanmamıştı"
+
+msgid "GAME_MATH_CHAIN"
+msgstr "İşlem Zinciri"
+
+msgid "GAME_SYMBOL_DECODER"
+msgstr "Sembol Çözücü"
+
+msgid "GAME_MISSING_PATTERN"
+msgstr "Eksik Desen"
+
+msgid "GAME_DOUBLE_RULE"
+msgstr "Çift Kural"
+
+msgid "GAME_LOGIC_GRID"
+msgstr "Mantık Izgarası"
+
+msgid "GAME_VISUAL_TRAP"
+msgstr "Görsel Tuzak"
+
+msgid "GAME_MEMORY_GRID"
+msgstr "Hafıza Izgarası"
+
+msgid "GAME_PATH_MEMORY"
+msgstr "Yol Hafızası"
+
+msgid "GAME_REVERSE_MEMORY"
+msgstr "Ters Hafıza"
+
+msgid "GAME_NUMBER_HUNT"
+msgstr "Sayı Avı"
+
+msgid "DOUBLE_RULE"
+msgstr "Tüm kurallara uyan şekli seç"
+
+msgid "LOGIC_GRID_HELP"
+msgstr "Tüm koşulları sağlayan şekli seç"
+
+msgid "COLOR_PRO_WORD"
+msgstr "Kelimenin söylediği rengi seç"
+
+msgid "COLOR_PRO_INK"
+msgstr "Harflerin rengini seç"
+
+msgid "COLOR_PRO_BACKGROUND"
+msgstr "Arka plan rengini seç"
+
+msgid "COLOR_PRO_MARK"
+msgstr "Üçgenin rengini seç"
+
+msgid "ROTATING_SHAPES"
+msgstr "Aynı şekli bul, sadece döndürülmüş"
+
+msgid "FAKE_TARGET"
+msgstr "Gerçek hedefe dokun: noktalı halka"
+
+msgid "TARGET_SEQUENCE"
+msgstr "Hareket eden sayılara sırayla dokun"
+
+msgid "DUAL_FOCUS"
+msgstr "Her top yanınca hemen dokun"
+
+msgid "PRECISION_STOP"
+msgstr "İbreyi yeşil alanda durdur"
+
+msgid "ROUND_DECOY"
+msgstr "O bir yemdi"
+
+msgid "ROUND_TOO_EARLY"
+msgstr "Çok erken"
+
+msgid "GAME_COLOR_CONFLICT_PRO"
+msgstr "Renk Çatışması Pro"
+
+msgid "GAME_ROTATING_SHAPES"
+msgstr "Dönen Şekiller"
+
+msgid "GAME_FAKE_TARGET"
+msgstr "Sahte Hedef"
+
+msgid "GAME_TARGET_SEQUENCE"
+msgstr "Hedef Sırası"
+
+msgid "GAME_DUAL_FOCUS"
+msgstr "Çift Odak"
+
+msgid "GAME_PRECISION_STOP"
+msgstr "Hassas Durdurma"
+
+msgid "GAME_TAP_TARGET"
+msgstr "Hedefe Dokun"
+
+msgid "GAME_COLOR_CHOICE"
+msgstr "Renk Seçimi"
+
+msgid "GAME_LARGEST_SHAPE"
+msgstr "En Büyük Şekil"
+
+msgid "GAME_ODD_SHAPE"
+msgstr "Farklı Şekil"
+
+msgid "GAME_SMALLEST_SHAPE"
+msgstr "En Küçük Şekil"
+
+msgid "GAME_SWIPE_DIRECTION"
+msgstr "Kaydırma Yönü"
+
+msgid "GAME_REVERSE_SWIPE"
+msgstr "Ters Kaydırma"
+
+msgid "GAME_MOVING_TARGET"
+msgstr "Hareketli Hedef"
+
+msgid "GAME_PERFECT_TIMING"
+msgstr "Kusursuz Zamanlama"
+
+msgid "GAME_MISSING_NUMBER"
+msgstr "Eksik Sayı"
+
+msgid "GAME_COLOR_MEMORY"
+msgstr "Renk Hafızası"
+
+msgid "GAME_NUMBER_MEMORY"
+msgstr "Sayı Hafızası"
+
+msgid "GAME_DONT_TAP"
+msgstr "Dokunma"
+
+msgid "GAME_DOUBLE_TAP"
+msgstr "Çift Dokunuş"
+
+msgid "GAME_COLOR_CONFLICT"
+msgstr "Renk Çatışması"
+
+msgid "GAME_QUICK_MATH"
+msgstr "Hızlı Matematik"
+
+msgid "GAME_COUNT_OBJECTS"
+msgstr "Nesne Say"
+
+msgid "GAME_FIND_PAIR"
+msgstr "Eşini Bul"
+
+msgid "GAME_ARROW_HUNT"
+msgstr "Ok Avı"
+
+msgid "GAME_ESCAPE_GAP"
+msgstr "Güvenli Boşluk"
+
+msgid "GAME_HOLD_RELEASE"
+msgstr "Tut ve Bırak"
+
+msgid "GAME_DRAG_TO_TARGET"
+msgstr "Hedefe Sürükle"
+
+msgid "GAME_DODGE_OBSTACLE"
+msgstr "Engelden Kaç"
+
+msgid "GAME_MULTI_TOUCH"
+msgstr "Çoklu Dokunuş"
+
+msgid "GAME_SEQUENCE_TAP"
+msgstr "Sıralı Dokunuş"
+
+msgid "GAME_MIRROR_MATCH"
+msgstr "Ayna Eşleşmesi"
+
+msgid "GAME_MISSING_PIECE"
+msgstr "Eksik Parça"
+
+msgid "GAME_GRAVITY_SWITCH"
+msgstr "Yerçekimi"
+
+msgid "GAME_FLASH_TARGET"
+msgstr "Işıklı Hedef"
+
+msgid "GAME_RULE_SWITCH"
+msgstr "Kural Değişimi"
+
+msgid "GAME_BIGGEST_NUMBER"
+msgstr "En Büyük Sayı"
+
+msgid "GAME_EVEN_ODD"
+msgstr "Tek mi Çift mi"
+
+msgid "GAME_TRUE_FALSE"
+msgstr "Doğru mu Yanlış mı"
+
+msgid "GAME_SHADOW_MATCH"
+msgstr "Gölge Eşleştir"
+
+msgid "GAME_WHICH_CHANGED"
+msgstr "Hangisi Değişti"
+
+msgid "GAME_COUNT_FLASHES"
+msgstr "Işıkları Say"
+
+msgid "GAME_FOLLOW_THE_EYES"
+msgstr "Gözleri Takip Et"
+
+msgid "GAME_SORT_LEFT_RIGHT"
+msgstr "Sağa Sola Ayır"
+
+msgid "GAME_OPPOSITE_COLOR_SIDE"
+msgstr "Renk Tarafları"
+
+msgid "GAME_STOP_THE_BAR"
+msgstr "Çubuğu Durdur"
+
+msgid "GAME_CATCH_FALLING"
+msgstr "Düşeni Yakala"
+
+msgid "GAME_WORD_COLOR_MATCH"
+msgstr "Kelime Renk Eşleşmesi"
+
+msgid "LIBRARY_TITLE"
+msgstr "Oyun Kütüphanesi"
+
+msgid "LIBRARY_OPEN"
+msgstr "Mini oyun kütüphanesi"
+
+msgid "LIBRARY_SEARCH"
+msgstr "Oyun ara"
+
+msgid "LIBRARY_COUNT"
+msgstr "%d oyun"
+
+msgid "LIBRARY_EMPTY"
+msgstr "Eşleşen oyun yok"
+
+msgid "LIBRARY_ALL"
+msgstr "Tümü"
+
+msgid "LIBRARY_REFLEX"
+msgstr "Refleks"
+
+msgid "LIBRARY_MEMORY"
+msgstr "Hafıza"
+
+msgid "LIBRARY_ATTENTION"
+msgstr "Dikkat"
+
+msgid "LIBRARY_LOGIC"
+msgstr "Mantık"
+
+msgid "LIBRARY_PRECISION"
+msgstr "Hassasiyet"
+
+msgid "LIBRARY_CALCULATION"
+msgstr "Hesaplama"
+
+msgid "LIBRARY_HARD"
+msgstr "Zor"
+
+msgid "LIBRARY_EXPERT"
+msgstr "Uzman"
+
+msgid "LIBRARY_PRACTICE"
+msgstr "Antrenman"
+
+msgid "LIBRARY_UNLOCK"
+msgstr "%d. seviyede açılır"
+
+msgid "LIBRARY_TIERS"
+msgstr "Kolaydan Uzmana: daha çok seçenek, çeldirici ve adım"
+
+msgid "LIBRARY_MISTAKE"
+msgstr "Sık hata: talimatı okumadan acele etmek"

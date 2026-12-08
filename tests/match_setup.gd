@@ -7,7 +7,7 @@ extends RefCounted
 const OS37 = preload("res://tests/os37_ai_battle.gd")
 const AI_BATTLE: String = "res://scenes/ai_battle.tscn"
 const SEED: String = "0123456789abcdef0123456789abcdef"
-const SIZES: Array[Vector2i] = [Vector2i(360, 640), Vector2i(390, 844), Vector2i(430, 932)]
+const SIZES: Array[Vector2i] = [Vector2i(1080, 1920), Vector2i(1080, 2400), Vector2i(1170, 2532)]
 ## node -e with backend dist: matchRound(SEED, 1..10, rules) and simulateBot(SEED, "normal", 10, -, matchGames, ms).
 const GOLDEN: Array[Dictionary] = [
 	{"rules": ["hard", 2000], "games": ["color_conflict", "tap_target", "odd_shape", "dont_tap", "swipe_direction",
@@ -128,7 +128,7 @@ func _sheet() -> void:
 	var back := InputEventAction.new()
 	back.action = &"ui_cancel"
 	back.pressed = true
-	Input.parse_input_event(back)
+	_view.push_input(back)
 	await _frames(20)
 	_check.call(closed == [true] and not is_instance_valid(again), "back closes the sheet without starting anything")
 	var ai := MatchSetupSheet.present(host, MatchSetupSheet.Kind.AI_BATTLE)
@@ -154,7 +154,7 @@ func _layout() -> void:
 				small.append(button.name)
 		var rect := Rect2(Vector2.ZERO, Vector2(size))
 		_check.call(rect.encloses(panel.get_global_rect().grow(-1.0)) and small.is_empty(),
-			"%dx%d: the sheet fits on screen and every touch target is large %s" % [size.x, size.y, small])
+			"%dx%d: the sheet fits on screen and every touch target is large %s %s" % [size.x, size.y, small, panel.get_global_rect()])
 		host.queue_free()
 		await _frames(2)
 	_view.size = Vector2i(1080, 2337)
