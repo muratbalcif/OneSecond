@@ -5780,3 +5780,63 @@ msgstr "Expert"
 
 msgid "INVALID_MATCH_RULES"
 msgstr "These match settings are not available."
+
+msgid "GAMEPLAY_COMBO"
+msgstr "Combo %d"
+
+msgid "GAMEPLAY_SCORE"
+msgstr "Score %d"
+
+msgid "GAMEPLAY_EXAMPLE"
+msgstr "Input example"
+
+msgid "GAMEPLAY_HELP_CONTINUE"
+msgstr "Continue"
+
+msgid "GAMEPLAY_HELP_DIRECTION"
+msgstr "Follow the direction in the instruction."
+
+msgid "GAMEPLAY_HELP_TIMING"
+msgstr "Wait for the cue, then act."
+
+msgid "GAMEPLAY_HELP_MEMORY"
+msgstr "Watch the pattern before choosing."
+
+msgid "GAMEPLAY_HELP_CHOICE"
+msgstr "Read the instruction, then choose a tile."
+
+msgid "GAMEPLAY_HELP_REACT"
+msgstr "Read the instruction, then act on the cue."
+
+msgid "GAMEPLAY_HELP_MATCH"
+msgstr "Read each prompt and answer before the ring runs out."
+
+msgid "GAMEPLAY_HELP_COLOR"
+msgstr "Tap the color named in the prompt."
+
+msgid "GAMEPLAY_COMBO_LABEL"
+msgstr "Combo"
+
+msgid "GAMEPLAY_LIVES_LABEL"
+msgstr "Lives"
+
+msgid "OS34_SEASON_REFERENCE_SUBTITLE"
+msgstr "Compete, climb leagues and earn exclusive rewards!"
+
+msgid "OS34_SEASON_REFERENCE_NUMBER"
+msgstr "Season %d"
+
+msgid "OS34_SEASON_REFERENCE_ACTIVE"
+msgstr "In Progress"
+
+msgid "OS34_SEASON_REFERENCE_MATCHES"
+msgstr "Season Matches"
+
+msgid "OS34_SEASON_REFERENCE_LEFT_DH"
+msgstr "%d days %d hours left"
+
+msgid "OS34_SEASON_REFERENCE_LEFT"
+msgstr "%s left"
+
+msgid "OS34_SEASON_REFERENCE_REWARDS"
+msgstr "Earn rewards for the league you reach by season end."

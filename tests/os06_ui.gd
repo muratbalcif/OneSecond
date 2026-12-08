@@ -93,10 +93,10 @@ func _routes(tree: SceneTree, check: Callable) -> void:
 	controller._process(0.0)
 	AppState._last_back_ms = -AppState.BACK_DEBOUNCE_MS  # a separate press; headless frames run far under the debounce
 	AppState.notification(Node.NOTIFICATION_WM_GO_BACK_REQUEST)
-	var meter := gameplay.get("meter") as RoundTimeIndicator
+	var meter := gameplay.get("meter") as CircularTimer
 	var frozen: float = meter.value
 	await tree.process_frame
-	check.call(controller.session.phase == GameState.Phase.PAUSED and meter.band == RoundTimeIndicator.Band.PAUSED
+	check.call(controller.session.phase == GameState.Phase.PAUSED and meter.band == CircularTimer.Band.PAUSED
 		and frozen == meter.value, "Android back pauses without changing the visual timer")
 	var overlay := gameplay.get("pause_overlay") as PauseOverlay
 	overlay.restart_button.pressed.emit()
@@ -147,22 +147,22 @@ func _test_data(check: Callable, path: String) -> void:
 
 
 func _test_timer(runner: Node, check: Callable) -> void:
-	var timer := RoundTimeIndicator.new()
+	var timer := CircularTimer.new()
 	runner.add_child(timer)
 	var valid: bool = true
 	for total: int in RoundDuration.VALUES:
 		timer.display(total, total, GameState.Phase.COUNTDOWN)
-		valid = valid and timer.max_value == total and timer.value == total and timer.band == RoundTimeIndicator.Band.NORMAL
+		valid = valid and timer.max_value == total and timer.value == total and timer.band == CircularTimer.Band.NORMAL
 		@warning_ignore("integer_division")
 		var half: int = total / 2
 		timer.display(total, half, GameState.Phase.PLAYING)
-		valid = valid and timer.value == half and timer.band == RoundTimeIndicator.Band.WARNING
+		valid = valid and timer.value == half and timer.band == CircularTimer.Band.WARNING
 		timer.display(total, 1, GameState.Phase.PLAYING)
-		valid = valid and timer.value == 1 and timer.band == RoundTimeIndicator.Band.CRITICAL
+		valid = valid and timer.value == 1 and timer.band == CircularTimer.Band.CRITICAL
 		timer.display(total, 1, GameState.Phase.PAUSED)
-		valid = valid and timer.value == 1 and timer.band == RoundTimeIndicator.Band.PAUSED
+		valid = valid and timer.value == 1 and timer.band == CircularTimer.Band.PAUSED
 		timer.display(total, -1, GameState.Phase.ROUND_SUCCESS)
-		valid = valid and timer.value == 0 and timer.band == RoundTimeIndicator.Band.COMPLETED
+		valid = valid and timer.value == 0 and timer.band == CircularTimer.Band.COMPLETED
 	check.call(valid and timer.mouse_filter == Control.MOUSE_FILTER_IGNORE, "timer bands, visual values and pointer pass-through hold across five durations")
 	timer.free()
 

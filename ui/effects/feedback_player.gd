@@ -170,7 +170,7 @@ func _draw_slot(slot: Slot) -> void:
 	var travel: float = 1.0 - pow(1.0 - fraction, 2.0)
 	var ink := Color(slot.tone, 0.88 if slot.reduced else (1.0 - fraction) * 0.9)
 	if slot.event in [&"round_failure", &"round_timeout", &"game_over"]:
-		_draw_failure(slot, ink, fraction)
+		_draw_failure(slot, ink)
 		return
 	if slot.event in [&"round_ready", &"round_start"]:
 		draw_rect(Rect2(Vector2(9, 9), size - Vector2(18, 18)), Color(ink, ink.a * 0.48), false, 4.0)
@@ -190,10 +190,8 @@ func _draw_slot(slot: Slot) -> void:
 			draw_circle(point, particle_radius * (1.0 - fraction * 0.45), ink, true, -1.0, true)
 
 
-func _draw_failure(slot: Slot, ink: Color, fraction: float) -> void:
-	var offset: float = 0.0 if slot.reduced or slot.event == &"round_timeout" else \
-		sin(fraction * TAU * 2.0) * (1.0 - fraction) * visual.failure_shake_pixels
-	var border := Rect2(Vector2(15 + offset, 15), size - Vector2(30, 30))
+func _draw_failure(slot: Slot, ink: Color) -> void:
+	var border := Rect2(Vector2(15, 15), size - Vector2(30, 30))
 	draw_rect(border, Color(ink, ink.a * 0.8), false, 5.0)
 	var origin: Vector2 = _in_bounds(slot.origin, 26.0)
 	if slot.event == &"round_timeout" or slot.strength == 4:

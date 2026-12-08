@@ -55,6 +55,7 @@ func _render(data: Dictionary) -> void:
 	if bool(data.get("can_start", false)):
 		ProgressionWidgets.text(_body, "OS23_READY", DesignTokens.HEADING)
 		ProgressionWidgets.text(_body, tr("OS23_ROUNDS_INFO") % 10)
+		_body.add_child(QuickHelpSheet.pre_match_button(self))
 		ProgressionWidgets.action(_body, "OS23_PLAY_NOW", _start, true)
 		ProgressionWidgets.action(_body, "OS23_BACK_DUELS", SceneRouter.duels_dashboard)
 		return

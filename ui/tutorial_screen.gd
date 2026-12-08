@@ -232,7 +232,7 @@ func _build_tutorial() -> void:
 	OnlineService.track_analytics("minigame_help", {"game":String(challenge["id"]),"stage":"tutorial"})
 	var target: Color = _runner.target_color()
 	if target.a > 0.0:
-		# Large target preview next to the mechanic title; the engine's own prompt ("Tap GREEN") takes the colour too.
+		# Large target preview next to the mechanic title.
 		var swatch := Panel.new()
 		swatch.name = "TargetPreview"
 		swatch.custom_minimum_size = Vector2.ONE * T.px(30)
@@ -244,8 +244,6 @@ func _build_tutorial() -> void:
 		dot.shadow_size = T.px(6)
 		swatch.add_theme_stylebox_override("panel", dot)
 		heading.add_child(swatch)
-		for prompt: Node in _runner.find_children("*", "ChallengePrompt", true, false):
-			(prompt as Label).add_theme_color_override("font_color", target.lightened(0.15))
 
 
 func _build_speed() -> void:

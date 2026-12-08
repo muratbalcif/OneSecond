@@ -505,6 +505,7 @@ func _duel_card(item: Dictionary, tab: int) -> void:
 		return
 	if tab == ACTIVE_TAB and bool(item.get("can_start", false)):
 		_small(actions, "OS23_VIEW", false, _open_duel.bind(id))
+		column.add_child(QuickHelpSheet.pre_match_button(self))
 		_small(actions, "OS23_PLAY_NOW", true, _start_duel.bind(id))
 	else:
 		_small(actions, "OS23_VIEW", false, _open_duel.bind(id))

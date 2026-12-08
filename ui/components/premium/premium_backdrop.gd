@@ -21,6 +21,13 @@ func _init(variant: StringName = &"arena") -> void:
 		shader_material.set_shader_parameter("ray_strength", 0.75)
 		shader_material.set_shader_parameter("ray_reach", 0.16)
 		shader_material.set_shader_parameter("particles", 0.35)
+	elif variant == &"season":
+		shader_material.set_shader_parameter("top_color", Color("#191239"))
+		shader_material.set_shader_parameter("mid_color", Color("#0D1025"))
+		shader_material.set_shader_parameter("bottom_color", Color("#160F35"))
+		shader_material.set_shader_parameter("ray_strength", 0.36)
+		shader_material.set_shader_parameter("ray_reach", 0.24)
+		shader_material.set_shader_parameter("particles", 0.30)
 	elif variant == &"home":
 		# OS-35: strongest beams and haze up top around the logo, darker centre for the cards.
 		shader_material.set_shader_parameter("top_color", Color("#21124A"))

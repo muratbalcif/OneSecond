@@ -1,5 +1,5 @@
 class_name ComboIndicator
-extends HBoxContainer
+extends VBoxContainer
 
 var _number: Label
 
@@ -7,12 +7,13 @@ var _number: Label
 func _ready() -> void:
 	name = "Combo"
 	mouse_filter = MOUSE_FILTER_IGNORE
-	size_flags_vertical = SIZE_SHRINK_CENTER
-	add_theme_constant_override("separation", ArenaPremiumTheme.px(3))
-	add_child(ArenaPremiumTheme.icon("home_flame", 19))
+	add_theme_constant_override("separation", 0)
 	_number = Label.new()
 	_number.mouse_filter = MOUSE_FILTER_IGNORE
-	_number.add_theme_font_size_override("font_size", ArenaPremiumTheme.px(17))
+	_number.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_number.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_number.custom_minimum_size.y = ArenaPremiumTheme.px(36)
+	_number.add_theme_font_size_override("font_size", ArenaPremiumTheme.px(28))
 	_number.add_theme_color_override("font_color", CircularTimer.AMBER)
 	ArcadeTypography.use_tabular(_number)
 	add_child(_number)

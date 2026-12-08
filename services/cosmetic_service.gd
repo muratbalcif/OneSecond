@@ -253,13 +253,14 @@ func apply_iap_credit(transaction_id: String, amount: int) -> bool:
 	return true
 
 
-func reconcile_server_wallet(server_balance: int) -> void:
+func reconcile_server_wallet(server_balance: int, snapshot_id: String = "") -> void:
 	if server_balance < 0:
 		return
 	var local: int = wallet_balance()
 	if server_balance <= local:
 		return
-	apply_iap_credit("wallet-sync-%d-%d" % [server_balance, local], server_balance - local)
+	var credit_id: String = snapshot_id if not snapshot_id.is_empty() else "wallet-sync-%d-%d" % [server_balance, local]
+	apply_iap_credit(credit_id, server_balance - local)
 
 
 func _reward_transaction_matches(ledger_data: Dictionary, expected: Dictionary) -> bool:

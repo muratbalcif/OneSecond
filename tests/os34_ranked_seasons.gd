@@ -204,6 +204,20 @@ func _season_states() -> void:
 	_check.call(screen.get("state") == CP.SeasonState.ACTIVE_SEASON and _has(screen, "ActiveSeason") and _has(screen, "SeasonLeaderboard")
 		and _has(screen, "LeagueCard"), "active season shows the season card, progress and leaderboard")
 	_check.call((opened[1] as FakeApi).count("/seasons/" + Fixtures.SEASON_ACTIVE["id"]) == 1, "active season loads the player's season record")
+	var hero := screen.find_child("ActiveSeason", true, false) as Control
+	var main_rewards := screen.find_child("SeasonRewardsPanel", true, false) as Control
+	var bronze := main_rewards.find_child("Reward_bronze", true, false)
+	var silver := main_rewards.find_child("Reward_silver", true, false)
+	_check.call(hero.get_index() + 1 == main_rewards.get_index() and _has(hero, "SeasonTrophy")
+		and _has(hero, "SeasonMatchProgress"), "the trophy and match progress sit above the inline rewards")
+	_check.call((bronze.find_child("LeagueRange", true, false) as Label).text == "0 – 499 RP"
+		and (silver.find_child("RewardAmount", true, false) as Label).text == "200 SC",
+		"inline league range and amount come from the API fixture")
+	var amount := silver.find_child("RewardAmount", true, false) as Label
+	var progress := hero.find_child("SeasonMatchProgress", true, false) as Label
+	_check.call(amount.get_line_count() == 1 and progress.get_line_count() == 1,
+		"reward amount and match count stay on one line")
+
 	screen.free()
 
 

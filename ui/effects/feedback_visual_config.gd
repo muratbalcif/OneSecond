@@ -10,4 +10,3 @@ extends Resource
 @export_range(0, 20) var hit_particles: int = 8
 @export_range(0, 28) var combo_particles: int = 16
 @export_range(0, 48) var record_particles: int = 32
-@export_range(0, 12) var failure_shake_pixels: float = 6.0

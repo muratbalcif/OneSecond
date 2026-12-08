@@ -14,6 +14,7 @@ var value: int
 var band: Band = Band.NORMAL
 var pulsing: bool
 var _label: Label
+var _unit: Label
 var _tenths: int = -1
 var _paint_step: int = -1
 var _color: Color = CYAN
@@ -23,16 +24,28 @@ var _glow: float = 0.10
 func _ready() -> void:
 	name = "RoundTimer"
 	size_flags_horizontal = SIZE_SHRINK_CENTER
-	custom_minimum_size = Vector2.ONE * ArenaPremiumTheme.px(72)
+	custom_minimum_size = Vector2.ONE * ArenaPremiumTheme.px(104)
 	mouse_filter = MOUSE_FILTER_IGNORE
 	_label = Label.new()
 	_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_label.mouse_filter = MOUSE_FILTER_IGNORE
-	_label.add_theme_font_size_override("font_size", ArenaPremiumTheme.px(15))
+	_label.add_theme_font_size_override("font_size", ArenaPremiumTheme.px(26))
 	ArcadeTypography.use_tabular(_label)
-	add_child(_label)
-	_label.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+	var center := CenterContainer.new()
+	center.mouse_filter = MOUSE_FILTER_IGNORE
+	add_child(center)
+	center.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+	var time_text := HBoxContainer.new()
+	time_text.mouse_filter = MOUSE_FILTER_IGNORE
+	time_text.add_theme_constant_override("separation", ArenaPremiumTheme.px(3))
+	center.add_child(time_text)
+	time_text.add_child(_label)
+	_unit = Label.new()
+	_unit.mouse_filter = MOUSE_FILTER_IGNORE
+	_unit.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_unit.add_theme_font_size_override("font_size", ArenaPremiumTheme.px(15))
+	time_text.add_child(_unit)
 	set_process(false)
 	display(max_value, value, GameState.Phase.COUNTDOWN)
 
@@ -69,7 +82,11 @@ func display(total_ms: int, remaining_ms: int, phase: GameState.Phase, animate: 
 	if _label != null and tenths != _tenths:
 		_tenths = tenths
 		@warning_ignore("integer_division")
-		_label.text = tr("REMAINING_TIME") % [tenths / 10, tenths % 10]
+		var formatted: String = tr("REMAINING_TIME") % [tenths / 10, tenths % 10]
+		var split: int = formatted.rfind(" ")
+		_label.text = formatted.left(split) if split >= 0 else formatted
+		_unit.text = formatted.substr(split + 1) if split >= 0 else ""
+		accessibility_name = formatted
 
 
 func _process(_delta: float) -> void:

@@ -65,6 +65,8 @@ func _run() -> void:
 		await preload("res://tests/os33_profile_customize.gd").new().run(self, check, directory)
 	elif arguments[0] == "os37":
 		await preload("res://tests/os37_ai_battle.gd").new().run(self, check, directory)
+	elif arguments[0] == "match_setup":
+		await preload("res://tests/match_setup.gd").new().run(self, check, directory)
 	elif arguments[0] == "os38":
 		await preload("res://tests/os38_ai_gameplay.gd").new().run(self, check, directory)
 	elif arguments[0] == "os39":
@@ -99,6 +101,8 @@ func _run() -> void:
 		await preload("res://tests/os06_ui.gd").new()._layout(self, check)
 	elif arguments[0] == "os29":
 		await preload("res://tests/os29_shop_preview.gd").new().run(self, check)
+	elif arguments[0] == "gameplay_hud":
+		await preload("res://tests/gameplay_hud.gd").new().run(self, check)
 	elif arguments[0] == "matrix":
 		var matrix_rules := load("res://data/game_rules.tres") as GameRules
 		await preload("res://tests/os05_duration.gd").new().matrix(self, check, matrix_rules)
@@ -279,8 +283,18 @@ func _test_scene_flow(profile_path: String) -> void:
 	SceneRouter.menu()
 	if not await _wait_scene(MENU):
 		return
+	# This scenario exercises the real tap target. Pin the fixture instead of relying on random selection.
+	var rules: GameRules = load("res://data/game_rules.tres")
+	var original_registry: MiniGameRegistry = rules.registry
+	var fixture_registry := MiniGameRegistry.new()
+	for definition: MiniGameDefinition in original_registry.definitions:
+		if definition.id == &"tap_target":
+			fixture_registry.definitions.append(definition)
+	rules.registry = fixture_registry
 	_press("ACTION_PLAY")
-	if not await _wait_scene(GAMEPLAY):
+	var entered: bool = await _wait_scene(GAMEPLAY)
+	rules.registry = original_registry
+	if not entered:
 		return
 	var controller := get_tree().current_scene.get("controller") as GameController
 	_dispatch(_space())
@@ -311,7 +325,13 @@ func _test_scene_flow(profile_path: String) -> void:
 	_press("GM_RESUME")  # OS-39: resume counts 3-2-1 first, the round stays paused until it ends
 	await (get_tree().current_scene.get("pause_overlay") as PauseOverlay).resume_requested
 	var first: BaseMiniGame = controller.round.mini_game
-	var target := first.get_node("Center/Target") as Control
+	var target := first.get_node_or_null("Center/Target") as Control
+	check(target != null, "first scene contains the pinned tap target")
+	if target == null:
+		return
+	var prompt: ChallengePrompt = first.find_children("*", "ChallengePrompt", true, false)[0]
+	var gap: float = target.get_global_rect().position.y - prompt.get_global_rect().end.y
+	check(gap >= 0.0 and gap < first.size.y * 0.16, "tap prompt stays close to the target without overlap")
 	var event := InputEventScreenTouch.new()
 	event.pressed = true
 	event.position = target.get_global_transform_with_canvas() * (target.size / 2.0)

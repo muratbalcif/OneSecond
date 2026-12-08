@@ -65,8 +65,8 @@ func _tutorial() -> void:
 	var screen: Control = await _mount(1)
 	var runner: Node = screen.find_children("*", "TutorialChallengeRunner", true, false)[0]
 	var game := runner.find_children("*", "ChoiceGrid", true, false)[0] as ChoiceGrid
-	var prompt := game.find_children("*", "ChallengePrompt", true, false)[0] as Label
-	_check.call(prompt.is_visible_in_tree() and prompt.text == tr("CHOOSE_COLOR") % tr(ChoiceGrid.COLOR_KEYS[game.correct_index]),
+	var prompt := game.find_children("*", "ChallengePrompt", true, false)[0] as ChallengePrompt
+	_check.call(prompt.is_visible_in_tree() and prompt.instruction_text == tr("CHOOSE_COLOR") % tr(ChoiceGrid.COLOR_KEYS[game.correct_index]),
 		"the engine's colour instruction is visible (regression: it was hidden)")
 	var swatch := screen.find_child("TargetPreview", true, false) as Panel
 	_check.call(swatch != null and (swatch.get_theme_stylebox("panel") as StyleBoxFlat).bg_color == ChoiceGrid.COLORS[game.correct_index],

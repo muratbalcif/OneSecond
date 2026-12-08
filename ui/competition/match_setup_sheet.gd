@@ -162,6 +162,7 @@ func _build_header(body: VBoxContainer) -> void:
 	for state: String in ["normal", "hover", "pressed", "focus"]:
 		close_button.add_theme_stylebox_override(state, _box(SURFACE, Color(SELECTED, 0.5 if state == "focus" else 0.18), 14))
 	close_button.pressed.connect(close)
+	header.add_child(QuickHelpSheet.pre_match_button(self, true))
 	header.add_child(close_button)
 
 

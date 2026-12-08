@@ -108,6 +108,14 @@ func start() -> void:
 
 func build_grid(key: String) -> void:
 	_prompt = ChallengePrompt.mount(self, key)
+	var panel := StyleBoxFlat.new()
+	panel.bg_color = Color("#171B30")
+	panel.border_color = Color("#9669F49C")
+	panel.set_border_width_all(ArenaPremiumTheme.px(1))
+	panel.set_corner_radius_all(ArenaPremiumTheme.px(17))
+	panel.content_margin_left = ArenaPremiumTheme.px(8)
+	panel.content_margin_right = ArenaPremiumTheme.px(8)
+	_prompt.add_theme_stylebox_override("normal", panel)
 	_refresh_prompt()
 	resized.connect(_layout)
 	_layout()
@@ -121,13 +129,12 @@ func _notification(what: int) -> void:
 
 func _refresh_prompt() -> void:
 	if _kind == &"color_choice":
-		_prompt.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 		if _choice_colors.is_empty():
-			_prompt.text = tr("CHOOSE_COLOR") % tr(COLOR_KEYS[correct_index])
+			_prompt.show_instruction(tr("CHOOSE_COLOR") % tr(COLOR_KEYS[correct_index]), false)
 		else:
-			_prompt.text = tr("CHOOSE_COLOR_SHAPE") % [
+			_prompt.show_instruction(tr("CHOOSE_COLOR_SHAPE") % [
 				tr(COLOR_KEYS[_choice_colors[correct_index]]), tr(SHAPE_KEYS[_choice_shapes[correct_index]]),
-			]
+			], false)
 
 
 ## Instruction on top, then a 2×2 grid of square answer tiles directly beneath it, centred as one block.
@@ -136,7 +143,7 @@ func _layout() -> void:
 	var gap: float = ArenaPremiumTheme.px(ArenaPremiumTheme.ANSWER_GAP)
 	var prompt_height: float = ArenaPremiumTheme.px(72.0)
 	var side: float = maxf(0.0, minf((size.x - gap) * 0.5, (size.y - prompt_height - gap * 3.0) * 0.5))
-	var top: float = maxf(0.0, (size.y - prompt_height - gap * 2.0 - side * 2.0) * 0.4)
+	var top: float = maxf(0.0, (size.y - prompt_height - gap * 3.0 - side * 2.0) * 0.4)
 	if is_instance_valid(_prompt) and _recall.reference == null:
 		place_band(_prompt, top, prompt_height)
 	var origin := Vector2((size.x - side * 2.0 - gap) * 0.5, top + prompt_height + gap * 2.0)

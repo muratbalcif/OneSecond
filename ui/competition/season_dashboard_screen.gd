@@ -39,13 +39,13 @@ func _ready() -> void:
 	OnlineService.track_analytics("season", {"stage":"viewed"})
 	if not api.is_valid():
 		api = OnlineService.call_api
-	var backdrop := PremiumBackdrop.new(&"settings")
+	var backdrop := PremiumBackdrop.new(&"season")
 	add_child(backdrop)
 	move_child(backdrop, _background.get_index() + 1)
 	backdrop.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	refresh_cosmetic_background()
 	content.add_theme_constant_override("separation", T.px(6))
-	CP.header(content, "OS24_SEASONS_TITLE", handle_back)
+	_header()
 	_scroll = ScrollContainer.new()
 	_scroll.name = "SeasonScroll"
 	_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -64,7 +64,7 @@ func _ready() -> void:
 	_body.add_theme_constant_override("separation", T.px(11))
 	pad.add_child(_body)
 	_scroll.resized.connect(_fit_width.bind(pad))
-	_scroll.resized.connect(_fit_height)
+	_scroll.resized.connect(_fit_reference_fold)
 	_timer = Timer.new()
 	_timer.name = "Countdown"
 	_timer.wait_time = 1.0
@@ -117,8 +117,29 @@ func _clear() -> void:
 		child.queue_free()
 
 
+func _header() -> void:
+	var row: HBoxContainer = CP.header(content, "OS24_SEASONS_TITLE", handle_back)
+	var title: Label = row.get_node("Title")
+	row.remove_child(title)
+	var emblem := HBoxContainer.new()
+	emblem.size_flags_horizontal = SIZE_EXPAND_FILL
+	emblem.alignment = BoxContainer.ALIGNMENT_CENTER
+	emblem.add_theme_constant_override("separation", T.px(7))
+	row.add_child(emblem)
+	row.move_child(emblem, 1)
+	emblem.add_child(T.icon("laurel", 24))
+	title.size_flags_horizontal = SIZE_SHRINK_CENTER
+	title.text_overrun_behavior = TextServer.OVERRUN_NO_TRIMMING
+	emblem.add_child(title)
+	var mirror := T.icon("laurel", 24)
+	mirror.flip_h = true
+	emblem.add_child(mirror)
+
+
 func _hero() -> void:
-	_body.add_child(CP.hero("SeasonsHero", "laurel_trophy", "OS34_COMPETITIVE_SEASONS", "OS34_SEASONS_HERO_BODY", "calendar_hero"))
+	var subtitle := CP.line(_body, _body, "OS34_SEASON_REFERENCE_SUBTITLE", 12.5, Color("#CFCCE8"))
+	subtitle.name = "SeasonsHero"
+	subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 
 
 func _load() -> void:
@@ -207,7 +228,13 @@ func _main_page() -> void:
 		_:
 			_maybe_announcements()
 			_body.add_child(_active_card())
-			_season_progress()
+			_show_reward_panel(true)
+			var space := Control.new()
+			space.name = "RewardFooterSpace"
+			space.mouse_filter = MOUSE_FILTER_IGNORE
+			_body.add_child(space)
+			if not get_tree().process_frame.is_connected(_fit_reference_fold):
+				get_tree().process_frame.connect(_fit_reference_fold, CONNECT_ONE_SHOT)
 	CP.row_of(_body, "SeasonLinks", [
 		CP.nav_card("RankedPlay", "rk_trophy_gold", "OS34_RANKED_PLAY", "OS34_CLIMB_RANKS", SceneRouter.ranked_dashboard),
 		CP.nav_card("SeasonRewards", "reward_star", "OS34_SEASON_REWARDS", "OS34_EXCLUSIVE_ITEMS", _set_page.bind(&"rewards")),
@@ -218,7 +245,19 @@ func _main_page() -> void:
 	if state in [CP.SeasonState.ACTIVE_SEASON, CP.SeasonState.FINALIZING]:
 		_body.add_child(CP.secondary_action("SeasonLeaderboard", "trophy_purple", "OS34_SEASON_LEADERBOARD",
 			_set_page.bind(&"leaderboard")))
-	_fit_height.call_deferred()
+	if state in [CP.SeasonState.ACTIVE_SEASON, CP.SeasonState.FINALIZING]:
+		_season_progress()
+
+
+func _fit_reference_fold() -> void:
+	if not is_instance_valid(_body):
+		return
+	var gap := _body.get_node_or_null("RewardFooterSpace") as Control
+	var rewards := _body.get_node_or_null("SeasonRewardsPanel") as Control
+	if gap == null or rewards == null:
+		return
+	var end_in_scroll: float = rewards.global_position.y + rewards.size.y - _scroll.global_position.y + _scroll.scroll_vertical
+	gap.custom_minimum_size.y = maxf(0, _scroll.size.y - end_in_scroll + T.px(8))
 
 
 func _sign_in_notice() -> void:
@@ -231,6 +270,7 @@ func _sign_in_notice() -> void:
 func _set_page(target: StringName) -> void:
 	page = target
 	_render()
+	_scroll.scroll_vertical = 0
 
 
 ## Scheduled season: number, name, start date and a live countdown from server timestamps.
@@ -257,50 +297,67 @@ func _upcoming_card() -> GradientCard:
 	return card
 
 
-## Active / finalizing season hero: number, name, status, remaining time and the season timeline bar.
+## The API supplies the season number, countdown end and verified-match qualification.
 func _active_card() -> GradientCard:
 	var finalizing: bool = state == CP.SeasonState.FINALIZING
-	var card := GradientCard.new(T.hero_purple(), Vector4(14, 12, 14, 12))
+	var surface: Dictionary = T.hero_purple()
+	surface.merge({"radius": 17.0, "fill_a": Color("#2D104A"), "fill_b": Color("#15112B"),
+		"border_a": Color("#FA62FF"), "border_b": Color("#A33BF5"),
+		"glow_color": Color("#D348FFB0"), "glow_size": 13.0}, true)
+	var card := GradientCard.new(surface, Vector4(11, 9, 13, 10))
 	card.name = "ActiveSeason"
 	var row := HBoxContainer.new()
-	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	row.add_theme_constant_override("separation", T.px(10))
+	row.mouse_filter = MOUSE_FILTER_IGNORE
+	row.add_theme_constant_override("separation", T.px(7))
 	card.content.add_child(row)
+	var trophy := T.icon("season_trophy", 99)
+	trophy.name = "SeasonTrophy"
+	row.add_child(trophy)
 	var column := VBoxContainer.new()
-	column.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	column.add_theme_constant_override("separation", T.px(3))
+	column.size_flags_horizontal = SIZE_EXPAND_FILL
+	column.add_theme_constant_override("separation", T.px(4))
 	row.add_child(column)
-	var number := T.label(card, "", 12.0, T.CYAN, 1.0)
-	number.name = "SeasonNumber"
-	number.text = tr("OS34_SEASON_NUMBER") % int(_season.get("season_number", 0))
-	column.add_child(number)
-	var title := CP.line(column, card, str(_season.get("title_key", "")), 21.0, T.TEXT, 1.0)
+	var headline := HBoxContainer.new()
+	headline.add_theme_constant_override("separation", T.px(5))
+	column.add_child(headline)
+	var title := T.label(card, tr("OS34_SEASON_REFERENCE_NUMBER") % int(_season.get("season_number", 0)), 22, T.TEXT, 1.0)
 	title.name = "SeasonName"
-	var pill := StatusPill.new(tr("OS34_FINALIZING" if finalizing else "OS34_ACTIVE_SEASON"),
-		Color("#3A1D12") if finalizing else Color("#0F3A33"), T.WARNING if finalizing else T.MINT, T.TEXT, 11.0)
-	pill.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	column.add_child(pill)
+	title.size_flags_horizontal = SIZE_EXPAND_FILL
+	title.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	headline.add_child(title)
+	var accent: Color = T.WARNING if finalizing else Color("#39F2ED")
+	var pill := StatusPill.new(tr("OS34_FINALIZING" if finalizing else "OS34_SEASON_REFERENCE_ACTIVE"),
+		Color("#211D42") if finalizing else Color("#132B41"), accent, accent, 10.0)
+	pill.size_flags_vertical = SIZE_SHRINK_CENTER
+	headline.add_child(pill)
 	if finalizing:
-		CP.line(column, card, "OS34_FINALIZING_BODY", 12.0, T.TEXT_SECONDARY)
+		CP.line(column, card, "OS34_FINALIZING_BODY", 11.0)
 	else:
-		CP.line(column, card, "OS34_SEASON_ENDS_IN", 11.5, T.TEXT_SECONDARY)
-		_countdown = T.label(card, "", 19.0, T.MINT, 1.0)
+		var clock := HBoxContainer.new()
+		clock.add_theme_constant_override("separation", T.px(5))
+		column.add_child(clock)
+		clock.add_child(T.icon("rk_calendar_small", 14))
+		_countdown = T.label(card, "", 12.0, Color("#E3DCF8"), 0.6)
 		_countdown.name = "CountdownValue"
-		column.add_child(_countdown)
+		clock.add_child(_countdown)
 		_start_countdown(str(_season.get("ends_at", "")))
-	var timeline := PremiumProgressBar.new(6.0)
-	timeline.name = "SeasonTimeline"
-	timeline.colors(T.CYAN, T.MAGENTA)
-	column.add_child(timeline)
-	var start: int = CP.iso_to_unix_ms(str(_season.get("starts_at", "")))
-	var end: int = CP.iso_to_unix_ms(str(_season.get("ends_at", "")))
-	var now: int = CP.iso_to_unix_ms(_server_time)
-	timeline.ready.connect(func() -> void:
-		timeline.configure(clampi(now - start, 0, maxi(1, end - start)) / 60000, maxi(1, (end - start) / 60000),
-			not T.reduced_motion()), CONNECT_ONE_SHOT)
-	var art := IllustratedIcon.new("calendar_hero", 72, {}, 1.15)
-	row.add_child(art)
+	var rating: Dictionary = _me.get("rating", {}) if _me.get("rating") is Dictionary else {}
+	var required: int = int(rating.get("eligibility_matches_required", 0))
+	if required > 0:
+		var played: int = maxi(0, int(rating.get("verified_matches", 0)))
+		var matches := HBoxContainer.new()
+		column.add_child(matches)
+		var label := CP.line(matches, card, "OS34_SEASON_REFERENCE_MATCHES", 11.0, T.TEXT_SECONDARY)
+		label.size_flags_horizontal = SIZE_EXPAND_FILL
+		var count := CP.line(matches, card, "%d / %d" % [mini(played, required), required], 11.0, T.TEXT, 1.0, false)
+		count.name = "SeasonMatchProgress"
+		count.autowrap_mode = TextServer.AUTOWRAP_OFF
+		var progress := PremiumProgressBar.new(7.0)
+		progress.name = "SeasonMatches"
+		progress.colors(Color("#C75AF6"), Color("#36DBEF"))
+		column.add_child(progress)
+		progress.ready.connect(func() -> void:
+			progress.configure(mini(played, required), required, false), CONNECT_ONE_SHOT)
 	return card
 
 
@@ -338,68 +395,124 @@ func _tick() -> void:
 		return
 	var left: int = CP.remaining_ms(_countdown_target, _server_time, Time.get_ticks_msec() - _reply_ticks)
 	_countdown.text = CP.format_countdown(left)
+	if state == CP.SeasonState.ACTIVE_SEASON and left >= 0:
+		if left >= 86400000:
+			@warning_ignore("integer_division")
+			_countdown.text = tr("OS34_SEASON_REFERENCE_LEFT_DH") % [left / 86400000, (left / 3600000) % 24]
+		else:
+			_countdown.text = tr("OS34_SEASON_REFERENCE_LEFT") % _countdown.text
 	if left == 0 and not _timer.is_stopped():
 		_timer.stop()
 		_load.call_deferred()
 
 
 func _rewards_page() -> void:
-	var panel: Array = CP.panel("SeasonRewardsPanel", "reward_star", "OS34_SEASON_REWARDS")
-	_body.add_child(panel[0])
-	var list: VBoxContainer = panel[1]
-	if _season.is_empty():
+	_show_reward_panel(false)
+
+
+func _show_reward_panel(compact: bool) -> void:
+	var panel_style: Dictionary = T.settings_section()
+	panel_style.merge({"radius": 17.0, "fill_a": Color("#1A123C"), "fill_b": Color("#0F152B"),
+		"border_a": Color("#6848A9"), "border_b": Color("#313B68"), "glow_size": 0.0}, true)
+	var panel := GradientCard.new(panel_style, Vector4(11, 9, 11, 11))
+	panel.name = "SeasonRewardsPanel"
+	_body.add_child(panel)
+	if compact:
+		panel.resized.connect(_fit_reference_fold, CONNECT_DEFERRED)
+	var list := VBoxContainer.new()
+	list.add_theme_constant_override("separation", T.px(5))
+	panel.content.add_child(list)
+	var head := HBoxContainer.new()
+	head.add_theme_constant_override("separation", T.px(9))
+	list.add_child(head)
+	head.add_child(T.icon("home_gift", 27))
+	var copy := VBoxContainer.new()
+	copy.size_flags_horizontal = SIZE_EXPAND_FILL
+	copy.add_theme_constant_override("separation", 0)
+	head.add_child(copy)
+	CP.line(copy, panel, "OS34_SEASON_REWARDS", 16.0, T.TEXT, 1.0)
+	CP.line(copy, panel, "OS34_SEASON_REFERENCE_REWARDS", 10.5, Color("#D3CDEB"))
+	if _season.is_empty() or _rewards.is_empty():
 		list.add_child(CP.inset_empty("rk_reward_chest", "OS34_NO_ACTIVE_SEASON", "OS34_REWARDS_NONE"))
-		_body.add_child(CP.secondary_action("BackToSeasons", "rk_calendar_small", "OS34_BACK_TO_SEASONS", handle_back))
+		if not compact:
+			_body.add_child(CP.secondary_action("BackToSeasons", "rk_calendar_small", "OS34_BACK_TO_SEASONS", handle_back))
 		return
 	var rating: Dictionary = _me.get("rating", {}) if _me.get("rating") is Dictionary else {}
 	var reward: Dictionary = _me.get("reward", {}) if _me.get("reward") is Dictionary else {}
 	var status: String = str(_season.get("status", ""))
-	if not rating.is_empty():
-		CP.line(list, panel[0], tr("OS34_ELIGIBLE_MATCHES") % [int(rating.get("verified_matches", 0)),
-			int(rating.get("eligibility_matches_required", 0))], 12.0, T.CYAN, 0.8, false)
 	for entry: Variant in _rewards:
 		if entry is Dictionary:
-			list.add_child(_reward_card(entry, rating, reward, status))
-	CP.line(list, panel[0], "OS34_REWARDS_AUTO", 11.5, T.TEXT_MUTED)
-	if str(reward.get("status", "")) == "GRANTED":
+			list.add_child(_reward_card(entry, rating, reward, status, compact))
+	var footer := PanelContainer.new()
+	footer.name = "RewardsFootnote"
+	var footer_style := StyleBoxFlat.new()
+	footer_style.bg_color = Color("#1D1A40")
+	footer_style.border_color = Color("#4D3A77")
+	footer_style.set_border_width_all(1)
+	footer_style.set_corner_radius_all(T.px(12))
+	footer_style.set_content_margin_all(T.px(7))
+	footer.add_theme_stylebox_override("panel", footer_style)
+	list.add_child(footer)
+	var note := HBoxContainer.new()
+	note.add_theme_constant_override("separation", T.px(6))
+	footer.add_child(note)
+	note.add_child(T.icon("rk_info", 16))
+	var note_label := CP.line(note, panel, "OS34_REWARDS_AUTO", 10.5, Color("#DAD5F0"))
+	note_label.size_flags_horizontal = SIZE_EXPAND_FILL
+	if not compact and str(reward.get("status", "")) == "GRANTED":
 		_acknowledge()
 
 
-func _reward_card(entry: Dictionary, rating: Dictionary, reward: Dictionary, season_status: String) -> PanelContainer:
+func _reward_card(entry: Dictionary, rating: Dictionary, reward: Dictionary, season_status: String, compact: bool) -> PanelContainer:
 	var league: String = str(entry.get("league", "bronze"))
 	var reward_state: CP.RewardState = CP.reward_state(league, rating, reward, season_status)
 	var box := PanelContainer.new()
 	box.name = "Reward_" + league
 	var style := StyleBoxFlat.new()
-	style.bg_color = Color("#151935")
-	style.border_color = T.league_color(league) if reward_state in [CP.RewardState.ELIGIBLE, CP.RewardState.GRANTED] \
-		else Color("#2E3463")
-	style.set_border_width_all(1)
+	var highlighted: bool = not rating.is_empty() and str(rating.get("current_league", "")) == league
+	style.bg_color = Color("#271846") if highlighted else Color("#171C32")
+	style.border_color = Color("#DC63FF") if highlighted else Color("#3E3C59")
+	style.set_border_width_all(T.px(1) if highlighted else 1)
+	if highlighted:
+		style.shadow_color = Color("#D54AF266")
+		style.shadow_size = T.px(6)
 	style.set_corner_radius_all(T.px(12))
-	style.set_content_margin_all(T.px(8))
+	style.set_content_margin_all(T.px(5))
 	box.add_theme_stylebox_override("panel", style)
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", T.px(9))
 	box.add_child(row)
 	var badge := RankedLeagueBadge.new()
 	badge.league_id = league
-	badge.custom_minimum_size = Vector2.ONE * T.px(44)
+	badge.custom_minimum_size = Vector2.ONE * T.px(34)
+	badge.size_flags_vertical = SIZE_SHRINK_CENTER
 	row.add_child(badge)
 	var column := VBoxContainer.new()
 	column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	column.add_theme_constant_override("separation", 0)
 	row.add_child(column)
 	CP.line(column, box, tr("OS34_LEAGUE_NAME") % CP.league_name(league), 14.0, T.TEXT, 0.9, false)
-	var parts := PackedStringArray()
 	for ladder: Variant in _leagues:
 		if ladder is Dictionary and str(ladder.get("id", "")) == league:
-			parts.append(tr("OS34_LEAGUE_RANGE_OPEN") % int(ladder.get("min_rp", 0)))
-	if int(entry.get("sc", 0)) > 0:
-		parts.append(tr("OS34_REWARD_SC") % int(entry.get("sc", 0)))
+			var low: String = WalletChip.grouped(int(ladder.get("min_rp", 0)))
+			var high: Variant = ladder.get("max_rp")
+			var display: String = "%s+ RP" % low if high == null else "%s – %s RP" % [low, WalletChip.grouped(int(high))]
+			var range_label := CP.line(column, box, display, 10.5, T.CYAN if highlighted else T.TEXT_SECONDARY, 0.0, false)
+			range_label.name = "LeagueRange"
+			range_label.autowrap_mode = TextServer.AUTOWRAP_OFF
+			break
 	for cosmetic: Variant in entry.get("cosmetics", []) if entry.get("cosmetics") is Array else []:
 		var item: CosmeticDefinition = CosmeticService.catalog.get_item(str(cosmetic)) if CosmeticService.catalog != null else null
-		parts.append(tr(item.title_key) if item != null else str(cosmetic))
-	CP.line(column, box, " · ".join(parts), 11.5, T.TEXT_SECONDARY, 0.0, false)
+		CP.line(column, box, tr(item.title_key) if item != null else str(cosmetic), 9.5, T.TEXT_SECONDARY, 0.0, false)
+	var amount: int = int(entry.get("sc", 0))
+	if amount > 0:
+		row.add_child(T.icon("coin", 19))
+		var amount_label := CP.line(row, box, "%s SC" % WalletChip.grouped(amount), 11.5, T.TEXT, 0.6, false)
+		amount_label.name = "RewardAmount"
+		amount_label.autowrap_mode = TextServer.AUTOWRAP_OFF
+		amount_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	if compact:
+		return box
 	var pill := StatusPill.new(tr(CP.reward_state_key(reward_state)), Color("#1C1D36"),
 		T.MINT if reward_state == CP.RewardState.GRANTED else (T.CYAN if reward_state == CP.RewardState.ELIGIBLE else Color("#3B3D66")),
 		T.TEXT if reward_state != CP.RewardState.LOCKED else T.TEXT_MUTED, 10.5)
@@ -540,25 +653,6 @@ func _maybe_announcements() -> void:
 	if id.is_empty():
 		return
 	_seen_seasons[id] = true
-
-
-## Tall phones: grow gaps and cards toward their spec maxima; short phones keep base sizes and scroll.
-func _fit_height() -> void:
-	if page != &"main" or not is_instance_valid(_body):
-		return
-	var state_card: Control = null
-	for node_name: String in ["NoActiveSeason", "UpcomingSeason", "ActiveSeason"]:
-		state_card = _body.find_child(node_name, false, false) as Control
-		if state_card != null:
-			break
-	if state_card == null:
-		return
-	state_card.custom_minimum_size.y = 0
-	var base: float = state_card.get_combined_minimum_size().y / T.UNIT
-	var links: Array = _body.find_child("SeasonLinks", false, false).get_children() if _body.find_child("SeasonLinks", false, false) else []
-	T.fit_tall(_body, _scroll.size.y - T.px(GLOW_ROOM * 2), Vector2(11, 14), [
-		[[_body.find_child("SeasonsHero", false, false)], 96, 108], [[state_card], base, maxf(base, 210.0)],
-		[links, 94, 104], [[_body.find_child("PlayRanked", false, false)], 52, 54]])
 
 
 func _sign_in() -> void:

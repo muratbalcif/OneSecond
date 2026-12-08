@@ -5780,3 +5780,63 @@ msgstr "Uzman"
 
 msgid "INVALID_MATCH_RULES"
 msgstr "Bu maç ayarları kullanılamıyor."
+
+msgid "GAMEPLAY_COMBO"
+msgstr "Kombo %d"
+
+msgid "GAMEPLAY_SCORE"
+msgstr "Puan %d"
+
+msgid "GAMEPLAY_EXAMPLE"
+msgstr "Girdi örneği"
+
+msgid "GAMEPLAY_HELP_CONTINUE"
+msgstr "Devam et"
+
+msgid "GAMEPLAY_HELP_DIRECTION"
+msgstr "Yönergede belirtilen yönü izle."
+
+msgid "GAMEPLAY_HELP_TIMING"
+msgstr "İşareti bekle, sonra harekete geç."
+
+msgid "GAMEPLAY_HELP_MEMORY"
+msgstr "Seçmeden önce deseni izle."
+
+msgid "GAMEPLAY_HELP_CHOICE"
+msgstr "Yönergeyi oku, sonra bir kutu seç."
+
+msgid "GAMEPLAY_HELP_REACT"
+msgstr "Yönergeyi oku ve işarete göre hareket et."
+
+msgid "GAMEPLAY_HELP_MATCH"
+msgstr "Her yönergeyi oku ve halkadaki süre bitmeden yanıtla."
+
+msgid "GAMEPLAY_HELP_COLOR"
+msgstr "Yönergede adı verilen renge dokun."
+
+msgid "GAMEPLAY_COMBO_LABEL"
+msgstr "Combo"
+
+msgid "GAMEPLAY_LIVES_LABEL"
+msgstr "Can"
+
+msgid "OS34_SEASON_REFERENCE_SUBTITLE"
+msgstr "Rekabet et, lig atla, özel ödüller kazan!"
+
+msgid "OS34_SEASON_REFERENCE_NUMBER"
+msgstr "Sezon %d"
+
+msgid "OS34_SEASON_REFERENCE_ACTIVE"
+msgstr "Devam Ediyor"
+
+msgid "OS34_SEASON_REFERENCE_MATCHES"
+msgstr "Sezon Maçları"
+
+msgid "OS34_SEASON_REFERENCE_LEFT_DH"
+msgstr "%d gün %d saat kaldı"
+
+msgid "OS34_SEASON_REFERENCE_LEFT"
+msgstr "%s kaldı"
+
+msgid "OS34_SEASON_REFERENCE_REWARDS"
+msgstr "Sezon sonunda ulaştığın lige göre ödüller kazanırsın."

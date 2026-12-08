@@ -13,6 +13,7 @@ const SHOTS: Array[Array] = [
 	["seasons_no_active", SEASONS, "no_season", "en", ""],
 	["seasons_upcoming", SEASONS, "upcoming", "en", ""],
 	["seasons_active", SEASONS, "active", "en", ""],
+	["seasons_active_tr", SEASONS, "active", "tr", ""],
 	["seasons_rewards", SEASONS, "active", "en", "rewards"],
 	["seasons_history", SEASONS, "active", "en", "history"],
 	["seasons_tr", SEASONS, "no_season", "tr", ""],
@@ -57,6 +58,9 @@ func _run() -> void:
 	DirAccess.remove_absolute(_folder.path_join("os34-capture.json"))
 	SaveService.store = SaveStore.new(_folder.path_join("os34-capture.json"))
 	SaveService.store.onboarding_complete = true
+	var notification_callback := Callable(NotificationService, "_on_online_changed")
+	if OnlineService.changed.is_connected(notification_callback):
+		OnlineService.changed.disconnect(notification_callback)
 	var http := FakeHttp.new()
 	OnlineService.add_child(http)
 	OnlineService.set("_http", http)
