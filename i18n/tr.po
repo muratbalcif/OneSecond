@@ -5732,3 +5732,51 @@ msgstr "Sunucu bir olay grubunu reddetti"
 
 msgid "OS43G2_RETRY"
 msgstr "Yeniden deneme bekleniyor"
+
+msgid "GAME_HELP"
+msgstr "Yardım"
+
+msgid "MATCH_SETUP_QUICK_TITLE"
+msgstr "Hızlı Maç"
+
+msgid "MATCH_SETUP_AI_TITLE"
+msgstr "AI Düello"
+
+msgid "MATCH_SETUP_DUEL_TITLE"
+msgstr "Düello"
+
+msgid "MATCH_SETUP_FIND"
+msgstr "Rakip Bul"
+
+msgid "MATCH_SETUP_START"
+msgstr "Maçı Başlat"
+
+msgid "MATCH_SETUP_INVITE"
+msgstr "Davet Gönder"
+
+msgid "MATCH_SETUP_DIFFICULTY"
+msgstr "Zorluk"
+
+msgid "MATCH_SETUP_DURATION"
+msgstr "Tur süresi"
+
+msgid "MATCH_SETUP_SECONDS"
+msgstr "%d sn"
+
+msgid "MATCH_SETUP_SUMMARY"
+msgstr "%s · %d sn · %d tur"
+
+msgid "MATCH_DIFFICULTY_EASY"
+msgstr "Kolay"
+
+msgid "MATCH_DIFFICULTY_NORMAL"
+msgstr "Normal"
+
+msgid "MATCH_DIFFICULTY_HARD"
+msgstr "Zor"
+
+msgid "MATCH_DIFFICULTY_EXPERT"
+msgstr "Uzman"
+
+msgid "INVALID_MATCH_RULES"
+msgstr "Bu maç ayarları kullanılamıyor."

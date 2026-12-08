@@ -9,6 +9,8 @@ var score_label: Label
 var status_label: Label
 var meter: ProgressBar
 var pause_button: Button
+var help_button: Button
+var _life_slot: HBoxContainer
 var pause_overlay: PauseOverlay
 var _host: Control
 var _arena_surface: ArenaSurface
@@ -43,64 +45,59 @@ var _analytics_run_seen: bool
 
 func _ready() -> void:
 	super()
-	content.add_theme_constant_override("separation", 16)
+	content.add_theme_constant_override("separation", 12)
 
-	var navigation := HBoxContainer.new()
-	navigation.add_theme_constant_override("separation", 24)
-	navigation.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	content.add_child(navigation)
+	# Compact HUD: level · score · lives · help · pause on one row.
+	var hud := HBoxContainer.new()
+	hud.add_theme_constant_override("separation", 16)
+	hud.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	content.add_child(hud)
 	var badge := PanelContainer.new()
 	badge.theme_type_variation = &"StatCard"
 	badge.size_flags_vertical = SIZE_SHRINK_CENTER
 	badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	navigation.add_child(badge)
-	_level_badge = _hud_label(badge, "", DesignTokens.HUD_LABEL, DesignTokens.ACCENT)
-	var navigation_space := Control.new()
-	navigation_space.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	navigation_space.size_flags_horizontal = SIZE_EXPAND_FILL
-	navigation.add_child(navigation_space)
-	pause_button = Button.new()
-	pause_button.text = "ACTION_PAUSE"
-	pause_button.icon = ArcadeIcons.texture(&"pause")
-	pause_button.expand_icon = true
-	pause_button.add_theme_constant_override("icon_max_width", 44)
-	pause_button.add_theme_font_size_override("font_size", DesignTokens.HUD_LABEL)
-	pause_button.custom_minimum_size.y = DesignTokens.TOUCH
-	pause_button.pressed.connect(_toggle_pause)
-	navigation.add_child(pause_button)
-
-	var scoreboard := HBoxContainer.new()
-	scoreboard.add_theme_constant_override("separation", 24)
-	scoreboard.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	content.add_child(scoreboard)
-	var score_group := VBoxContainer.new()
-	score_group.add_theme_constant_override("separation", 0)
-	score_group.size_flags_horizontal = SIZE_EXPAND_FILL
-	score_group.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	scoreboard.add_child(score_group)
-	_hud_label(score_group, "HUD_SCORE", DesignTokens.HUD_LABEL, DesignTokens.TEXT_SECONDARY)
-	score_label = _hud_label(score_group, "0", DesignTokens.HUD_SCORE, DesignTokens.TEXT_PRIMARY)
+	hud.add_child(badge)
+	_level_badge = _hud_label(badge, "", DesignTokens.CAPTION, DesignTokens.ACCENT)
+	score_label = _hud_label(hud, "0", DesignTokens.SCORE, DesignTokens.TEXT_PRIMARY)
+	score_label.size_flags_horizontal = SIZE_EXPAND_FILL
+	score_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	ArcadeTypography.use_tabular(score_label)
 	_score_animator.attach(score_label)
+	_life_slot = HBoxContainer.new()
+	_life_slot.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hud.add_child(_life_slot)
+	help_button = _hud_button("?", "GAME_HELP")
+	help_button.pressed.connect(_show_help)
+	hud.add_child(help_button)
+	pause_button = _hud_button("", "ACTION_PAUSE")
+	pause_button.icon = ArcadeIcons.texture(&"pause")
+	pause_button.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	pause_button.expand_icon = true
+	pause_button.add_theme_constant_override("icon_max_width", 44)
+	pause_button.pressed.connect(_toggle_pause)
+	hud.add_child(pause_button)
 
-	var time_group := VBoxContainer.new()
-	time_group.add_theme_constant_override("separation", 0)
-	time_group.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	time_group.alignment = BoxContainer.ALIGNMENT_END
-	scoreboard.add_child(time_group)
-	_duration_label = _hud_label(time_group, "", DesignTokens.HUD_LABEL, DesignTokens.TEXT_SECONDARY)
-	_duration_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	_time_label = _hud_label(time_group, "", DesignTokens.HUD_TIME, DesignTokens.TEXT_PRIMARY)
-	_time_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	ArcadeTypography.use_tabular(_time_label)
-
-	_mode_label = _hud_label(score_group, "", DesignTokens.HUD_LABEL, DesignTokens.ACCENT)
-	_mode_status = _hud_label(content, "", DesignTokens.HUD_LABEL, DesignTokens.ACCENT)
+	# Mode, round length and mode status share one quiet caption line.
+	var caption := HBoxContainer.new()
+	caption.alignment = BoxContainer.ALIGNMENT_CENTER
+	caption.add_theme_constant_override("separation", 20)
+	caption.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	content.add_child(caption)
+	_mode_label = _hud_label(caption, "", DesignTokens.CAPTION, DesignTokens.ACCENT)
+	_duration_label = _hud_label(caption, "", DesignTokens.CAPTION, DesignTokens.TEXT_SECONDARY)
+	_mode_status = _hud_label(caption, "", DesignTokens.CAPTION, DesignTokens.REWARD)
 	_mode_status.hide()
+
+	# The countdown is the loudest element: big tabular seconds over a thick band-coloured bar.
+	_time_label = _hud_label(content, "", DesignTokens.HUD_TIME_LARGE, DesignTokens.TEXT_PRIMARY)
+	_time_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	ArcadeTypography.use_tabular(_time_label)
 	meter = RoundTimeIndicator.new()
+	meter.custom_minimum_size.y = 28
 	content.add_child(meter)
-	status_label = _hud_label(content, "", DesignTokens.TITLE, DesignTokens.TEXT_PRIMARY)
-	status_label.custom_minimum_size.y = 80
+	meter.band_changed.connect(_tint_time)
+	status_label = _hud_label(content, "", DesignTokens.HEADING, DesignTokens.TEXT_PRIMARY)
+	status_label.custom_minimum_size.y = 64
 	status_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	status_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 
@@ -165,12 +162,10 @@ func _ready() -> void:
 			practice_actions.add_child(action)
 	if run_configuration.mode_id == &"survival":
 		_hearts = LifeIndicators.new()
-		_hearts.size_flags_horizontal = Control.SIZE_SHRINK_END
-		var gap := Control.new()
-		gap.custom_minimum_size.y = 14
-		gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		time_group.add_child(gap)
-		time_group.add_child(_hearts)
+		_hearts.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		_life_slot.add_child(_hearts)
+	# Competitive daily runs get no mid-round guide.
+	help_button.visible = run_configuration.daily_challenge == null
 	_previous_best = SaveService.store.best_for_mode(run_configuration.mode_id, run_configuration.duration_ms, run_configuration.selected_category)
 	ProgressionService.flush()
 	_progression_at_start = ProgressionService.progression.data.duplicate(true)
@@ -285,6 +280,27 @@ func _toggle_pause() -> void:
 		controller.pause_round()
 
 
+## Help pauses the round; the pause overlay shows the mini-game guide.
+func _show_help() -> void:
+	if controller.session.phase in [GameState.Phase.COUNTDOWN, GameState.Phase.PLAYING]:
+		_toggle_pause()
+
+
+func _tint_time(color: Color) -> void:
+	_time_label.add_theme_color_override("font_color", color)
+
+
+func _hud_button(label: String, name_key: String) -> Button:
+	var item := Button.new()
+	item.text = label
+	item.tooltip_text = name_key
+	item.accessibility_name = name_key
+	item.add_theme_font_size_override("font_size", DesignTokens.HEADING)
+	item.custom_minimum_size = Vector2.ONE * DesignTokens.HUD_BUTTON
+	item.size_flags_vertical = SIZE_SHRINK_CENTER
+	return item
+
+
 func _live_instruction(field: String) -> String:
 	var key: String = controller.round_instruction(field)
 	if key.is_empty():
@@ -304,14 +320,16 @@ func _refresh() -> void:
 		_mode_status.show()
 		_mode_status.text = tr("PROG_DAILY_ROUND") % [mini(controller.session.round_id, DailyChallenge.ROUND_COUNT), DailyChallenge.ROUND_COUNT]
 	elif controller.configuration.mode_id == &"survival":
-		_mode_status.show()
-		_mode_status.text = tr("LIVES_REMAINING") % controller.lives
+		# Hearts in the HUD carry the count; the text stays for screen readers only.
+		_hearts.accessibility_name = tr("LIVES_REMAINING") % controller.lives
 		_hearts.display(controller.lives)
 	elif controller.configuration.mode_id == &"category_master":
 		_mode_status.show()
 		_mode_status.text = "CATEGORY_" + String(controller.configuration.selected_category).to_upper()
 	_level_badge.text = tr("CURRENT_LEVEL") % controller.current_difficulty
 	_duration_label.text = tr("MODE_ZEN") if controller.configuration.mode_id == &"zen" else tr("ROUND_DURATION") % tr(RoundDuration.label_key(duration))
+	help_button.disabled = phase not in [GameState.Phase.COUNTDOWN, GameState.Phase.PLAYING] \
+		or _live_instruction("guide_key").is_empty()
 	pause_button.disabled = phase not in [GameState.Phase.COUNTDOWN, GameState.Phase.PLAYING, GameState.Phase.ROUND_SUCCESS, GameState.Phase.ROUND_FAILED, GameState.Phase.PAUSED]
 	var tone: Color = DesignTokens.TEXT_PRIMARY
 	match phase:
@@ -387,6 +405,7 @@ func _present_phase(phase: GameState.Phase) -> void:
 			FeedbackService.pause_round(_feedback_token)
 			AudioService.set_music_state(&"")
 		GameState.Phase.ROUND_SUCCESS:
+			_arena_surface.flash(DesignTokens.PRIMARY, SettingsService.reduced_motion)
 			var hit: Vector2 = _input_point if controller.round.settled_by_input else Vector2.INF
 			var strength: int = _combo_strength()
 			FeedbackService.play(FeedbackEvent.Kind.ROUND_SUCCESS, _feedback_token, hit, strength)
@@ -396,10 +415,12 @@ func _present_phase(phase: GameState.Phase) -> void:
 			if controller.reason == &"PRACTICE_SKIPPED":
 				FeedbackService.end_round(_feedback_token)
 				return
+			_arena_surface.flash(DesignTokens.ERROR, SettingsService.reduced_motion)
 			var kind: FeedbackEvent.Kind = FeedbackEvent.Kind.ROUND_TIMEOUT if controller.reason == &"ROUND_TIMEOUT" else FeedbackEvent.Kind.ROUND_FAILURE
 			if controller.configuration.mode_id == &"survival" and controller.lives > 0:
 				kind = FeedbackEvent.Kind.LAST_LIFE if controller.lives == 1 else FeedbackEvent.Kind.LIFE_LOST
 				if controller.lives == 1:
+					_mode_status.show()
 					_mode_status.text = "LAST_LIFE"
 			elif controller.configuration.mode_id == &"zen":
 				kind = FeedbackEvent.Kind.PRACTICE_MISS

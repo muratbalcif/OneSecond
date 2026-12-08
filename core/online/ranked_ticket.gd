@@ -22,6 +22,8 @@ var challenge_id: String = ""
 ## OS-37 AI Battle: bot difficulty and, for online bot sessions, the server session id ("" offline).
 var difficulty: String = ""
 var session_id: String = ""
+## Match setup the server locked for this match; empty for legacy matches and Ranked.
+var rules: Dictionary = {}
 
 
 static func parse(data: Dictionary) -> RankedTicket:
@@ -65,6 +67,7 @@ static func parse(data: Dictionary) -> RankedTicket:
 		if result.challenges.size() != RankedCatalog.ROUND_COUNT:
 			for round_id: int in range(1, RankedCatalog.ROUND_COUNT + 1):
 				result.challenges.append(RankedCatalog.challenge(result.seed, round_id))
+		result.rules = MatchRules.parse(data.get("match_rules"))
 		result.abandon_penalty_rp = int(data.get("abandon_penalty_rp", RankedCatalog.ABANDON_PENALTY_RP))
 		result.network_grace_ms = int(data.get("network_grace_ms", 600_000))
 	var issued: int = Time.get_unix_time_from_datetime_string(str(data.get("issued_at", "")).get_slice(".", 0))
@@ -78,7 +81,8 @@ static func parse(data: Dictionary) -> RankedTicket:
 
 ## OS-37: a local AI Battle runs the same 10-round catalog sequence and timing as ranked and duels.
 ## Nothing here is signed or submitted; the seed comes from the server session or from the device.
-static func local_ai(battle_seed: String, bot_difficulty: String, server_session: String = "") -> RankedTicket:
+static func local_ai(battle_seed: String, bot_difficulty: String, server_session: String = "",
+		match_rules: Dictionary = {}) -> RankedTicket:
 	if battle_seed.length() != 32 or not battle_seed.is_valid_hex_number() or bot_difficulty not in AiBots.DIFFICULTIES:
 		return null
 	var result := RankedTicket.new()
@@ -90,8 +94,12 @@ static func local_ai(battle_seed: String, bot_difficulty: String, server_session
 	result.generator_version = RankedCatalog.VERSION
 	result.difficulty = bot_difficulty
 	result.session_id = server_session
-	for round_id: int in range(1, RankedCatalog.ROUND_COUNT + 1):
-		result.challenges.append(RankedCatalog.challenge(battle_seed, round_id))
+	result.rules = match_rules
+	if not match_rules.is_empty():
+		result.challenges = MatchRules.challenges(battle_seed, match_rules)
+	else:
+		for round_id: int in range(1, RankedCatalog.ROUND_COUNT + 1):
+			result.challenges.append(RankedCatalog.challenge(battle_seed, round_id))
 	result.deadline_usec = Time.get_ticks_usec() + 3600 * 1000000
 	return result
 

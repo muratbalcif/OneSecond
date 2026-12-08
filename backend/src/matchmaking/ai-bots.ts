@@ -86,7 +86,8 @@ function shape(style: PlayStyle, a: number, b: number): number {
 
 /** Reaction is clamped above the catalog's human floor (never "suspicious") and below the round limit. */
 export function simulateBot(seed: string, difficulty: AiDifficulty, rounds = 10,
-  overrides?: { reaction_ms: [number,number]; accuracy: [number,number] }, games?: readonly string[]): BotResult {
+  overrides?: { reaction_ms: [number,number]; accuracy: [number,number] }, games?: readonly string[],
+  roundDurationMs?: number): BotResult {
   const profile = {...BOT_PROFILES[difficulty], ...overrides};
   const accuracy = profile.accuracy[0] + botUnit(seed, difficulty, 0, 0) * (profile.accuracy[1] - profile.accuracy[0]);
   const order = games ? rankedRoundOrder(seed).filter(id => games.includes(id)) : rankedRoundOrder(seed);
@@ -95,7 +96,8 @@ export function simulateBot(seed: string, difficulty: AiDifficulty, rounds = 10,
   let reactionCount = 0;
   for (let round = 1; round <= rounds; round += 1) {
     const microgame_id = order[(round - 1) % order.length]!;
-    const contract = contractFor(microgame_id)!;
+    const base = contractFor(microgame_id)!;
+    const contract = roundDurationMs ? {...base,duration_ms:roundDurationMs} : base;
     const [accMul, speedMul] = profile.skills[microgame_id] ?? [1, 1];
     const t = shape(profile.style, botUnit(seed, difficulty, round, 1), botUnit(seed, difficulty, round, 2));
     const raw = (profile.reaction_ms[0] + t * (profile.reaction_ms[1] - profile.reaction_ms[0])) * speedMul;

@@ -26,6 +26,8 @@ var _ranked_result: Dictionary = {}
 var _daily_result: Dictionary = {}
 var _duel_id: String = ""
 var _ai_result: Dictionary = {}
+## Last Match Setup choice; Quick Match sends it with every search ("find new" reuses it).
+var match_rules: Dictionary = {}
 var _secondary_profile: bool = false
 var _customize_from_profile: bool = false
 
@@ -158,8 +160,19 @@ func ai_battle() -> void:
 	_request(AI_BATTLE_PATH)
 
 
-func matchmaking() -> void:
+func matchmaking(rules: Dictionary = {}) -> void:
+	if not rules.is_empty():
+		match_rules = rules
 	_request(MATCHMAKING_PATH)
+
+
+func current_match_rules() -> Dictionary:
+	return match_rules if not match_rules.is_empty() else MatchRules.make()
+
+
+## Quick Match entry: Match Setup sheet first, then the search with the chosen rules.
+func quick_match(host: Node) -> void:
+	MatchSetupSheet.present(host, MatchSetupSheet.Kind.QUICK_MATCH).confirmed.connect(matchmaking)
 
 
 func ai_match(ticket: RankedTicket) -> bool:

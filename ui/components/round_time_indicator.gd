@@ -3,6 +3,8 @@ extends ProgressBar
 
 enum Band { NORMAL, WARNING, CRITICAL, PAUSED, COMPLETED }
 
+signal band_changed(color: Color)
+
 var band: Band = Band.NORMAL
 var _fills: Array[StyleBoxFlat] = []
 var _tracks: Array[StyleBoxFlat] = []
@@ -10,7 +12,7 @@ var _tracks: Array[StyleBoxFlat] = []
 
 func _ready() -> void:
 	show_percentage = false
-	custom_minimum_size.y = 20
+	custom_minimum_size.y = maxf(custom_minimum_size.y, 20.0)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var colors: Array[Color] = [
 		DesignTokens.PRIMARY, DesignTokens.REWARD, DesignTokens.ERROR,
@@ -55,10 +57,11 @@ func _apply_band() -> void:
 		return
 	add_theme_stylebox_override("fill", _fills[band])
 	add_theme_stylebox_override("background", _tracks[band])
+	band_changed.emit(DesignTokens.TEXT_PRIMARY if band == Band.NORMAL else _fills[band].bg_color)
 
 
 func _bar_style(color: Color) -> StyleBoxFlat:
 	var style := StyleBoxFlat.new()
 	style.bg_color = color
-	style.set_corner_radius_all(8)
+	style.set_corner_radius_all(14)
 	return style

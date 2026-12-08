@@ -67,7 +67,9 @@ func _ready() -> void:
 	content.add_theme_constant_override("separation", T.px(10))
 	_header(title_key)
 	if ticket.is_ai_battle():
-		_bot_plan = AiBots.simulate(ticket.seed, ticket.difficulty, RankedCatalog.ROUND_COUNT)
+		_bot_plan = AiBots.simulate(ticket.seed, ticket.difficulty, RankedCatalog.ROUND_COUNT) if ticket.rules.is_empty() \
+			else AiBots.simulate(ticket.seed, ticket.difficulty, RankedCatalog.ROUND_COUNT, MatchRules.games(ticket.rules),
+				int(ticket.rules["round_duration_ms"]))
 		_board = AiBattleUi.scoreboard(self, ticket.difficulty)
 		content.add_child(_board)
 	_current_duration = ticket.round_duration(1)
@@ -697,5 +699,5 @@ func ai_result() -> Dictionary:
 				bot["incorrect"] = int(bot["incorrect"]) - 1
 	bot.erase("rounds")
 	return {"battle_id": ticket.id, "session_id": ticket.session_id, "seed": ticket.seed,
-		"difficulty": ticket.difficulty, "player": player, "bot": bot, "outcome": AiBots.outcome(player, bot),
+		"difficulty": ticket.difficulty, "rules": ticket.rules, "player": player, "bot": bot, "outcome": AiBots.outcome(player, bot),
 		"rounds": RankedCatalog.ROUND_COUNT - voided}

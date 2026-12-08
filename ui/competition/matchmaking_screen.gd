@@ -108,7 +108,8 @@ func begin() -> void:
 		return
 	var reply: OnlineHttp.Reply = await api.call("/matchmaking/tickets", HTTPClient.METHOD_POST, {
 		"idempotency_key": "mm" + Crypto.new().generate_random_bytes(12).hex_encode(),
-		"auto_bot_fallback": bool(store.data["auto_fallback"])})
+		"auto_bot_fallback": bool(store.data["auto_fallback"]),
+		"rules": SceneRouter.current_match_rules()})
 	if not is_inside_tree():
 		return
 	if not reply.ok() or not reply.data is Dictionary:
@@ -384,6 +385,9 @@ func _show_searching(elapsed_ms: int) -> void:
 	column.add_child(_elapsed_label)
 	_status_label = _text(column, "OS37_SEARCH_NEAR")
 	_status_label.name = "SearchRange"
+	var rules: Label = _text(column, MatchRules.summary(SceneRouter.current_match_rules()))
+	rules.name = "MatchRules"
+	rules.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	_auto_toggle(_body)
 	var spacer := Control.new()
 	spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL

@@ -1,7 +1,17 @@
 class_name ArenaSurface
 extends Control
 
+## Frameless play area. Only high contrast keeps an outline; round outcomes flash a coloured edge glow.
+
+const FLASH_SECONDS: float = 0.35
+
 var high_contrast: bool = false
+var _flash_color: Color = Color.TRANSPARENT
+var _flash_strength: float = 0.0:
+	set(value):
+		_flash_strength = value
+		queue_redraw()
+var _tween: Tween
 
 
 func _ready() -> void:
@@ -9,15 +19,34 @@ func _ready() -> void:
 	resized.connect(queue_redraw)
 
 
+func flash(color: Color, reduced_motion: bool) -> void:
+	if _tween != null:
+		_tween.kill()
+	_flash_color = color
+	_flash_strength = 1.0
+	_tween = create_tween()
+	if reduced_motion:
+		# No fade: a steady tint for the same moment, then off.
+		_tween.tween_interval(FLASH_SECONDS)
+		_tween.tween_property(self, "_flash_strength", 0.0, 0.0)
+	else:
+		_tween.tween_property(self, "_flash_strength", 0.0, FLASH_SECONDS).set_ease(Tween.EASE_OUT)
+
+
 func _draw() -> void:
 	if size.x < 32.0 or size.y < 32.0:
 		return
 	var frame := Rect2(Vector2.ONE, size - Vector2.ONE * 2.0)
-	draw_rect(frame, DesignTokens.BACKGROUND.lerp(DesignTokens.SURFACE, 0.30))
-	draw_rect(frame, DesignTokens.TEXT_PRIMARY if high_contrast else DesignTokens.BORDER,
-		false, 4.0 if high_contrast else 2.0)
-	var marker: Color = DesignTokens.ACCENT.lerp(DesignTokens.SURFACE, 0.35)
-	for side: Vector2 in [Vector2.ONE, Vector2(-1, 1), Vector2(1, -1), -Vector2.ONE]:
-		var corner: Vector2 = size * 0.5 + side * (size * 0.5 - Vector2.ONE * 16.0)
-		draw_line(corner, corner - Vector2(side.x * 30, 0), marker, 3.0)
-		draw_line(corner, corner - Vector2(0, side.y * 30), marker, 3.0)
+	if high_contrast:
+		draw_rect(frame, DesignTokens.TEXT_PRIMARY, false, 4.0)
+	if _flash_strength <= 0.0:
+		return
+	var box := StyleBoxFlat.new()
+	box.bg_color = Color(_flash_color, 0.10 * _flash_strength)
+	box.border_color = Color(_flash_color, 0.85 * _flash_strength)
+	box.set_border_width_all(6)
+	box.set_corner_radius_all(ArenaPremiumTheme.px(ArenaPremiumTheme.ANSWER_RADIUS))
+	box.shadow_color = Color(_flash_color, 0.45 * _flash_strength)
+	box.shadow_size = 18
+	box.anti_aliasing = true
+	draw_style_box(box, frame)

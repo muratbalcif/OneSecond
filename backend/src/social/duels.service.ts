@@ -8,7 +8,9 @@ import { Config } from '../config/config';
 import { ApiError } from '../common/http';
 import { RedisService } from '../common/redis.service';
 import { CompetitionService } from '../competitive-runs/competition.service';
-import { RANKED_CATALOG_VERSION, RANKED_SESSION_DURATION_MS } from '../competitive-runs/catalog';
+import {
+  MatchRulesError, RANKED_CATALOG_VERSION, RANKED_SESSION_DURATION_MS, parseMatchRules, rulesFromColumns, type MatchRules,
+} from '../competitive-runs/catalog';
 import { normalizeFriendCode, presentPlayer, PUBLIC_PLAYER_SELECT as publicPlayer, type PublicPlayer } from './player-identity';
 import { DUEL_LIMITS } from './duel-limits';
 
@@ -34,6 +36,19 @@ function safeId(value: string) {
   }
   return value;
 }
+
+/** Validated match setup, or null for clients that predate it. */
+export function requestRules(raw: unknown): MatchRules | null {
+  try {
+    return parseMatchRules(raw);
+  } catch (error) {
+    if (error instanceof MatchRulesError) throw new ApiError(400, 'INVALID_MATCH_RULES', 'The match settings are invalid.');
+    throw error;
+  }
+}
+
+const ruleColumns = (rules: MatchRules | null) =>
+  rules ? { difficulty: rules.difficulty, roundDurationMs: rules.round_duration_ms } : {};
 
 function input(value: unknown): Record<string, unknown> {
   if (!value || typeof value !== 'object' || Array.isArray(value)) {
@@ -154,6 +169,7 @@ export class DuelsService {
     this.config.require('FEATURE_FRIENDS');
     const body = input(raw);
     return this.serial(async (tx) => {
+      const rules = requestRules(body.rules);
       const inviteeId = await this.requireFriendTarget(tx, creatorId, body);
       const now = new Date();
       const declined = await tx.duel.findFirst({
@@ -196,6 +212,7 @@ export class DuelsService {
           rulesetVersion: RANKED_CATALOG_VERSION,
           catalogVersion: RANKED_CATALOG_VERSION,
           durationMs: RANKED_SESSION_DURATION_MS,
+          ...ruleColumns(rules),
           expiresAt, state: 'INVITED',
         },
       });
@@ -206,6 +223,7 @@ export class DuelsService {
       return {
         id: row.id, state: row.state, duration_ms: row.durationMs,
         expires_at: row.expiresAt, ruleset_version: row.rulesetVersion, rounds: DUEL_LIMITS.rounds,
+        rules: rulesFromColumns(row.difficulty, row.roundDurationMs),
         opponent: invitee ? this.present(invitee) : null,
       };
     });
@@ -216,7 +234,8 @@ export class DuelsService {
    * transaction, so the existing duel start / verified submission / tie / reward rules apply unchanged.
    * No friendship is required, but blocks still apply.
    */
-  async createMatched(tx: Prisma.TransactionClient, creatorId: string, inviteeId: string, playTtlMs: number) {
+  async createMatched(tx: Prisma.TransactionClient, creatorId: string, inviteeId: string, playTtlMs: number,
+    rules: MatchRules | null = null) {
     await this.unblocked(tx, creatorId, inviteeId);
     const now = Date.now();
     return tx.duel.create({
@@ -226,6 +245,7 @@ export class DuelsService {
         rulesetVersion: RANKED_CATALOG_VERSION,
         catalogVersion: RANKED_CATALOG_VERSION,
         durationMs: RANKED_SESSION_DURATION_MS,
+        ...ruleColumns(rules),
         expiresAt: new Date(now + playTtlMs), playExpiresAt: new Date(now + playTtlMs), state: 'ACCEPTED',
       },
     });
@@ -277,10 +297,12 @@ export class DuelsService {
       if (old?.status === 'COMPLETED' || old?.status === 'FORFEITED') {
         throw new ApiError(409, 'DUEL_ATTEMPT_USED', 'The requested social action is unavailable.');
       }
+      const match = rulesFromColumns(duel.difficulty, duel.roundDurationMs);
       const run = await this.competition.issue(playerId, {
         mode_id: 'duel', challenge_id: id, duration_ms: RANKED_SESSION_DURATION_MS,
         capability_partition: 'one_handed', assistance_partition: 'standard',
         ruleset_version: RANKED_CATALOG_VERSION, client_version: '1.0',
+        ...(match ? { match } : {}),
       }, duel.seed, tx);
       await tx.duelParticipant.upsert({
         where: { duelId_playerId: { duelId: id, playerId } },
@@ -304,7 +326,7 @@ export class DuelsService {
     const other = duel.creatorId === playerId ? duel.inviteeId : duel.creatorId;
     const opponent = await this.db.player.findUnique({ where: { id: other } });
     if (!opponent) throw new ApiError(404, 'PLAYER_UNAVAILABLE', 'The requested social action is unavailable.');
-    const created = await this.invite(playerId, { player_id: opponent.id });
+    const created = await this.invite(playerId, { player_id: opponent.id, rules: rulesFromColumns(duel.difficulty, duel.roundDurationMs) });
     await this.serial(async (tx) => {
       await this.notify(tx, opponent.id, 'DUEL_REMATCH_INVITED', created.id, {
         duel_id: created.id, from_player_id: playerId, previous_duel_id: id,
@@ -774,6 +796,8 @@ export class DuelsService {
       ruleset_version: duel.rulesetVersion,
       catalog_version: duel.catalogVersion,
       rounds: DUEL_LIMITS.rounds,
+      // Shown on the invitation before accepting; null for duels created before match setup.
+      rules: rulesFromColumns(duel.difficulty, duel.roundDurationMs),
       expires_at: duel.expiresAt,
       expiresAt: duel.expiresAt,
       play_expires_at: duel.playExpiresAt,

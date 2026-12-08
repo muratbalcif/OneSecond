@@ -5732,3 +5732,51 @@ msgstr "Server rejected an event batch"
 
 msgid "OS43G2_RETRY"
 msgstr "Waiting to retry"
+
+msgid "GAME_HELP"
+msgstr "Help"
+
+msgid "MATCH_SETUP_QUICK_TITLE"
+msgstr "Quick Match"
+
+msgid "MATCH_SETUP_AI_TITLE"
+msgstr "AI Duel"
+
+msgid "MATCH_SETUP_DUEL_TITLE"
+msgstr "Duel"
+
+msgid "MATCH_SETUP_FIND"
+msgstr "Find Opponent"
+
+msgid "MATCH_SETUP_START"
+msgstr "Start Match"
+
+msgid "MATCH_SETUP_INVITE"
+msgstr "Send Invitation"
+
+msgid "MATCH_SETUP_DIFFICULTY"
+msgstr "Difficulty"
+
+msgid "MATCH_SETUP_DURATION"
+msgstr "Round time"
+
+msgid "MATCH_SETUP_SECONDS"
+msgstr "%d s"
+
+msgid "MATCH_SETUP_SUMMARY"
+msgstr "%s · %d s · %d rounds"
+
+msgid "MATCH_DIFFICULTY_EASY"
+msgstr "Easy"
+
+msgid "MATCH_DIFFICULTY_NORMAL"
+msgstr "Normal"
+
+msgid "MATCH_DIFFICULTY_HARD"
+msgstr "Hard"
+
+msgid "MATCH_DIFFICULTY_EXPERT"
+msgstr "Expert"
+
+msgid "INVALID_MATCH_RULES"
+msgstr "These match settings are not available."

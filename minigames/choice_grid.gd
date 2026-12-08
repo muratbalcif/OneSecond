@@ -16,6 +16,8 @@ var _choice_shapes: Array[int] = []
 var _choice_colors: Array[int] = []
 var _recall := MemoryPreviewController.new()
 var _mirrored: bool = false
+var _marked_cell: Rect2 = Rect2()
+var _marked_correct: bool = false
 
 
 func prepare() -> bool:
@@ -133,8 +135,7 @@ func _layout() -> void:
 	cells.clear()
 	var gap: float = ArenaPremiumTheme.px(ArenaPremiumTheme.ANSWER_GAP)
 	var prompt_height: float = ArenaPremiumTheme.px(72.0)
-	var side: float = maxf(0.0, minf(minf((size.x - gap) * 0.5, ArenaPremiumTheme.px(168.0)),
-		(size.y - prompt_height - gap * 3.0) * 0.5))
+	var side: float = maxf(0.0, minf((size.x - gap) * 0.5, (size.y - prompt_height - gap * 3.0) * 0.5))
 	var top: float = maxf(0.0, (size.y - prompt_height - gap * 2.0 - side * 2.0) * 0.4)
 	if is_instance_valid(_prompt) and _recall.reference == null:
 		place_band(_prompt, top, prompt_height)
@@ -202,6 +203,7 @@ func submit_input(input: InputEvent) -> void:
 	if index < 0:
 		return
 	record_evidence(index, 0)
+	mark_choice(index, index == correct_index)
 	if index == correct_index:
 		finish()
 	else:
@@ -233,7 +235,20 @@ func mount_reference(top: float, bottom: float, font_size: int) -> Label:
 	return reference
 
 
+## The tapped card turns green or red until the next round; every card drawn through draw_card shows it.
+func mark_choice(index: int, correct: bool) -> void:
+	_marked_cell = cells[index] if index >= 0 and index < cells.size() else Rect2()
+	_marked_correct = correct
+	queue_redraw()
+
+
 func draw_card(cell: Rect2, border: Color = ArenaPremiumTheme.BORDER) -> void:
+	if _marked_cell.has_area() and cell == _marked_cell:
+		var tone: Color = ArenaPremiumTheme.SUCCESS if _marked_correct else ArenaPremiumTheme.DANGER
+		var marked := ArenaPremiumTheme.answer_style(tone, ArenaPremiumTheme.GAME_SURFACE.lerp(tone, 0.22))
+		marked.set_border_width_all(maxi(4, ArenaPremiumTheme.px(2.5)))
+		marked.draw(get_canvas_item(), cell)
+		return
 	ArenaPremiumTheme.answer_style(border).draw(get_canvas_item(), cell)
 
 

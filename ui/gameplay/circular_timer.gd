@@ -1,0 +1,93 @@
+class_name CircularTimer
+extends Control
+
+enum Band { NORMAL, WARNING, CRITICAL, PAUSED, COMPLETED }
+
+const CYAN := Color("#36DDE8")
+const AMBER := Color("#FBBF24")
+const RED := Color("#FB5B79")
+const GREEN := Color("#34D399")
+const TRACK := Color("#171B30")
+
+var max_value: int = 1
+var value: int
+var band: Band = Band.NORMAL
+var pulsing: bool
+var _label: Label
+var _tenths: int = -1
+var _paint_step: int = -1
+var _color: Color = CYAN
+var _glow: float = 0.10
+
+
+func _ready() -> void:
+	name = "RoundTimer"
+	size_flags_horizontal = SIZE_SHRINK_CENTER
+	custom_minimum_size = Vector2.ONE * ArenaPremiumTheme.px(72)
+	mouse_filter = MOUSE_FILTER_IGNORE
+	_label = Label.new()
+	_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_label.mouse_filter = MOUSE_FILTER_IGNORE
+	_label.add_theme_font_size_override("font_size", ArenaPremiumTheme.px(15))
+	ArcadeTypography.use_tabular(_label)
+	add_child(_label)
+	_label.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+	set_process(false)
+	display(max_value, value, GameState.Phase.COUNTDOWN)
+
+
+func display(total_ms: int, remaining_ms: int, phase: GameState.Phase, animate: bool = false) -> void:
+	max_value = maxi(total_ms, 1)
+	value = clampi(remaining_ms, 0, max_value)
+	var next: Band = Band.NORMAL
+	var color: Color = CYAN
+	if value * 5 < max_value:
+		next = Band.CRITICAL
+		color = RED
+	elif value * 2 <= max_value:
+		next = Band.WARNING
+		color = AMBER
+	if phase == GameState.Phase.PAUSED:
+		next = Band.PAUSED
+	elif phase == GameState.Phase.ROUND_SUCCESS:
+		next = Band.COMPLETED
+		color = GREEN
+	var pulse: bool = animate and phase == GameState.Phase.PLAYING and next == Band.CRITICAL and value > 0
+	if pulsing != pulse:
+		pulsing = pulse
+		set_process(pulsing)
+		_glow = 0.10
+		queue_redraw()
+	var percent: int = roundi(100.0 * value / max_value)
+	if percent != _paint_step or color != _color or next != band:
+		band = next
+		_color = color
+		_paint_step = percent
+		queue_redraw()
+	var tenths: int = ceili(value / 100.0)
+	if _label != null and tenths != _tenths:
+		_tenths = tenths
+		@warning_ignore("integer_division")
+		_label.text = tr("REMAINING_TIME") % [tenths / 10, tenths % 10]
+
+
+func _process(_delta: float) -> void:
+	_glow = 0.13 + 0.08 * sin(Time.get_ticks_msec() * 0.013)
+	queue_redraw()
+
+
+func _draw() -> void:
+	var center: Vector2 = size * 0.5
+	var radius: float = minf(center.x, center.y) * 0.82
+	if radius <= 0:
+		return
+	var stroke: float = radius * 0.13
+	var start: float = -PI * 0.5
+	draw_circle(center, radius + stroke * 0.5, TRACK, true, -1.0, true)
+	draw_arc(center, radius, start, start + TAU, 48, TRACK.lightened(0.13), stroke, true)
+	if value > 0:
+		var finish: float = start + TAU * maxf(0.005, _paint_step * 0.01)
+		draw_arc(center, radius, start, finish, 48, Color(_color, _glow), stroke * 2.4, true)
+		draw_arc(center, radius, start, finish, 48, _color, stroke, true)
+		draw_circle(center + Vector2.from_angle(finish) * radius, stroke * 0.5, _color, true, -1.0, true)

@@ -13,7 +13,7 @@ import type { ManagedRules } from '../challenges/managed-rules';
 import { DailyChallengeService } from '../challenges/daily.service';
 import { SeasonsService } from '../seasons/seasons.service';
 import { DuelsService } from '../social/duels.service';
-import {
+import { matchRound,
   ABANDON_PENALTY_RP, NETWORK_GRACE_MS, RANKED_CATALOG_VERSION, RANKED_SESSION_DURATION_MS,
   rankedChallenge,
 } from './catalog';
@@ -110,7 +110,10 @@ export class CompetitionService {
       practice: isDailyPractice(normalized),
     };
     if (catalogMode) {
-      payload.rounds = Array.from({ length: 10 }, (_, index) => rankedChallenge(run.seed, index + 1));
+      const match = normalized.mode_id === 'duel' ? normalized.match : undefined;
+      payload.rounds = Array.from({ length: 10 }, (_, index) =>
+        match ? matchRound(run.seed, index + 1, match) : rankedChallenge(run.seed, index + 1));
+      if (match) payload.match_rules = match;
       payload.network_grace_ms = NETWORK_GRACE_MS;
       if (normalized.mode_id === 'ranked') payload.abandon_penalty_rp = ABANDON_PENALTY_RP;
       if (normalized.mode_id === 'duel') payload.abandon_penalty_rp = 0;

@@ -360,6 +360,9 @@ model Duel {
   capability     String            @db.VarChar(64)
   rulesetVersion Int
   catalogVersion Int               @default(2)
+  /// Match setup, locked at creation; null keeps legacy catalog rounds.
+  difficulty     String?           @db.VarChar(16)
+  roundDurationMs Int?
   expiresAt      DateTime
   playExpiresAt  DateTime?
   createdAt      DateTime          @default(now())

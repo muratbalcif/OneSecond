@@ -37,3 +37,5 @@ const GAME_PROMPT: int = 66
 const HUD_LABEL: int = 38
 const HUD_SCORE: int = 128
 const HUD_TIME: int = 64
+const HUD_TIME_LARGE: int = 112
+const HUD_BUTTON: int = 120

@@ -6,9 +6,11 @@ import { ApiError } from '../common/http';
 import { PrismaService } from '../common/prisma.service';
 import { RedisService } from '../common/redis.service';
 import { GAME_CATEGORIES, type AiPolicy } from '../config/competition-policy';
-import { rankedChallenge, rankedRoundOrder } from '../competitive-runs/catalog';
+import {
+  matchGames, matchRound, matchRulesKey, rankedChallenge, rankedRoundOrder, rulesFromColumns, type MatchRules,
+} from '../competitive-runs/catalog';
 import { Config } from '../config/config';
-import { compareResults, DuelsService } from '../social/duels.service';
+import { compareResults, DuelsService, requestRules } from '../social/duels.service';
 import {
   AI_DIFFICULTIES, AI_XP, AiDifficulty, BOT_PROFILES, adaptiveDifficulty, isDifficulty, simulateBot,
 } from './ai-bots';
@@ -59,6 +61,14 @@ function boundedInt(value: unknown, min: number, max: number, code: string): num
 }
 
 class Lost extends Error {}
+
+const keyRules = (key: string | null): MatchRules | null => {
+  if (!key) return null;
+  const [difficulty, duration] = key.split(':');
+  return rulesFromColumns(difficulty ?? null, Number(duration) || null);
+};
+const sessionRules = (rules: MatchRules | null) =>
+  rules ? { difficulty: rules.difficulty, roundDurationMs: rules.round_duration_ms } : {};
 
 @Injectable()
 export class MatchmakingService {
@@ -127,6 +137,7 @@ export class MatchmakingService {
     const input = body(raw);
     const key = idempotencyKey(input.idempotency_key);
     const policy = this.newPolicy(input);
+    const rules = requestRules(input.rules);
     const autoBot = input.auto_bot_fallback === true && this.config.enabled('FEATURE_AI_MATCHMAKING_FALLBACK');
     await this.redis.rate('matchmaking', playerId, 30);
     await this.expireStale(playerId);
@@ -141,7 +152,8 @@ export class MatchmakingService {
       }
       const rating = await tx.rankedRating.findUnique({ where: { playerId } });
       return tx.matchTicket.create({
-        data: { playerId, idempotencyKey: key, autoBotFallback: autoBot, policy: { ...policy } as Prisma.InputJsonObject, skill: rating?.ratingPoints ?? 1000 },
+        data: { playerId, idempotencyKey: key, autoBotFallback: autoBot, policy: { ...policy } as Prisma.InputJsonObject,
+          skill: rating?.ratingPoints ?? 1000, rulesKey: matchRulesKey(rules) },
       });
     });
     return this.view(await this.advance(ticket));
@@ -249,6 +261,8 @@ export class MatchmakingService {
             state: 'SEARCHING', id: { not: ticket.id }, playerId: { not: ticket.playerId },
             lastSeenAt: { gt: new Date(now.getTime() - CANDIDATE_FRESH_MS) },
             skill: { gte: ticket.skill - window, lte: ticket.skill + window },
+            // Only players who chose the same match setup meet (legacy null pairs with null).
+            rulesKey: ticket.rulesKey,
           },
           orderBy: { createdAt: 'asc' },
           take: 10,
@@ -263,10 +277,12 @@ export class MatchmakingService {
           });
           if (moved.count !== 2) throw new Lost();
           // Older ticket creates the duel so both players see the same creator / invitee roles.
-          const duel = await this.duels.createMatched(tx, other.playerId, ticket.playerId, SESSION_TTL_MS);
+          const rules = keyRules(ticket.rulesKey);
+          const duel = await this.duels.createMatched(tx, other.playerId, ticket.playerId, SESSION_TTL_MS, rules);
           const session = await tx.matchSession.create({
             data: {
               kind: 'REAL', playerAId: other.playerId, playerBId: ticket.playerId, duelId: duel.id, seed: duel.seed,
+              ...sessionRules(rules),
               rounds: this.config.aiBattleRoundCount, expiresAt: duel.playExpiresAt ?? duel.expiresAt,
             },
           });
@@ -293,7 +309,7 @@ export class MatchmakingService {
           where: { id: ticket.id, state: 'SEARCHING' }, data: { state: 'AI_FALLBACK' },
         });
         if (moved.count !== 1) throw new Lost();
-        const session = await this.createBotSession(tx, ticket.playerId, requested, this.ticketPolicy(ticket));
+        const session = await this.createBotSession(tx, ticket.playerId, requested, this.ticketPolicy(ticket), keyRules(ticket.rulesKey));
         return tx.matchTicket.update({ where: { id: ticket.id }, data: { sessionId: session.id } });
       });
     } catch (error) {
@@ -313,6 +329,7 @@ export class MatchmakingService {
     const input = body(raw);
     const key = idempotencyKey(input.idempotency_key);
     const requested = isDifficulty(input.difficulty) ? input.difficulty : null;
+    const rules = requestRules(input.rules);
     await this.redis.rate('ai-battle', playerId, 30);
     await this.expireStale(playerId);
     const session = await this.serial(async (tx) => {
@@ -325,7 +342,7 @@ export class MatchmakingService {
       if (await this.activeSession(tx, playerId)) {
         throw new ApiError(409, 'MATCH_SESSION_ACTIVE', 'Finish or leave your current match first.');
       }
-      const created = await this.createBotSession(tx, playerId, requested, this.newPolicy(input));
+      const created = await this.createBotSession(tx, playerId, requested, this.newPolicy(input), rules);
       await tx.matchTicket.create({
         data: { playerId, idempotencyKey: key, state: 'AI_FALLBACK', skill: 0, sessionId: created.id },
       });
@@ -334,7 +351,8 @@ export class MatchmakingService {
     return this.sessionView(playerId, session);
   }
 
-  private async createBotSession(tx: Prisma.TransactionClient, playerId: string, requested: AiDifficulty | null, policy: ReturnType<MatchmakingService['newPolicy']>) {
+  private async createBotSession(tx: Prisma.TransactionClient, playerId: string, requested: AiDifficulty | null,
+    policy: ReturnType<MatchmakingService['newPolicy']>, rules: MatchRules | null = null) {
     let difficulty: AiDifficulty = requested ?? policy.default_difficulty ?? 'normal';
     if (!requested && policy.adaptive) {
       difficulty = await this.adaptiveFor(tx, playerId);
@@ -342,7 +360,9 @@ export class MatchmakingService {
     return tx.matchSession.create({
       data: {
         kind: 'BOT', playerAId: playerId, botDifficulty: difficulty, seed: randomBytes(16).toString('hex'),
-        rounds: policy.rounds, policy: { ...policy } as Prisma.InputJsonObject, expiresAt: new Date(Date.now() + SESSION_TTL_MS),
+        // Match setup fixes 10 rounds; the AI policy round count applies only to legacy sessions.
+        rounds: rules ? rules.rounds : policy.rounds, ...sessionRules(rules),
+        policy: { ...policy } as Prisma.InputJsonObject, expiresAt: new Date(Date.now() + SESSION_TTL_MS),
       },
     });
   }
@@ -445,7 +465,10 @@ export class MatchmakingService {
       }
       const difficulty = session.botDifficulty as AiDifficulty;
       const policy = session.policy as AiPolicy | null;
-      const bot = simulateBot(session.seed, difficulty, session.rounds, policy?.presets?.[difficulty], this.games(policy));
+      const rules = rulesFromColumns(session.difficulty, session.roundDurationMs);
+      const bot = rules
+        ? simulateBot(session.seed, difficulty, session.rounds, policy?.presets?.[difficulty], matchGames(rules, this.games(policy)), rules.round_duration_ms)
+        : simulateBot(session.seed, difficulty, session.rounds, policy?.presets?.[difficulty], this.games(policy));
       const cmp = compareResults(
         { score, correct, timeouts, reaction },
         { score: bot.score, correct: bot.correct, timeouts: bot.timeouts, reaction: bot.average_reaction_ms },
@@ -539,12 +562,18 @@ export class MatchmakingService {
     }
     const policy = session.policy as ReturnType<MatchmakingService['newPolicy']> | null;
     const games = this.games(policy);
+    const rules = rulesFromColumns(session.difficulty, session.roundDurationMs);
     return {
-      id: session.id, kind: session.kind, state, rounds: session.rounds,
+      id: session.id, kind: session.kind, state, rounds: session.rounds, rules,
       ...(session.kind === 'BOT' && policy?.compatible ? { ai_policy_version: 1, publication_version: policy.version,
         round_order: rankedRoundOrder(session.seed).filter(game=>!games || games.includes(game)),
         round_manifest: Array.from({length:session.rounds}, (_,index)=>rankedChallenge(session.seed,index+1,games)),
         bot_preset: policy.presets?.[session.botDifficulty as AiDifficulty] ?? null } : {}),
+      // Match setup wins over the legacy AI manifest: same pool and round time the server grades with.
+      ...(session.kind === 'BOT' && rules ? {
+        round_order: rankedRoundOrder(session.seed).filter(game => matchGames(rules, games).includes(game)),
+        round_manifest: Array.from({length:session.rounds}, (_,index)=>matchRound(session.seed,index+1,rules,games)),
+      } : {}),
       seed: session.kind === 'BOT' ? session.seed : undefined,
       duel_id: session.duelId, expires_at: session.expiresAt, opponent,
       result: session.result ?? null, affects_ranked: false,
