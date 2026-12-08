@@ -334,6 +334,43 @@ test('OS-43A admin API over HTTP against PostgreSQL', { skip: !dbUrl, timeout: 1
       assert.equal((await su('GET', `/config/flags/${deployOnly.body.version}/preview`)).body.valid, false);
     });
 
+    await t.test('mini-games: admin publish reaches the public config, merged catalog and client sync', async () => {
+      const before = await su('GET', '/config/minigames');
+      assert.equal(before.status, 200);
+      assert.equal(before.body.catalog.length, 42);
+      assert.equal(before.body.catalog.find((g) => g.id === 'tap_target').name.tr, 'Hedefe Dokun');
+      const payload = { games: { quick_math: { enabled: false }, tap_target: { weight: 60, min_difficulty: 2, round_durations_ms: [1000, 2000] } } };
+      const draft = await call(SUPER, 'GAME_ADMIN', 'POST', '/config/minigames/drafts', { payload, note: 'e2e mini-game flow' });
+      assert.equal(draft.status, 200, JSON.stringify(draft.body));
+      const preview = await su('GET', `/config/minigames/${draft.body.version}/preview`);
+      assert.equal(preview.body.valid, true, JSON.stringify(preview.body));
+      assert.equal((await call(SUPER, 'GAME_ADMIN', 'POST', `/config/minigames/${draft.body.version}/publish`, { reason: 'e2e publish' })).status, 200);
+      const history = await su('GET', '/config/minigames');
+      const math = history.body.catalog.find((g) => g.id === 'quick_math');
+      const tap = history.body.catalog.find((g) => g.id === 'tap_target');
+      assert.deepEqual([math.enabled, math.overridden, tap.weight, tap.min_difficulty, tap.round_durations_ms], [false, true, 60, 2, [1000, 2000]]);
+      const pub = await (await fetch(`${base}/api/v1/config`)).json();
+      assert.equal(pub.live.minigames.version, draft.body.version);
+      assert.deepEqual(pub.live.minigames.payload, payload);
+      // Hand the exact public document to the Godot test (tests/os43_minigame_sync.gd) when asked.
+      if (process.env.OS43_MINIGAMES_FIXTURE) require('node:fs').writeFileSync(process.env.OS43_MINIGAMES_FIXTURE, JSON.stringify(pub));
+      // A client reports the version it applied on game_start; Studio sees it, older clients stay unreported.
+      const { AnalyticsService } = require('../dist/analytics/analytics.service');
+      const analytics = app.get(AnalyticsService);
+      const reporter = await player();
+      const legacy = await player();
+      const start = (extra) => ({ id: randomUUID(), type: 'game_start', at: new Date().toISOString(), platform: 'android', locale: 'tr', app_version: '1.4.0', mode: 'classic', ...extra });
+      await analytics.ingest(reporter, { version: 1, events: [start({ config_version: draft.body.version })] });
+      await analytics.ingest(legacy, { version: 1, events: [start({ app_version: '1.3.0' })] });
+      const sync = (await su('GET', '/config/minigames')).body.client_sync;
+      assert.deepEqual(sync.applied_versions.map((row) => [row.version, row.players]), [[draft.body.version, 1]]);
+      assert.ok(sync.last_sync_at);
+      const apps = Object.fromEntries(sync.app_versions.map((row) => [row.app_version, [row.players, row.reporting]]));
+      assert.deepEqual([apps['1.4.0'], apps['1.3.0']], [[1, 1], [1, 0]]);
+      const reset = await su('POST', '/config/minigames/drafts', { payload: { games: {} }, note: 'e2e restore' });
+      assert.equal((await su('POST', `/config/minigames/${reset.body.version}/publish`, { reason: 'e2e restore' })).status, 200);
+    });
+
     await t.test('campaign test sends only reach configured QA players', async () => {
       const created = await call(SUPPORT, 'MARKETING_MANAGER', 'POST', '/notifications/campaigns', {
         name: 'os43-e2e', title_en: 'Hi', body_en: 'Hello', title_tr: 'Selam', body_tr: 'Merhaba',

@@ -4,6 +4,8 @@ Date: 2026-12-08. Nothing was deployed, and no production data or configuration 
 
 ## Resolved API errors
 
+> **Correction (2026-12-08, see MINI_GAMES_INTEGRATION_REPORT.md):** the public API on `reflexrush-api.mzgstudio.com` already serves `live.ai` and `live.bots`, which shipped in `7bafcbd`. The gateway therefore reaches an older backend instance, not that process. Check `REFLEX_RUSH_ADMIN_ORIGIN`.
+
 | Error | Page | Cause | Fix |
 | --- | --- | --- | --- |
 | `CONFIG_DOMAIN_NOT_FOUND` on `GET /config/ai` | AI & Matchmaking | The running backend predates OS-43F.1 (`7bafcbd`), which added the `ai` and `bots` domains to `LIVE_DOMAINS`. `live-config.service.ts` throws this code for any domain it does not know. | No code change needed: the current `main` has both domains. **Deploy the backend.** |

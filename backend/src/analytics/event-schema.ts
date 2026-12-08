@@ -51,7 +51,9 @@ export function validateBatch(value:unknown, now = new Date()) {
     if (!required.every(key=>Object.hasOwn(entry,key))) return invalid();
     const common = ['id','type','at','platform','locale','app_version',...required];
     const withReaction = type==='minigame_outcome' && entry.outcome==='success';
-    if (Object.keys(entry).some(key=>!common.includes(key) && !(withReaction && key==='reaction_ms'))) return invalid();
+    // game_start may carry the minigames publication version the client applied to that run (OS-43 mini-game sync).
+    const optional = (key:string) => withReaction && key==='reaction_ms' || type==='game_start' && key==='config_version';
+    if (Object.keys(entry).some(key=>!common.includes(key) && !optional(key))) return invalid();
     const occurredAt = utcDate(entry.at);
     if (occurredAt.valueOf()<now.valueOf()-30*DAY || occurredAt.valueOf()>now.valueOf()+5*60_000) return invalid();
     const maybeNumber = (n:unknown,min:number,max:number) => n===undefined ? undefined : int(n,min,max) ? n : invalid();
@@ -64,6 +66,7 @@ export function validateBatch(value:unknown, now = new Date()) {
       game:entry.game===undefined ? undefined : member(entry.game,MINIGAME_IDS),
       difficulty:maybeNumber(entry.difficulty,1,10), reactionMs:maybeNumber(entry.reaction_ms,1,60000),
       durationMs:maybeNumber(entry.duration_ms,0,12*60*60_000),
+      configVersion:maybeNumber(entry.config_version,0,2147483647),
       outcome:entry.outcome===undefined ? undefined : member(entry.outcome,type==='game_end'
         ? ['completed','failed','abandoned'] : ['success','failed','timeout','abandoned']),
       stage:entry.stage===undefined ? undefined : member(entry.stage,stages[type] ?? []),
