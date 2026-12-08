@@ -20,6 +20,10 @@ export const MINIGAME_IDS = [
   'shadow_match', 'smallest_shape', 'sort_left_right', 'stop_the_bar', 'swipe_direction', 'tap_target', 'true_false',
   'which_changed', 'word_color_match',
 ] as const;
+/** Category per game, from data/game_rules.tres (same test). Shown in the Studio catalog. */
+export const MINIGAME_CATEGORY: Record<typeof MINIGAME_IDS[number], string> = {
+  arrow_hunt: 'attention', biggest_number: 'logic', catch_falling: 'reflex', color_choice: 'color', color_conflict: 'attention', color_memory: 'memory', count_flashes: 'memory', count_objects: 'attention', dodge_obstacle: 'reflex', dont_tap: 'attention', double_tap: 'reflex', drag_to_target: 'direction', escape_gap: 'reflex', even_odd: 'logic', find_pair: 'memory', flash_target: 'attention', follow_the_eyes: 'direction', gravity_switch: 'direction', hold_release: 'reflex', largest_shape: 'shape', mirror_match: 'logic', missing_number: 'logic', missing_piece: 'logic', moving_target: 'reflex', multi_touch: 'reflex', number_memory: 'memory', odd_shape: 'shape', opposite_color_side: 'color', perfect_timing: 'reflex', quick_math: 'logic', reverse_swipe: 'direction', rule_switch: 'attention', sequence_tap: 'memory', shadow_match: 'shape', smallest_shape: 'shape', sort_left_right: 'attention', stop_the_bar: 'reflex', swipe_direction: 'direction', tap_target: 'reaction', true_false: 'logic', which_changed: 'memory', word_color_match: 'attention',
+};
 /**
  * Casual modes only. Ranked, duels, official daily challenges and AI Battle use the signed RANKED_CATALOG and
  * deterministic seeds; live config never reaches them, so active competitive runs are unaffected by a publish.

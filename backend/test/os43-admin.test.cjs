@@ -5,7 +5,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { parseAdminKeys, sign, signatureMatches, canonical, bodyHash, timestampFresh } = require('../dist/admin/admin-auth');
 const { ROLES, PERMISSIONS, can, permissionsOf } = require('../dist/admin/permissions');
-const { validate, MINIGAME_IDS, CASUAL_MODES, RUNTIME_FLAGS, DEPLOY_ONLY_FLAGS, withDependents, diff } = require('../dist/admin/live-config');
+const { validate, MINIGAME_IDS, MINIGAME_CATEGORY, CASUAL_MODES, RUNTIME_FLAGS, DEPLOY_ONLY_FLAGS, withDependents, diff } = require('../dist/admin/live-config');
 const { redact, maskEmail, PERMISSION_KEY } = require('../dist/admin/admin-context');
 const controllers = require('../dist/admin/admin.controller');
 const { validateSeasonRules, rulesFor, rewardForLeague, DEFAULT_SEASON_RULES } = require('../dist/seasons/season-config');
@@ -81,6 +81,8 @@ test('MINIGAME_IDS match data/game_rules.tres', () => {
   const tres = fs.readFileSync(path.join(__dirname, '../../data/game_rules.tres'), 'utf8');
   const ids = [...tres.matchAll(/^id = &"([a-z0-9_]+)"/gm)].map((m) => m[1]);
   assert.deepEqual([...MINIGAME_IDS].sort(), [...new Set(ids)].sort());
+  const categories = Object.fromEntries([...tres.matchAll(/^id = &"([a-z0-9_]+)"\n(?:[^\n]*\n)*?category = &"([a-z]+)"/gm)].map((m) => [m[1], m[2]]));
+  assert.deepEqual(MINIGAME_CATEGORY, categories);
 });
 
 test('live config: minigames validation refuses unknown games, bad ranges and empty modes', () => {
