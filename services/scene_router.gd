@@ -317,6 +317,13 @@ func _packed(path: String) -> PackedScene:
 	return load(path) as PackedScene
 
 
+## Quitting while a tab is still loading on a worker parses its scripts against a half-torn-down engine.
+func _exit_tree() -> void:
+	for path: String in _prefetched:
+		ResourceLoader.load_threaded_get(path)
+	_prefetched.clear()
+
+
 ## Starts threaded loads of the navigation tabs not yet in the resource cache (no main-thread work).
 func prefetch_tabs() -> void:
 	for path: String in TAB_SCENES:
