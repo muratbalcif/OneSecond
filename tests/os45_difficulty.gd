@@ -22,6 +22,15 @@ func run(_runner: Node, check: Callable, _directory: String) -> void:
 	var late: Array = registry.eligible(5, true, 5000, true).filter(func(d: MiniGameDefinition) -> bool: return d.id in advanced)
 	check.call(early.is_empty() and late.size() == advanced.size(),
 		"advanced games unlock gradually: none at level 2, all by level 5")
+	var openings: Dictionary = {}
+	for run_seed: int in 40:
+		var opener := MiniGameSelector.new(run_seed * 7919 + 13)
+		var ids: Array[StringName] = []
+		for index: int in 3:
+			ids.append(opener.pick(registry, 1, false, 1000).id)
+		openings[ids] = true
+	check.call(registry.eligible(1, false, 1000, false).size() >= 8 and openings.size() >= 20,
+		"runs open with varied games: a wide level-1 pool and %d different openings in 40 runs" % openings.size())
 	var off := registry.definitions[0].duplicate() as MiniGameDefinition
 	off.enabled = false
 	var only_off := MiniGameRegistry.new()

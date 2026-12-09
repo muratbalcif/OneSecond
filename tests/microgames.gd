@@ -19,9 +19,8 @@ const QUICK_IDS: Array[StringName] = [
 ]
 const OS45_IDS: Array[StringName] = preload("res://tests/os45_games.gd").IDS
 const LEVELS: Array[int] = [
-	1, 1, 2, 1, 2, 2, 4, 3, 3, 3, 3, 3, 2, 2, 4, 3, 2, 3, 3, 3,
-	3, 2, 3, 3, 3, 3, 3, 4, 2, 5, 2, 2, 3, 2, 3, 3, 2, 3, 3, 3, 2, 3, 4, 4, 3, 3, 5, 3, 3, 4, 4, 3,
-	4, 4, 4, 5, 5, 5,
+	1, 1, 1, 1, 1, 1, 4, 3, 3, 3, 3, 3, 1, 1, 4, 3, 2, 3, 3, 3,
+	3, 2, 3, 3, 3, 3, 3, 4, 2, 5, 2, 2, 3, 2, 3, 3, 2, 3, 3, 3, 2, 3, 4, 4, 3, 3, 5, 3, 3, 4, 4, 3, 4, 4, 4, 5, 5, 5,
 ]
 const RESOLUTIONS: Array[Vector2i] = [
 	Vector2i(360, 640), Vector2i(390, 844), Vector2i(412, 915), Vector2i(540, 960),

@@ -253,6 +253,29 @@ func apply_iap_credit(transaction_id: String, amount: int) -> bool:
 	return true
 
 
+## Records a server-confirmed SC spend in the local ledger; the transaction id makes it idempotent.
+func apply_server_spend(purchase_id: String, amount: int, offer_id: String) -> bool:
+	if amount <= 0 or purchase_id.is_empty() or economy.is_empty():
+		return false
+	var working: Dictionary = economy.duplicate(true)
+	var ledger := CurrencyLedger.new(working.get("ledger", {}) as Dictionary)
+	if not ledger.apply({
+		"transaction_id": "server-spend:%s" % purchase_id.left(160),
+		"player_id": str(OnlineService.player.get("id", "local-profile")),
+		"currency_code": "SC",
+		"transaction_type": "SPEND",
+		"amount": amount,
+		"source_type": "server_purchase",
+		"source_id": offer_id.left(180),
+		"created_at": maxi(1, int(Time.get_unix_time_from_system())),
+		"schema_version": 1,
+		"synchronization_status": "SERVER_CONFIRMED",
+	}):
+		return false
+	working["ledger"] = ledger.export_data()
+	return _commit_state(inventory.export_data() if inventory != null else {}, working)
+
+
 func reconcile_server_wallet(server_balance: int, snapshot_id: String = "") -> void:
 	if server_balance < 0:
 		return
@@ -395,6 +418,12 @@ func purchase_online(offer_id: String) -> Dictionary:
 		purchase_completed.emit(failed)
 		return failed
 	var balance: int = int(reply.data.get("wallet_balance", wallet_balance()))
+	var price: int = int(reply.data.get("price_sc", 0))
+	# The server already charged; mirror the spend locally once per purchase so the shown SC drops too.
+	if not bool(reply.data.get("duplicate", false)) and price > 0:
+		var purchase: Variant = reply.data.get("purchase")
+		var purchase_id: String = str(purchase.get("id", key)) if purchase is Dictionary else key
+		apply_server_spend(purchase_id, mini(price, wallet_balance()), offer_id)
 	reconcile_server_wallet(balance)
 	var inventory_reply: OnlineHttp.Reply = await OnlineService.call_api("/cosmetics/inventory")
 	if inventory_reply.ok() and inventory_reply.data is Dictionary and inventory_reply.data.get("entitlements") is Array:
