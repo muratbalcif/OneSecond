@@ -16,3 +16,5 @@ export/
 /plugins/monetization/android/build/
 /plugins/monetization/android/.gradle/
 /plugins/monetization/android/.kotlin/
+/plugins/monetization/ios/vendor/
+/plugins/monetization/ios/build/

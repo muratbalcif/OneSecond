@@ -423,6 +423,9 @@ func _verify_purchase(transaction: PurchaseTransaction) -> void:
 	if status not in ["VERIFIED", "ALREADY_PROCESSED"]:
 		_set_flow(Flow.FAILED, transaction.product_id)
 		return
+	# StoreKit finishes by its own transaction id, not MZG's.
+	if not transaction.has_meta("store_transaction_id"):
+		transaction.set_meta("store_transaction_id", transaction.transaction_id)
 	transaction.transaction_id = mzg_tx if not mzg_tx.is_empty() else transaction.transaction_id
 	if grant_status != "GRANTED":
 		_set_flow(Flow.GRANT_PENDING, transaction.product_id)
