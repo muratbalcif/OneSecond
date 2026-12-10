@@ -1,3 +1,24 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="0 0 96 96" data-asset-id="title_weekly_champion">
-<path d='M16 58 Q48 12 80 58 V74 H16Z' fill='#FF8BA0'/><text x='48' y='56' text-anchor='middle' font-family='sans-serif' font-size='22' font-weight='700' fill='#141521'>WC</text>
+<svg xmlns='http://www.w3.org/2000/svg' width='96' height='96' viewBox='0 0 96 96' data-asset-id='title_weekly_champion'>
+<defs><radialGradient id='title_weekly_champion_g1' cx='0.5' cy='0.5' r='0.5'><stop offset='0' stop-color='#A879FF' stop-opacity='0.3'/><stop offset='1' stop-color='#A879FF' stop-opacity='0'/></radialGradient><linearGradient id='title_weekly_champion_g2' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='#CBAFFF'/><stop offset='1' stop-color='#8661CC'/></linearGradient><linearGradient id='title_weekly_champion_g3' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='#CBAFFF'/><stop offset='1' stop-color='#8661CC'/></linearGradient><linearGradient id='title_weekly_champion_g4' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='#CBAFFF'/><stop offset='1' stop-color='#8661CC'/></linearGradient><linearGradient id='title_weekly_champion_g5' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='#CBAFFF'/><stop offset='1' stop-color='#8661CC'/></linearGradient><linearGradient id='title_weekly_champion_g6' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='#CBAFFF'/><stop offset='1' stop-color='#8661CC'/></linearGradient><linearGradient id='title_weekly_champion_g7' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='#CBAFFF'/><stop offset='1' stop-color='#8661CC'/></linearGradient><linearGradient id='title_weekly_champion_g8' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='#CBAFFF'/><stop offset='1' stop-color='#8661CC'/></linearGradient><linearGradient id='title_weekly_champion_g9' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='#CBAFFF'/><stop offset='1' stop-color='#8661CC'/></linearGradient><linearGradient id='title_weekly_champion_g10' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='#B994FF'/><stop offset='1' stop-color='#6D4FA6'/></linearGradient><linearGradient id='title_weekly_champion_g11' x1='0' y1='0' x2='1' y2='1'><stop offset='0' stop-color='#CFB5FF'/><stop offset='0.5' stop-color='#A879FF'/><stop offset='1' stop-color='#7655B2'/></linearGradient><linearGradient id='title_weekly_champion_g12' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='#B186FF'/><stop offset='1' stop-color='#4C3673'/></linearGradient><radialGradient id='title_weekly_champion_g13' cx='0.5' cy='0.5' r='0.5'><stop offset='0' stop-color='#D4BCFF' stop-opacity='0.45'/><stop offset='1' stop-color='#D4BCFF' stop-opacity='0'/></radialGradient></defs>
+<circle cx='48' cy='50' r='46' fill='url(#title_weekly_champion_g1)'/>
+<ellipse cx='18' cy='60' rx='7' ry='3' transform='rotate(-40 18 60)' fill='url(#title_weekly_champion_g2)'/>
+<ellipse cx='16' cy='51' rx='7' ry='3' transform='rotate(-52 16 51)' fill='url(#title_weekly_champion_g3)'/>
+<ellipse cx='14' cy='42' rx='7' ry='3' transform='rotate(-64 14 42)' fill='url(#title_weekly_champion_g4)'/>
+<ellipse cx='12' cy='33' rx='7' ry='3' transform='rotate(-76 12 33)' fill='url(#title_weekly_champion_g5)'/>
+<ellipse cx='78' cy='60' rx='7' ry='3' transform='rotate(40 78 60)' fill='url(#title_weekly_champion_g6)'/>
+<ellipse cx='80' cy='51' rx='7' ry='3' transform='rotate(52 80 51)' fill='url(#title_weekly_champion_g7)'/>
+<ellipse cx='82' cy='42' rx='7' ry='3' transform='rotate(64 82 42)' fill='url(#title_weekly_champion_g8)'/>
+<ellipse cx='84' cy='33' rx='7' ry='3' transform='rotate(76 84 33)' fill='url(#title_weekly_champion_g9)'/>
+<path d='M18 58 L4 58 L10 66 L4 74 L18 74Z' fill='#5C438C'/>
+<path d='M78 58 L92 58 L86 66 L92 74 L78 74Z' fill='#5C438C'/>
+<rect x='16' y='54' width='64' height='22' rx='6' fill='url(#title_weekly_champion_g10)' stroke='#A879FF' stroke-width='2'/>
+<rect x='20' y='57' width='56' height='5' rx='2.5' fill='#FFFFFF' opacity='0.25'/>
+<path d='M30 68 H66' stroke='#FFFFFF' stroke-opacity='0.55' stroke-width='3' stroke-linecap='round'/>
+<circle cx='48' cy='32' r='20' fill='url(#title_weekly_champion_g11)'/>
+<circle cx='48' cy='32' r='16' fill='url(#title_weekly_champion_g12)'/>
+<circle cx='48' cy='32' r='14' fill='url(#title_weekly_champion_g13)'/>
+<rect x='38.5' y='24.875' width='19.0' height='16.625' rx='2.375' fill='#FFFFFF'/>
+<rect x='38.5' y='24.875' width='19.0' height='4.75' rx='1.9000000000000001' fill='#000000' opacity='0.25'/>
+<path d='M43.725 34.85 L47.525 38.175 L53.225 31.525' stroke='#000000' stroke-opacity='0.45' stroke-width='1.9' fill='none' stroke-linecap='round'/>
+<path d='M72 13.8 Q72.756 17.244 76.2 18 Q72.756 18.756 72 22.2 Q71.244 18.756 67.8 18 Q71.244 17.244 72 13.8Z' fill='#D4BCFF' opacity='0.95'/>
 </svg>

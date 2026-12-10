@@ -1,3 +1,17 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="0 0 96 96" data-asset-id="frame_royal">
-<circle cx='48' cy='48' r='22' fill='#2A2E3F'/><path d='M16 56 H80 M16 56 L24 36 H72 L80 56' fill='none' stroke='#FFD66B' stroke-width='4'/>
+<svg xmlns='http://www.w3.org/2000/svg' width='96' height='96' viewBox='0 0 96 96' data-asset-id='frame_royal'>
+<defs><linearGradient id='frame_royal_g1' x1='0' y1='0' x2='1' y2='1'><stop offset='0' stop-color='#F1D69D'/><stop offset='0.5' stop-color='#E0A526'/><stop offset='1' stop-color='#926B19'/></linearGradient><linearGradient id='frame_royal_g2' x1='0' y1='0' x2='1' y2='1'><stop offset='0' stop-color='#E9C067'/><stop offset='1' stop-color='#705213'/></linearGradient><linearGradient id='frame_royal_g3' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='#F08EA4'/><stop offset='1' stop-color='#B4173A'/></linearGradient><linearGradient id='frame_royal_g4' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='#F08EA4'/><stop offset='1' stop-color='#B4173A'/></linearGradient><linearGradient id='frame_royal_g5' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='#F08EA4'/><stop offset='1' stop-color='#B4173A'/></linearGradient><linearGradient id='frame_royal_g6' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='#F08EA4'/><stop offset='1' stop-color='#B4173A'/></linearGradient><linearGradient id='frame_royal_g7' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='#F08EA4'/><stop offset='1' stop-color='#B4173A'/></linearGradient><linearGradient id='frame_royal_g8' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='#F08EA4'/><stop offset='1' stop-color='#B4173A'/></linearGradient><linearGradient id='frame_royal_g9' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='#FFF0A0'/><stop offset='1' stop-color='#D98B00'/></linearGradient></defs>
+<circle cx='48' cy='48' r='42' fill='none' stroke='url(#frame_royal_g1)' stroke-width='6.5'/>
+<circle cx='48' cy='48' r='39.35' fill='none' stroke='#000000' stroke-opacity='0.35' stroke-width='1.2'/>
+<circle cx='48' cy='48' r='44.65' fill='none' stroke='#FFFFFF' stroke-opacity='0.35' stroke-width='1'/>
+<circle cx='48' cy='48' r='36.5' fill='none' stroke='url(#frame_royal_g2)' stroke-width='2'/>
+<circle cx='48' cy='48' r='36.1' fill='none' stroke='#000000' stroke-opacity='0.35' stroke-width='1.2'/>
+<circle cx='48' cy='48' r='36.9' fill='none' stroke='#FFFFFF' stroke-opacity='0.35' stroke-width='1'/>
+<polygon points='48.0,1.6 52.4,6.0 48.0,10.4 43.6,6.0' fill='url(#frame_royal_g3)' stroke='#FFFFFF' stroke-opacity='0.6' stroke-width='0.8'/>
+<polygon points='84.4,22.6 88.8,27.0 84.4,31.4 80.0,27.0' fill='url(#frame_royal_g4)' stroke='#FFFFFF' stroke-opacity='0.6' stroke-width='0.8'/>
+<polygon points='84.4,64.6 88.8,69.0 84.4,73.4 80.0,69.0' fill='url(#frame_royal_g5)' stroke='#FFFFFF' stroke-opacity='0.6' stroke-width='0.8'/>
+<polygon points='48.0,85.6 52.4,90.0 48.0,94.4 43.6,90.0' fill='url(#frame_royal_g6)' stroke='#FFFFFF' stroke-opacity='0.6' stroke-width='0.8'/>
+<polygon points='11.6,64.6 16.0,69.0 11.6,73.4 7.2,69.0' fill='url(#frame_royal_g7)' stroke='#FFFFFF' stroke-opacity='0.6' stroke-width='0.8'/>
+<polygon points='11.6,22.6 16.0,27.0 11.6,31.4 7.2,27.0' fill='url(#frame_royal_g8)' stroke='#FFFFFF' stroke-opacity='0.6' stroke-width='0.8'/>
+<path d='M34 12 L36 0 L42 7 L48 -2 L54 7 L60 0 L62 12Z' fill='url(#frame_royal_g9)' stroke='#8A5200' stroke-width='1' transform='translate(0 2)'/>
+<circle cx='48' cy='6' r='2' fill='#36DDE8'/>
 </svg>

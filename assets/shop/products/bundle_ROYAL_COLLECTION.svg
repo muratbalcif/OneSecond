@@ -1,9 +1,79 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="0 0 96 96" data-asset-id="bundle_ROYAL_COLLECTION">
-<rect x='2' y='2' width='92' height='92' rx='16' fill='#201B12' stroke='#FFD36F' stroke-width='3'/><g transform='translate(6 6) scale(0.42)'><svg width='96' height='96' viewBox='0 0 96 96'><rect x='4' y='4' width='88' height='88' rx='16' fill='#201B12'/>
+<svg xmlns='http://www.w3.org/2000/svg' width='96' height='96' viewBox='0 0 96 96' data-asset-id='bundle_ROYAL_COLLECTION'>
+<defs><radialGradient id='bundle_ROYAL_COLLECTION_g1' cx='0.5' cy='0.3' r='0.8'><stop offset='0' stop-color='#6E5204' stop-opacity='1.0'/><stop offset='1' stop-color='#07081A' stop-opacity='1.0'/></radialGradient><linearGradient id='bundle_ROYAL_COLLECTION_g2' x1='0' y1='0' x2='1' y2='1'><stop offset='0' stop-color='#F8CD54'/><stop offset='1' stop-color='#E11D48'/></linearGradient><radialGradient id='bundle_ROYAL_COLLECTION_g3' cx='0.5' cy='0.5' r='0.5'><stop offset='0' stop-color='#F5B70A' stop-opacity='0.4'/><stop offset='1' stop-color='#F5B70A' stop-opacity='0'/></radialGradient></defs>
+<rect x='2' y='2' width='92' height='92' rx='18' fill='url(#bundle_ROYAL_COLLECTION_g1)' stroke='url(#bundle_ROYAL_COLLECTION_g2)' stroke-width='3'/>
+<circle cx='48' cy='48' r='44' fill='url(#bundle_ROYAL_COLLECTION_g3)'/>
+<rect x='8' y='8' width='38' height='38' rx='9' fill='#0B0D22' stroke='#F7C53B' stroke-opacity='0.6' stroke-width='1.2'/>
+<g transform='translate(10 10) scale(0.354)'><svg width='96' height='96' viewBox='0 0 96 96'>
+<rect x='4' y='4' width='88' height='88' rx='16' fill='#201B12'/>
 <rect x='10' y='12' width='76' height='58' rx='10' fill='#332817' stroke='#F6F7FB' stroke-opacity='.25' stroke-width='1'/>
 <rect x='14' y='16' width='68' height='7' rx='3.5' fill='#201B12' opacity='.55'/>
 <rect x='14' y='16' width='34' height='7' rx='3.5' fill='#FFD36F'/>
 <polygon points='48,30 54,44 70,44 58,53 62,68 48,59 34,68 38,53 26,44 42,44' fill='#FFE7A0'/>
 <rect x='16' y='58' width='26' height='10' rx='5' fill='#FFE7A0' opacity='.9'/>
-<rect x='54' y='58' width='26' height='10' rx='5' fill='#FFD36F' opacity='.95'/></svg></g><g transform='translate(50 6) scale(0.42)'><svg width='96' height='96' viewBox='0 0 96 96'><rect x='4' y='4' width='88' height='88' rx='18' fill='#171923'/><path d='M34 20 L36 30 M29 25 L41 25' stroke='#79A9FF' stroke-width='2' stroke-linecap='round'/><path d='M39 20 L41 30 M34 25 L46 25' stroke='#79A9FF' stroke-width='2' stroke-linecap='round'/><path d='M44 20 L46 30 M39 25 L51 25' stroke='#79A9FF' stroke-width='2' stroke-linecap='round'/><path d='M49 20 L51 30 M44 25 L56 25' stroke='#79A9FF' stroke-width='2' stroke-linecap='round'/><path d='M54 20 L56 30 M49 25 L61 25' stroke='#79A9FF' stroke-width='2' stroke-linecap='round'/><path d='M59 20 L61 30 M54 25 L66 25' stroke='#79A9FF' stroke-width='2' stroke-linecap='round'/><path d='M64 20 L66 30 M59 25 L71 25' stroke='#79A9FF' stroke-width='2' stroke-linecap='round'/><path d='M69 20 L71 30 M64 25 L76 25' stroke='#79A9FF' stroke-width='2' stroke-linecap='round'/><circle cx='48' cy='56' r='10' fill='#79A9FF' opacity='.85'/></svg></g><g transform='translate(6 50) scale(0.42)'><svg width='96' height='96' viewBox='0 0 96 96'><circle cx='48' cy='48' r='45' fill='#202231'/><rect x='28' y='58' width='40' height='10' rx='3' fill='#63D6C2'/><path d='M28 58 L34 34 L48 48 L62 32 L68 58Z' fill='#63D6C2'/></svg></g><g transform='translate(50 50) scale(0.42)'><svg width='96' height='96' viewBox='0 0 96 96'><circle cx='48' cy='48' r='22' fill='#2A2E3F'/><path d='M16 56 H80 M16 56 L24 36 H72 L80 56' fill='none' stroke='#FFD66B' stroke-width='4'/></svg></g>
+<rect x='54' y='58' width='26' height='10' rx='5' fill='#FFD36F' opacity='.95'/>
+</svg>
+</g>
+<rect x='50' y='8' width='38' height='38' rx='9' fill='#0B0D22' stroke='#F7C53B' stroke-opacity='0.6' stroke-width='1.2'/>
+<g transform='translate(52 10) scale(0.354)'><svg width='96' height='96' viewBox='0 0 96 96'>
+<defs><radialGradient id='effect_gold_spark_g1' cx='0.5' cy='0.45' r='0.7'><stop offset='0' stop-color='#20244A' stop-opacity='1.0'/><stop offset='1' stop-color='#0A0C1E' stop-opacity='1.0'/></radialGradient><radialGradient id='effect_gold_spark_g2' cx='0.5' cy='0.5' r='0.5'><stop offset='0' stop-color='#FBBF24' stop-opacity='0.45'/><stop offset='1' stop-color='#FBBF24' stop-opacity='0'/></radialGradient></defs>
+<rect x='3' y='3' width='90' height='90' rx='20' fill='url(#effect_gold_spark_g1)' stroke='#AAB4CC' stroke-opacity='0.8' stroke-width='2'/>
+<circle cx='48' cy='48' r='40' fill='url(#effect_gold_spark_g2)'/>
+<circle cx='48' cy='48' r='16' fill='none' stroke='#FBBF24' stroke-width='4'/>
+<path d='M41 48 L46 53 L56 42' stroke='#FFFFFF' stroke-width='4' fill='none' stroke-linecap='round' stroke-linejoin='round'/>
+<path d='M72.3 54.2 H82.3 M77.3 49.2 V59.2' stroke='#FCD266' stroke-width='2' stroke-linecap='round'/>
+<path d='M63.8 73.3 H77.8 M70.8 66.3 V80.3' stroke='#FCD266' stroke-width='2' stroke-linecap='round'/>
+<path d='M43.0 85.8 H61.0 M52.0 76.8 V94.8' stroke='#FCD266' stroke-width='2' stroke-linecap='round'/>
+<path d='M28.0 74.0 H38.0 M33.0 69.0 V79.0' stroke='#FCD266' stroke-width='2' stroke-linecap='round'/>
+<path d='M9.9 61.8 H23.9 M16.9 54.8 V68.8' stroke='#FCD266' stroke-width='2' stroke-linecap='round'/>
+<path d='M1.8 40.1 H19.8 M10.8 31.1 V49.1' stroke='#FCD266' stroke-width='2' stroke-linecap='round'/>
+<path d='M22.9 25.7 H32.9 M27.9 20.7 V30.7' stroke='#FCD266' stroke-width='2' stroke-linecap='round'/>
+<path d='M37.4 14.2 H51.4 M44.4 7.2 V21.2' stroke='#FCD266' stroke-width='2' stroke-linecap='round'/>
+<path d='M58.0 15.1 H76.0 M67.0 6.1 V24.1' stroke='#FCD266' stroke-width='2' stroke-linecap='round'/>
+<path d='M70.4 35.8 H80.4 M75.4 30.8 V40.8' stroke='#FCD266' stroke-width='2' stroke-linecap='round'/>
+</svg>
+</g>
+<rect x='8' y='50' width='38' height='38' rx='9' fill='#0B0D22' stroke='#F7C53B' stroke-opacity='0.6' stroke-width='1.2'/>
+<g transform='translate(10 52) scale(0.354)'><svg width='96' height='96' viewBox='0 0 96 96'>
+<defs><radialGradient id='avatar_crown_g1' cx='0.5' cy='0.32' r='0.7'><stop offset='0' stop-color='#5E34A0' stop-opacity='1.0'/><stop offset='1' stop-color='#15082A' stop-opacity='1.0'/></radialGradient><radialGradient id='avatar_crown_g2' cx='0.5' cy='0.5' r='0.5'><stop offset='0' stop-color='#704AAA' stop-opacity='0.5'/><stop offset='1' stop-color='#704AAA' stop-opacity='0'/></radialGradient><radialGradient id='avatar_crown_g3' cx='0.5' cy='0.5' r='0.5'><stop offset='0' stop-color='#FFD34D' stop-opacity='0.45'/><stop offset='1' stop-color='#FFD34D' stop-opacity='0'/></radialGradient><linearGradient id='avatar_crown_g4' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='#FFF0A0'/><stop offset='0.5' stop-color='#FFC53A'/><stop offset='1' stop-color='#D98B00'/></linearGradient><linearGradient id='avatar_crown_g5' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='#FFD34D'/><stop offset='1' stop-color='#B86E00'/></linearGradient><linearGradient id='avatar_crown_g6' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='#85E7F6'/><stop offset='1' stop-color='#1A9EB2'/></linearGradient></defs>
+<circle cx='48' cy='48' r='46' fill='url(#avatar_crown_g1)'/>
+<circle cx='48' cy='40' r='34' fill='url(#avatar_crown_g2)'/>
+<path d='M20 21.8 Q20.396 23.604 22.2 24 Q20.396 24.396 20 26.2 Q19.604 24.396 17.8 24 Q19.604 23.604 20 21.8Z' fill='#FFFFFF' opacity='0.7'/>
+<path d='M76 28.4 Q76.288 29.712 77.6 30 Q76.288 30.288 76 31.6 Q75.712 30.288 74.4 30 Q75.712 29.712 76 28.4Z' fill='#FFFFFF' opacity='0.5'/>
+<path d='M72 70.2 Q72.324 71.676 73.8 72 Q72.324 72.324 72 73.8 Q71.676 72.324 70.2 72 Q71.676 71.676 72 70.2Z' fill='#FFFFFF' opacity='0.7'/>
+<path d='M22 64.7 Q22.234 65.766 23.3 66 Q22.234 66.234 22 67.3 Q21.766 66.234 20.7 66 Q21.766 65.766 22 64.7Z' fill='#FFFFFF' opacity='0.5'/>
+<circle cx='48' cy='50' r='30' fill='url(#avatar_crown_g3)'/>
+<path d='M22 64 L18 32 L34 46 L48 24 L62 46 L78 32 L74 64Z' fill='url(#avatar_crown_g4)' stroke='#8A5200' stroke-width='1.5' stroke-linejoin='round'/>
+<rect x='21' y='62' width='54' height='12' rx='4' fill='url(#avatar_crown_g5)'/>
+<circle cx='32' cy='68' r='3.6' fill='#FF4D8D'/><circle cx='31' cy='67' r='1.2' fill='#FFFFFF'/>
+<circle cx='48' cy='68' r='3.6' fill='#36DDE8'/><circle cx='47' cy='67' r='1.2' fill='#FFFFFF'/>
+<circle cx='64' cy='68' r='3.6' fill='#7CF29A'/><circle cx='63' cy='67' r='1.2' fill='#FFFFFF'/>
+<circle cx='18' cy='32' r='3.4' fill='#FFF4C2'/>
+<circle cx='48' cy='24' r='3.4' fill='#FFF4C2'/>
+<circle cx='78' cy='32' r='3.4' fill='#FFF4C2'/>
+<path d='M62 32 Q62.72 35.28 66 36 Q62.72 36.72 62 40 Q61.28 36.72 58 36 Q61.28 35.28 62 32Z' fill='#FFFFFF' opacity='0.95'/>
+<ellipse cx='48' cy='84' rx='22' ry='3.5' fill='#000000' opacity='0.25'/>
+<circle cx='48' cy='48' r='45' fill='none' stroke='url(#avatar_crown_g6)' stroke-width='3'/>
+<circle cx='48' cy='48' r='42.6' fill='none' stroke='#FFFFFF' stroke-opacity='0.12' stroke-width='1.2'/>
+</svg>
+</g>
+<rect x='50' y='50' width='38' height='38' rx='9' fill='#0B0D22' stroke='#F7C53B' stroke-opacity='0.6' stroke-width='1.2'/>
+<g transform='translate(52 52) scale(0.354)'><svg width='96' height='96' viewBox='0 0 96 96'>
+<defs><linearGradient id='frame_royal_g1' x1='0' y1='0' x2='1' y2='1'><stop offset='0' stop-color='#F1D69D'/><stop offset='0.5' stop-color='#E0A526'/><stop offset='1' stop-color='#926B19'/></linearGradient><linearGradient id='frame_royal_g2' x1='0' y1='0' x2='1' y2='1'><stop offset='0' stop-color='#E9C067'/><stop offset='1' stop-color='#705213'/></linearGradient><linearGradient id='frame_royal_g3' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='#F08EA4'/><stop offset='1' stop-color='#B4173A'/></linearGradient><linearGradient id='frame_royal_g4' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='#F08EA4'/><stop offset='1' stop-color='#B4173A'/></linearGradient><linearGradient id='frame_royal_g5' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='#F08EA4'/><stop offset='1' stop-color='#B4173A'/></linearGradient><linearGradient id='frame_royal_g6' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='#F08EA4'/><stop offset='1' stop-color='#B4173A'/></linearGradient><linearGradient id='frame_royal_g7' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='#F08EA4'/><stop offset='1' stop-color='#B4173A'/></linearGradient><linearGradient id='frame_royal_g8' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='#F08EA4'/><stop offset='1' stop-color='#B4173A'/></linearGradient><linearGradient id='frame_royal_g9' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='#FFF0A0'/><stop offset='1' stop-color='#D98B00'/></linearGradient></defs>
+<circle cx='48' cy='48' r='42' fill='none' stroke='url(#frame_royal_g1)' stroke-width='6.5'/>
+<circle cx='48' cy='48' r='39.35' fill='none' stroke='#000000' stroke-opacity='0.35' stroke-width='1.2'/>
+<circle cx='48' cy='48' r='44.65' fill='none' stroke='#FFFFFF' stroke-opacity='0.35' stroke-width='1'/>
+<circle cx='48' cy='48' r='36.5' fill='none' stroke='url(#frame_royal_g2)' stroke-width='2'/>
+<circle cx='48' cy='48' r='36.1' fill='none' stroke='#000000' stroke-opacity='0.35' stroke-width='1.2'/>
+<circle cx='48' cy='48' r='36.9' fill='none' stroke='#FFFFFF' stroke-opacity='0.35' stroke-width='1'/>
+<polygon points='48.0,1.6 52.4,6.0 48.0,10.4 43.6,6.0' fill='url(#frame_royal_g3)' stroke='#FFFFFF' stroke-opacity='0.6' stroke-width='0.8'/>
+<polygon points='84.4,22.6 88.8,27.0 84.4,31.4 80.0,27.0' fill='url(#frame_royal_g4)' stroke='#FFFFFF' stroke-opacity='0.6' stroke-width='0.8'/>
+<polygon points='84.4,64.6 88.8,69.0 84.4,73.4 80.0,69.0' fill='url(#frame_royal_g5)' stroke='#FFFFFF' stroke-opacity='0.6' stroke-width='0.8'/>
+<polygon points='48.0,85.6 52.4,90.0 48.0,94.4 43.6,90.0' fill='url(#frame_royal_g6)' stroke='#FFFFFF' stroke-opacity='0.6' stroke-width='0.8'/>
+<polygon points='11.6,64.6 16.0,69.0 11.6,73.4 7.2,69.0' fill='url(#frame_royal_g7)' stroke='#FFFFFF' stroke-opacity='0.6' stroke-width='0.8'/>
+<polygon points='11.6,22.6 16.0,27.0 11.6,31.4 7.2,27.0' fill='url(#frame_royal_g8)' stroke='#FFFFFF' stroke-opacity='0.6' stroke-width='0.8'/>
+<path d='M34 12 L36 0 L42 7 L48 -2 L54 7 L60 0 L62 12Z' fill='url(#frame_royal_g9)' stroke='#8A5200' stroke-width='1' transform='translate(0 2)'/>
+<circle cx='48' cy='6' r='2' fill='#36DDE8'/>
+</svg>
+</g>
+<path d='M14 9 Q14.9 13.1 19 14 Q14.9 14.9 14 19 Q13.1 14.9 9 14 Q13.1 13.1 14 9Z' fill='#FFFFFF' opacity='0.95'/>
 </svg>

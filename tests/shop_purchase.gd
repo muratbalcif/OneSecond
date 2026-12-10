@@ -33,12 +33,12 @@ func run(runner: Node, check: Callable, directory: String) -> void:
 	check.call(dialog.visible and card.position.x >= 0 and card.end.x <= screen.get_viewport_rect().size.x
 		and dialog.buy_button.text == tr("COS_BUY_FOR") % 180, "purchase confirmation fits the phone width")
 	dialog.hide()
-	screen.call("_ask_purchase", "CYBER_COLLECTION", 4030)
+	screen.call("_ask_purchase", "CYBER_COLLECTION", 2820)
 	await runner.get_tree().process_frame
-	var missing: int = 4030 - CosmeticService.wallet_balance()
+	var missing: int = 2820 - CosmeticService.wallet_balance()
 	check.call(dialog.visible and not dialog.buy_button.visible and dialog.get_more_button.visible
 		and dialog.get("_balance").text == tr("MONETIZATION_INSUFFICIENT_DETAIL") % [
-			CosmeticService.wallet_balance(), 4030, missing],
+			CosmeticService.wallet_balance(), 2820, missing],
 		"unaffordable offers explain the SC shortfall and offer Get More SC")
 	dialog.hide()
 	var filters: Array[int] = [0, 0]

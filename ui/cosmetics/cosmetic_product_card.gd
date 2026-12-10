@@ -17,6 +17,7 @@ var cosmetic_id: String = ""
 var preview_button: NeonButton
 var action_button: NeonButton
 var _press_position: Vector2 = Vector2.INF
+var _rarity: int = -1
 
 
 static func state_for(item: CosmeticDefinition, owned: bool, equipped: bool) -> State:
@@ -59,6 +60,7 @@ func _init(item: CosmeticDefinition = null, owned: bool = false, equipped: bool 
 	if item == null:
 		return
 	cosmetic_id = item.cosmetic_id
+	_rarity = item.rarity
 	name = "Product_" + item.cosmetic_id
 	_compose(item.cosmetic_id, item.title_key, "COS_RARITY_" + item.rarity_key().to_upper(),
 		T.TEXT_MUTED if item.rarity == CosmeticDefinition.Rarity.COMMON else ShopDesign.rarity_color(item.rarity),
@@ -185,11 +187,30 @@ func _fit_buttons() -> void:
 
 
 func _thumbnail(offer_id: String) -> Control:
-	var frame := PremiumSurface.new({"radius": 11.0, "border_width": 1.0, "fill_a": Color("#0E1028"),
-		"fill_b": Color("#0A0C1E"), "border_a": Color("#2E3463"), "border_b": Color("#2E3463"), "inner_glow": 0.1})
+	# Rarity tints the showcase so rare items read as rare before the label is read.
+	var tint: Color = ShopDesign.rarity_color(_rarity) if _rarity >= 0 else Color("#2E3463")
+	var frame := PremiumSurface.new({"radius": 12.0, "border_width": 1.4, "fill_a": Color(tint.darkened(0.55), 1.0),
+		"fill_b": Color("#0A0C1E"), "gradient_angle": 1.57, "border_a": tint.lightened(0.2), "border_b": tint.darkened(0.3),
+		"glow_color": Color(tint, 0.35 if _rarity >= 2 else 0.0), "glow_size": 5.0, "inner_glow": 0.3,
+		"spot_a": Color(tint, 0.35), "spot_a_geo": Vector3(0.5, 0.35, 0.6)})
 	frame.name = "Thumbnail"
 	frame.custom_minimum_size = Vector2.ONE * T.px(60)
 	frame.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	if offer_id.begins_with("frame_"):
+		# Frames are shown around the player's own avatar, the way they will look on the profile.
+		var cosmetics: Node = ShopServices.cosmetics()
+		var portrait := TextureRect.new()
+		portrait.name = "Portrait"
+		portrait.texture = ShopProductIcons.texture_for_offer(cosmetics.loadout.avatar_id if cosmetics != null else "avatar_default")
+		portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		portrait.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		frame.add_child(portrait)
+		portrait.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		for side: String in ["left", "top"]:
+			portrait.set("offset_" + side, T.px(11))
+		for side: String in ["right", "bottom"]:
+			portrait.set("offset_" + side, -T.px(11))
 	var art := TextureRect.new()
 	art.name = "Art"
 	# Cached per product id (ShopProductIcons): cards never instantiate a live preview.

@@ -16,6 +16,7 @@ class Slot extends RefCounted:
 	var count: int
 	var strength: int
 	var sequence: int
+	var style: int = -1
 	var velocities: PackedVector2Array = PackedVector2Array()
 
 
@@ -90,6 +91,7 @@ func display(event: StringName, point: Vector2 = Vector2.INF, reduced: bool = fa
 	slot.active = true
 	slot.event = event
 	slot.tone = tone
+	slot.style = pack.renderer_style if pack != null else -1
 	slot.origin = (size * 0.5) if not point.is_finite() else point.clamp(Vector2.ZERO, size)
 	slot.duration = maxf(duration, 0.001)
 	slot.elapsed = 0.0
@@ -179,15 +181,71 @@ func _draw_slot(slot: Slot) -> void:
 	if slot.event == &"partial_success":
 		radius *= 0.66
 	var origin: Vector2 = _in_bounds(slot.origin, 9.0)
-	draw_circle(origin, radius, ink, false, 5.0, true)
+	if slot.style == 9: # SOFT: three calm ripples instead of a hard ring
+		for ring: int in range(3):
+			var wave: float = clampf(travel - ring * 0.18, 0.0, 1.0)
+			draw_circle(origin, lerpf(16.0, radius, wave), Color(ink, ink.a * (1.0 - ring * 0.3)), false, 3.0, true)
+	else:
+		draw_circle(origin, radius, ink, false, 5.0 if slot.style != 2 else 3.0, true)
 	if slot.event != &"partial_success":
 		draw_line(origin + Vector2(-10, 0), origin + Vector2(-2, 8), ink, 5.0, true)
 		draw_line(origin + Vector2(-2, 8), origin + Vector2(13, -10), ink, 5.0, true)
 	for index: int in range(slot.count):
 		var point: Vector2 = origin + slot.velocities[index] * travel
 		if Rect2(Vector2.ZERO, size).has_point(point):
-			var particle_radius: float = 3.0 + float(index % 4)
-			draw_circle(point, particle_radius * (1.0 - fraction * 0.45), ink, true, -1.0, true)
+			_draw_particle(slot, index, origin, point, fraction, ink)
+
+
+const CONFETTI_COLORS: Array[Color] = [Color("#FF8BA0"), Color("#FFD34D"), Color("#36DDE8"), Color("#B879FF"), Color("#36F59B")]
+
+
+## Each effect pack has its own particle silhouette, matching its shop artwork.
+func _draw_particle(slot: Slot, index: int, origin: Vector2, point: Vector2, fraction: float, ink: Color) -> void:
+	var fade: float = 1.0 - fraction * 0.45
+	var heading: Vector2 = (point - origin).normalized() if point != origin else Vector2.RIGHT
+	var spin: float = fraction * 7.0 + index
+	match slot.style:
+		1: # STAR
+			_star(point, (6.0 + index % 3 * 2.0) * fade, spin * 0.3, ink)
+		2: # ELECTRIC: jagged bolt pointing outward
+			var side: Vector2 = heading.orthogonal() * 5.0
+			var tail: Vector2 = point - heading * 22.0
+			draw_polyline(PackedVector2Array([tail, tail.lerp(point, 0.4) + side, tail.lerp(point, 0.6) - side, point]),
+				Color(ink, ink.a), 3.0, true)
+		3: # CONFETTI: tumbling multi-colour strips
+			var colour: Color = Color(CONFETTI_COLORS[index % CONFETTI_COLORS.size()], ink.a)
+			draw_set_transform(point, spin, Vector2(1.0, absf(cos(spin))))
+			draw_rect(Rect2(Vector2(-5, -2.5), Vector2(10, 5)), colour)
+			draw_set_transform(Vector2.ZERO)
+		4: # DUST: tiny drifting motes with a faint halo
+			draw_circle(point + heading.orthogonal() * sin(spin) * 6.0, 1.6 + index % 3, ink, true, -1.0, true)
+			draw_circle(point, 5.0 * fade, Color(ink, ink.a * 0.25), true, -1.0, true)
+		5: # PIXEL: hard-edged squares snapped to a 4 px grid
+			var snapped: Vector2 = (point / 4.0).floor() * 4.0
+			draw_rect(Rect2(snapped, Vector2.ONE * (4.0 + index % 2 * 4.0)), ink)
+		6: # FIREWORK: streaks trailing back to the burst
+			draw_line(point - heading * 18.0 * fade, point, ink, 3.0, true)
+			draw_circle(point, 2.5, Color(1, 1, 1, ink.a), true, -1.0, true)
+		7: # ICE: sharp shards pointing outward
+			var side: Vector2 = heading.orthogonal() * 3.5
+			draw_colored_polygon(PackedVector2Array([point + heading * 9.0, point + side, point - heading * 7.0, point - side]),
+				ink)
+		8: # SPARK: four-point glints
+			var arm: float = (5.0 + index % 3 * 2.0) * fade
+			draw_line(point + Vector2(-arm, 0), point + Vector2(arm, 0), ink, 2.0, true)
+			draw_line(point + Vector2(0, -arm), point + Vector2(0, arm), ink, 2.0, true)
+		9: # SOFT: rounded bubbles
+			draw_circle(point, (4.0 + index % 3) * fade, Color(ink, ink.a * 0.7), false, 1.5, true)
+		_:
+			draw_circle(point, (3.0 + float(index % 4)) * fade, ink, true, -1.0, true)
+
+
+func _star(center: Vector2, radius: float, turn: float, ink: Color) -> void:
+	var points := PackedVector2Array()
+	for corner: int in range(10):
+		var reach: float = radius if corner % 2 == 0 else radius * 0.45
+		points.append(center + Vector2.from_angle(turn + corner * TAU / 10.0 - PI / 2.0) * reach)
+	draw_colored_polygon(points, ink)
 
 
 func _draw_failure(slot: Slot, ink: Color) -> void:

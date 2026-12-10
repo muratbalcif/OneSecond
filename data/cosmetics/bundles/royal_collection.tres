@@ -7,6 +7,6 @@ bundle_id = "ROYAL_COLLECTION"
 title_key = "BUNDLE_ROYAL_COLLECTION_TITLE"
 description_key = "BUNDLE_ROYAL_COLLECTION_DESC"
 item_ids = PackedStringArray("theme_gold", "effect_gold_spark", "avatar_crown", "frame_royal")
-price_sc = 3110
+price_sc = 2180
 catalog_version = 1
 enabled = true
