@@ -15,6 +15,7 @@ var _mode: StringName = &"classic"
 var _score_label: Label
 var _record_card: RecordCard
 var _results_label: Label
+var _daily_body: VBoxContainer
 var _mode_chips: HBoxContainer
 var _stat_grid: GridContainer
 var _reward_row: HBoxContainer
@@ -134,43 +135,198 @@ func _bold_font(host: Control) -> FontVariation:
 
 
 func _build_daily_result() -> void:
-	label("PROG_DAILY", DesignTokens.TITLE)
-	_score_label = label("", DesignTokens.SCORE, DesignTokens.REWARD)
-	ArcadeTypography.use_tabular(_score_label)
+	GameModesKit.neon_background(self)
+	var page_margin := MarginContainer.new()
+	page_margin.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	page_margin.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	var side: int = maxi(0, ArenaPremiumTheme.px(16) - INSET)
+	page_margin.add_theme_constant_override("margin_left", side)
+	page_margin.add_theme_constant_override("margin_right", side)
+	content.add_child(page_margin)
+	var page := VBoxContainer.new()
+	page.add_theme_constant_override("separation", ArenaPremiumTheme.px(GameResultLayout.GAP))
+	page_margin.add_child(page)
 	var scroll := ScrollContainer.new()
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	content.add_child(scroll)
-	var details := VBoxContainer.new()
-	details.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	scroll.add_child(details)
-	_results_label = ProgressionWidgets.text(details, "", DesignTokens.HEADING)
-	_action(content, "ACTION_RESTART", &"restart", _restart, true)
-	_action(content, "ACTION_MENU", &"home", SceneRouter.menu)
+	page.add_child(scroll)
+	_daily_body = VBoxContainer.new()
+	_daily_body.name = "DailyResultBody"
+	_daily_body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_daily_body.add_theme_constant_override("separation", ArenaPremiumTheme.px(10))
+	scroll.add_child(_daily_body)
+	# _score_label marks the result as built for _refresh_scores; the visible score lives in the hero pill.
+	_score_label = Label.new()
+	var footer := VBoxContainer.new()
+	footer.name = "ResultActions"
+	footer.add_theme_constant_override("separation", ArenaPremiumTheme.px(GameResultLayout.GAP))
+	page.add_child(footer)
+	GameResultLayout.play_again(footer, "OS27_PLAY_AGAIN", &"restart", _restart)
+	var menu: NeonButton = GameModesKit.secondary_button("OS27_MAIN_MENU", &"home")
+	menu.name = "Action_OS27_MAIN_MENU"
+	menu.pressed.connect(SceneRouter.menu)
+	footer.add_child(menu)
 	FeedbackService.results(result_token, is_new_record(), failure_reason)
 
 
 func _refresh_daily_result() -> void:
+	if not is_instance_valid(_daily_body):
+		return
+	for child: Node in _daily_body.get_children():
+		_daily_body.remove_child(child)
+		child.queue_free()
+	var T := ArenaPremiumTheme
 	var challenge: DailyChallenge = run_configuration.daily_challenge
-	_score_label.text = tr("PROG_DAILY_ROUND") % [run_score, DailyChallenge.ROUND_COUNT]
-	var record: int = int(ProgressionService.progression.data["daily_challenges"].get(challenge.id, -1))
-	var lines: PackedStringArray = [
-		tr("PROG_CHALLENGE_DATE") % challenge.date,
-		tr("ROUND_DURATION") % tr(RoundDuration.label_key(challenge.duration_ms)),
-		tr("SESSION_FAILED_ROUNDS") % run_performance.failed_rounds,
-		tr("PROG_DAILY_BEST") % record if record >= 0 else tr("PROG_NO_DAILY_RECORD"),
-		tr("PROG_DAILY_XP_RESULT") % run_performance.progression_xp,
-	]
+	var body := _daily_body
+	var badge: TextureRect = GameResultLayout.art_icon("st_calendar", 36)
+	badge.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	body.add_child(badge)
+	var title: Label = T.label(body, "DAILY_RESULT_TITLE", 30.0, T.GM_TEXT, 1.0)
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	body.add_child(title)
+	var subtitle: Label = T.label(body, "DAILY_RESULT_SUBTITLE", 17.0, T.GM_TEXT_SECONDARY, 0.7)
+	subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	body.add_child(subtitle)
+	# Score hero: star + "8 / 10" in a glowing pill.
+	var hero := GradientCard.new(T.gm_card(T.GM_NEON_PURPLE, T.GM_CYAN, 0.35, 40.0), Vector4(28, 12, 28, 12))
+	hero.name = "DailyScore"
+	hero.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	body.add_child(hero)
+	var hero_row := HBoxContainer.new()
+	hero_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hero_row.add_theme_constant_override("separation", T.px(16))
+	hero.content.add_child(hero_row)
+	hero_row.add_child(GameResultLayout.art_icon("st_star", 48))
+	var score: Label = T.label(hero, tr("PROG_DAILY_ROUND") % [run_score, DailyChallenge.ROUND_COUNT], 50.0, T.GM_GOLD, 1.0)
+	score.name = "Score"
+	score.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	ArcadeTypography.use_tabular(score)
+	hero_row.add_child(score)
+	_score_label.text = score.text
 	if failure_reason != &"DAILY_CHALLENGE_COMPLETE" and not failure_reason.is_empty():
-		lines.append(tr(failure_reason))
+		var reason: Label = T.label(body, tr(failure_reason), 14.0, T.GM_PINK)
+		reason.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		reason.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		reason.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+		body.add_child(reason)
+	# Date and round time strip.
+	var info := GradientCard.new(T.gm_card(T.GM_BORDER, T.GM_BORDER, 0.0, 22.0), Vector4(14, 10, 14, 10))
+	info.name = "DailyInfo"
+	body.add_child(info)
+	var info_row := HBoxContainer.new()
+	info_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	info_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	info_row.add_theme_constant_override("separation", T.px(10))
+	info.content.add_child(info_row)
+	_daily_info_item(info_row, "st_calendar", tr("PROG_CHALLENGE_DATE") % challenge.date)
+	var divider := VSeparator.new()
+	divider.modulate = Color(T.GM_BORDER, 0.9)
+	info_row.add_child(divider)
+	_daily_info_item(info_row, "st_stopwatch", tr("DAILY_ROUND_TIME") % tr(RoundDuration.label_key(challenge.duration_ms)))
+	# Won / failed rounds.
+	var tally := HBoxContainer.new()
+	tally.name = "DailyTally"
+	tally.add_theme_constant_override("separation", T.px(12))
+	body.add_child(tally)
+	_daily_tally_card(tally, "st_check", "DAILY_ROUNDS_WON", run_score, T.GM_MINT)
+	_daily_tally_card(tally, "st_cross", "DAILY_ROUNDS_LOST", run_performance.failed_rounds, T.GM_PINK)
+	# Details list.
+	var record: int = int(ProgressionService.progression.data["daily_challenges"].get(challenge.id, -1))
+	var reward_key: String = "DAILY_REWARD_NONE"
+	var reward_tone: Color = T.GM_TEXT
 	if run_performance.progression_first_daily:
-		lines.append(tr("PROG_DAILY_AWARDED"))
+		reward_key = "DAILY_REWARD_EARNED"
+		reward_tone = T.GM_MINT
 	elif ProgressionService.progression.data["reward_ledger"].has("daily:%s:completion" % challenge.date):
-		lines.append(tr("PROG_DAILY_ALREADY_AWARDED"))
-	else:
-		lines.append(tr("PROG_DAILY_NO_REWARD"))
-	_append_progression_details(lines, true)
-	_results_label.text = "\n".join(lines)
+		reward_key = "DAILY_REWARD_EARLIER"
+	var achievements: PackedStringArray = []
+	for id: String in run_performance.progression_achievements:
+		achievements.append(tr(id + "_TITLE"))
+	var list := GradientCard.new(T.gm_card(T.GM_BORDER, T.GM_PURPLE, 0.08, 20.0), Vector4(16, 6, 16, 6))
+	list.name = "DailyDetails"
+	body.add_child(list)
+	var rows := VBoxContainer.new()
+	rows.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	rows.add_theme_constant_override("separation", 0)
+	list.content.add_child(rows)
+	var specs: Array[Array] = [
+		["st_trophy", "DAILY_ROW_RECORD", tr("PROG_DAILY_ROUND") % [record, DailyChallenge.ROUND_COUNT] if record >= 0 else tr("DAILY_NO_RECORD"), T.GM_TEXT, ""],
+		["st_level", "DAILY_ROW_XP", "+%d XP" % run_performance.progression_xp, T.GM_MINT, ""],
+		["st_crown", "DAILY_ROW_REWARD", tr(reward_key), reward_tone, ""],
+		["st_target", "DAILY_ROW_MISSIONS", str(run_performance.progression_missions), T.GM_TEXT, ""],
+		["st_medal", "DAILY_ROW_ACHIEVEMENTS", str(achievements.size()), T.GM_TEXT, ", ".join(achievements)],
+	]
+	for index: int in specs.size():
+		if index > 0:
+			var line := HSeparator.new()
+			line.modulate = Color(T.GM_BORDER, 0.8)
+			rows.add_child(line)
+		_daily_detail_row(rows, specs[index])
+
+
+func _daily_info_item(parent: Container, icon: String, text: String) -> void:
+	parent.add_child(GameResultLayout.art_icon(icon, 22))
+	var label: Label = ArenaPremiumTheme.label(parent, text, 15.0, ArenaPremiumTheme.GM_TEXT)
+	label.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	parent.add_child(label)
+
+
+func _daily_tally_card(parent: Container, icon: String, key: String, value: int, tone: Color) -> void:
+	var T := ArenaPremiumTheme
+	var card := GradientCard.new(T.gm_card(tone, tone.darkened(0.45), 0.18, 18.0), Vector4(14, 12, 14, 12))
+	card.name = "Tally_" + key
+	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	parent.add_child(card)
+	var row := HBoxContainer.new()
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_theme_constant_override("separation", T.px(12))
+	card.content.add_child(row)
+	var glyph: TextureRect = GameResultLayout.art_icon(icon, 40)
+	glyph.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.add_child(glyph)
+	var column := VBoxContainer.new()
+	column.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	column.add_theme_constant_override("separation", 0)
+	row.add_child(column)
+	var caption: Label = T.label(card, key, 14.0, T.GM_TEXT_SECONDARY)
+	caption.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	column.add_child(caption)
+	var number: Label = T.label(card, str(value), 26.0, T.GM_TEXT, 1.0)
+	number.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	ArcadeTypography.use_tabular(number)
+	column.add_child(number)
+
+
+## spec: [art icon, label key, value text, value color, optional subline].
+func _daily_detail_row(parent: Container, spec: Array) -> void:
+	var T := ArenaPremiumTheme
+	var row := HBoxContainer.new()
+	row.name = "Row_" + str(spec[1])
+	row.custom_minimum_size.y = T.px(44)
+	row.add_theme_constant_override("separation", T.px(14))
+	parent.add_child(row)
+	var glyph: TextureRect = GameResultLayout.art_icon(str(spec[0]), 26)
+	glyph.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.add_child(glyph)
+	var column := VBoxContainer.new()
+	column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	column.alignment = BoxContainer.ALIGNMENT_CENTER
+	column.add_theme_constant_override("separation", 0)
+	row.add_child(column)
+	var caption: Label = T.label(row, str(spec[1]), 15.0, T.GM_TEXT)
+	caption.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	column.add_child(caption)
+	if not str(spec[4]).is_empty():
+		var sub: Label = T.label(row, str(spec[4]), 13.0, T.GM_TEXT_MUTED)
+		sub.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+		sub.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		column.add_child(sub)
+	var value: Label = T.label(row, str(spec[2]), 16.0, spec[3], 1.0)
+	value.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	value.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	value.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	row.add_child(value)
 
 
 func _append_progression_details(lines: PackedStringArray, list_achievements: bool = false) -> void:
