@@ -51,7 +51,11 @@ func request_reward(context: AdRequestContext, reward_type: String, amount: int,
 		return ""
 	if not _valid_reward_request(reward_type, amount, context.source_run_id, utc_day):
 		return ""
-	if monotonic_msec < _next_rewarded_after_msec or not _frequency.can_show_rewarded(utc_day, monotonic_msec):
+	# The cooldown paces currency rewards; game-over continue / double score grant no currency, so only the daily cap applies.
+	if reward_type in [GAME_OVER_CONTINUE, GAME_OVER_DOUBLE_SCORE]:
+		if _frequency.daily_rewarded_remaining(utc_day) <= 0:
+			return ""
+	elif monotonic_msec < _next_rewarded_after_msec or not _frequency.can_show_rewarded(utc_day, monotonic_msec):
 		return ""
 	if not _provider.is_rewarded_ready(context.placement_id):
 		return ""

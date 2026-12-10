@@ -78,6 +78,25 @@ func _run() -> void:
 	trial_reward.request_id = ""
 	_check(service.request_reward(trial_reward, "cosmetic_trial", 0, "2026-11-30", 200000).is_empty(),
 		"timed cosmetic trials stay unavailable until expiry-aware entitlements exist")
+	var shop_cooldown := context.duplicate() as AdRequestContext
+	shop_cooldown.request_id = ""
+	provider.load_rewarded("game_over_continue")
+	var continue_ctx := context.duplicate() as AdRequestContext
+	continue_ctx.request_id = ""
+	continue_ctx.placement_id = "game_over_continue"
+	var continue_id: String = service.request_reward(continue_ctx, "game_over_continue", 1, "2026-11-30", 300000)
+	_check(not continue_id.is_empty(), "game-over continue ad starts")
+	service.cancel_active()
+	provider.load_rewarded("game_over_double_score")
+	var double_ctx := context.duplicate() as AdRequestContext
+	double_ctx.request_id = ""
+	double_ctx.placement_id = "game_over_double_score"
+	_check(not service.request_reward(double_ctx, "game_over_double_score", 1, "2026-11-30", 310000).is_empty(),
+		"double score right after a continue ad is not blocked by the currency cooldown")
+	service.cancel_active()
+	provider.load_rewarded("rewarded_shop_bonus")
+	_check(service.request_reward(shop_cooldown, "shop_bonus", 25, "2026-11-30", 315000).is_empty(),
+		"currency rewards still respect the rewarded cooldown")
 	var serialized: String = JSON.stringify(store.export_data())
 	var parsed := JSON.new()
 	_check(parsed.parse(serialized) == OK and parsed.data is Dictionary, "reward transaction payload serializes as JSON")
