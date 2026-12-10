@@ -187,7 +187,7 @@ func _render_problem(game: BaseMiniGame, shown: Dictionary) -> String:
 		if grid.correct_index != expected or grid.cells.size() != 4:
 			return "answer index"
 		var prompt := grid.find_children("*", "ChallengePrompt", true, false)
-		if prompt.is_empty() or (prompt[0] as Label).text.is_empty():
+		if prompt.is_empty() or (prompt[0] as ChallengePrompt).instruction_text.is_empty():
 			return "instruction"
 	if game is MissingNumber:
 		var sequence := game.find_child("Sequence", true, false) as RichTextLabel
@@ -254,6 +254,9 @@ func _match_flow() -> void:
 	_check.call(screen.find_child("ExitButton", true, false) != null and screen.find_child("Leave Match", true, false) == null,
 		"small exit icon instead of a full-width Leave Match button")
 	var round: RoundController = screen.get("_round")
+	var display: CircularTimer = screen.get("_timer")
+	_check.call(display.value == 3000 and screen.find_child("QuickHelpSheet", true, false) == null,
+		"Match HUD uses the ticket's timer and has no in-round help")
 	_check.call(_phase(screen) == GameState.Phase.COUNTDOWN and round.timer.elapsed_usec() == 0,
 		"round waits in countdown; the answer timer has not started")
 	var game := round.mini_game as MissingNumber
@@ -269,6 +272,9 @@ func _match_flow() -> void:
 	_check.call(rounds.size() == 1 and int(rounds[0]["inputs"][0]["x"]) == expected and rounds[0]["outcome"] == "success"
 		and int(rounds[0]["active_elapsed_ms"]) == int(rounds[0]["inputs"][0]["at_ms"]),
 		"evidence uses the catalog encoding (choice index, elapsed ms)")
+	var hud: GameplayHUD = screen.get("_hud")
+	_check.call(hud.score.text == "1" and hud.combo.get("_number").text == "×1",
+		"Match HUD reflects one accepted score and combo")
 	var board := screen.find_child("BattleScoreboard", true, false)
 	_check.call((board.find_child("Player", true, false).find_child("Score", true, false) as Label).text == "1",
 		"player score updates on the scoreboard")

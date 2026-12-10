@@ -7,6 +7,6 @@ bundle_id = "RETRO_COLLECTION"
 title_key = "BUNDLE_RETRO_COLLECTION_TITLE"
 description_key = "BUNDLE_RETRO_COLLECTION_DESC"
 item_ids = PackedStringArray("theme_retro", "shape_pixel", "sound_retro", "frame_pixel")
-price_sc = 4400
+price_sc = 3080
 catalog_version = 1
 enabled = true

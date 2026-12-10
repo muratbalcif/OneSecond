@@ -26,11 +26,14 @@ func pick_candidates(candidates: Array[MiniGameDefinition], profile: PlayerSkill
 		return null
 	for candidate: MiniGameDefinition in matches:
 		_misses[candidate.id] = _misses.get(candidate.id, 0) + 1
+	# OS45: skip the last five games while the pool allows it, then never a third game in a row from one category.
+	# Each filter only narrows a non-empty pool, so a small pool degrades safely and nothing loops.
+	matches = _narrow(matches, func(game: MiniGameDefinition) -> bool: return not game.id in _recent_ids)
 	if matches.size() > 1 and not _recent_ids.is_empty():
-		for index: int in range(matches.size()):
-			if matches[index].id == _recent_ids.back():
-				matches.remove_at(index)
-				break
+		matches = _narrow(matches, func(game: MiniGameDefinition) -> bool: return game.id != _recent_ids.back())
+	if _recent_categories.size() >= 2 and _recent_categories[-1] == _recent_categories[-2]:
+		var streak: StringName = _recent_categories[-1]
+		matches = _narrow(matches, func(game: MiniGameDefinition) -> bool: return game.category != streak)
 	if not _live_weights.is_empty() and matches.size() > 2:
 		var diverse: Array[MiniGameDefinition] = matches.filter(func(game: MiniGameDefinition) -> bool:
 			return _recent_ids.count(game.id) < 2)
@@ -39,6 +42,14 @@ func pick_candidates(candidates: Array[MiniGameDefinition], profile: PlayerSkill
 	var selected: MiniGameDefinition = _draw(matches, profile)
 	remember(selected)
 	return selected
+
+
+func _narrow(matches: Array[MiniGameDefinition], keep: Callable) -> Array[MiniGameDefinition]:
+	var kept: Array[MiniGameDefinition] = []
+	for game: MiniGameDefinition in matches:
+		if keep.call(game):
+			kept.append(game)
+	return kept if not kept.is_empty() else matches
 
 
 func remember(definition: MiniGameDefinition) -> void:
@@ -66,6 +77,9 @@ func _draw(matches: Array[MiniGameDefinition], profile: PlayerSkillProfile) -> M
 			# Personalization is opt-in. Keep category bias too small to defeat diversity.
 			weight += roundi((1.0 - profile.category_rate(candidate.category)) * 2.0)
 		weight *= int(_live_weights.get(candidate.id, 100)) if not _live_weights.is_empty() else 1
+		# OS45 catalog weight: 100 is neutral, so existing games keep their exact seeded order.
+		if candidate.selection_weight != 100:
+			weight = maxi(1, weight * candidate.selection_weight / 100)
 		weights.append(weight)
 		total += weight
 	if overdue != null:

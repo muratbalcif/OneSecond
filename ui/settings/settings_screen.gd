@@ -253,19 +253,18 @@ func _link_row(section: SettingsSection, icon_id: String, key: String, setting: 
 # --- Game Settings -----------------------------------------------------------------------------------
 
 func _game() -> void:
-	_body.add_child(SettingsHeroCard.new("gear", "OS31_GAME_SETTINGS", "OS31_GAME_SETTINGS_HINT", "gear_hero"))
 	var store: SaveStore = SaveService.store
 	var game := _section("gamepad", "OS31_GAME", T.TEXT)
 	_toggle(game, "speaker", "OS31_SOUND_EFFECTS", store.sound, SettingsService.set_sound)
 	_toggle(game, "music", "OS31_MUSIC", store.music_enabled, SettingsService.set_music_enabled)
 	_toggle(game, "vibration", "OS31_VIBRATION", store.haptics, SettingsService.set_haptics)
-	_row(game, "sparkles", "OS31_VISUAL_EFFECTS").with_value(effect_key(store.effect_intensity)) \
-		.pressed.connect(_choose_effects)
+	var effects := _row(game, "sparkles", "OS31_VISUAL_EFFECTS").with_value(effect_key(store.effect_intensity))
+	effects.pressed.connect(_choose_effects.bind(effects))
 
 	var gameplay := _section("target", "OS31_GAMEPLAY", T.PURPLE_LIGHT)
 	var duration := _row(gameplay, "bars_up", "OS31_ROUND_DURATION") \
 		.with_value(RoundDuration.label_key(store.round_duration_ms))
-	duration.pressed.connect(_choose_duration)
+	duration.pressed.connect(_choose_duration.bind(duration))
 	_toggle(gameplay, "warning_sound", "TIME_WARNINGS", store.time_warnings, SettingsService.set_time_warnings)
 	_toggle(gameplay, "practice", "SETTINGS_ADAPTIVE_PRACTICE", SettingsService.adaptive_practice,
 		func(on: bool) -> void: SettingsService.adaptive_practice = on)
@@ -293,7 +292,7 @@ static func effect_key(intensity: int) -> String:
 	return "EFFECT_STANDARD"
 
 
-func _choose_effects() -> void:
+func _choose_effects(row: SettingsRow) -> void:
 	var dialog := _show_dialog("OS31_VISUAL_EFFECTS")
 	dialog.message("OS31_VISUAL_EFFECTS_HINT")
 	dialog.options([["EFFECT_MINIMAL", SaveStore.EffectIntensity.MINIMAL],
@@ -301,20 +300,19 @@ func _choose_effects() -> void:
 		["EFFECT_ENHANCED", SaveStore.EffectIntensity.ENHANCED]], SaveService.store.effect_intensity,
 		func(value: int) -> void:
 			SettingsService.set_effect_intensity(value)
-			_open(&"game"))
+			row.with_value(effect_key(SaveService.store.effect_intensity)))
 
 
 ## Reflex Rush difficulty is the round duration (1–5 s); there is no separate difficulty setting.
-func _choose_duration() -> void:
+func _choose_duration(row: SettingsRow) -> void:
 	var dialog := _show_dialog("OS31_ROUND_DURATION")
 	dialog.message("OS31_COMPETITIVE_RULES")
-	var selector := DurationSelector.new()
-	selector.selected_ms = SaveService.store.round_duration_ms
-	selector.duration_changed.connect(func(duration_ms: int) -> void:
+	var durations: Array = []
+	for duration_ms: int in RoundDuration.VALUES:
+		durations.append([RoundDuration.label_key(duration_ms), duration_ms])
+	dialog.options(durations, SaveService.store.round_duration_ms, func(duration_ms: int) -> void:
 		SettingsService.set_round_duration(duration_ms)
-		_open(&"game"))
-	dialog.body.add_child(selector)
-	dialog.button("OS10_CANCEL", false, dialog.close)
+		row.with_value(RoundDuration.label_key(SaveService.store.round_duration_ms)))
 
 
 # --- Account & Security ------------------------------------------------------------------------------
@@ -391,7 +389,8 @@ func _guest_state() -> void:
 	lines.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	lines.alignment = BoxContainer.ALIGNMENT_CENTER
 	top.add_child(lines)
-	var title := T.label(self, "OS28_GUEST" if OnlineService.is_guest_session() else "OS30_LOCAL_PLAYER", 19, T.TEXT)
+	var title := T.label(self, "OS28_GUEST" if OnlineService.is_guest_session() else \
+		(OnlineService.account_name() if not OnlineService.account_name().is_empty() else "OS30_LOCAL_PLAYER"), 19, T.TEXT)
 	title.name = "GuestTitle"
 	title.add_theme_font_override("font", T.font(self, 1.0))
 	lines.add_child(title)

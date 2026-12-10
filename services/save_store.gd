@@ -510,6 +510,24 @@ func preferred_practice_difficulty() -> int:
 	return 0
 
 
+## OS45 first-encounter tutorials, stored per game id with the tutorial version inside the existing preferences map,
+## so older profiles load unchanged and a version bump shows the tutorial again.
+const TUTORIAL_VERSION: int = 1
+
+
+func tutorial_seen(game_id: StringName) -> bool:
+	var seen: Variant = _preference_fields.get("tutorials_seen", {})
+	return seen is Dictionary and int(seen.get(String(game_id), 0)) >= TUTORIAL_VERSION
+
+
+func mark_tutorial_seen(game_id: StringName) -> void:
+	var seen: Variant = _preference_fields.get("tutorials_seen", {})
+	if not seen is Dictionary:
+		seen = {}
+	seen[String(game_id)] = TUTORIAL_VERSION
+	_preference_fields["tutorials_seen"] = seen
+
+
 func set_preferred_mode_options(mode: StringName, category: StringName, practice_difficulty: int) -> void:
 	set_preferred_mode(mode)
 	_preference_fields["preferred_category"] = String(category) if RecordKey.has_category(category) else ""

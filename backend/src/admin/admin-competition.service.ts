@@ -1,8 +1,9 @@
 import { createHash } from 'node:crypto';
-import { Injectable } from '@nestjs/common';
+import { Injectable, Optional } from '@nestjs/common';
+import { LiveConfigService } from './live-config.service';
+import { economyPolicy } from './live-config';
 import { Prisma } from '@prisma/client';
 import { BotsService } from '../bots/bots.service';
-import { DAILY_COMPLETION_SC, DAILY_STREAK_MILESTONES } from '../challenges/daily-rewards';
 import { catalogSha256, RANKED_CATALOG, RANKED_CATALOG_VERSION, rankedRoundOrder, rankedRulesetPublic } from '../competitive-runs/catalog';
 import { dailyId, dailySeed, RULESET_VERSION, utcDateString } from '../competitive-runs/rules';
 import { ApiError } from '../common/http';
@@ -37,6 +38,7 @@ export class AdminCompetitionService {
     private readonly rating: RankedRatingService,
     private readonly leaderboards: LeaderboardService,
     private readonly bots: BotsService,
+    @Optional() private readonly live?: LiveConfigService,
   ) {}
 
   // ---------------- Seasons (OS-24 lifecycle reused) ----------------
@@ -371,8 +373,9 @@ export class AdminCompetitionService {
       this.db.onlineDailyAttempt.groupBy({ by: ['utcDate', 'status'], where: { utcDate: { in: dates } }, _count: { _all: true } }),
       this.db.dailyCompetitionCompletion.groupBy({ by: ['utcDate'], where: { utcDate: { in: dates } }, _count: { _all: true } }),
     ]);
+    const economy = economyPolicy(this.live?.current('economy').payload ?? {}, this.config);
     return {
-      rewards: { completion_sc: DAILY_COMPLETION_SC, streak_milestones: DAILY_STREAK_MILESTONES },
+      rewards: { completion_sc: economy.daily_completion_sc, streak_milestones: economy.streak_milestones },
       immutable: 'Definitions are derived from the UTC date (seed + signed ranked catalog) and never edited.',
       items: rows.map((row) => ({
         ...row,

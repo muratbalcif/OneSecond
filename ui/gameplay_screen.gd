@@ -6,9 +6,10 @@ var run_configuration: RunConfiguration
 
 var controller: GameController
 var score_label: Label
-var status_label: Label
-var meter: ProgressBar
+var status_label: ChallengePrompt
+var meter: CircularTimer
 var pause_button: Button
+var help_button: Button
 var pause_overlay: PauseOverlay
 var _host: Control
 var _arena_surface: ArenaSurface
@@ -19,13 +20,14 @@ var _session_seconds_shown: int = -1
 var _session_warning_played: bool = false
 var _level_badge: Label
 var _duration_label: Label
-var _time_label: Label
-var _shown_tenths: int = -1
 var _previous_best: int = -1
 var _progression_at_start: Dictionary = {}
 var _leaving: bool = false
 var _feedback_player: FeedbackPlayer
-var _score_animator := ScoreAnimator.new()
+var _hud: GameplayHUD
+var _quick_help: QuickHelpSheet
+var _help_pausing: bool
+var _last_awarded_score: int
 var _feedback_round_id: int = 0
 var _feedback_token: int = FeedbackCoordinator.GLOBAL
 var _result_token: int
@@ -43,66 +45,60 @@ var _analytics_run_seen: bool
 
 func _ready() -> void:
 	super()
-	content.add_theme_constant_override("separation", 16)
+	content.add_theme_constant_override("separation", 12)
 
-	var navigation := HBoxContainer.new()
-	navigation.add_theme_constant_override("separation", 24)
-	navigation.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	content.add_child(navigation)
+	_hud = GameplayHUD.new()
+	content.add_child(_hud)
+	var header := HBoxContainer.new()
+	header.name = "GameplayControls"
+	header.mouse_filter = MOUSE_FILTER_IGNORE
+	header.add_theme_constant_override("separation", ArenaPremiumTheme.px(10))
+	_hud.add_child(header)
+	_hud.move_child(header, 0)
+	pause_button = _hud_button("", "ACTION_PAUSE")
+	pause_button.icon = ArcadeIcons.texture(&"pause")
+	pause_button.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	pause_button.expand_icon = true
+	pause_button.add_theme_constant_override("icon_max_width", 44)
+	pause_button.pressed.connect(_toggle_pause)
+	header.add_child(pause_button)
 	var badge := PanelContainer.new()
 	badge.theme_type_variation = &"StatCard"
 	badge.size_flags_vertical = SIZE_SHRINK_CENTER
 	badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	navigation.add_child(badge)
-	_level_badge = _hud_label(badge, "", DesignTokens.HUD_LABEL, DesignTokens.ACCENT)
-	var navigation_space := Control.new()
-	navigation_space.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	navigation_space.size_flags_horizontal = SIZE_EXPAND_FILL
-	navigation.add_child(navigation_space)
-	pause_button = Button.new()
-	pause_button.text = "ACTION_PAUSE"
-	pause_button.icon = ArcadeIcons.texture(&"pause")
-	pause_button.expand_icon = true
-	pause_button.add_theme_constant_override("icon_max_width", 44)
-	pause_button.add_theme_font_size_override("font_size", DesignTokens.HUD_LABEL)
-	pause_button.custom_minimum_size.y = DesignTokens.TOUCH
-	pause_button.pressed.connect(_toggle_pause)
-	navigation.add_child(pause_button)
+	header.add_child(badge)
+	_level_badge = _hud_label(badge, "", ArenaPremiumTheme.px(15), DesignTokens.TEXT_PRIMARY)
+	var header_space := Control.new()
+	header_space.mouse_filter = MOUSE_FILTER_IGNORE
+	header_space.size_flags_horizontal = SIZE_EXPAND_FILL
+	header.add_child(header_space)
+	help_button = _hud_button("?", "GAME_HELP")
+	help_button.pressed.connect(_show_help)
+	header.add_child(help_button)
+	_hud.mount_score(self)
+	score_label = _hud.score
 
-	var scoreboard := HBoxContainer.new()
-	scoreboard.add_theme_constant_override("separation", 24)
-	scoreboard.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	content.add_child(scoreboard)
-	var score_group := VBoxContainer.new()
-	score_group.add_theme_constant_override("separation", 0)
-	score_group.size_flags_horizontal = SIZE_EXPAND_FILL
-	score_group.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	scoreboard.add_child(score_group)
-	_hud_label(score_group, "HUD_SCORE", DesignTokens.HUD_LABEL, DesignTokens.TEXT_SECONDARY)
-	score_label = _hud_label(score_group, "0", DesignTokens.HUD_SCORE, DesignTokens.TEXT_PRIMARY)
-	ArcadeTypography.use_tabular(score_label)
-	_score_animator.attach(score_label)
-
-	var time_group := VBoxContainer.new()
-	time_group.add_theme_constant_override("separation", 0)
-	time_group.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	time_group.alignment = BoxContainer.ALIGNMENT_END
-	scoreboard.add_child(time_group)
-	_duration_label = _hud_label(time_group, "", DesignTokens.HUD_LABEL, DesignTokens.TEXT_SECONDARY)
-	_duration_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	_time_label = _hud_label(time_group, "", DesignTokens.HUD_TIME, DesignTokens.TEXT_PRIMARY)
-	_time_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	ArcadeTypography.use_tabular(_time_label)
-
-	_mode_label = _hud_label(score_group, "", DesignTokens.HUD_LABEL, DesignTokens.ACCENT)
-	_mode_status = _hud_label(content, "", DesignTokens.HUD_LABEL, DesignTokens.ACCENT)
+	# Mode, round length and mode status share one quiet caption line.
+	var caption := HBoxContainer.new()
+	caption.alignment = BoxContainer.ALIGNMENT_CENTER
+	caption.add_theme_constant_override("separation", 20)
+	caption.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_hud.add_child(caption)
+	_mode_label = _hud_label(caption, "", DesignTokens.CAPTION, DesignTokens.ACCENT)
+	_duration_label = _hud_label(caption, "", DesignTokens.CAPTION, DesignTokens.TEXT_SECONDARY)
+	_mode_status = _hud_label(caption, "", DesignTokens.CAPTION, DesignTokens.REWARD)
 	_mode_status.hide()
-	meter = RoundTimeIndicator.new()
-	content.add_child(meter)
-	status_label = _hud_label(content, "", DesignTokens.TITLE, DesignTokens.TEXT_PRIMARY)
-	status_label.custom_minimum_size.y = 80
-	status_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	status_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+
+	meter = _hud.timer
+	_hud.add_child(meter)
+	status_label = ChallengePrompt.new()
+	status_label.configure()
+	status_label.add_theme_font_size_override("normal_font_size", ArenaPremiumTheme.px(14))
+	content.add_child(status_label)
+	# Reserve two lines so wrapped feedback fits without moving the arena between phases.
+	var status_font: Font = status_label.get_theme_font("normal_font")
+	var line_height: float = status_font.get_height(ArenaPremiumTheme.px(14))
+	status_label.custom_minimum_size.y = ceilf(line_height * 2.0 + 8.0)
 
 	_host = Control.new()
 	_host.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -130,6 +126,12 @@ func _ready() -> void:
 	pause_overlay.menu_requested.connect(_leave_run)
 	pause_overlay.sound_changed.connect(SettingsService.set_sound)
 	pause_overlay.haptics_changed.connect(SettingsService.set_haptics)
+	_quick_help = QuickHelpSheet.new()
+	add_child(_quick_help)
+	_quick_help.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_update_insets()
+	_quick_help.continued.connect(_close_help)
+
 
 	controller = GameController.new()
 	add_child(controller)
@@ -150,7 +152,6 @@ func _ready() -> void:
 		)
 	if run_configuration.mode_id == &"zen":
 		meter.hide()
-		_time_label.hide()
 		var practice_actions := HBoxContainer.new()
 		content.add_child(practice_actions)
 		for key: String in ["RETRY_CHALLENGE", "SKIP_CHALLENGE", "END_PRACTICE"]:
@@ -165,12 +166,10 @@ func _ready() -> void:
 			practice_actions.add_child(action)
 	if run_configuration.mode_id == &"survival":
 		_hearts = LifeIndicators.new()
-		_hearts.size_flags_horizontal = Control.SIZE_SHRINK_END
-		var gap := Control.new()
-		gap.custom_minimum_size.y = 14
-		gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		time_group.add_child(gap)
-		time_group.add_child(_hearts)
+		_hearts.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		_hud.mount_lives(_hearts)
+	# Competitive daily runs get no mid-round guide.
+	help_button.visible = run_configuration.daily_challenge == null
 	_previous_best = SaveService.store.best_for_mode(run_configuration.mode_id, run_configuration.duration_ms, run_configuration.selected_category)
 	ProgressionService.flush()
 	_progression_at_start = ProgressionService.progression.data.duplicate(true)
@@ -181,6 +180,7 @@ func _ready() -> void:
 			run_configuration.mode_id == &"zen")
 	var resume: ResultSession = ResultSessionService.take_resume()
 	if resume != null:
+		_last_awarded_score = resume.raw_score
 		_previous_best = resume.previous_best
 		_result_token = resume.result_token
 		_progression_at_start = resume.progression_baseline.duplicate(true)
@@ -201,7 +201,6 @@ func _process(_delta: float) -> void:
 	if controller.session.phase == GameState.Phase.PLAYING and controller.configuration.mode_id != &"zen":
 		var remaining: int = controller.round.timer.remaining_ms()
 		_update_timer(remaining, GameState.Phase.PLAYING)
-		FeedbackService.pressure(_feedback_token, controller.configuration.duration_ms, remaining)
 
 
 func _update_session_hud() -> void:
@@ -265,6 +264,9 @@ func _submit_game_input(event: InputEvent) -> void:
 func handle_back() -> void:
 	if controller == null or not AppState.foreground:
 		return
+	if _quick_help.visible:
+		_close_help()
+		return
 	if controller.session.phase == GameState.Phase.PAUSED:
 		if pause_overlay.is_counting():
 			pause_overlay.cancel_countdown()
@@ -285,6 +287,82 @@ func _toggle_pause() -> void:
 		controller.pause_round()
 
 
+func _show_help() -> void:
+	if not AppState.foreground or _leaving or run_configuration.daily_challenge != null \
+			or controller.session.phase not in [GameState.Phase.COUNTDOWN, GameState.Phase.PLAYING]:
+		return
+	var game: BaseMiniGame = controller.round.mini_game
+	if not is_instance_valid(game):
+		return
+	var guide: String = _live_instruction("guide_key")
+	var category: StringName = game.context.definition.category
+	_help_pausing = true
+	controller.pause_round()
+	if controller.session.phase == GameState.Phase.PAUSED and \
+			controller.session.suspended in [GameState.Phase.COUNTDOWN, GameState.Phase.PLAYING]:
+		_quick_help.present(guide, category, game.context.definition.id)
+		OnlineService.track_analytics("minigame_help", {"game":String(game.context.definition.id),"stage":"hint"})
+	else:
+		_help_pausing = false
+		_refresh()
+
+
+## OS45: the first time a game appears in a local mode, show its quick help before the timer starts.
+## Never in Daily or competitive rounds (those reject help pauses); stored per game id and tutorial version.
+func _first_encounter_tutorial(phase: GameState.Phase) -> void:
+	if phase != GameState.Phase.COUNTDOWN or _help_pausing or run_configuration == null \
+			or run_configuration.daily_challenge != null or controller.round.mini_game == null:
+		return
+	var game: BaseMiniGame = controller.round.mini_game
+	if not is_instance_valid(game) or game.competitive() or game.context == null:
+		return
+	var id: StringName = game.context.definition.id
+	if id not in GameCatalog.OS45_GAMES or SaveService.store.tutorial_seen(id):
+		return
+	SaveService.store.mark_tutorial_seen(id)
+	_show_help.call_deferred()
+
+
+func _close_help() -> void:
+	if not AppState.foreground or not _help_pausing:
+		return
+	_quick_help.hide()
+	_help_pausing = false
+	controller.resume_round()
+	help_button.grab_focus()
+
+
+func refresh_cosmetic_background() -> void:
+	if is_instance_valid(_background):
+		_background.set_palette(GameplayHUD.background())
+
+
+func _apply_safe_rect(safe: Rect2, bounds: Rect2) -> void:
+	super(safe, bounds)
+	if is_instance_valid(_quick_help):
+		_quick_help.apply_safe_rect(safe, bounds)
+
+
+func _hud_button(label: String, name_key: String) -> Button:
+	var item := Button.new()
+	item.text = label
+	item.tooltip_text = name_key
+	item.accessibility_name = name_key
+	item.add_theme_font_size_override("font_size", DesignTokens.HEADING)
+	item.custom_minimum_size = Vector2.ONE * DesignTokens.HUD_BUTTON
+	item.size_flags_vertical = SIZE_SHRINK_CENTER
+	for state: String in ["normal", "hover", "pressed", "focus"]:
+		var surface := StyleBoxFlat.new()
+		surface.bg_color = Color("#171B30") if state in ["normal", "focus"] else Color("#27224B")
+		surface.border_color = Color("#9D7FF2") if state == "focus" else Color("#7467B3")
+		surface.set_border_width_all(ArenaPremiumTheme.px(1))
+		surface.set_corner_radius_all(ArenaPremiumTheme.px(22 if label == "?" else 15))
+		if state == "focus":
+			surface.draw_center = false
+		item.add_theme_stylebox_override(state, surface)
+	return item
+
+
 func _live_instruction(field: String) -> String:
 	var key: String = controller.round_instruction(field)
 	if key.is_empty():
@@ -295,8 +373,9 @@ func _live_instruction(field: String) -> String:
 
 func _refresh() -> void:
 	var phase: GameState.Phase = controller.session.phase
+	_first_encounter_tutorial(phase)
 	var duration: int = controller.configuration.duration_ms
-	score_label.text = str(controller.scoring.score)
+	_hud.display_score(controller.scoring.score, controller.combo.streak)
 	var definition: GameModeDefinition = GameModeRegistry.by_id(controller.configuration.mode_id)
 	_mode_label.text = String(definition.name_key) if definition != null else ""
 	if controller.configuration.daily_challenge != null:
@@ -304,57 +383,59 @@ func _refresh() -> void:
 		_mode_status.show()
 		_mode_status.text = tr("PROG_DAILY_ROUND") % [mini(controller.session.round_id, DailyChallenge.ROUND_COUNT), DailyChallenge.ROUND_COUNT]
 	elif controller.configuration.mode_id == &"survival":
-		_mode_status.show()
-		_mode_status.text = tr("LIVES_REMAINING") % controller.lives
+		# Hearts in the HUD carry the count; the text stays for screen readers only.
+		_hearts.accessibility_name = tr("LIVES_REMAINING") % controller.lives
 		_hearts.display(controller.lives)
 	elif controller.configuration.mode_id == &"category_master":
 		_mode_status.show()
 		_mode_status.text = "CATEGORY_" + String(controller.configuration.selected_category).to_upper()
 	_level_badge.text = tr("CURRENT_LEVEL") % controller.current_difficulty
 	_duration_label.text = tr("MODE_ZEN") if controller.configuration.mode_id == &"zen" else tr("ROUND_DURATION") % tr(RoundDuration.label_key(duration))
+	help_button.disabled = phase not in [GameState.Phase.COUNTDOWN, GameState.Phase.PLAYING]
 	pause_button.disabled = phase not in [GameState.Phase.COUNTDOWN, GameState.Phase.PLAYING, GameState.Phase.ROUND_SUCCESS, GameState.Phase.ROUND_FAILED, GameState.Phase.PAUSED]
 	var tone: Color = DesignTokens.TEXT_PRIMARY
 	match phase:
 		GameState.Phase.COUNTDOWN:
-			status_label.text = "ROUND_READY"
+			status_label.show_instruction("ROUND_READY")
 			if controller.round.mini_game.context.modifier != null:
-				status_label.text = "%s  ·  %s" % [tr("ROUND_READY"), tr("CHALLENGE_COMBINATION")]
+				status_label.show_instruction("%s  ·  %s" % [tr("ROUND_READY"), tr("CHALLENGE_COMBINATION")])
 			var tutorial: String = _live_instruction("tutorial_key")
 			if not tutorial.is_empty() and controller.round.mini_game.context.modifier == null:
-				status_label.text = tutorial
+				status_label.show_instruction(tutorial)
 			tone = DesignTokens.ACCENT
 			_update_timer(duration, phase)
 		GameState.Phase.PLAYING:
-			status_label.text = "ROUND_GO"
+			status_label.show_instruction("ROUND_GO")
 			tone = DesignTokens.PRIMARY
 			_update_timer(controller.round.timer.remaining_ms(), phase)
 		GameState.Phase.ROUND_SUCCESS:
 			var milestone: bool = not controller.combo.key.is_empty()
-			status_label.text = String(controller.combo.key) if milestone else "ROUND_SUCCESS"
+			status_label.show_instruction(String(controller.combo.key) if milestone else "ROUND_SUCCESS")
 			tone = DesignTokens.REWARD if milestone else DesignTokens.PRIMARY
 			_update_timer(_settled_remaining(duration), phase)
 		GameState.Phase.ROUND_FAILED:
-			status_label.text = controller.reason
+			status_label.show_instruction(controller.reason)
 			tone = DesignTokens.ERROR
 			_update_timer(_settled_remaining(duration), phase)
 		GameState.Phase.PAUSED:
-			status_label.text = ""
+			status_label.show_instruction("")
 			var remaining: int = duration if controller.session.suspended == GameState.Phase.COUNTDOWN \
 				else controller.round.timer.remaining_ms()
 			_update_timer(remaining, phase)
-	status_label.add_theme_color_override("font_color", tone)
+		_:
+			_update_timer(meter.value, phase)
+	status_label.add_theme_color_override("default_color", tone)
 	if is_instance_valid(controller.round.mini_game):
 		controller.round.mini_game.reduced_motion = SettingsService.reduced_motion
 		controller.round.mini_game.visible = phase != GameState.Phase.PAUSED
-	if phase == GameState.Phase.PAUSED:
+	if phase == GameState.Phase.PAUSED and not _help_pausing:
 		var subtitle: String = "%s  ·  %s" % [tr(_mode_label.text), tr("CURRENT_LEVEL") % controller.current_difficulty]
-		var guide: String = _live_instruction("guide_key")
-		if not guide.is_empty():
-			subtitle += "\n" + guide
 		pause_overlay.present(controller.scoring.score, duration, SaveService.store.sound, SaveService.store.haptics,
 			subtitle, tr("MODE_ZEN") if controller.configuration.mode_id == &"zen" else "")
 	else:
 		pause_overlay.hide()
+	if phase != GameState.Phase.PAUSED:
+		_quick_help.hide()
 	_present_phase(phase)
 	_last_phase = phase
 
@@ -373,7 +454,7 @@ func _present_phase(phase: GameState.Phase) -> void:
 				controller.round.mini_game.progressed.connect(_partial_success.bind(_feedback_token))
 				FeedbackService.play(FeedbackEvent.Kind.ROUND_READY, _feedback_token)
 				if controller.current_difficulty > _shown_level:
-					status_label.text = tr("LEVEL_UP") % controller.current_difficulty
+					status_label.show_instruction(tr("LEVEL_UP") % controller.current_difficulty)
 					FeedbackService.play(FeedbackEvent.Kind.LEVEL_UP, _feedback_token, Vector2.INF, controller.current_difficulty)
 				_shown_level = controller.current_difficulty
 			elif _last_phase == GameState.Phase.PAUSED:
@@ -387,6 +468,7 @@ func _present_phase(phase: GameState.Phase) -> void:
 			FeedbackService.pause_round(_feedback_token)
 			AudioService.set_music_state(&"")
 		GameState.Phase.ROUND_SUCCESS:
+			_arena_surface.flash(DesignTokens.PRIMARY, SettingsService.reduced_motion)
 			var hit: Vector2 = _input_point if controller.round.settled_by_input else Vector2.INF
 			var strength: int = _combo_strength()
 			FeedbackService.play(FeedbackEvent.Kind.ROUND_SUCCESS, _feedback_token, hit, strength)
@@ -396,10 +478,12 @@ func _present_phase(phase: GameState.Phase) -> void:
 			if controller.reason == &"PRACTICE_SKIPPED":
 				FeedbackService.end_round(_feedback_token)
 				return
+			_arena_surface.flash(DesignTokens.ERROR, SettingsService.reduced_motion)
 			var kind: FeedbackEvent.Kind = FeedbackEvent.Kind.ROUND_TIMEOUT if controller.reason == &"ROUND_TIMEOUT" else FeedbackEvent.Kind.ROUND_FAILURE
 			if controller.configuration.mode_id == &"survival" and controller.lives > 0:
 				kind = FeedbackEvent.Kind.LAST_LIFE if controller.lives == 1 else FeedbackEvent.Kind.LIFE_LOST
 				if controller.lives == 1:
+					_mode_status.show()
 					_mode_status.text = "LAST_LIFE"
 			elif controller.configuration.mode_id == &"zen":
 				kind = FeedbackEvent.Kind.PRACTICE_MISS
@@ -422,15 +506,13 @@ func _on_feedback(event: FeedbackEvent) -> void:
 		return
 	var reduced: bool = SettingsService.reduced_motion
 	var intensity: int = SaveService.store.effect_intensity
-	if event.kind == FeedbackEvent.Kind.ROUND_SUCCESS:
-		_score_animator.show_score(controller.scoring.score, reduced or intensity == 0)
 	_feedback_player.display(FeedbackEvent.NAMES[event.kind], event.point, reduced, event.strength, intensity)
 
 
 func _on_feedback_cancelled(token: int) -> void:
 	if token == _feedback_token:
 		_feedback_player.cancel()
-		_score_animator.cancel()
+		_hud.animation.cancel()
 
 
 func _combo_strength() -> int:
@@ -477,8 +559,6 @@ func _analytics_round_began(id: StringName, difficulty: int) -> void:
 	_analytics_difficulty = clampi(difficulty, 1, 10)
 	OnlineService.track_analytics("minigame_selected",
 		{"mode":_analytics_mode,"game":_analytics_game,"difficulty":_analytics_difficulty})
-	if not controller.round_instruction("guide_key").is_empty():
-		OnlineService.track_analytics("minigame_help", {"game":_analytics_game,"stage":"hint"})
 
 
 func _analytics_round_observed(sample: RoundPerformance) -> void:
@@ -507,20 +587,15 @@ func _settled_remaining(duration_ms: int) -> int:
 	return maxi(0, duration_ms - controller.round.settled_elapsed_usec / 1000)
 
 
-@warning_ignore("integer_division")
 func _update_timer(remaining_ms: int, phase: GameState.Phase) -> void:
-	var indicator := meter as RoundTimeIndicator
-	indicator.display(controller.configuration.duration_ms, remaining_ms, phase)
-	var tenths: int = (remaining_ms + 99) / 100
-	if tenths != _shown_tenths:
-		_shown_tenths = tenths
-		_time_label.text = tr("REMAINING_TIME") % [tenths / 10, tenths % 10]
+	if controller.configuration.mode_id != &"zen":
+		_hud.display_time(controller.session.round_id, controller.configuration.duration_ms, remaining_ms, phase)
 
 
 func _sync_arena_contrast() -> void:
 	if SettingsService.reduced_motion or SaveService.store.effect_intensity == 0:
 		_feedback_player.cancel()
-		_score_animator.cancel()
+		_hud.animation.cancel()
 	_arena_surface.high_contrast = SettingsService.high_contrast
 	_arena_surface.queue_redraw()
 
@@ -537,6 +612,11 @@ func _hud_label(parent: Container, message: String, font_size: int, color: Color
 
 
 func _record_score(score: int) -> void:
+	var point: Vector2 = _input_point if _input_point.is_finite() else _host.size * 0.5
+	_hud.animation.award(controller.session.round_id, score - _last_awarded_score,
+		_host.get_global_transform_with_canvas() * point,
+		not SettingsService.reduced_motion and SaveService.store.effect_intensity > 0)
+	_last_awarded_score = score
 	SaveService.record_competitive_round(controller.configuration, score)
 
 

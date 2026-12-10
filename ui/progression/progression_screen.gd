@@ -65,8 +65,9 @@ func _ready() -> void:
 		elif _challenge_page():
 			ProgressionDashboardView.header(content, handle_back,
 				"OS36_DAILY_TITLE" if page == &"daily" else "OS36_WEEKLY_TITLE", "PROG_DASHBOARD")
-		elif page == &"achievements":
-			ProgressionDashboardView.header(content, handle_back, "PROG_ACHIEVEMENTS", "PROG_DASHBOARD")
+		elif page in [&"achievements", &"missions"]:
+			ProgressionDashboardView.header(content, handle_back,
+				"PROG_MISSIONS" if page == &"missions" else "PROG_ACHIEVEMENTS", "PROG_DASHBOARD")
 		else:
 			ProgressionDashboardView.header(content, handle_back)
 	else:
@@ -138,7 +139,7 @@ func _refresh() -> void:
 	_body = VBoxContainer.new()
 	_body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_body.add_theme_constant_override("separation",
-		ArenaPremiumTheme.px(7.5) if page == &"dashboard" else ArenaPremiumTheme.px(10) if page in [&"profile", &"achievements"] or _challenge_page()
+		ArenaPremiumTheme.px(7.5) if page == &"dashboard" else ArenaPremiumTheme.px(10) if page in [&"profile", &"achievements", &"missions"] or _challenge_page()
 		else 24)
 	(_glow_pad if is_instance_valid(_glow_pad) else _scroll as Node).add_child(_body)
 	match page:
@@ -184,7 +185,7 @@ func _fit_dashboard_width() -> void:
 
 
 func _premium_page() -> bool:
-	return page in [&"dashboard", &"profile", &"daily", &"weekly", &"achievements"]
+	return page in [&"dashboard", &"profile", &"daily", &"weekly", &"achievements", &"missions"]
 
 
 func _challenge_page() -> bool:
@@ -291,6 +292,9 @@ func _identity(parent: Container) -> void:
 	lines.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(lines)
 	var display_name: String = profile["display_name"]
+	if display_name.is_empty():
+		# Signed-in accounts are named by the server; only a true offline profile is a "local player".
+		display_name = OnlineService.account_name()
 	ProgressionWidgets.text(lines, display_name if not display_name.is_empty() else tr("PROG_LOCAL_PLAYER"),
 		DesignTokens.HEADING).auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	var level: Dictionary = domain.level_progress()
@@ -383,63 +387,41 @@ func _weekly() -> void:
 		get_tree().create_timer(0.2).timeout.connect(_fit_challenge_height)
 
 
-const MISSION_ICONS: Dictionary[String, String] = {
-	"PROG_MISSION_CATEGORIES": "target", "PROG_MISSION_MODES": "target", "PROG_MISSION_STREAK": "bolt",
-	"PROG_MISSION_SUCCESS": "target", "PROG_MISSION_DAILY": "calendar", "PROG_MISSION_PLAY_MINUTES": "clock",
-	"PROG_MISSION_PERSONAL_BEST": "trophy",
-}
-
-
 func _missions() -> void:
 	var domain: PlayerProgression = ProgressionService.progression
 	var weekly: bool = _mission_tab == &"weekly"
-	_tab_row([&"daily", &"weekly"], _mission_tab, func(tab: StringName) -> void: _mission_tab = tab)
-	var heading := HBoxContainer.new()
-	heading.add_theme_constant_override("separation", 10)
-	_body.add_child(heading)
-	var title: Label = ProgressionWidgets.text(heading, "PROG_WEEKLY_MISSIONS" if weekly else "PROG_DAILY_MISSIONS",
-		DesignTokens.HEADING)
-	title.add_theme_font_override("font", _bold(title))
-	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	title.autowrap_mode = TextServer.AUTOWRAP_OFF
-	heading.add_child(_mission_art("res://assets/missions/clock.svg", 40))
-	_reset_label = ProgressionWidgets.text(heading, "", DesignTokens.CAPTION + 2)
-	_reset_label.autowrap_mode = TextServer.AUTOWRAP_OFF
-	_reset_label.size_flags_horizontal = Control.SIZE_SHRINK_END
-	_update_reset()
+	_tab_row([&"daily", &"weekly"], _mission_tab, func(tab: StringName) -> void: _mission_tab = tab, true)
 	var objectives: Array[Dictionary] = domain.weekly_missions() if weekly else domain.daily_missions()
+	var completed: int = objectives.filter(func(item: Dictionary) -> bool: return item["completed"]).size()
+	_completion_card(weekly, completed, objectives.size())
 	if objectives.is_empty():
 		ProgressionWidgets.text(_body, "PROG_EMPTY")
 	var claimable: Array[String] = []
-	var completed: int = 0
 	for objective: Dictionary in objectives:
-		completed += 1 if objective["completed"] else 0
 		_mission_card(objective, claimable)
-	var claim := Button.new()
-	claim.text = tr("PROG_CLAIM_ALL_COUNT") % claimable.size()
-	claim.custom_minimum_size.y = DesignTokens.TOUCH
+	var claim := HomeView.premium_play(tr("PROG_CLAIM_ALL_COUNT") % claimable.size(), 54, Color("#36F59B"),
+		Color("#00CFE8"))
+	claim.name = "MissionClaimAll"
+	claim.get_node("Face/Glyph").hide()
+	claim.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	claim.disabled = claimable.is_empty()
-	claim.add_theme_font_size_override("font_size", DesignTokens.BODY + 4)
-	claim.add_theme_font_override("font", _bold(claim))
-	var ready_style := _mission_panel(Color("#1F7A5A"), DesignTokens.PRIMARY, 40)
-	for state: StringName in [&"normal", &"hover", &"pressed", &"hover_pressed"]:
-		claim.add_theme_stylebox_override(state, ready_style)
-	claim.add_theme_stylebox_override("disabled", _mission_panel(Color("#2A3045"), Color("#3F4762"), 40))
+	# Nothing to claim: keep the CTA in place but clearly inactive.
+	claim.modulate.a = 0.4 if claim.disabled else 1.0
 	claim.pressed.connect(func() -> void:
+		claim.disabled = true
 		if not ProgressionService.claim_all(claimable):
 			_show_notice(tr("PROG_UPDATE_FAILED"), 3))
 	_body.add_child(claim)
-	_completion_card(weekly, completed, objectives.size())
 
 
-func _tab_row(tabs: Array[StringName], active_tab: StringName, pick: Callable) -> void:
+func _tab_row(tabs: Array[StringName], active_tab: StringName, pick: Callable, premium: bool = false) -> void:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 16)
 	_body.add_child(row)
 	for tab: StringName in tabs:
 		var item := Button.new()
 		item.text = "PROG_TAB_" + String(tab).to_upper()
-		item.custom_minimum_size.y = 112
+		item.custom_minimum_size.y = T.px(44) if premium else 112
 		item.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		item.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		item.add_theme_font_size_override("font_size", DesignTokens.BODY + 4)
@@ -447,98 +429,107 @@ func _tab_row(tabs: Array[StringName], active_tab: StringName, pick: Callable) -
 		var active: bool = tab == active_tab
 		var style := _mission_panel(Color("#173B33") if active else Color("#1A1F33"),
 			DesignTokens.PRIMARY if active else Color("#39435E"), 28)
+		if premium:
+			style.bg_color = Color("#17364C") if active else Color("#1A1A36")
+			style.border_color = T.CYAN if active else Color("#4A3D77")
+			style.shadow_size = T.px(5) if active else 0
+			style.shadow_color = Color("#36DDE849")
+			item.accessibility_name = tr(item.text)
+			item.toggle_mode = true
+			item.set_pressed_no_signal(active)
 		style.content_margin_left = 8
 		style.content_margin_right = 8
 		for state: StringName in [&"normal", &"hover", &"pressed", &"hover_pressed"]:
 			item.add_theme_stylebox_override(state, style)
 		for state: String in ["", "_hover", "_pressed", "_hover_pressed"]:
-			item.add_theme_color_override("font%s_color" % state, DesignTokens.PRIMARY if active else DesignTokens.TEXT_PRIMARY)
+			item.add_theme_color_override("font%s_color" % state, (T.CYAN if premium else DesignTokens.PRIMARY) if active else DesignTokens.TEXT_PRIMARY)
 		item.pressed.connect(func() -> void:
 			pick.call(tab)
 			_refresh())
 		row.add_child(item)
 
 
-## Weekly challenge objectives share one completion reward, so they omit the per-objective XP chip.
-func _mission_card(objective: Dictionary, claimable: Array[String], with_reward: bool = true) -> void:
-	var card := PanelContainer.new()
-	card.add_theme_stylebox_override("panel", _mission_panel(Color("#1A1F33"), Color("#323A57"), 26))
+## Premium objective card (shared with the Weekly Challenge) plus this mission's own XP reward state.
+func _mission_card(objective: Dictionary, claimable: Array[String]) -> void:
+	var card := ChallengeView.objective_card(objective)
+	card.name = "MissionObjective"
 	_body.add_child(card)
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 20)
-	card.add_child(row)
-	var key: String = objective["description_key"]
-	row.add_child(_mission_art("res://assets/missions/%s.svg" % MISSION_ICONS.get(key, "play"), 80))
-	var column := VBoxContainer.new()
-	column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	column.add_theme_constant_override("separation", 10)
-	row.add_child(column)
-	var target: int = int(objective["target"])
-	var progress: int = mini(target, int(objective["progress"]))
-	var text: String = tr(key) % [floori(float(objective.get("parameter", 3000)) / 1000.0), target] \
-		if key == "PROG_MISSION_DURATION" else tr(key) % target
-	ProgressionWidgets.text(column, text, 32)
-	var bar := HBoxContainer.new()
-	bar.add_theme_constant_override("separation", 12)
-	column.add_child(bar)
-	var meter: ProgressBar = ProgressionWidgets.meter(bar, progress, target)
-	meter.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	meter.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	ProgressionWidgets.text(bar, "%d / %d" % [progress, target], 26).autowrap_mode = TextServer.AUTOWRAP_OFF
-	if not with_reward:
-		if objective["completed"]:
-			row.add_child(_mission_art("res://assets/missions/check.svg", 64))
-		return
+	var row := card.content.get_child(0) as HBoxContainer
+	var check: Node = row.get_node_or_null("Completed")
+	if check != null:
+		row.remove_child(check)
+		check.queue_free()
 	var transaction: Dictionary = ProgressionService.progression.data["reward_ledger"].get(objective["reward_id"], {})
 	var claimed: bool = not transaction.is_empty() and int(transaction.get("claimed_at", 0)) > 0
-	var ready: bool = objective["completed"] and not transaction.is_empty() and not claimed
-	if ready:
+	var xp: String = tr("PROG_XP_REWARD") % int(objective["xp"])
+	if objective["completed"] and not transaction.is_empty() and not claimed:
 		claimable.append(String(objective["reward_id"]))
-	var chip := Button.new()
-	chip.icon = load("res://assets/missions/%s.svg" % ("check" if claimed else "xp")) as Texture2D
-	chip.expand_icon = false
-	chip.add_theme_constant_override("icon_max_width", 36)
-	chip.text = tr("PROG_XP_REWARD") % int(objective["xp"])
-	chip.disabled = not ready
-	chip.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	chip.custom_minimum_size.y = 72
-	chip.add_theme_font_size_override("font_size", DesignTokens.CAPTION + 2)
-	chip.add_theme_color_override("font_disabled_color", DesignTokens.TEXT_SECONDARY)
-	var chip_style := _mission_panel(Color("#12162A"), DesignTokens.PRIMARY if ready else Color("#323A57"), 36)
-	chip_style.content_margin_left = 14
-	chip_style.content_margin_right = 18
-	for state: StringName in [&"normal", &"hover", &"pressed", &"hover_pressed", &"disabled"]:
-		chip.add_theme_stylebox_override(state, chip_style)
-	chip.pressed.connect(_claim.bind(String(objective["reward_id"])))
-	row.add_child(chip)
+		var claim := HomeView.premium_play(xp, 40, Color("#36F59B"), Color("#00CFE8"))
+		claim.name = "MissionClaim"
+		claim.get_node("Face/Glyph").hide()
+		claim.custom_minimum_size.x = T.px(96)
+		claim.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		claim.pressed.connect(func() -> void:
+			claim.disabled = true
+			_claim(String(objective["reward_id"])))
+		row.add_child(claim)
+		return
+	var pill := StatusPill.new(xp, Color("#2E2410"), T.BORDER_GOLD, T.GOLD, 13.5)
+	if claimed or (objective["completed"] and transaction.is_empty()):
+		pill = StatusPill.new(xp, Color("#0F3A33"), T.MINT, T.MINT, 13.5)
+	pill.name = "MissionReward"
+	pill.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.add_child(pill)
 
 
+## Period overview: title, reset countdown, overall progress and the full-completion chest.
 func _completion_card(weekly: bool, completed: int, total: int) -> void:
-	var card := PanelContainer.new()
-	card.add_theme_stylebox_override("panel", _mission_panel(Color("#2A2140"), Color("#B48A3C"), 26))
+	var all_done: bool = total > 0 and completed == total
+	var card := GradientCard.new({"radius": 17.0, "border_width": 1.5, "gradient_angle": 1.1, "inner_glow": 0.28,
+		"fill_a": Color("#2E1760"), "fill_b": Color("#1A1240"), "border_a": T.MINT if all_done else T.PURPLE_LIGHT,
+		"border_b": T.MAGENTA, "glow_color": Color(T.PURPLE, 0.4), "glow_size": 8.0, "spot_a": Color(T.CYAN, 0.14),
+		"spot_a_geo": Vector3(0.02, 0.02, 0.4)}, Vector4(15, 13, 15, 13))
+	card.name = "MissionCompletion"
 	_body.add_child(card)
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 18)
-	card.add_child(row)
-	row.add_child(_mission_art("res://assets/missions/chest.svg", 96))
-	var column := VBoxContainer.new()
-	column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	column.alignment = BoxContainer.ALIGNMENT_CENTER
-	row.add_child(column)
-	var title: Label = ProgressionWidgets.text(column,
-		"PROG_WEEKLY_COMPLETION" if weekly else "PROG_DAILY_COMPLETION", DesignTokens.BODY + 2)
-	title.add_theme_font_override("font", _bold(title))
-	ProgressionWidgets.text(column, "PROG_COMPLETE_ALL_WEEKLY" if weekly else "PROG_COMPLETE_ALL_DAILY",
-		DesignTokens.CAPTION + 2).add_theme_color_override("font_color", DesignTokens.TEXT_SECONDARY)
-	var count := HBoxContainer.new()
-	count.add_theme_constant_override("separation", 8)
-	column.add_child(count)
-	count.add_child(_mission_art("res://assets/missions/xp.svg", 28))
-	ProgressionWidgets.text(count, "%d / %d" % [completed, total], DesignTokens.CAPTION + 2).autowrap_mode = \
-		TextServer.AUTOWRAP_OFF
-	var chest: TextureRect = _mission_art("res://assets/missions/chest.svg", 140)
-	chest.modulate.a = 1.0 if total > 0 and completed == total else 0.55
-	row.add_child(chest)
+	var stack := VBoxContainer.new()
+	stack.add_theme_constant_override("separation", T.px(9))
+	card.content.add_child(stack)
+	var top := HBoxContainer.new()
+	top.add_theme_constant_override("separation", T.px(12))
+	stack.add_child(top)
+	var chest: TextureRect = _mission_art("res://assets/missions/chest.svg", T.px(50))
+	chest.modulate.a = 1.0 if all_done else 0.8
+	top.add_child(chest)
+	var heading := VBoxContainer.new()
+	heading.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	heading.alignment = BoxContainer.ALIGNMENT_CENTER
+	heading.add_theme_constant_override("separation", T.px(3))
+	top.add_child(heading)
+	var title := T.label(card, "PROG_WEEKLY_MISSIONS" if weekly else "PROG_DAILY_MISSIONS", 21.0, T.TEXT, 1.0)
+	title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	heading.add_child(title)
+	var hint := T.label(card, "PROG_COMPLETE_ALL_WEEKLY" if weekly else "PROG_COMPLETE_ALL_DAILY", 13.0,
+		T.TEXT_SECONDARY)
+	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	heading.add_child(hint)
+	var clock := HBoxContainer.new()
+	clock.name = "MissionPeriod"
+	clock.add_theme_constant_override("separation", T.px(8))
+	stack.add_child(clock)
+	clock.add_child(T.icon("ch_clock", 19))
+	_reset_label = T.label(card, "", 14.0, T.TEXT_SECONDARY)
+	_reset_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	clock.add_child(_reset_label)
+	_update_reset()
+	var progress := HBoxContainer.new()
+	progress.add_theme_constant_override("separation", T.px(12))
+	stack.add_child(progress)
+	var bar := PremiumProgressBar.new(9.0)
+	bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	bar.colors(T.CYAN, T.MINT).configure(completed, maxi(1, total))
+	progress.add_child(bar)
+	progress.add_child(T.label(card, "%d / %d" % [completed, total], 17.0, T.TEXT, 1.0))
 
 
 func _update_reset() -> void:

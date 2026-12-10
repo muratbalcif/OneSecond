@@ -8,13 +8,15 @@ export const DAILY_STREAK_MILESTONES: readonly { streak: number; sc: number; cla
   { streak: 30, sc: 750, claim_id: 'streak:30' },
 ] as const;
 
-export function nextMilestone(currentStreak: number): { streak: number; sc: number } | null {
-  for (const milestone of DAILY_STREAK_MILESTONES) {
+type Milestone = { streak: number; sc: number; claim_id: string };
+
+export function nextMilestone(currentStreak: number, milestones: readonly Milestone[] = DAILY_STREAK_MILESTONES): { streak: number; sc: number } | null {
+  for (const milestone of milestones) {
     if (currentStreak < milestone.streak) return { streak: milestone.streak, sc: milestone.sc };
   }
   return null;
 }
 
-export function milestonesReached(previousStreak: number, newStreak: number) {
-  return DAILY_STREAK_MILESTONES.filter((entry) => previousStreak < entry.streak && newStreak >= entry.streak);
+export function milestonesReached(previousStreak: number, newStreak: number, milestones: readonly Milestone[] = DAILY_STREAK_MILESTONES) {
+  return milestones.filter((entry) => previousStreak < entry.streak && newStreak >= entry.streak);
 }

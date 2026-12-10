@@ -135,8 +135,13 @@ func lamp_lit() -> bool:
 	return elapsed_ms < flashes * FLASH_PERIOD_MS and elapsed_ms % FLASH_PERIOD_MS < FLASH_ON_MS
 
 
+## Wide layout: prompt, a reference band, then two answer columns.
+func _wide() -> bool:
+	return _kind in WIDE_KINDS
+
+
 func _layout() -> void:
-	if _kind not in WIDE_KINDS:
+	if not _wide():
 		super()
 		return
 	var gap: float = ArenaPremiumTheme.px(ArenaPremiumTheme.ANSWER_GAP)
@@ -147,6 +152,13 @@ func _layout() -> void:
 	var rows: int = (count + 1) / 2
 	var answer_height: float = ArenaPremiumTheme.px(ArenaPremiumTheme.ANSWER_HEIGHT)
 	var block: float = prompt_height + reference_height + (answer_height + gap) * rows + gap * 2.0
+	# Short arenas (16:9 phones under the HUD) shrink the whole block instead of clipping the answers.
+	var fit: float = minf(1.0, size.y / block) if block > 0.0 else 1.0
+	prompt_height *= fit
+	reference_height *= fit
+	answer_height *= fit
+	gap *= fit
+	block *= fit
 	var top: float = maxf(0.0, (size.y - block) * 0.4)
 	if is_instance_valid(_prompt):
 		place_band(_prompt, top, prompt_height)

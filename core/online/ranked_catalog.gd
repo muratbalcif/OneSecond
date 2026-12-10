@@ -65,10 +65,17 @@ static func round_order(seed: String) -> Array[String]:
 	return ids
 
 
-static func challenge(seed: String, round_id: int) -> Dictionary:
-	var order: Array[String] = round_order(seed)
+## `games` narrows the seeded order and `duration_ms` fixes the round time (match setup); both match the server.
+static func challenge(seed: String, round_id: int, games: Array[String] = [], duration_ms: int = 0) -> Dictionary:
+	var order: Array[String] = []
+	for id: String in round_order(seed):
+		if games.is_empty() or id in games:
+			order.append(id)
 	var microgame_id: String = order[(round_id - 1) % order.size()]
 	var game: Dictionary = contract(microgame_id)
+	if duration_ms > 0:
+		game = game.duplicate()
+		game["duration_ms"] = duration_ms
 	var digest: String = ("%s:%d:%s" % [seed, round_id, microgame_id]).sha256_text()
 	match microgame_id:
 		"tap_target":
@@ -212,7 +219,8 @@ static func validate(shown: Dictionary) -> String:
 	if game.is_empty():
 		return "unknown_game"
 	var duration: int = int(shown.get("duration_ms", 0))
-	if duration != int(game["duration_ms"]) or not supports(microgame_id, duration):
+	# Match setup rounds may run 1-5 s; anything else must be the catalog time.
+	if (duration != int(game["duration_ms"]) and duration not in MatchRules.DURATIONS_MS) or not supports(microgame_id, duration):
 		return "unsupported_duration"
 	if str(shown.get("prompt_key", "")).is_empty() or str(shown.get("challenge_digest", "")).length() != 64:
 		return "missing_content"

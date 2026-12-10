@@ -7,6 +7,6 @@ bundle_id = "CYBER_COLLECTION"
 title_key = "BUNDLE_CYBER_COLLECTION_TITLE"
 description_key = "BUNDLE_CYBER_COLLECTION_DESC"
 item_ids = PackedStringArray("theme_cyberpunk", "shape_neon", "effect_electric", "avatar_neon")
-price_sc = 4030
+price_sc = 2820
 catalog_version = 1
 enabled = true

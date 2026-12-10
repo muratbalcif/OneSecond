@@ -9,6 +9,8 @@ model MatchTicket {
   policy             Json?
   skill              Int
   autoBotFallback    Boolean   @default(false)
+  /// Match setup "difficulty:round_ms"; null for clients before match setup (pairs only with null).
+  rulesKey           String?   @db.VarChar(24)
   idempotencyKey     String    @db.VarChar(64)
   keepSearchingUntil DateTime?
   lastSeenAt         DateTime  @default(now())
@@ -18,6 +20,7 @@ model MatchTicket {
 
   @@unique([playerId, idempotencyKey])
   @@index([state, skill])
+  @@index([state, rulesKey])
   @@index([playerId, state])
   @@index([createdAt])
 }
@@ -33,6 +36,9 @@ model MatchSession {
   duelId        String?   @unique @db.Uuid
   policy        Json?
   botDifficulty String?   @db.VarChar(16)
+  /// Match setup, locked at creation; null keeps legacy catalog rounds.
+  difficulty    String?   @db.VarChar(16)
+  roundDurationMs Int?
   seed          String    @db.VarChar(64)
   rounds        Int       @default(10)
   expiresAt     DateTime

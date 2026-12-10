@@ -15,7 +15,9 @@ const REVEAL_USEC: int = 600000
 const RESULT_HOLD_SEC: float = 0.55
 
 var _host: Control
-var _meter: ProgressBar
+var _meter: CircularTimer
+var _countdown_feedback := CountdownFeedback.new()
+var _attempt: int
 var _hint: Label
 var _game: BaseMiniGame
 var _definition_id: StringName
@@ -29,7 +31,8 @@ var _busy: bool = false
 
 func _ready() -> void:
 	add_theme_constant_override("separation", ArenaPremiumTheme.px(10))
-	_meter = _timer_bar()
+	_meter = CircularTimer.new()
+	_meter.resized.connect(_relayout_game)
 	add_child(_meter)
 	_host = PanelContainer.new()
 	_host.name = "GameHost"
@@ -50,33 +53,15 @@ func _ready() -> void:
 	set_process(false)
 
 
-func _timer_bar() -> ProgressBar:
-	var bar := ProgressBar.new()
-	bar.name = "Timer"
-	bar.min_value = 0.0
-	bar.max_value = 1.0
-	bar.value = 1.0
-	bar.show_percentage = false
-	bar.custom_minimum_size.y = ArenaPremiumTheme.px(6)
-	var track := StyleBoxFlat.new()
-	track.bg_color = Color("#262D47")
-	track.set_corner_radius_all(ArenaPremiumTheme.px(3))
-	var fill := StyleBoxFlat.new()
-	fill.bg_color = OnboardingWidgets.MINT
-	fill.set_corner_radius_all(ArenaPremiumTheme.px(3))
-	bar.add_theme_stylebox_override("background", track)
-	bar.add_theme_stylebox_override("fill", fill)
-	return bar
-
-
 func play(definition_id: StringName, seed_value: int) -> void:
+	_attempt += 1
 	_definition_id = definition_id
 	_seed = seed_value
 	_started = false
 	_busy = false
 	_deadline_usec = -1
 	_mounted_usec = Time.get_ticks_usec()
-	_meter.value = 1.0
+	_meter.display(DEADLINE_MS, DEADLINE_MS, GameState.Phase.COUNTDOWN)
 	_clear_game()
 	var definition: MiniGameDefinition = _lookup(definition_id)
 	if definition == null or definition.scene == null:
@@ -128,9 +113,10 @@ func _process(_delta: float) -> void:
 		if Time.get_ticks_usec() - _mounted_usec >= REVEAL_USEC:
 			_arm_timer()
 		return
-	var left: float = float(_deadline_usec - Time.get_ticks_usec()) / float(DEADLINE_MS * 1000)
-	_meter.value = clampf(left, 0.0, 1.0)
-	if left <= 0.0:
+	var remaining_ms: int = maxi(0, ceili((_deadline_usec - Time.get_ticks_usec()) / 1000.0))
+	_meter.display(DEADLINE_MS, remaining_ms, GameState.Phase.PLAYING, not SettingsService.reduced_motion)
+	_countdown_feedback.update(_attempt, DEADLINE_MS, remaining_ms, GameState.Phase.PLAYING)
+	if remaining_ms == 0:
 		_on_failed(&"timeout")
 
 
@@ -139,7 +125,7 @@ func instruction() -> String:
 	if _game == null:
 		return ""
 	for node: Node in _game.find_children("*", "ChallengePrompt", true, false):
-		return (node as Label).text
+		return (node as ChallengePrompt).instruction_text
 	return ""
 
 
@@ -190,6 +176,8 @@ func _on_failed(_reason: StringName) -> void:
 
 
 func _show_result(success: bool) -> void:
+	var remaining: int = maxi(0, ceili((_deadline_usec - Time.get_ticks_usec()) / 1000.0))
+	_meter.display(DEADLINE_MS, remaining, GameState.Phase.ROUND_SUCCESS if success else GameState.Phase.ROUND_FAILED)
 	_hint.text = "ONBOARD_CORRECT" if success else "ONBOARD_TRY_AGAIN"
 	_hint.add_theme_color_override("font_color", OnboardingWidgets.MINT if success else OnboardingWidgets.PINK)
 	if not SettingsService.reduced_motion:

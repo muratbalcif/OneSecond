@@ -181,3 +181,88 @@ test('OS-37 matchmaking: real pairing, fallback, keep searching, cancel, race, i
     await db.$disconnect();
   }
 });
+
+test('match setup: identical rules pair, others wait, AI fallback and duels keep the locked rules', { skip: !url }, async () => {
+  const db = new PrismaClient({ datasourceUrl: url });
+  const mm = harness(db);
+  const created = [];
+  const hard2 = { difficulty: 'hard', round_duration_ms: 2000 };
+  try {
+    // Different settings never meet, even at the same skill; the same settings do.
+    const [a, b, c] = await Promise.all([player(db, created, 1000), player(db, created, 1000), player(db, created, 1000)]);
+    const ta = await mm.enqueue(a.id, { idempotency_key: key(), rules: hard2 });
+    const tb = await mm.enqueue(b.id, { idempotency_key: key(), rules: { difficulty: 'easy', round_duration_ms: 2000 } });
+    assert.equal(tb.state, 'SEARCHING');
+    const tc = await mm.enqueue(c.id, { idempotency_key: key(), rules: hard2 });
+    assert.equal(tc.state, 'MATCH_FOUND');
+    assert.equal((await mm.poll(a.id, ta.id)).state, 'MATCH_FOUND');
+    const session = await mm.session(a.id, tc.session_id);
+    assert.deepEqual(session.rules, { ...hard2, rounds: 10 });
+    const duel = await db.duel.findUnique({ where: { id: session.duel_id } });
+    assert.equal(duel.difficulty, 'hard');
+    assert.equal(duel.roundDurationMs, 2000);
+    // Both players receive the same server rounds with the selected time limit.
+    const runA = (await mm.start(a.id, session.id)).run;
+    const runC = (await mm.start(c.id, session.id)).run;
+    assert.deepEqual(runA.rounds, runC.rounds);
+    assert.ok(runA.rounds.every((round) => round.duration_ms === 2000));
+    assert.deepEqual(runA.match_rules, { ...hard2, rounds: 10 });
+    assert.equal((await mm.cancel(b.id, tb.id)).state, 'CANCELLED');
+
+    // Invalid settings are refused before anything is created.
+    await assert.rejects(mm.enqueue(b.id, { idempotency_key: key(), rules: { difficulty: 'insane', round_duration_ms: 2000 } }),
+      { code: 'INVALID_MATCH_RULES' });
+    await assert.rejects(mm.createAiSession(b.id, { idempotency_key: key(), rules: { difficulty: 'easy', round_duration_ms: 2500 } }),
+      { code: 'INVALID_MATCH_RULES' });
+
+    // AI fallback keeps the chosen settings and never touches ranked RP.
+    const d = await player(db, created, 9500);
+    const td = await mm.enqueue(d.id, { idempotency_key: key(), auto_bot_fallback: true, rules: { difficulty: 'expert', round_duration_ms: 5000 } });
+    await age(db, td.id, 15_500);
+    const fell = await mm.poll(d.id, td.id);
+    assert.equal(fell.state, 'AI_FALLBACK');
+    const bot = await mm.session(d.id, fell.session_id);
+    assert.deepEqual(bot.rules, { difficulty: 'expert', round_duration_ms: 5000, rounds: 10 });
+    assert.equal(bot.round_manifest.length, 10);
+    assert.ok(bot.round_manifest.every((round) => round.duration_ms === 5000));
+    assert.equal(bot.affects_ranked, false);
+    const before = await db.rankedRating.findUnique({ where: { playerId: d.id } });
+    await mm.start(d.id, bot.id);
+    await mm.completeBot(d.id, bot.id, { score: 6, correct: 6, incorrect: 3, timeouts: 1, average_reaction_ms: 600 });
+    assert.equal((await db.rankedRating.findUnique({ where: { playerId: d.id } })).ratingPoints, before.ratingPoints);
+
+    // Legacy clients (no rules) still match each other and get legacy rounds.
+    const [e, f] = await Promise.all([player(db, created, 1000), player(db, created, 1000)]);
+    await mm.enqueue(e.id, { idempotency_key: key() });
+    const tf = await mm.enqueue(f.id, { idempotency_key: key() });
+    assert.equal(tf.state, 'MATCH_FOUND');
+    assert.equal((await mm.session(f.id, tf.session_id)).rules, null);
+  } finally {
+    await db.player.deleteMany({ where: { id: { in: created } } });
+    await db.$disconnect();
+  }
+});
+
+test('match setup: friend duel invitations show and lock the chosen rules', { skip: !url }, async () => {
+  const db = new PrismaClient({ datasourceUrl: url });
+  const duels = harness(db).duels;
+  const created = [];
+  try {
+    const [a, b] = await Promise.all([player(db, created, null), player(db, created, null)]);
+    const [low, high] = [a.id, b.id].sort();
+    await db.friendship.create({ data: { lowId: low, highId: high } });
+    await assert.rejects(duels.invite(a.id, { player_id: b.id, rules: { difficulty: 'easy', round_duration_ms: 0 } }),
+      { code: 'INVALID_MATCH_RULES' });
+    const invited = await duels.invite(a.id, { player_id: b.id, rules: { difficulty: 'easy', round_duration_ms: 1000 } });
+    const rules = { difficulty: 'easy', round_duration_ms: 1000, rounds: 10 };
+    assert.deepEqual(invited.rules, rules);
+    // The invitee sees the rules before accepting.
+    assert.deepEqual((await duels.duel(b.id, invited.id)).rules, rules);
+    await duels.respond(b.id, invited.id, 'ACCEPTED');
+    const run = await duels.start(b.id, invited.id);
+    assert.ok(run.rounds.every((round) => round.duration_ms === 1000 && ['tap_target', 'dont_tap'].includes(round.microgame_id)));
+  } finally {
+    await db.player.deleteMany({ where: { id: { in: created } } });
+    await db.$disconnect();
+  }
+});

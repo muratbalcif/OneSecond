@@ -52,12 +52,17 @@ static func _js_round(value: float) -> int:
 
 ## Full per-round plan for one bot match. Reactions stay above the catalog's human floor and inside
 ## the round's limit, so a bot can never look faster than allowed or run out of time.
-static func simulate(seed: String, difficulty: String, rounds: int = ROUNDS) -> Dictionary:
+## `games` / `duration_ms` apply the match setup pool and round time, exactly like the server's simulateBot.
+static func simulate(seed: String, difficulty: String, rounds: int = ROUNDS, games: Array[String] = [],
+		duration_ms: int = 0) -> Dictionary:
 	var bot: Dictionary = profile(difficulty)
 	var acc_range: Array = bot["accuracy"]
 	var ms: Array = bot["reaction_ms"]
 	var accuracy: float = float(acc_range[0]) + unit(seed, difficulty, 0, 0) * (float(acc_range[1]) - float(acc_range[0]))
-	var order: Array[String] = RankedCatalog.round_order(seed)
+	var order: Array[String] = []
+	for id: String in RankedCatalog.round_order(seed):
+		if games.is_empty() or id in games:
+			order.append(id)
 	var out: Array[Dictionary] = []
 	var reaction_sum: int = 0
 	var reaction_count: int = 0
@@ -68,7 +73,7 @@ static func simulate(seed: String, difficulty: String, rounds: int = ROUNDS) -> 
 		var skill: Array = (bot["skills"] as Dictionary).get(game_id, [1.0, 1.0])
 		var t: float = _shape(str(bot["style"]), unit(seed, difficulty, round_id, 1), unit(seed, difficulty, round_id, 2))
 		var raw: float = (float(ms[0]) + t * (float(ms[1]) - float(ms[0]))) * float(skill[1])
-		var limit: int = int(contract["duration_ms"])
+		var limit: int = duration_ms if duration_ms > 0 else int(contract["duration_ms"])
 		var reaction: int = _js_round(minf(limit - 50, maxf(int(contract["min_human_reaction_ms"]) + 20, raw)))
 		var success: bool = unit(seed, difficulty, round_id, 3) < minf(0.995, accuracy * float(skill[0]))
 		var no_input: bool = str(contract["input_kind"]) == "none"

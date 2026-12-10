@@ -468,17 +468,39 @@ func _apply_granted(transaction: PurchaseTransaction) -> void:
 
 
 func refresh_online_economy() -> void:
-	## Pull server-authoritative wallet + entitlements after cross-device login.
+	## Pull both snapshots after sign-in, without waiting for the store to fetch the wallet.
+	_refresh_wallet.call_deferred()
 	await _refresh_verified_entitlements()
-	await _refresh_wallet()
 
 
 func _refresh_wallet() -> void:
 	if OnlineService.player.is_empty() or not OnlineService.enabled("FEATURE_SOFT_CURRENCY"):
 		return
+	var profile_id: String = str(OnlineService.player.get("id", ""))
 	var reply: OnlineHttp.Reply = await OnlineService.call_api("/economy/wallet")
-	if reply.ok() and reply.data is Dictionary and reply.data.get("balance") is int:
-		CosmeticService.reconcile_server_wallet(int(reply.data["balance"]))
+	if profile_id != str(OnlineService.player.get("id", "")):
+		return
+	var balance: int = _sc_balance(reply)
+	if balance >= 0:
+		var revision: int = _wallet_integer(reply.data.get("revision"))
+		if revision >= 0:
+			CosmeticService.reconcile_server_wallet(balance, "wallet-sync:%s:%d" % [profile_id, revision])
+
+
+func _sc_balance(reply: OnlineHttp.Reply) -> int:
+	if not reply.ok() or not reply.data is Dictionary or reply.data.get("currency_code") != "SC":
+		return -1
+	return _wallet_integer(reply.data.get("balance"))
+
+
+func _wallet_integer(balance: Variant) -> int:
+	# JSON decoding represents numbers as floats. The API's PostgreSQL Int is bounded.
+	if not (balance is float or balance is int):
+		return -1
+	var amount: float = float(balance)
+	if not is_finite(amount) or amount < 0.0 or amount > 2147483647.0 or amount != floorf(amount):
+		return -1
+	return int(amount)
 
 
 func _refresh_verified_entitlements() -> void:
@@ -958,6 +980,7 @@ func _on_foreground_changed(active: bool) -> void:
 	if banner_ads != null:
 		banner_ads.on_foreground(active)
 	if active:
+		_refresh_wallet.call_deferred()
 		_recover_pending()
 		if purchase_provider != null and not product_purchase_available():
 			purchase_provider.refresh()

@@ -115,6 +115,7 @@ func _actions() -> void:
 	else:
 		ProgressionWidgets.text(_body, "OS21_ATTEMPT_USED", DesignTokens.BODY, DesignTokens.TEXT_SECONDARY)
 		ProgressionWidgets.action(_body, "OS21_VIEW_LEADERBOARD", _open_leaderboard, true)
+	_body.add_child(QuickHelpSheet.pre_match_button(self))
 	ProgressionWidgets.action(_body, "OS21_PRACTICE", _start_practice)
 	ProgressionWidgets.action(_body, "OS19_LOCAL_CHALLENGES", SceneRouter.progression.bind(&"daily"))
 

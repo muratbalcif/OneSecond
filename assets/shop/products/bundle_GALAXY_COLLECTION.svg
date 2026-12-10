@@ -1,9 +1,74 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="0 0 96 96" data-asset-id="bundle_GALAXY_COLLECTION">
-<rect x='2' y='2' width='92' height='92' rx='16' fill='#131127' stroke='#B39CFF' stroke-width='3'/><g transform='translate(6 6) scale(0.42)'><svg width='96' height='96' viewBox='0 0 96 96'><rect x='4' y='4' width='88' height='88' rx='16' fill='#131127'/>
+<svg xmlns='http://www.w3.org/2000/svg' width='96' height='96' viewBox='0 0 96 96' data-asset-id='bundle_GALAXY_COLLECTION'>
+<defs><radialGradient id='bundle_GALAXY_COLLECTION_g1' cx='0.5' cy='0.3' r='0.8'><stop offset='0' stop-color='#3F296F' stop-opacity='1.0'/><stop offset='1' stop-color='#07081A' stop-opacity='1.0'/></radialGradient><linearGradient id='bundle_GALAXY_COLLECTION_g2' x1='0' y1='0' x2='1' y2='1'><stop offset='0' stop-color='#AE8DF9'/><stop offset='1' stop-color='#5FE6FF'/></linearGradient><radialGradient id='bundle_GALAXY_COLLECTION_g3' cx='0.5' cy='0.5' r='0.5'><stop offset='0' stop-color='#8B5CF6' stop-opacity='0.4'/><stop offset='1' stop-color='#8B5CF6' stop-opacity='0'/></radialGradient></defs>
+<rect x='2' y='2' width='92' height='92' rx='18' fill='url(#bundle_GALAXY_COLLECTION_g1)' stroke='url(#bundle_GALAXY_COLLECTION_g2)' stroke-width='3'/>
+<circle cx='48' cy='48' r='44' fill='url(#bundle_GALAXY_COLLECTION_g3)'/>
+<rect x='8' y='8' width='38' height='38' rx='9' fill='#0B0D22' stroke='#A27DF8' stroke-opacity='0.6' stroke-width='1.2'/>
+<g transform='translate(10 10) scale(0.354)'><svg width='96' height='96' viewBox='0 0 96 96'>
+<rect x='4' y='4' width='88' height='88' rx='16' fill='#131127'/>
 <rect x='10' y='12' width='76' height='58' rx='10' fill='#211D3C' stroke='#F6F7FB' stroke-opacity='.25' stroke-width='1'/>
 <rect x='14' y='16' width='68' height='7' rx='3.5' fill='#131127' opacity='.55'/>
 <rect x='14' y='16' width='46' height='7' rx='3.5' fill='#B39CFF'/>
 <circle cx='32' cy='36' r='2' fill='#F6F7FB'/><circle cx='58' cy='30' r='1.5' fill='#F6F7FB'/><circle cx='66' cy='48' r='2' fill='#F6F7FB'/><circle cx='48' cy='44' r='10' fill='#B39CFF' opacity='.35'/>
 <rect x='16' y='58' width='26' height='10' rx='5' fill='#74C8FF' opacity='.9'/>
-<rect x='54' y='58' width='26' height='10' rx='5' fill='#B39CFF' opacity='.95'/></svg></g><g transform='translate(50 6) scale(0.42)'><svg width='96' height='96' viewBox='0 0 96 96'><rect x='6' y='6' width='84' height='84' rx='20' fill='#202231'/><circle cx='48' cy='48' r='27' fill='#141521'/><circle cx='48' cy='48' r='20' fill='#79E8B0'/><circle cx='40' cy='42' r='3' fill='#141521' opacity='.35'/><circle cx='58' cy='44' r='2' fill='#141521' opacity='.35'/><circle cx='30' cy='30' r='1.5' fill='#F6F7FB'/><circle cx='66' cy='28' r='1.5' fill='#F6F7FB'/></svg></g><g transform='translate(6 50) scale(0.42)'><svg width='96' height='96' viewBox='0 0 96 96'><rect x='4' y='4' width='88' height='88' rx='18' fill='#171923'/><circle cx='55' cy='49' r='1.2' fill='#63D6C2' opacity='0.35'/><circle cx='66' cy='58' r='2.2' fill='#63D6C2' opacity='0.5'/><circle cx='23' cy='67' r='3.2' fill='#63D6C2' opacity='0.6499999999999999'/><circle cx='34' cy='76' r='1.2' fill='#63D6C2' opacity='0.7999999999999999'/><circle cx='45' cy='27' r='2.2' fill='#63D6C2' opacity='0.35'/><circle cx='56' cy='36' r='3.2' fill='#63D6C2' opacity='0.5'/><circle cx='67' cy='45' r='1.2' fill='#63D6C2' opacity='0.6499999999999999'/><circle cx='24' cy='54' r='2.2' fill='#63D6C2' opacity='0.7999999999999999'/><circle cx='35' cy='63' r='3.2' fill='#63D6C2' opacity='0.35'/><circle cx='46' cy='72' r='1.2' fill='#63D6C2' opacity='0.5'/><circle cx='57' cy='23' r='2.2' fill='#63D6C2' opacity='0.6499999999999999'/><circle cx='68' cy='32' r='3.2' fill='#63D6C2' opacity='0.7999999999999999'/><circle cx='25' cy='41' r='1.2' fill='#63D6C2' opacity='0.35'/><circle cx='36' cy='50' r='2.2' fill='#63D6C2' opacity='0.5'/></svg></g><g transform='translate(50 50) scale(0.42)'><svg width='96' height='96' viewBox='0 0 96 96'><circle cx='48' cy='48' r='45' fill='#202231'/><circle cx='48' cy='50' r='28' fill='#F6F7FB' opacity='.9'/><rect x='30' y='40' width='36' height='22' rx='8' fill='#141521' opacity='.75'/><circle cx='48' cy='50' r='18' fill='none' stroke='#80C5FF' stroke-width='4'/><circle cx='40' cy='50' r='4' fill='#141521'/><circle cx='56' cy='50' r='4' fill='#141521'/><path d='M42 60 Q48 65 54 60' fill='none' stroke='#141521' stroke-width='2.5' stroke-linecap='round'/></svg></g>
+<rect x='54' y='58' width='26' height='10' rx='5' fill='#B39CFF' opacity='.95'/>
+</svg>
+</g>
+<rect x='50' y='8' width='38' height='38' rx='9' fill='#0B0D22' stroke='#A27DF8' stroke-opacity='0.6' stroke-width='1.2'/>
+<g transform='translate(52 10) scale(0.354)'><svg width='96' height='96' viewBox='0 0 96 96'>
+<rect x='6' y='6' width='84' height='84' rx='20' fill='#202231'/><circle cx='48' cy='48' r='27' fill='#141521'/><circle cx='48' cy='48' r='20' fill='#79E8B0'/><circle cx='40' cy='42' r='3' fill='#141521' opacity='.35'/><circle cx='58' cy='44' r='2' fill='#141521' opacity='.35'/><circle cx='30' cy='30' r='1.5' fill='#F6F7FB'/><circle cx='66' cy='28' r='1.5' fill='#F6F7FB'/>
+</svg>
+</g>
+<rect x='8' y='50' width='38' height='38' rx='9' fill='#0B0D22' stroke='#A27DF8' stroke-opacity='0.6' stroke-width='1.2'/>
+<g transform='translate(10 52) scale(0.354)'><svg width='96' height='96' viewBox='0 0 96 96'>
+<defs><radialGradient id='effect_galaxy_dust_g1' cx='0.5' cy='0.45' r='0.7'><stop offset='0' stop-color='#20244A' stop-opacity='1.0'/><stop offset='1' stop-color='#0A0C1E' stop-opacity='1.0'/></radialGradient><radialGradient id='effect_galaxy_dust_g2' cx='0.5' cy='0.5' r='0.5'><stop offset='0' stop-color='#A879FF' stop-opacity='0.45'/><stop offset='1' stop-color='#A879FF' stop-opacity='0'/></radialGradient></defs>
+<rect x='3' y='3' width='90' height='90' rx='20' fill='url(#effect_galaxy_dust_g1)' stroke='#AAB4CC' stroke-opacity='0.8' stroke-width='2'/>
+<circle cx='48' cy='48' r='40' fill='url(#effect_galaxy_dust_g2)'/>
+<circle cx='48' cy='48' r='16' fill='none' stroke='#A879FF' stroke-width='4'/>
+<path d='M41 48 L46 53 L56 42' stroke='#FFFFFF' stroke-width='4' fill='none' stroke-linecap='round' stroke-linejoin='round'/>
+<circle cx='77.3' cy='54.2' r='5' fill='#A879FF' opacity='0.25'/>
+<circle cx='77.3' cy='54.2' r='1.6' fill='#CBAFFF'/>
+<circle cx='70.8' cy='73.3' r='5' fill='#A879FF' opacity='0.25'/>
+<circle cx='70.8' cy='73.3' r='2.6' fill='#CBAFFF'/>
+<circle cx='52.0' cy='85.8' r='5' fill='#A879FF' opacity='0.25'/>
+<circle cx='52.0' cy='85.8' r='3.6' fill='#CBAFFF'/>
+<circle cx='33.0' cy='74.0' r='5' fill='#A879FF' opacity='0.25'/>
+<circle cx='33.0' cy='74.0' r='1.6' fill='#CBAFFF'/>
+<circle cx='16.9' cy='61.8' r='5' fill='#A879FF' opacity='0.25'/>
+<circle cx='16.9' cy='61.8' r='2.6' fill='#CBAFFF'/>
+<circle cx='10.8' cy='40.1' r='5' fill='#A879FF' opacity='0.25'/>
+<circle cx='10.8' cy='40.1' r='3.6' fill='#CBAFFF'/>
+<circle cx='27.9' cy='25.7' r='5' fill='#A879FF' opacity='0.25'/>
+<circle cx='27.9' cy='25.7' r='1.6' fill='#CBAFFF'/>
+<circle cx='44.4' cy='14.2' r='5' fill='#A879FF' opacity='0.25'/>
+<circle cx='44.4' cy='14.2' r='2.6' fill='#CBAFFF'/>
+<circle cx='67.0' cy='15.1' r='5' fill='#A879FF' opacity='0.25'/>
+<circle cx='67.0' cy='15.1' r='3.6' fill='#CBAFFF'/>
+<circle cx='75.4' cy='35.8' r='5' fill='#A879FF' opacity='0.25'/>
+<circle cx='75.4' cy='35.8' r='1.6' fill='#CBAFFF'/>
+</svg>
+</g>
+<rect x='50' y='50' width='38' height='38' rx='9' fill='#0B0D22' stroke='#A27DF8' stroke-opacity='0.6' stroke-width='1.2'/>
+<g transform='translate(52 52) scale(0.354)'><svg width='96' height='96' viewBox='0 0 96 96'>
+<defs><radialGradient id='avatar_astronaut_g1' cx='0.5' cy='0.32' r='0.7'><stop offset='0' stop-color='#344E96' stop-opacity='1.0'/><stop offset='1' stop-color='#081027' stop-opacity='1.0'/></radialGradient><radialGradient id='avatar_astronaut_g2' cx='0.5' cy='0.5' r='0.5'><stop offset='0' stop-color='#4B61A1' stop-opacity='0.5'/><stop offset='1' stop-color='#4B61A1' stop-opacity='0'/></radialGradient><linearGradient id='avatar_astronaut_g3' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='#F1F5FF'/><stop offset='1' stop-color='#A9B4CF'/></linearGradient><linearGradient id='avatar_astronaut_g4' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='#FFFFFF'/><stop offset='1' stop-color='#AEB8D2'/></linearGradient><linearGradient id='avatar_astronaut_g5' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='#1B2B6B'/><stop offset='1' stop-color='#050A24'/></linearGradient><linearGradient id='avatar_astronaut_g6' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='#FF9AA8'/><stop offset='1' stop-color='#E0445E'/></linearGradient><radialGradient id='avatar_astronaut_g7' cx='0.5' cy='0.5' r='0.5'><stop offset='0' stop-color='#FF6F91' stop-opacity='0.5'/><stop offset='1' stop-color='#FF6F91' stop-opacity='0'/></radialGradient><linearGradient id='avatar_astronaut_g8' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='#FDDC87'/><stop offset='1' stop-color='#BC8F1B'/></linearGradient></defs>
+<circle cx='48' cy='48' r='46' fill='url(#avatar_astronaut_g1)'/>
+<circle cx='48' cy='40' r='34' fill='url(#avatar_astronaut_g2)'/>
+<path d='M20 21.8 Q20.396 23.604 22.2 24 Q20.396 24.396 20 26.2 Q19.604 24.396 17.8 24 Q19.604 23.604 20 21.8Z' fill='#FFFFFF' opacity='0.7'/>
+<path d='M76 28.4 Q76.288 29.712 77.6 30 Q76.288 30.288 76 31.6 Q75.712 30.288 74.4 30 Q75.712 29.712 76 28.4Z' fill='#FFFFFF' opacity='0.5'/>
+<path d='M72 70.2 Q72.324 71.676 73.8 72 Q72.324 72.324 72 73.8 Q71.676 72.324 70.2 72 Q71.676 71.676 72 70.2Z' fill='#FFFFFF' opacity='0.7'/>
+<path d='M22 64.7 Q22.234 65.766 23.3 66 Q22.234 66.234 22 67.3 Q21.766 66.234 20.7 66 Q21.766 65.766 22 64.7Z' fill='#FFFFFF' opacity='0.5'/>
+<rect x='28' y='66' width='40' height='18' rx='8' fill='url(#avatar_astronaut_g3)'/>
+<circle cx='48' cy='48' r='27' fill='url(#avatar_astronaut_g4)'/>
+<rect x='29' y='35' width='38' height='28' rx='14' fill='url(#avatar_astronaut_g5)'/>
+<path d='M33 44 Q40 37 52 38' stroke='#8FD3FF' stroke-width='3' fill='none' stroke-linecap='round' opacity='0.8'/>
+<circle cx='60' cy='55' r='2' fill='#8FD3FF' opacity='0.7'/>
+<circle cx='71' cy='44' r='4' fill='url(#avatar_astronaut_g6)'/>
+<circle cx='71' cy='44' r='7' fill='url(#avatar_astronaut_g7)'/>
+<ellipse cx='48' cy='84' rx='22' ry='3.5' fill='#000000' opacity='0.25'/>
+<circle cx='48' cy='48' r='45' fill='none' stroke='url(#avatar_astronaut_g8)' stroke-width='3'/>
+<circle cx='48' cy='48' r='42.6' fill='none' stroke='#FFFFFF' stroke-opacity='0.12' stroke-width='1.2'/>
+<path d='M80 11 Q80.9 15.1 85 16 Q80.9 16.9 80 21 Q79.1 16.9 75 16 Q79.1 15.1 80 11Z' fill='#FDDF92' opacity='0.95'/>
+<path d='M14 74.5 Q14.63 77.37 17.5 78 Q14.63 78.63 14 81.5 Q13.37 78.63 10.5 78 Q13.37 77.37 14 74.5Z' fill='#FDDF92' opacity='0.95'/>
+</svg>
+</g>
+<path d='M14 9 Q14.9 13.1 19 14 Q14.9 14.9 14 19 Q13.1 14.9 9 14 Q13.1 13.1 14 9Z' fill='#FFFFFF' opacity='0.95'/>
 </svg>

@@ -267,7 +267,7 @@ func _zen() -> void:
 		"Zen honors a requested category and fixed practice level")
 	_release(game)
 	game = _create(RunConfiguration.new(1000, false, false, false, &"zen", &"shape", 1),
-		[&"tap_target", &"smallest_shape"])
+		[&"tap_target", &"shadow_match"])
 	_check.call(game.session.phase == GameState.Phase.GAME_OVER and not is_instance_valid(game.round.mini_game),
 		"Zen rejects a category and practice level with no eligible challenge")
 	_release(game)

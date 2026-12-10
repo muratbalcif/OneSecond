@@ -1,4 +1,6 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Optional } from '@nestjs/common';
+import { LiveConfigService } from './live-config.service';
+import { economyPolicy } from './live-config';
 import { Prisma } from '@prisma/client';
 import { activeSuspension } from '../auth/suspension';
 import { ApiError } from '../common/http';
@@ -30,7 +32,10 @@ export type PlayerSection = typeof PLAYER_SECTIONS[number];
 
 @Injectable()
 export class AdminPlayersService {
-  constructor(private readonly db: PrismaService, private readonly config: Config, private readonly audit: AdminAuditService) {}
+  constructor(
+    private readonly db: PrismaService, private readonly config: Config, private readonly audit: AdminAuditService,
+    @Optional() private readonly live?: LiveConfigService,
+  ) {}
 
   async search(actor: AdminActor, query: PlayerSearch) {
     const take = Math.min(100, Math.max(1, query.limit ?? 25));
@@ -292,13 +297,14 @@ export class AdminPlayersService {
   async adjustWallet(actor: AdminActor, playerId: string, input: { amount: number; reason: string; kind: 'GRANT' | 'CORRECTION'; reference?: string }, idempotencyKey: string) {
     const id = this.uuid(playerId);
     const amount = input.amount;
-    if (!Number.isInteger(amount) || amount === 0 || Math.abs(amount) > this.config.adminMaxGrantSc) {
-      throw new ApiError(400, 'INVALID_AMOUNT', `Amount must be a non-zero integer up to ${this.config.adminMaxGrantSc}.`);
+    const limits = economyPolicy(this.live?.current('economy').payload ?? {}, this.config).admin_limits;
+    if (!Number.isInteger(amount) || amount === 0 || Math.abs(amount) > limits.max_grant_sc) {
+      throw new ApiError(400, 'INVALID_AMOUNT', `Amount must be a non-zero integer up to ${limits.max_grant_sc}.`);
     }
     if (input.kind === 'GRANT' && amount < 0) throw new ApiError(400, 'INVALID_AMOUNT', 'Grants are positive; use a correction to remove SC.');
     if (input.kind === 'CORRECTION' && !can(actor.role, 'economy.correct')) throw new ApiError(403, 'ADMIN_PERMISSION_DENIED', 'Corrections need economy.correct.');
-    if (Math.abs(amount) > this.config.adminLargeGrantSc && !can(actor.role, 'economy.grant.large')) {
-      throw new ApiError(403, 'ADMIN_PERMISSION_DENIED', `Amounts above ${this.config.adminLargeGrantSc} SC need economy.grant.large.`);
+    if (Math.abs(amount) > limits.large_grant_sc && !can(actor.role, 'economy.grant.large')) {
+      throw new ApiError(403, 'ADMIN_PERMISSION_DENIED', `Amounts above ${limits.large_grant_sc} SC need economy.grant.large.`);
     }
     const ledgerId = `admin:${actor.keyId}:${idempotencyKey}`.slice(0, 180);
     return this.db.$transaction(async (tx) => {

@@ -1,3 +1,15 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="0 0 96 96" data-asset-id="frame_platinum">
-<circle cx='48' cy='48' r='22' fill='#2A2E3F'/><rect x='18' y='18' width='60' height='60' rx='18' fill='none' stroke='#FF8BA0' stroke-width='4'/>
+<svg xmlns='http://www.w3.org/2000/svg' width='96' height='96' viewBox='0 0 96 96' data-asset-id='frame_platinum'>
+<defs><linearGradient id='frame_platinum_g1' x1='0' y1='0' x2='1' y2='1'><stop offset='0' stop-color='#F4F6FB'/><stop offset='0.5' stop-color='#E6ECF7'/><stop offset='1' stop-color='#9699A1'/></linearGradient><linearGradient id='frame_platinum_g2' x1='0' y1='0' x2='1' y2='1'><stop offset='0' stop-color='#EEF2F9'/><stop offset='1' stop-color='#73767C'/></linearGradient><linearGradient id='frame_platinum_g3' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='#9AEEF4'/><stop offset='1' stop-color='#2BB1BA'/></linearGradient><linearGradient id='frame_platinum_g4' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='#9AEEF4'/><stop offset='1' stop-color='#2BB1BA'/></linearGradient><linearGradient id='frame_platinum_g5' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='#9AEEF4'/><stop offset='1' stop-color='#2BB1BA'/></linearGradient><linearGradient id='frame_platinum_g6' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='#9AEEF4'/><stop offset='1' stop-color='#2BB1BA'/></linearGradient><linearGradient id='frame_platinum_g7' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='#9AEEF4'/><stop offset='1' stop-color='#2BB1BA'/></linearGradient><linearGradient id='frame_platinum_g8' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='#9AEEF4'/><stop offset='1' stop-color='#2BB1BA'/></linearGradient></defs>
+<circle cx='48' cy='48' r='42' fill='none' stroke='url(#frame_platinum_g1)' stroke-width='6.5'/>
+<circle cx='48' cy='48' r='39.35' fill='none' stroke='#000000' stroke-opacity='0.35' stroke-width='1.2'/>
+<circle cx='48' cy='48' r='44.65' fill='none' stroke='#FFFFFF' stroke-opacity='0.35' stroke-width='1'/>
+<circle cx='48' cy='48' r='36.5' fill='none' stroke='url(#frame_platinum_g2)' stroke-width='2'/>
+<circle cx='48' cy='48' r='36.1' fill='none' stroke='#000000' stroke-opacity='0.35' stroke-width='1.2'/>
+<circle cx='48' cy='48' r='36.9' fill='none' stroke='#FFFFFF' stroke-opacity='0.35' stroke-width='1'/>
+<polygon points='48.0,1.6 52.4,6.0 48.0,10.4 43.6,6.0' fill='url(#frame_platinum_g3)' stroke='#FFFFFF' stroke-opacity='0.6' stroke-width='0.8'/>
+<polygon points='84.4,22.6 88.8,27.0 84.4,31.4 80.0,27.0' fill='url(#frame_platinum_g4)' stroke='#FFFFFF' stroke-opacity='0.6' stroke-width='0.8'/>
+<polygon points='84.4,64.6 88.8,69.0 84.4,73.4 80.0,69.0' fill='url(#frame_platinum_g5)' stroke='#FFFFFF' stroke-opacity='0.6' stroke-width='0.8'/>
+<polygon points='48.0,85.6 52.4,90.0 48.0,94.4 43.6,90.0' fill='url(#frame_platinum_g6)' stroke='#FFFFFF' stroke-opacity='0.6' stroke-width='0.8'/>
+<polygon points='11.6,64.6 16.0,69.0 11.6,73.4 7.2,69.0' fill='url(#frame_platinum_g7)' stroke='#FFFFFF' stroke-opacity='0.6' stroke-width='0.8'/>
+<polygon points='11.6,22.6 16.0,27.0 11.6,31.4 7.2,27.0' fill='url(#frame_platinum_g8)' stroke='#FFFFFF' stroke-opacity='0.6' stroke-width='0.8'/>
 </svg>

@@ -233,7 +233,9 @@ func _rematch() -> void:
 	if _busy:
 		return
 	_busy = true
-	var ticket: RankedTicket = await UI.open_battle(str(result["difficulty"]), api)
+	# A rematch keeps the same bot and match setup.
+	var rules: Dictionary = MatchRules.parse(result.get("rules"))
+	var ticket: RankedTicket = await UI.open_battle(str(result["difficulty"]), api, rules)
 	if is_inside_tree():
 		_busy = false
 		SceneRouter.ai_match(ticket)

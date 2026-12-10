@@ -1,3 +1,28 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="0 0 96 96" data-asset-id="avatar_rabbit">
-<circle cx='48' cy='48' r='45' fill='#202231'/><ellipse cx='38' cy='26' rx='8' ry='18' fill='#FFD66B'/><ellipse cx='58' cy='26' rx='8' ry='18' fill='#FFD66B'/><circle cx='48' cy='56' r='22' fill='#FFD66B'/><circle cx='40' cy='50' r='4' fill='#141521'/><circle cx='56' cy='50' r='4' fill='#141521'/><path d='M42 60 Q48 65 54 60' fill='none' stroke='#141521' stroke-width='2.5' stroke-linecap='round'/>
+<svg xmlns='http://www.w3.org/2000/svg' width='96' height='96' viewBox='0 0 96 96' data-asset-id='avatar_rabbit'>
+<defs><radialGradient id='avatar_rabbit_g1' cx='0.5' cy='0.32' r='0.7'><stop offset='0' stop-color='#A72E5F' stop-opacity='1.0'/><stop offset='1' stop-color='#2C0616' stop-opacity='1.0'/></radialGradient><radialGradient id='avatar_rabbit_g2' cx='0.5' cy='0.5' r='0.5'><stop offset='0' stop-color='#B14571' stop-opacity='0.5'/><stop offset='1' stop-color='#B14571' stop-opacity='0'/></radialGradient><linearGradient id='avatar_rabbit_g3' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='#FFFFFF'/><stop offset='1' stop-color='#E7DDF0'/></linearGradient><linearGradient id='avatar_rabbit_g4' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='#FFFFFF'/><stop offset='1' stop-color='#E7DDF0'/></linearGradient><linearGradient id='avatar_rabbit_g5' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='#FFFFFF'/><stop offset='1' stop-color='#CCCCCC'/></linearGradient><linearGradient id='avatar_rabbit_g6' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='#FDDC87'/><stop offset='1' stop-color='#BC8F1B'/></linearGradient></defs>
+<circle cx='48' cy='48' r='46' fill='url(#avatar_rabbit_g1)'/>
+<circle cx='48' cy='40' r='34' fill='url(#avatar_rabbit_g2)'/>
+<path d='M20 21.8 Q20.396 23.604 22.2 24 Q20.396 24.396 20 26.2 Q19.604 24.396 17.8 24 Q19.604 23.604 20 21.8Z' fill='#FFFFFF' opacity='0.7'/>
+<path d='M76 28.4 Q76.288 29.712 77.6 30 Q76.288 30.288 76 31.6 Q75.712 30.288 74.4 30 Q75.712 29.712 76 28.4Z' fill='#FFFFFF' opacity='0.5'/>
+<path d='M72 70.2 Q72.324 71.676 73.8 72 Q72.324 72.324 72 73.8 Q71.676 72.324 70.2 72 Q71.676 71.676 72 70.2Z' fill='#FFFFFF' opacity='0.7'/>
+<path d='M22 64.7 Q22.234 65.766 23.3 66 Q22.234 66.234 22 67.3 Q21.766 66.234 20.7 66 Q21.766 65.766 22 64.7Z' fill='#FFFFFF' opacity='0.5'/>
+<ellipse cx='38' cy='26' rx='7' ry='18' transform='rotate(-10 38 30)' fill='url(#avatar_rabbit_g3)'/>
+<ellipse cx='38' cy='27' rx='3.5' ry='13' transform='rotate(-10 38 30)' fill='#FF9CC2'/>
+<ellipse cx='58' cy='26' rx='7' ry='18' transform='rotate(10 58 30)' fill='url(#avatar_rabbit_g4)'/>
+<ellipse cx='58' cy='27' rx='3.5' ry='13' transform='rotate(10 58 30)' fill='#FF9CC2'/>
+<ellipse cx='48' cy='58' rx='21' ry='19' fill='url(#avatar_rabbit_g5)'/>
+<ellipse cx='40.65' cy='48.5' rx='7.98' ry='4.18' fill='#FFFFFF' opacity='0.22'/>
+<path d='M45.5 60 L50.5 60 L48 63Z' fill='#FF6F91'/>
+<rect x='45' y='65' width='6' height='5' rx='1.5' fill='#FFFFFF' stroke='#D7CDE5'/>
+<ellipse cx='40' cy='54' rx='4.2' ry='4.83' fill='#141521'/>
+<circle cx='41.47' cy='52.32' r='1.596' fill='#FFFFFF'/>
+<ellipse cx='56' cy='54' rx='4.2' ry='4.83' fill='#141521'/>
+<circle cx='57.47' cy='52.32' r='1.596' fill='#FFFFFF'/>
+<ellipse cx='34' cy='61' rx='4' ry='2.4' fill='#FF6F91' opacity='0.45'/>
+<ellipse cx='62' cy='61' rx='4' ry='2.4' fill='#FF6F91' opacity='0.45'/>
+<ellipse cx='48' cy='84' rx='22' ry='3.5' fill='#000000' opacity='0.25'/>
+<circle cx='48' cy='48' r='45' fill='none' stroke='url(#avatar_rabbit_g6)' stroke-width='3'/>
+<circle cx='48' cy='48' r='42.6' fill='none' stroke='#FFFFFF' stroke-opacity='0.12' stroke-width='1.2'/>
+<path d='M80 11 Q80.9 15.1 85 16 Q80.9 16.9 80 21 Q79.1 16.9 75 16 Q79.1 15.1 80 11Z' fill='#FDDF92' opacity='0.95'/>
+<path d='M14 74.5 Q14.63 77.37 17.5 78 Q14.63 78.63 14 81.5 Q13.37 78.63 10.5 78 Q13.37 77.37 14 74.5Z' fill='#FDDF92' opacity='0.95'/>
 </svg>

@@ -72,6 +72,8 @@ func _prepare_added(id: int) -> void:
 func _prepare_scrolling(node: Node) -> void:
 	if node is ScrollContainer:
 		var scroll := node as ScrollContainer
+		# Small finger jitter on a tap must not start a scroll.
+		scroll.scroll_deadzone = ArenaPremiumTheme.px(10)
 		if scroll.vertical_scroll_mode == ScrollContainer.SCROLL_MODE_AUTO:
 			scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
 		if scroll.horizontal_scroll_mode == ScrollContainer.SCROLL_MODE_AUTO:

@@ -422,8 +422,9 @@ func _matchmaking() -> void:
 		and _text(screen, "Elapsed").begins_with("0:0"), "searching: avatar, animated VS, placeholder, timer, cancel, play AI")
 	_check.call(fake.count("POST /matchmaking/tickets") == 1 and str(fake.bodies[1].get("idempotency_key", "")).length() >= 8
 		and screen.find_child("SearchingCard", true, false).find_children("*", "Label", true, false).all(
-			func(item: Label) -> bool: return item.name == "Elapsed" or not RegEx.create_from_string("\\d").search(TranslationServer.translate(item.text))),
-		"one idempotent ticket, and no fake player counts")
+			func(item: Label) -> bool: return item.name in ["Elapsed", "MatchRules"] or not RegEx.create_from_string("\\d").search(TranslationServer.translate(item.text)))
+		and fake.bodies[1].get("rules") == MatchRules.make(),
+		"one idempotent ticket with the match setup, and no fake player counts")
 	screen.call("apply_ticket", {"id": "t1", "state": "SEARCHING", "elapsed_ms": 15200, "fallback_offered": true})
 	await _frames(1)
 	_check.call(screen.get("view") == &"timeout" and _text(screen, "StateTitle") == "OS37_NO_OPPONENT"

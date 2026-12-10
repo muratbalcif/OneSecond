@@ -264,7 +264,7 @@ func _find_button() -> Control:
 	if glyph != null:
 		glyph.texture = T.texture("ic_search")
 	var quick_on: bool = OnlineService.enabled("FEATURE_QUICK_MATCH")
-	button.pressed.connect(SceneRouter.matchmaking if quick_on else _set_status.bind("OS37_QUICK_MATCH_COMING"))
+	button.pressed.connect(SceneRouter.quick_match.bind(self) if quick_on else _set_status.bind("OS37_QUICK_MATCH_COMING"))
 	box.add_child(button)
 	if quick_on and OnlineService.enabled("FEATURE_AI_MATCHMAKING_FALLBACK"):
 		var hint: Label = T.label(self, "DU_AI_FALLBACK_HINT", 13.0, T.GM_TEXT_SECONDARY)
@@ -478,6 +478,12 @@ func _duel_card(item: Dictionary, tab: int) -> void:
 	score.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	ArcadeTypography.use_tabular(score)
 	row.add_child(score)
+	var rules: Dictionary = MatchRules.parse(item.get("rules"))
+	if not rules.is_empty():
+		var rules_label: Label = T.label(card, MatchRules.summary(rules), 12.0, T.GM_CYAN, 0.6)
+		rules_label.name = "MatchRules"
+		rules_label.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+		column.add_child(rules_label)
 	if tab == ACTIVE_TAB and not str(item.get("play_expires_at", item.get("expires_at", ""))).is_empty():
 		var info: Label = T.label(card, tr("OS23_ROUNDS_LEFT") % [
 			int(item.get("rounds", 10)), _remain(str(item.get("play_expires_at", item.get("expires_at", "")))),
@@ -499,6 +505,7 @@ func _duel_card(item: Dictionary, tab: int) -> void:
 		return
 	if tab == ACTIVE_TAB and bool(item.get("can_start", false)):
 		_small(actions, "OS23_VIEW", false, _open_duel.bind(id))
+		column.add_child(QuickHelpSheet.pre_match_button(self))
 		_small(actions, "OS23_PLAY_NOW", true, _start_duel.bind(id))
 	else:
 		_small(actions, "OS23_VIEW", false, _open_duel.bind(id))
@@ -606,16 +613,21 @@ func render_friends(items: Array) -> void:
 		lines.add_child(friend_name)
 		lines.add_child(T.label(card, tr("OS22_LEVEL") % int(item.get("level", 1)), 12.0, T.GM_TEXT_SECONDARY))
 		if not player_id.is_empty():
-			_small(row, "OS23_CHALLENGE", true, _invite.bind(player_id))
+			_small(row, "OS23_CHALLENGE", true, _choose_rules.bind(player_id, _name(item)))
 		shown += 1
 	if shown == 0:
 		_notice("OS22_EMPTY_FRIENDS", "", Callable())
 
 
-func _invite(player_id: String) -> void:
+## Select Friend -> Match Setup -> Send Invitation.
+func _choose_rules(player_id: String, friend_name: String) -> void:
+	MatchSetupSheet.present(self, MatchSetupSheet.Kind.DUEL, friend_name).confirmed.connect(_invite.bind(player_id))
+
+
+func _invite(rules: Dictionary, player_id: String) -> void:
 	var generation: int = _generation
 	var reply: OnlineHttp.Reply = await OnlineService.call_api("/duels/invite", HTTPClient.METHOD_POST, {
-		"player_id": player_id,
+		"player_id": player_id, "rules": rules,
 	})
 	if generation != _generation:
 		return

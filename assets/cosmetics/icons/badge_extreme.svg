@@ -1,3 +1,13 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="0 0 96 96" data-asset-id="badge_extreme">
-<rect x='6' y='6' width='84' height='84' rx='22' fill='#202231'/><polygon points='48,14 70,70 26,70' fill='none' stroke='#79E8B0' stroke-width='4'/><line x1='48' y1='32' x2='48' y2='56' stroke='#79E8B0' stroke-width='4'/>
+<svg xmlns='http://www.w3.org/2000/svg' width='96' height='96' viewBox='0 0 96 96' data-asset-id='badge_extreme'>
+<defs><radialGradient id='badge_extreme_g1' cx='0.5' cy='0.5' r='0.5'><stop offset='0' stop-color='#FF4D6D' stop-opacity='0.35'/><stop offset='1' stop-color='#FF4D6D' stop-opacity='0'/></radialGradient><linearGradient id='badge_extreme_g2' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='#FF5F7C'/><stop offset='1' stop-color='#8C2A3C'/></linearGradient><linearGradient id='badge_extreme_g3' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='#FF5F7C'/><stop offset='1' stop-color='#8C2A3C'/></linearGradient><linearGradient id='badge_extreme_g4' x1='0' y1='0' x2='1' y2='1'><stop offset='0' stop-color='#D4DAE6'/><stop offset='0.5' stop-color='#AAB4CC'/><stop offset='1' stop-color='#6E7585'/></linearGradient><linearGradient id='badge_extreme_g5' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='#FF6883'/><stop offset='1' stop-color='#732331'/></linearGradient><radialGradient id='badge_extreme_g6' cx='0.5' cy='0.5' r='0.5'><stop offset='0' stop-color='#FFA6B6' stop-opacity='0.5'/><stop offset='1' stop-color='#FFA6B6' stop-opacity='0'/></radialGradient></defs>
+<circle cx='48' cy='44' r='46' fill='url(#badge_extreme_g1)'/>
+<path d='M42 62 L30 92 L37 86 L42 93 L52 64Z' fill='url(#badge_extreme_g2)'/>
+<path d='M54 62 L66 92 L59 86 L54 93 L44 64Z' fill='url(#badge_extreme_g3)'/>
+<polygon points='48.0,10.0 77.4,27.0 77.4,61.0 48.0,78.0 18.6,61.0 18.6,27.0' fill='url(#badge_extreme_g4)' stroke-linejoin='round'/>
+<polygon points='48.0,17.0 71.4,30.5 71.4,57.5 48.0,71.0 24.6,57.5 24.6,30.5' fill='url(#badge_extreme_g5)'/>
+<polygon points='48.0,17.0 71.4,30.5 71.4,57.5 48.0,71.0 24.6,57.5 24.6,30.5' fill='none' stroke='#000000' stroke-opacity='0.3' stroke-width='1.5'/>
+<circle cx='48' cy='44' r='20' fill='url(#badge_extreme_g6)'/>
+<path d='M48 31 C59.7 41.4 58.4 57 48 57 C37.6 57 36.3 44 44.1 40.1 C45.4 44 48 44 48 31Z' fill='#FFFFFF'/>
+<path d='M30 26 Q48 14 66 26' stroke='#FFFFFF' stroke-opacity='0.35' stroke-width='2.5' fill='none' stroke-linecap='round'/>
+<path d='M74 14 Q74.72 17.28 78 18 Q74.72 18.72 74 22 Q73.28 18.72 70 18 Q73.28 17.28 74 14Z' fill='#FFFFFF' opacity='0.95'/>
 </svg>

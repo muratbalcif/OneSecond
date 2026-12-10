@@ -292,11 +292,19 @@ func select(difficulty: String) -> void:
 func start_battle() -> void:
 	if _starting:
 		return
+	var sheet := MatchSetupSheet.present(self, MatchSetupSheet.Kind.AI_BATTLE, UI.bot_name(selected))
+	sheet.confirmed.connect(_start_with_rules)
+
+
+## Select Bot -> Match Setup -> Start Match.
+func _start_with_rules(rules: Dictionary) -> void:
+	if _starting:
+		return
 	_starting = true
 	var difficulty: String = selected
 	if OnlineService.enabled("FEATURE_AI_BATTLE") and not OnlineService.player.is_empty():
 		_show_status("OS37_PREPARING")
-	var ticket: RankedTicket = await UI.open_battle(difficulty, api)
+	var ticket: RankedTicket = await UI.open_battle(difficulty, api, rules)
 	if not is_inside_tree():
 		return
 	store.data["last_difficulty"] = difficulty

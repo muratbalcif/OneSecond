@@ -1,13 +1,15 @@
 import { createHash } from 'node:crypto';
 import {
   RANKED_CATALOG_VERSION, RANKED_ROUND_COUNT, RANKED_SESSION_DURATION_MS,
-  rankedChallenge, validateRankedRound,
+  matchGames, rankedChallenge, validateRankedRound, type MatchRules,
 } from './catalog';
 
 export interface RunConfig {
   mode_id: string;
   season_id?: string;
   managed?: {version:number;games:string[];rounds:number;practice:boolean};
+  /** Duel match setup; absent on duels created before it (legacy catalog rounds). */
+  match?: MatchRules;
   duration_ms: number;
   category_id?: string;
   challenge_id?: string;
@@ -141,7 +143,8 @@ const boundedInteger = (value: unknown, min: number, max: number): value is numb
 export function replay(config: RunConfig, seed: string, rounds: Evidence[], submission: Submission) {
   if (!Array.isArray(rounds) || rounds.length === 0 || rounds.length > MAX_ROUNDS) return null;
   if (isCatalogMode(config)) {
-    return replayCatalog(seed, rounds, submission, config.managed, config.mode_id === 'managed' ? config.duration_ms : undefined);
+    return replayCatalog(seed, rounds, submission, config.managed, config.mode_id === 'managed' ? config.duration_ms : undefined,
+      config.mode_id === 'duel' ? config.match : undefined);
   }
   const fixedLength = ['daily', 'duel'].includes(config.mode_id);
   const failureLimit = config.mode_id === 'survival' ? 3 : 1;
@@ -188,7 +191,8 @@ export function replay(config: RunConfig, seed: string, rounds: Evidence[], subm
   return { score, active, suspicious: false };
 }
 
-function replayCatalog(seed: string, rounds: Evidence[], submission: Submission, managed?: RunConfig["managed"], duration?: number) {
+function replayCatalog(seed: string, rounds: Evidence[], submission: Submission, managed?: RunConfig["managed"], duration?: number,
+  match?: MatchRules) {
   if (rounds.length !== (managed?.rounds ?? RANKED_ROUND_COUNT) || submission.completion_reason !== 'completed'
     || submission.ruleset_version !== RANKED_CATALOG_VERSION) return null;
   let score = 0;
@@ -196,7 +200,9 @@ function replayCatalog(seed: string, rounds: Evidence[], submission: Submission,
   let suspiciousRounds = 0;
   for (const [index, round] of rounds.entries()) {
     if (!round || round.round_id !== index + 1) return null;
-    const checked = validateRankedRound(seed, round, managed?.games, duration);
+    const checked = match
+      ? validateRankedRound(seed, round, matchGames(match), undefined, match.round_duration_ms)
+      : validateRankedRound(seed, round, managed?.games, duration);
     if (!checked.ok) return null;
     if (checked.success) score += 1;
     if (checked.suspicious) suspiciousRounds += 1;

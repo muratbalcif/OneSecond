@@ -5,7 +5,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { parseAdminKeys, sign, signatureMatches, canonical, bodyHash, timestampFresh } = require('../dist/admin/admin-auth');
 const { ROLES, PERMISSIONS, can, permissionsOf } = require('../dist/admin/permissions');
-const { validate, MINIGAME_IDS, MINIGAME_CATALOG, effectiveCatalog, CASUAL_MODES, RUNTIME_FLAGS, DEPLOY_ONLY_FLAGS, withDependents, diff } = require('../dist/admin/live-config');
+const { validate, MINIGAME_IDS, MINIGAME_CATALOG, MINIGAME_MIN_DURATION_MS, MINIGAME_CATALOG_VERSION, effectiveCatalog, CASUAL_MODES, RUNTIME_FLAGS, DEPLOY_ONLY_FLAGS, withDependents, diff } = require('../dist/admin/live-config');
 const { redact, maskEmail, PERMISSION_KEY } = require('../dist/admin/admin-context');
 const controllers = require('../dist/admin/admin.controller');
 const { validateSeasonRules, rulesFor, rewardForLeague, DEFAULT_SEASON_RULES } = require('../dist/seasons/season-config');
@@ -88,7 +88,16 @@ test('MINIGAME_IDS match data/game_rules.tres', () => {
     assert.equal(MINIGAME_CATALOG[id].category, block.match(/^category = &"([a-z]+)"/m)[1], id);
     assert.equal(MINIGAME_CATALOG[id].min_difficulty, Number(block.match(/^minimum_difficulty = (\d+)/m)?.[1] ?? 1), id);
     assert.ok(MINIGAME_CATALOG[id].name.en && MINIGAME_CATALOG[id].name.tr, id);
+    assert.equal(MINIGAME_MIN_DURATION_MS[id] ?? 1000, Number(block.match(/^minimum_duration_ms = (\d+)/m)?.[1] ?? 1000), id);
   }
+});
+
+test('OS45 catalog: metadata is exposed and durations below a game minimum are refused', () => {
+  const row = effectiveCatalog(undefined).find((entry) => entry.id === 'dual_focus');
+  assert.deepEqual([row.min_duration_ms, row.round_durations_ms, row.competitive, row.catalog_version, row.supported_difficulties.length],
+    [3000, [3000, 4000, 5000], false, MINIGAME_CATALOG_VERSION, 4]);
+  assert.ok(validate('minigames', { games: { dual_focus: { round_durations_ms: [1000, 3000] } } }).includes('dual_focus:DURATION_BELOW_MINIMUM'));
+  assert.deepEqual(validate('minigames', { games: { dual_focus: { round_durations_ms: [3000, 5000] } } }), []);
 });
 
 test('effective catalog merges published overrides over registry defaults without widening them', () => {

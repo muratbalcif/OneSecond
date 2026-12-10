@@ -74,11 +74,13 @@ export interface RoundChallenge {
   expression?: string;
 }
 
-export function rankedChallenge(seed: string, roundId: number, games?: readonly string[], durationLimit?: number): RoundChallenge {
+export function rankedChallenge(seed: string, roundId: number, games?: readonly string[], durationLimit?: number,
+  exactDuration?: number): RoundChallenge {
   const order = games ? rankedRoundOrder(seed).filter(id => games.includes(id)) : rankedRoundOrder(seed);
   const microgame_id = order[(roundId - 1) % order.length]!;
   const base = contractFor(microgame_id)!;
-  const contract = durationLimit ? {...base,duration_ms:Math.min(base.duration_ms,durationLimit)} : base;
+  const contract = exactDuration ? {...base,duration_ms:exactDuration}
+    : durationLimit ? {...base,duration_ms:Math.min(base.duration_ms,durationLimit)} : base;
   const digest = catalogSha256(`${seed}:${roundId}:${microgame_id}`);
 
   if (microgame_id === 'tap_target') {
@@ -181,9 +183,9 @@ export function validateRankedRound(
     inputs: { x: number; y: number; at_ms: number }[];
     pause_intervals: { start_ms: number; end_ms: number }[];
   },
-  games?: readonly string[], durationLimit?: number,
+  games?: readonly string[], durationLimit?: number, exactDuration?: number,
 ): { ok: boolean; success: boolean; suspicious: boolean; duration_ms: number } {
-  const challenge = rankedChallenge(seed, round.round_id, games, durationLimit);
+  const challenge = rankedChallenge(seed, round.round_id, games, durationLimit, exactDuration);
   const base = contractFor(challenge.microgame_id);
   const contract = base && {...base,duration_ms:challenge.duration_ms};
   if (!contract || round.microgame_id !== challenge.microgame_id
@@ -288,4 +290,62 @@ export function rankedRulesetPublic() {
       prompt_key: game.prompt_key,
     })),
   };
+}
+
+// -------------------------------------------------------------------------------------------------
+// Match setup rules (Quick Match, AI Battle, friend Duels). Ranked never takes these.
+// -------------------------------------------------------------------------------------------------
+
+export const MATCH_DIFFICULTIES = ['easy', 'normal', 'hard', 'expert'] as const;
+export type MatchDifficulty = (typeof MATCH_DIFFICULTIES)[number];
+export const MATCH_DURATIONS_MS = [1000, 2000, 3000, 4000, 5000] as const;
+export type MatchRules = { difficulty: MatchDifficulty; round_duration_ms: number; rounds: number };
+export const DEFAULT_MATCH_RULES: MatchRules = { difficulty: 'normal', round_duration_ms: 3000, rounds: RANKED_ROUND_COUNT };
+
+/** Shortest round each game is solvable in; mirrors RankedCatalog.COMPATIBILITY in Godot. */
+export const MIN_ROUND_DURATION_MS: Record<string, number> = {
+  tap_target: 1000, dont_tap: 1000, swipe_direction: 2000, color_choice: 2000, odd_shape: 2000,
+  largest_shape: 2000, smallest_shape: 2000, color_conflict: 2000, missing_number: 3000, quick_math: 3000,
+};
+
+/** Every pool keeps tap_target and dont_tap, so a 1 s round always has a playable game. */
+export const MATCH_GAME_POOLS: Record<MatchDifficulty, readonly string[]> = {
+  easy: ['tap_target', 'dont_tap', 'swipe_direction', 'color_choice', 'largest_shape', 'smallest_shape'],
+  normal: RANKED_GAME_IDS,
+  hard: ['tap_target', 'dont_tap', 'swipe_direction', 'odd_shape', 'color_conflict', 'missing_number', 'quick_math'],
+  expert: ['tap_target', 'dont_tap', 'odd_shape', 'color_conflict', 'missing_number', 'quick_math'],
+};
+
+/** Server-validated rules. Missing input means the client predates match setup: null keeps legacy behaviour. */
+export function parseMatchRules(raw: unknown): MatchRules | null {
+  if (raw === undefined || raw === null) return null;
+  const value = raw as Record<string, unknown>;
+  if (typeof raw !== 'object' || Array.isArray(raw)
+    || !(MATCH_DIFFICULTIES as readonly unknown[]).includes(value.difficulty)
+    || !(MATCH_DURATIONS_MS as readonly unknown[]).includes(value.round_duration_ms)
+    || (value.rounds !== undefined && value.rounds !== RANKED_ROUND_COUNT)) {
+    throw new MatchRulesError();
+  }
+  return { difficulty: value.difficulty as MatchDifficulty, round_duration_ms: value.round_duration_ms as number, rounds: RANKED_ROUND_COUNT };
+}
+export class MatchRulesError extends Error {}
+
+export function matchRulesKey(rules: MatchRules | null): string | null {
+  return rules ? `${rules.difficulty}:${rules.round_duration_ms}` : null;
+}
+
+/** Games a match draws from: the difficulty pool, playable inside the round, narrowed by any policy categories. */
+export function matchGames(rules: MatchRules, allowed?: readonly string[]): string[] {
+  const pool = MATCH_GAME_POOLS[rules.difficulty].filter(id => (MIN_ROUND_DURATION_MS[id] ?? Infinity) <= rules.round_duration_ms);
+  const narrowed = allowed ? pool.filter(id => allowed.includes(id)) : pool;
+  return narrowed.length ? narrowed : pool;
+}
+
+export function matchRound(seed: string, roundId: number, rules: MatchRules, allowed?: readonly string[]): RoundChallenge {
+  return rankedChallenge(seed, roundId, matchGames(rules, allowed), undefined, rules.round_duration_ms);
+}
+
+export function rulesFromColumns(difficulty: string | null, roundDurationMs: number | null): MatchRules | null {
+  if (!difficulty || !roundDurationMs) return null;
+  return { difficulty: difficulty as MatchDifficulty, round_duration_ms: roundDurationMs, rounds: RANKED_ROUND_COUNT };
 }

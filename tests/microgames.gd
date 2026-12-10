@@ -17,9 +17,10 @@ const QUICK_IDS: Array[StringName] = [
 	&"follow_the_eyes", &"sort_left_right", &"opposite_color_side", &"stop_the_bar", &"catch_falling",
 	&"word_color_match",
 ]
+const OS45_IDS: Array[StringName] = preload("res://tests/os45_games.gd").IDS
 const LEVELS: Array[int] = [
-	1, 2, 2, 2, 2, 2, 4, 3, 3, 3, 3, 3, 2, 2, 4, 3, 2, 3, 3, 3,
-	3, 2, 3, 3, 3, 3, 3, 4, 2, 5, 2, 2, 3, 2, 3, 3, 2, 3, 3, 3, 2, 3,
+	1, 1, 1, 1, 1, 1, 4, 3, 3, 3, 3, 3, 1, 1, 4, 3, 2, 3, 3, 3,
+	3, 2, 3, 3, 3, 3, 3, 4, 2, 5, 2, 2, 3, 2, 3, 3, 2, 3, 3, 3, 2, 3, 4, 4, 3, 3, 5, 3, 3, 4, 4, 3, 4, 4, 4, 5, 5, 5,
 ]
 const RESOLUTIONS: Array[Vector2i] = [
 	Vector2i(360, 640), Vector2i(390, 844), Vector2i(412, 915), Vector2i(540, 960),
@@ -47,8 +48,8 @@ func run() -> void:
 	var ids: Array[StringName] = []
 	for definition: MiniGameDefinition in registry.definitions:
 		ids.append(definition.id)
-	_check.call(ids.size() == 42 and registry.is_valid() and (IDS + ADVANCED_IDS + CATALOG_IDS + QUICK_IDS).all(ids.has),
-		"exactly forty-two unique games are registered, including the original thirty")
+	_check.call(ids.size() == 58 and registry.is_valid() and (IDS + ADVANCED_IDS + CATALOG_IDS + QUICK_IDS + OS45_IDS).all(ids.has),
+		"exactly fifty-eight unique games are registered, including the original forty-two")
 	_test_difficulty(registry, rules.difficulty.maximum_level)
 
 	_host = Control.new()
@@ -92,7 +93,7 @@ func _test_difficulty(registry: MiniGameRegistry, maximum_level: int) -> void:
 			previous = left.id
 	_check.call(valid, "all levels preserve seeded selection and avoid eligible back-to-back repeats")
 	for definition: MiniGameDefinition in registry.definitions:
-		var index: int = (IDS + ADVANCED_IDS + CATALOG_IDS + QUICK_IDS).find(definition.id)
+		var index: int = (IDS + ADVANCED_IDS + CATALOG_IDS + QUICK_IDS + OS45_IDS).find(definition.id)
 		var expected: MiniGameDefinition.InputType = MiniGameDefinition.InputType.TAP
 		match definition.id:
 			&"swipe_direction", &"reverse_swipe", &"dodge_obstacle", &"follow_the_eyes", &"sort_left_right", \
@@ -332,6 +333,9 @@ func _test_layouts(registry: MiniGameRegistry, rules: GameRules) -> void:
 			for definition: MiniGameDefinition in registry.definitions:
 				var entry := definition.duplicate() as MiniGameDefinition
 				entry.minimum_difficulty = 1
+				# Layout only: let OS45 games with longer minimum durations mount at the screen's 1 s rounds.
+				entry.minimum_duration_ms = 1000
+				entry.requires_color_discrimination = false
 				var single := MiniGameRegistry.new()
 				single.definitions.append(entry)
 				var local_rules := rules.duplicate() as GameRules
@@ -344,6 +348,12 @@ func _test_layouts(registry: MiniGameRegistry, rules: GameRules) -> void:
 				await _runner.get_tree().process_frame
 				await _runner.get_tree().process_frame
 				var game: BaseMiniGame = controller.round.mini_game
+				if game == null:
+					print("LAYOUT_UNMOUNTED ", definition.id)
+					valid = false
+					screen.queue_free()
+					await _runner.get_tree().process_frame
+					continue
 				var bounds := Rect2(Vector2.ZERO, game.size)
 				var pause := screen.get("pause_button") as Control
 				var world_bounds: Rect2 = game.get_global_transform_with_canvas() * bounds

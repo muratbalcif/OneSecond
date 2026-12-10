@@ -1,3 +1,10 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="0 0 96 96" data-asset-id="frame_neon">
-<circle cx='48' cy='48' r='22' fill='#2A2E3F'/><circle cx='48' cy='48' r='34' fill='none' stroke='#B89BFF' stroke-width='5' stroke-dasharray='4 6'/>
+<svg xmlns='http://www.w3.org/2000/svg' width='96' height='96' viewBox='0 0 96 96' data-asset-id='frame_neon'>
+<defs></defs>
+<circle cx='48' cy='48' r='44' fill='none' stroke='#FF4DD8' stroke-width='6' stroke-opacity='0.25'/>
+<circle cx='48' cy='48' r='44' fill='none' stroke='#FF4DD8' stroke-width='3'/>
+<circle cx='48' cy='48' r='39.5' fill='none' stroke='#36DDE8' stroke-width='5.5' stroke-opacity='0.25'/>
+<circle cx='48' cy='48' r='39.5' fill='none' stroke='#36DDE8' stroke-width='2.5'/>
+<circle cx='48.0' cy='4.0' r='3' fill='#FFFFFF'/>
+<circle cx='86.1' cy='70.0' r='3' fill='#FFFFFF'/>
+<circle cx='9.9' cy='70.0' r='3' fill='#FFFFFF'/>
 </svg>

@@ -83,13 +83,13 @@ func _visit_duration_routes(tree: SceneTree, check: Callable) -> void:
 	var duration_row := tree.current_scene.find_child("Row_os31_round_duration", true, false) as Button
 	if duration_row != null:
 		duration_row.pressed.emit()
-	var selector := _selector(tree.current_scene)
-	var option: Button = _button(selector, RoundDuration.label_key(4000)) if selector != null else null
+	await tree.process_frame
+	var option := tree.current_scene.find_child("Option_4000", true, false) as Button
 	if option == null:
 		check.call(false, "duration selector offers 4s")
 		return
 	option.pressed.emit()
-	check.call(selector.selected_ms == 4000 and SaveService.store.round_duration_ms == 4000,
+	check.call(SaveService.store.round_duration_ms == 4000,
 		"selecting the 4s button updates the persisted duration preference")
 	SceneRouter.menu()
 	if not await _wait_scene(tree, MENU):
@@ -108,7 +108,7 @@ func _visit_duration_routes(tree: SceneTree, check: Callable) -> void:
 	SettingsService.set_round_duration(2000)
 	controller._phase_timer.start(0)
 	controller._process(0.0)
-	var meter := tree.current_scene.get("meter") as ProgressBar
+	var meter := tree.current_scene.get("meter") as CircularTimer
 	check.call(controller.configuration.duration_ms == 4000 and controller.round.timer.duration_usec() == 4000000
 		and meter.max_value == 4000.0, "changing preferences cannot alter an active run or its HUD duration")
 	controller.round.mini_game.finish()

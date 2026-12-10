@@ -1,3 +1,21 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="0 0 96 96" data-asset-id="avatar_moon">
-<circle cx='48' cy='48' r='45' fill='#202231'/><circle cx='46' cy='50' r='26' fill='#F5D97A'/><circle cx='58' cy='42' r='22' fill='#202231'/><circle cx='34' cy='58' r='3' fill='#C9A94F'/><circle cx='42' cy='68' r='2' fill='#C9A94F'/>
+<svg xmlns='http://www.w3.org/2000/svg' width='96' height='96' viewBox='0 0 96 96' data-asset-id='avatar_moon'>
+<defs><radialGradient id='avatar_moon_g1' cx='0.5' cy='0.32' r='0.7'><stop offset='0' stop-color='#34325D' stop-opacity='1.0'/><stop offset='1' stop-color='#080815' stop-opacity='1.0'/></radialGradient><radialGradient id='avatar_moon_g2' cx='0.5' cy='0.5' r='0.5'><stop offset='0' stop-color='#4B496F' stop-opacity='0.5'/><stop offset='1' stop-color='#4B496F' stop-opacity='0'/></radialGradient><radialGradient id='avatar_moon_g3' cx='0.5' cy='0.5' r='0.5'><stop offset='0' stop-color='#FFE9A8' stop-opacity='0.45'/><stop offset='1' stop-color='#FFE9A8' stop-opacity='0'/></radialGradient><linearGradient id='avatar_moon_g4' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='#FFF6C9'/><stop offset='1' stop-color='#F2B53A'/></linearGradient><linearGradient id='avatar_moon_g5' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='#85E7F6'/><stop offset='1' stop-color='#1A9EB2'/></linearGradient></defs>
+<circle cx='48' cy='48' r='46' fill='url(#avatar_moon_g1)'/>
+<circle cx='48' cy='40' r='34' fill='url(#avatar_moon_g2)'/>
+<path d='M20 21.8 Q20.396 23.604 22.2 24 Q20.396 24.396 20 26.2 Q19.604 24.396 17.8 24 Q19.604 23.604 20 21.8Z' fill='#FFFFFF' opacity='0.7'/>
+<path d='M76 28.4 Q76.288 29.712 77.6 30 Q76.288 30.288 76 31.6 Q75.712 30.288 74.4 30 Q75.712 29.712 76 28.4Z' fill='#FFFFFF' opacity='0.5'/>
+<path d='M72 70.2 Q72.324 71.676 73.8 72 Q72.324 72.324 72 73.8 Q71.676 72.324 70.2 72 Q71.676 71.676 72 70.2Z' fill='#FFFFFF' opacity='0.7'/>
+<path d='M22 64.7 Q22.234 65.766 23.3 66 Q22.234 66.234 22 67.3 Q21.766 66.234 20.7 66 Q21.766 65.766 22 64.7Z' fill='#FFFFFF' opacity='0.5'/>
+<circle cx='46' cy='48' r='32' fill='url(#avatar_moon_g3)'/>
+<path d='M45.3 24.0 A26 26 0 1 0 67.0 62.1 A22 22 0 0 1 45.3 24.0Z' fill='url(#avatar_moon_g4)'/>
+<circle cx='34' cy='56' r='4' fill='#E0A133' opacity='0.6'/><circle cx='42' cy='70' r='2.6' fill='#E0A133' opacity='0.6'/>
+<circle cx='30' cy='40' r='2' fill='#E0A133' opacity='0.5'/>
+<path d='M36 50 Q39 53 42 50' stroke='#7A4A0A' stroke-width='2' fill='none' stroke-linecap='round'/>
+<path d='M38 61 Q42 64 46 61' stroke='#7A4A0A' stroke-width='2' fill='none' stroke-linecap='round'/>
+<path d='M70 23 Q70.54 25.46 73 26 Q70.54 26.54 70 29 Q69.46 26.54 67 26 Q69.46 25.46 70 23Z' fill='#FFF6C9' opacity='0.95'/>
+<path d='M76 38 Q76.36 39.64 78 40 Q76.36 40.36 76 42 Q75.64 40.36 74 40 Q75.64 39.64 76 38Z' fill='#FFF6C9' opacity='0.95'/>
+<path d='M64 77.6 Q64.432 79.568 66.4 80 Q64.432 80.432 64 82.4 Q63.568 80.432 61.6 80 Q63.568 79.568 64 77.6Z' fill='#FFF6C9' opacity='0.95'/>
+<ellipse cx='48' cy='84' rx='22' ry='3.5' fill='#000000' opacity='0.25'/>
+<circle cx='48' cy='48' r='45' fill='none' stroke='url(#avatar_moon_g5)' stroke-width='3'/>
+<circle cx='48' cy='48' r='42.6' fill='none' stroke='#FFFFFF' stroke-opacity='0.12' stroke-width='1.2'/>
 </svg>

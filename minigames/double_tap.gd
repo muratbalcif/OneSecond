@@ -4,7 +4,7 @@ extends BaseMiniGame
 var taps: int = 0
 var _press_usec: int = -1
 var _tracker := MultiTapTracker.new()
-var _progress: Label
+var _progress: ChallengePrompt
 
 
 func prepare() -> bool:
@@ -18,7 +18,7 @@ func prepare() -> bool:
 
 
 func _refresh_progress() -> void:
-	_progress.text = "%d/2" % taps
+	_progress.show_instruction("%d/2" % taps, false)
 
 
 func target_rect() -> Rect2:

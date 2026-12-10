@@ -1010,11 +1010,15 @@ func _bundle_banner(bundle: ShopBundle) -> PanelContainer:
 	contents.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	contents.custom_minimum_size.x = 420
 	body.add_child(contents)
+	body.add_child(_bundle_showcase(bundle))
 	var gap := Control.new()
 	gap.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	body.add_child(gap)
 	var price: int = bundle.price_for_unowned(CosmeticService.catalog, CosmeticService.inventory.entitlements())
+	var savings: HBoxContainer = _bundle_savings(bundle, price)
+	if savings != null:
+		body.add_child(savings)
 	var buy: Button = _price_pill(price, price <= 0)
 	buy.pressed.connect(func() -> void:
 		_preview_dialog.open_bundle(bundle, price))
@@ -1031,6 +1035,89 @@ func _bundle_banner(bundle: ShopBundle) -> PanelContainer:
 	actions.add_child(preview_btn)
 	body.add_child(actions)
 	return card
+
+
+## The four real items of the bundle, each on a glowing tile tinted by its rarity.
+func _bundle_showcase(bundle: ShopBundle) -> HBoxContainer:
+	var row := HBoxContainer.new()
+	row.name = "BundleItems"
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_theme_constant_override("separation", 16)
+	var owned: Dictionary = CosmeticService.inventory.entitlements()
+	for id: String in bundle.item_ids:
+		var item: CosmeticDefinition = CosmeticService.catalog.get_item(id)
+		var tint: Color = ShopDesign.rarity_color(item.rarity) if item != null else ShopDesign.BORDER
+		var tile := PremiumSurface.new({"radius": 14.0, "border_width": 1.6, "fill_a": tint.darkened(0.5),
+			"fill_b": Color("#0A0C1E"), "gradient_angle": 1.57, "border_a": tint.lightened(0.25),
+			"border_b": tint.darkened(0.2), "glow_color": Color(tint, 0.4), "glow_size": 6.0, "inner_glow": 0.3})
+		tile.custom_minimum_size = Vector2(0, 150)
+		tile.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		tile.size_flags_stretch_ratio = 1.0
+		row.add_child(tile)
+		var art := TextureRect.new()
+		art.texture = ShopProductIcons.texture_for_offer(id)
+		art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		art.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		tile.add_child(art)
+		art.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 12)
+		if owned.has(id):
+			art.modulate = Color(1, 1, 1, 0.45)
+			var check := TextureRect.new()
+			check.texture = ArcadeIcons.texture(&"check")
+			check.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			check.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			tile.add_child(check)
+			check.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			check.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 44)
+	return row
+
+
+## "worth" price struck through plus the discount, only when buying the bundle really saves coins.
+func _bundle_savings(bundle: ShopBundle, price: int) -> HBoxContainer:
+	var owned: Dictionary = CosmeticService.inventory.entitlements()
+	var full: int = 0
+	for id: String in bundle.item_ids:
+		var item: CosmeticDefinition = CosmeticService.catalog.get_item(id)
+		if item != null and not owned.has(id) and item.unlock_policy in [CosmeticDefinition.UnlockPolicy.COIN_PURCHASE,
+				CosmeticDefinition.UnlockPolicy.BUNDLE]:
+			full += item.price_sc
+	if price <= 0 or full <= price:
+		return null
+	var row := HBoxContainer.new()
+	row.name = "BundleSavings"
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_theme_constant_override("separation", 18)
+	var worth := Label.new()
+	worth.text = tr("HOME_WALLET") % WalletChip.grouped(full)
+	worth.add_theme_font_size_override("font_size", DesignTokens.CAPTION + 8)
+	worth.add_theme_color_override("font_color", Color("#FFFFFF", 0.6))
+	row.add_child(worth)
+	var strike := ColorRect.new()
+	strike.color = Color("#FF4D6D")
+	strike.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	worth.add_child(strike)
+	strike.set_anchors_preset(Control.PRESET_HCENTER_WIDE)
+	strike.offset_top = -2
+	strike.offset_bottom = 2
+	var discount := Label.new()
+	discount.text = "-%d%%" % roundi(100.0 * (full - price) / full)
+	discount.add_theme_font_size_override("font_size", DesignTokens.CAPTION + 10)
+	discount.add_theme_font_override("font", _bold(discount))
+	discount.add_theme_color_override("font_color", Color("#1A0B00"))
+	var badge := PanelContainer.new()
+	var style := StyleBoxFlat.new()
+	style.bg_color = DesignTokens.REWARD
+	style.set_corner_radius_all(24)
+	style.content_margin_left = 18
+	style.content_margin_right = 18
+	style.content_margin_top = 2
+	style.content_margin_bottom = 2
+	badge.add_theme_stylebox_override("panel", style)
+	badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	badge.add_child(discount)
+	row.add_child(badge)
+	return row
 
 
 func _price_pill(price: int, owned: bool) -> Button:

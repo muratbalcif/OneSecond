@@ -1,3 +1,17 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="0 0 96 96" data-asset-id="effect_ice_shards">
-<rect x='4' y='4' width='88' height='88' rx='18' fill='#171923'/><polygon points='48,14 58,38 78,42 60,54 64,78 48,64 32,78 36,54 18,42 38,38' fill='none' stroke='#79E8B0' stroke-width='2'/><polygon points='48,22 54,40 70,42 56,52 60,68 48,58 36,68 40,52 26,42 42,40' fill='#C9F3FF' opacity='.55'/>
+<svg xmlns='http://www.w3.org/2000/svg' width='96' height='96' viewBox='0 0 96 96' data-asset-id='effect_ice_shards'>
+<defs><radialGradient id='effect_ice_shards_g1' cx='0.5' cy='0.45' r='0.7'><stop offset='0' stop-color='#20244A' stop-opacity='1.0'/><stop offset='1' stop-color='#0A0C1E' stop-opacity='1.0'/></radialGradient><radialGradient id='effect_ice_shards_g2' cx='0.5' cy='0.5' r='0.5'><stop offset='0' stop-color='#9AE5FF' stop-opacity='0.45'/><stop offset='1' stop-color='#9AE5FF' stop-opacity='0'/></radialGradient><linearGradient id='effect_ice_shards_g3' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='#FFFFFF'/><stop offset='1' stop-color='#9AE5FF'/></linearGradient><linearGradient id='effect_ice_shards_g4' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='#FFFFFF'/><stop offset='1' stop-color='#9AE5FF'/></linearGradient><linearGradient id='effect_ice_shards_g5' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='#FFFFFF'/><stop offset='1' stop-color='#9AE5FF'/></linearGradient><linearGradient id='effect_ice_shards_g6' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='#FFFFFF'/><stop offset='1' stop-color='#9AE5FF'/></linearGradient><linearGradient id='effect_ice_shards_g7' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='#FFFFFF'/><stop offset='1' stop-color='#9AE5FF'/></linearGradient><linearGradient id='effect_ice_shards_g8' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='#FFFFFF'/><stop offset='1' stop-color='#9AE5FF'/></linearGradient><linearGradient id='effect_ice_shards_g9' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='#FFFFFF'/><stop offset='1' stop-color='#9AE5FF'/></linearGradient><linearGradient id='effect_ice_shards_g10' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='#FFFFFF'/><stop offset='1' stop-color='#9AE5FF'/></linearGradient><linearGradient id='effect_ice_shards_g11' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='#FFFFFF'/><stop offset='1' stop-color='#9AE5FF'/></linearGradient><linearGradient id='effect_ice_shards_g12' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='#FFFFFF'/><stop offset='1' stop-color='#9AE5FF'/></linearGradient></defs>
+<rect x='3' y='3' width='90' height='90' rx='20' fill='url(#effect_ice_shards_g1)' stroke='#AAB4CC' stroke-opacity='0.8' stroke-width='2'/>
+<circle cx='48' cy='48' r='40' fill='url(#effect_ice_shards_g2)'/>
+<circle cx='48' cy='48' r='16' fill='none' stroke='#9AE5FF' stroke-width='4'/>
+<path d='M41 48 L46 53 L56 42' stroke='#FFFFFF' stroke-width='4' fill='none' stroke-linecap='round' stroke-linejoin='round'/>
+<polygon points='86.1,56.1 76.6,57.7 70.5,52.8 78.1,50.8' fill='url(#effect_ice_shards_g3)'/>
+<polygon points='76.8,80.0 68.1,75.6 66.1,68.1 73.4,70.9' fill='url(#effect_ice_shards_g4)'/>
+<polygon points='52.9,94.7 48.5,86.2 51.2,78.8 55.5,85.4' fill='url(#effect_ice_shards_g5)'/>
+<polygon points='28.5,81.8 30.0,72.2 36.5,67.9 36.0,75.7' fill='url(#effect_ice_shards_g6)'/>
+<polygon points='8.7,65.5 15.5,58.6 23.3,59.0 18.4,65.0' fill='url(#effect_ice_shards_g7)'/>
+<polygon points='2.0,38.2 11.6,36.7 17.7,41.6 10.1,43.5' fill='url(#effect_ice_shards_g8)'/>
+<polygon points='21.9,19.0 30.5,23.4 32.6,30.9 25.3,28.0' fill='url(#effect_ice_shards_g9)'/>
+<polygon points='43.5,5.2 47.9,13.8 45.2,21.1 41.0,14.6' fill='url(#effect_ice_shards_g10)'/>
+<polygon points='71.5,7.3 70.0,16.8 63.5,21.2 64.0,13.3' fill='url(#effect_ice_shards_g11)'/>
+<polygon points='83.6,32.1 76.8,39.0 69.0,38.6 74.0,32.6' fill='url(#effect_ice_shards_g12)'/>
 </svg>

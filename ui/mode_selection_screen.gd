@@ -20,6 +20,10 @@ func _ready() -> void:
 	column.add_theme_constant_override("separation", T.px(18))
 	page.add_child(column)
 	column.add_child(_header())
+	var library: Button = GameModesKit.secondary_button("LIBRARY_OPEN", &"challenges")
+	library.name = "Library"
+	library.pressed.connect(SceneRouter.library)
+	column.add_child(library)
 	var scroll := ScrollContainer.new()
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL

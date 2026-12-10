@@ -301,6 +301,7 @@ func _prep_page() -> void:
 	_body.add_child(card)
 	CP.line(card.content.get_node("Column") as VBoxContainer, card, "OS34_RULE_ABANDON", 12.0, T.TEXT_MUTED) \
 		.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_body.add_child(QuickHelpSheet.pre_match_button(self))
 	_body.add_child(CP.primary_action("StartMatch", "OS20_START_MATCH", _start_ticket))
 	_status = CP.line(_body, self, "", 12.0, T.WARNING)
 	_status.name = "Status"

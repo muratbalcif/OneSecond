@@ -966,10 +966,15 @@ func _profile_stats(profile: Dictionary) -> void:
 
 # --- Actions ---------------------------------------------------------------------------------------------
 
+## Select Friend -> Match Setup -> Send Invitation.
 func _challenge(player_id: String) -> void:
+	MatchSetupSheet.present(self, MatchSetupSheet.Kind.DUEL).confirmed.connect(_send_challenge.bind(player_id))
+
+
+func _send_challenge(rules: Dictionary, player_id: String) -> void:
 	var generation: int = _generation
 	var reply: OnlineHttp.Reply = await OnlineService.call_api("/duels/invite", HTTPClient.METHOD_POST, {
-		"player_id": player_id,
+		"player_id": player_id, "rules": rules,
 	})
 	if generation != _generation:
 		return

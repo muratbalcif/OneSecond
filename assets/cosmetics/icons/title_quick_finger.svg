@@ -1,3 +1,20 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="0 0 96 96" data-asset-id="title_quick_finger">
-<polygon points='18,70 30,22 78,28 66,76' fill='#FFAA70'/><text x='48' y='56' text-anchor='middle' font-family='sans-serif' font-size='22' font-weight='700' fill='#141521'>QF</text>
+<svg xmlns='http://www.w3.org/2000/svg' width='96' height='96' viewBox='0 0 96 96' data-asset-id='title_quick_finger'>
+<defs><radialGradient id='title_quick_finger_g1' cx='0.5' cy='0.5' r='0.5'><stop offset='0' stop-color='#FFD34D' stop-opacity='0.3'/><stop offset='1' stop-color='#FFD34D' stop-opacity='0'/></radialGradient><linearGradient id='title_quick_finger_g2' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='#CCD2E0'/><stop offset='1' stop-color='#8890A3'/></linearGradient><linearGradient id='title_quick_finger_g3' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='#CCD2E0'/><stop offset='1' stop-color='#8890A3'/></linearGradient><linearGradient id='title_quick_finger_g4' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='#CCD2E0'/><stop offset='1' stop-color='#8890A3'/></linearGradient><linearGradient id='title_quick_finger_g5' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='#CCD2E0'/><stop offset='1' stop-color='#8890A3'/></linearGradient><linearGradient id='title_quick_finger_g6' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='#FFDC71'/><stop offset='1' stop-color='#A68932'/></linearGradient><linearGradient id='title_quick_finger_g7' x1='0' y1='0' x2='1' y2='1'><stop offset='0' stop-color='#D0D6E3'/><stop offset='0.5' stop-color='#AAB4CC'/><stop offset='1' stop-color='#777E8F'/></linearGradient><linearGradient id='title_quick_finger_g8' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='#FFD75F'/><stop offset='1' stop-color='#735F23'/></linearGradient><radialGradient id='title_quick_finger_g9' cx='0.5' cy='0.5' r='0.5'><stop offset='0' stop-color='#FFE9A6' stop-opacity='0.45'/><stop offset='1' stop-color='#FFE9A6' stop-opacity='0'/></radialGradient></defs>
+<circle cx='48' cy='50' r='46' fill='url(#title_quick_finger_g1)'/>
+<ellipse cx='18' cy='60' rx='7' ry='3' transform='rotate(-40 18 60)' fill='url(#title_quick_finger_g2)'/>
+<ellipse cx='16' cy='51' rx='7' ry='3' transform='rotate(-52 16 51)' fill='url(#title_quick_finger_g3)'/>
+<ellipse cx='78' cy='60' rx='7' ry='3' transform='rotate(40 78 60)' fill='url(#title_quick_finger_g4)'/>
+<ellipse cx='80' cy='51' rx='7' ry='3' transform='rotate(52 80 51)' fill='url(#title_quick_finger_g5)'/>
+<path d='M18 58 L4 58 L10 66 L4 74 L18 74Z' fill='#8C742A'/>
+<path d='M78 58 L92 58 L86 66 L92 74 L78 74Z' fill='#8C742A'/>
+<rect x='16' y='54' width='64' height='22' rx='6' fill='url(#title_quick_finger_g6)' stroke='#AAB4CC' stroke-width='2'/>
+<rect x='20' y='57' width='56' height='5' rx='2.5' fill='#FFFFFF' opacity='0.25'/>
+<path d='M30 68 H66' stroke='#FFFFFF' stroke-opacity='0.55' stroke-width='3' stroke-linecap='round'/>
+<circle cx='48' cy='32' r='20' fill='url(#title_quick_finger_g7)'/>
+<circle cx='48' cy='32' r='16' fill='url(#title_quick_finger_g8)'/>
+<circle cx='48' cy='32' r='14' fill='url(#title_quick_finger_g9)'/>
+<rect x='45.15' y='22.5' width='5.7' height='13.299999999999999' rx='2.85' fill='#FFFFFF'/>
+<rect x='40.875' y='31.05' width='14.25' height='9.975' rx='3.8000000000000003' fill='#FFFFFF'/>
+<circle cx='48' cy='22.5' r='5.699999999999999' fill='none' stroke='#FFFFFF' stroke-opacity='0.6' stroke-width='1.6'/>
+<circle cx='48' cy='22.5' r='9.024999999999999' fill='none' stroke='#FFFFFF' stroke-opacity='0.3' stroke-width='1.6'/>
 </svg>

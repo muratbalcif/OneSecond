@@ -15,12 +15,20 @@ class TargetMark extends Control:
 
 
 func prepare() -> bool:
-	ChallengePrompt.mount(self, "TARGET_TAP")
+	var instruction: ChallengePrompt = ChallengePrompt.mount(self, "TARGET_TAP")
 	if competitive():
 		# Catalog rounds place the target; the centred panel is Classic's layout.
 		$Center.hide()
 		resized.connect(queue_redraw)
 		return true
+	# Keep the casual cue just above the target on tall displays.
+	instruction.anchor_top = 0.12
+	instruction.anchor_bottom = 0.27
+	var center: CenterContainer = $Center
+	center.anchor_top = instruction.anchor_bottom
+	center.anchor_bottom = instruction.anchor_bottom
+	center.offset_top = ArenaPremiumTheme.px(6)
+	center.offset_bottom = center.offset_top + _target.get_combined_minimum_size().y
 	var mark := TargetMark.new()
 	mark.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	mark.resized.connect(mark.queue_redraw)

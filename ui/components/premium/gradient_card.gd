@@ -5,12 +5,17 @@ extends PanelContainer
 
 signal pressed
 
+## Finger travel (design px) beyond which a press counts as a scroll, not a tap.
+const CARD_TAP_SLOP: float = 12.0
+
 var surface: PremiumSurface
 var content: MarginContainer
 var hit: Button
 var press_scale: float = 0.97
 var press_seconds: float = 0.12
 var _press_tween: Tween
+var _press_origin := Vector2.ZERO
+var _dragged := false
 
 
 func _init(params: Dictionary = {}, padding: Vector4 = Vector4.ONE * ArenaPremiumTheme.CARD_PAD) -> void:
@@ -48,11 +53,27 @@ func make_pressable(key: String, radius: float = ArenaPremiumTheme.RADIUS_CARD) 
 	focus.set_border_width_all(3)
 	focus.set_corner_radius_all(ArenaPremiumTheme.px(radius))
 	hit.add_theme_stylebox_override(&"focus", focus)
+	# PASS lets a swipe that starts on the card reach the parent ScrollContainer; a press that
+	# travelled further than a tap is a scroll and must not open the card.
+	hit.mouse_filter = Control.MOUSE_FILTER_PASS
+	hit.gui_input.connect(_track_drag)
 	hit.button_down.connect(_set_pressed_look.bind(true))
 	hit.button_up.connect(_set_pressed_look.bind(false))
-	hit.pressed.connect(func() -> void: pressed.emit())
+	hit.pressed.connect(func() -> void:
+		if not _dragged:
+			pressed.emit())
 	add_child(hit)
 	return hit
+
+
+func _track_drag(event: InputEvent) -> void:
+	if event is InputEventMouseButton and (event as InputEventMouseButton).pressed:
+		_press_origin = (event as InputEventMouseButton).global_position
+		_dragged = false
+	elif event is InputEventMouseMotion and not _dragged \
+			and (event as InputEventMouseMotion).global_position.distance_to(_press_origin) > ArenaPremiumTheme.px(CARD_TAP_SLOP):
+		_dragged = true
+		_set_pressed_look(false)
 
 
 func _set_pressed_look(down: bool) -> void:

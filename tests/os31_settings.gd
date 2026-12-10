@@ -213,12 +213,15 @@ func _pickers() -> void:
 	(screen.find_child("Row_os31_round_duration", true, false) as Button).pressed.emit()
 	await _frames(1)
 	var dialog := screen.find_child("SettingsDialog", true, false)
-	var selector := _first(screen, DurationSelector) as DurationSelector
-	_check.call(dialog != null and selector != null and dialog.is_ancestor_of(selector),
-		"round duration uses the real 1–5 s duration selector, not a fake difficulty")
-	if selector != null:
-		selector.duration_changed.emit(3000)
+	var third := screen.find_child("Option_3000", true, false) as Button
+	var fifth := screen.find_child("Option_5000", true, false) as Button
+	_check.call(dialog != null and third != null and fifth != null and third.get_global_rect().end.y <= fifth.get_global_rect().position.y,
+		"round duration shows touch-friendly stacked choices")
+	if third != null:
+		third.pressed.emit()
 	_check.call(SaveService.store.round_duration_ms == 3000, "selecting a duration persists it")
+	var value_row := screen.find_child("Row_os31_round_duration", true, false) as SettingsRow
+	_check.call(value_row.value_label.text == RoundDuration.label_key(3000), "the duration row updates without rebuilding the page")
 	screen.handle_back()
 	screen.free()
 	SettingsService.set_effect_intensity(SaveStore.EffectIntensity.STANDARD)
@@ -387,6 +390,16 @@ func _layout() -> void:
 	scroll.scroll_vertical = 100000
 	await _frames(2)
 	_check.call(scroll.scroll_vertical > 0, "long pages scroll on small screens")
+	TranslationServer.set_locale("tr")
+	(small.find_child("Row_os31_round_duration", true, false) as Button).pressed.emit()
+	await _frames(3)
+	var picker := small.find_child("SettingsDialog", true, false) as SettingsDialog
+	var bounds := Rect2(Vector2.ZERO, Vector2(_view.size))
+	var options_fit: bool = picker != null and bounds.encloses(picker.card.get_global_rect())
+	for duration_ms: int in RoundDuration.VALUES:
+		var option := small.find_child("Option_%d" % duration_ms, true, false) as Button
+		options_fit = options_fit and option != null and option.size.y >= ArenaPremiumTheme.px(44)
+	_check.call(options_fit, "Turkish duration choices fit the short phone with 44 pt touch targets")
 	small.free()
 	TranslationServer.set_locale("en")
 

@@ -363,6 +363,13 @@ func logout_all_devices(password: String) -> Dictionary:
 	return {"ok": true}
 
 
+## Username of the signed-in account, or "" for guests and offline play. Shown wherever a
+## profile has no local display name, so signed-in players are never called "local player".
+func account_name() -> String:
+	var name: Variant = player.get("username")
+	return name if name is String else ""
+
+
 func has_username_account() -> bool:
 	return bool(player.get("has_password", false)) or str(player.get("username", "")).length() > 0
 

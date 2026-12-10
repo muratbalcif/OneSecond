@@ -55,6 +55,8 @@ static func player_identity() -> Dictionary:
 	if ProgressionService.progression != null:
 		profile = ProgressionService.progression.data.get("profile", {})
 	var display: String = str(profile.get("display_name", ""))
+	if display.is_empty():
+		display = OnlineService.account_name()
 	return {"name": display if not display.is_empty() else TranslationServer.translate("OS30_LOCAL_PLAYER"),
 		"texture": ProgressionDashboardView.avatar_texture(str(profile.get("avatar_id", "")))}
 
@@ -183,15 +185,17 @@ static func set_scores(card: GradientCard, player: int, bot: int, round_id: int,
 
 ## Online + signed in: server bot session (seeded, stats and capped XP kept server-side).
 ## Offline, signed out or any server error: a purely local battle with a device seed.
-static func open_battle(difficulty: String, api: Callable) -> RankedTicket:
+static func open_battle(difficulty: String, api: Callable, rules: Dictionary = {}) -> RankedTicket:
 	if OnlineService.enabled("FEATURE_AI_BATTLE") and not OnlineService.player.is_empty():
-		var reply: OnlineHttp.Reply = await api.call("/matchmaking/ai-sessions", HTTPClient.METHOD_POST,
-			{"difficulty": difficulty, "idempotency_key": "ai" + Crypto.new().generate_random_bytes(12).hex_encode()})
+		var body: Dictionary = {"difficulty": difficulty, "idempotency_key": "ai" + Crypto.new().generate_random_bytes(12).hex_encode()}
+		if not rules.is_empty():
+			body["rules"] = rules
+		var reply: OnlineHttp.Reply = await api.call("/matchmaking/ai-sessions", HTTPClient.METHOD_POST, body)
 		if reply.ok() and reply.data is Dictionary:
 			var ticket: RankedTicket = await start_session(reply.data, api)
 			if ticket != null:
 				return ticket
-	return RankedTicket.local_ai(Crypto.new().generate_random_bytes(16).hex_encode(), difficulty)
+	return RankedTicket.local_ai(Crypto.new().generate_random_bytes(16).hex_encode(), difficulty, "", rules)
 
 
 ## Bot session from the server (direct AI Battle or matchmaking fallback) -> local catalog runner.
@@ -201,7 +205,8 @@ static func start_session(session: Dictionary, api: Callable) -> RankedTicket:
 	var started: OnlineHttp.Reply = await api.call("/matchmaking/sessions/%s/start" % id, HTTPClient.METHOD_POST, {})
 	if not started.ok():
 		return null
-	return RankedTicket.local_ai(str(session.get("seed", "")), str(opponent.get("difficulty", "")), id)
+	return RankedTicket.local_ai(str(session.get("seed", "")), str(opponent.get("difficulty", "")), id,
+		MatchRules.parse(session.get("rules")))
 
 
 ## Server decides when the server is reachable; offline uses the last server answer (debug builds: on).

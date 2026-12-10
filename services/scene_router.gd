@@ -26,6 +26,8 @@ var _ranked_result: Dictionary = {}
 var _daily_result: Dictionary = {}
 var _duel_id: String = ""
 var _ai_result: Dictionary = {}
+## Last Match Setup choice; Quick Match sends it with every search ("find new" reuses it).
+var match_rules: Dictionary = {}
 var _secondary_profile: bool = false
 var _customize_from_profile: bool = false
 
@@ -63,6 +65,24 @@ func play(configuration: RunConfiguration = null) -> void:
 			configure_mode(requested.mode_id)
 		return
 	_request(GAMEPLAY_PATH, 0, &"", validated)
+
+
+func library() -> void:
+	_request("res://scenes/game_library.tscn")
+
+
+## Untimed single-game practice in Zen: no records, RP or verified rewards; failures retry the same game.
+func practice(game_id: StringName, tier: int) -> void:
+	var registry: MiniGameRegistry = (load("res://data/game_rules.tres") as GameRules).registry
+	for definition: MiniGameDefinition in registry.definitions:
+		if definition.id == game_id:
+			var run: RunConfiguration = ModePresentation.configured_run(&"zen", GameCatalog.practice_duration(definition), &"",
+				GameCatalog.practice_level(definition, tier))
+			run.practice_game = game_id
+			run.allow_multitouch = true
+			run.allow_color_only = true
+			play(run)
+			return
 
 
 func modes() -> void:
@@ -158,8 +178,19 @@ func ai_battle() -> void:
 	_request(AI_BATTLE_PATH)
 
 
-func matchmaking() -> void:
+func matchmaking(rules: Dictionary = {}) -> void:
+	if not rules.is_empty():
+		match_rules = rules
 	_request(MATCHMAKING_PATH)
+
+
+func current_match_rules() -> Dictionary:
+	return match_rules if not match_rules.is_empty() else MatchRules.make()
+
+
+## Quick Match entry: Match Setup sheet first, then the search with the chosen rules.
+func quick_match(host: Node) -> void:
+	MatchSetupSheet.present(host, MatchSetupSheet.Kind.QUICK_MATCH).confirmed.connect(matchmaking)
 
 
 func ai_match(ticket: RankedTicket) -> bool:
@@ -284,6 +315,13 @@ func _packed(path: String) -> PackedScene:
 		if threaded != null:
 			return threaded
 	return load(path) as PackedScene
+
+
+## Quitting while a tab is still loading on a worker parses its scripts against a half-torn-down engine.
+func _exit_tree() -> void:
+	for path: String in _prefetched:
+		ResourceLoader.load_threaded_get(path)
+	_prefetched.clear()
 
 
 ## Starts threaded loads of the navigation tabs not yet in the resource cache (no main-thread work).

@@ -7,6 +7,6 @@ bundle_id = "GALAXY_COLLECTION"
 title_key = "BUNDLE_GALAXY_COLLECTION_TITLE"
 description_key = "BUNDLE_GALAXY_COLLECTION_DESC"
 item_ids = PackedStringArray("theme_galaxy", "shape_space", "effect_galaxy_dust", "avatar_astronaut")
-price_sc = 5130
+price_sc = 3590
 catalog_version = 1
 enabled = true

@@ -9,6 +9,10 @@ var daily_challenge: DailyChallenge:
 	set(_value): pass
 
 var _practice_difficulty: int
+var _practice_game: StringName
+var practice_game: StringName:
+	get: return _practice_game
+	set(_value): pass
 var _seed: int
 var practice_difficulty: int:
 	get: return _practice_difficulty
@@ -66,8 +70,9 @@ var allow_color_only: bool:
 	set(_value): pass
 
 
-func _init(duration: int, multitouch: bool, practice: bool, color_only: bool, mode: StringName = &"classic", category: StringName = &"", practice_level: int = 0, run_seed: int = 0, challenge: DailyChallenge = null) -> void:
+func _init(duration: int, multitouch: bool, practice: bool, color_only: bool, mode: StringName = &"classic", category: StringName = &"", practice_level: int = 0, run_seed: int = 0, challenge: DailyChallenge = null, game: StringName = &"") -> void:
 	_daily_challenge = challenge
+	_practice_game = game
 	_practice_difficulty = practice_level
 	_seed = run_seed
 	_mode_id = mode

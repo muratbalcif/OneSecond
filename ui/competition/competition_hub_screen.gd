@@ -165,7 +165,7 @@ func _match_row() -> void:
 	var quick_on: bool = OnlineService.enabled("FEATURE_QUICK_MATCH")
 	quick.configure("OS37_QUICK_MATCH", "OS37_QUICK_MATCH_DESC" if quick_on else "OS19_COMING_SOON",
 		ArenaPremiumTheme.texture("ic_swords"), Color("#22D3EE"), Color("#2F8FB8"), true)
-	quick.pressed.connect(SceneRouter.matchmaking if quick_on and not OnlineService.player.is_empty()
+	quick.pressed.connect(SceneRouter.quick_match.bind(self) if quick_on and not OnlineService.player.is_empty()
 		else (_sign_in if quick_on else _coming_soon.bind("OS37_QUICK_MATCH_COMING")))
 	var ai := CompetitionModuleTile.new()
 	ai.name = "AiBattleTile"

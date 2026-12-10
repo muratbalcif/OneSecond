@@ -1,3 +1,17 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="0 0 96 96" data-asset-id="effect_confetti">
-<rect x='4' y='4' width='88' height='88' rx='18' fill='#171923'/><rect x='48' y='18' width='6' height='10' rx='1' fill='#B89BFF' transform='rotate(-20 23 24)'/><rect x='55' y='29' width='6' height='10' rx='1' fill='#63D6C2' transform='rotate(-2 28 32)'/><rect x='62' y='40' width='6' height='10' rx='1' fill='#FFAA70' transform='rotate(16 33 40)'/><rect x='69' y='51' width='6' height='10' rx='1' fill='#80C5FF' transform='rotate(34 38 48)'/><rect x='20' y='62' width='6' height='10' rx='1' fill='#79E8B0' transform='rotate(52 43 56)'/><rect x='27' y='73' width='6' height='10' rx='1' fill='#79A9FF' transform='rotate(70 48 64)'/>
+<svg xmlns='http://www.w3.org/2000/svg' width='96' height='96' viewBox='0 0 96 96' data-asset-id='effect_confetti'>
+<defs><radialGradient id='effect_confetti_g1' cx='0.5' cy='0.45' r='0.7'><stop offset='0' stop-color='#20244A' stop-opacity='1.0'/><stop offset='1' stop-color='#0A0C1E' stop-opacity='1.0'/></radialGradient><radialGradient id='effect_confetti_g2' cx='0.5' cy='0.5' r='0.5'><stop offset='0' stop-color='#FF8BA0' stop-opacity='0.45'/><stop offset='1' stop-color='#FF8BA0' stop-opacity='0'/></radialGradient></defs>
+<rect x='3' y='3' width='90' height='90' rx='20' fill='url(#effect_confetti_g1)' stroke='#AAB4CC' stroke-opacity='0.8' stroke-width='2'/>
+<circle cx='48' cy='48' r='40' fill='url(#effect_confetti_g2)'/>
+<circle cx='48' cy='48' r='16' fill='none' stroke='#FF8BA0' stroke-width='4'/>
+<path d='M41 48 L46 53 L56 42' stroke='#FFFFFF' stroke-width='4' fill='none' stroke-linecap='round' stroke-linejoin='round'/>
+<rect x='72.3' y='51.7' width='10' height='5' rx='1' fill='#FF8BA0' transform='rotate(0 77.3 54.2)'/>
+<rect x='65.8' y='70.8' width='10' height='5' rx='1' fill='#FFD34D' transform='rotate(47 70.8 73.3)'/>
+<rect x='47.0' y='83.3' width='10' height='5' rx='1' fill='#36DDE8' transform='rotate(94 52.0 85.8)'/>
+<rect x='28.0' y='71.5' width='10' height='5' rx='1' fill='#B879FF' transform='rotate(141 33.0 74.0)'/>
+<rect x='11.9' y='59.3' width='10' height='5' rx='1' fill='#36F59B' transform='rotate(188 16.9 61.8)'/>
+<rect x='5.8' y='37.6' width='10' height='5' rx='1' fill='#FF8BA0' transform='rotate(235 10.8 40.1)'/>
+<rect x='22.9' y='23.2' width='10' height='5' rx='1' fill='#FFD34D' transform='rotate(282 27.9 25.7)'/>
+<rect x='39.4' y='11.7' width='10' height='5' rx='1' fill='#36DDE8' transform='rotate(329 44.4 14.2)'/>
+<rect x='62.0' y='12.6' width='10' height='5' rx='1' fill='#B879FF' transform='rotate(376 67.0 15.1)'/>
+<rect x='70.4' y='33.3' width='10' height='5' rx='1' fill='#36F59B' transform='rotate(423 75.4 35.8)'/>
 </svg>

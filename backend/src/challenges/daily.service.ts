@@ -1,4 +1,6 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Optional } from '@nestjs/common';
+import { LiveConfigService } from '../admin/live-config.service';
+import { economyPolicy } from '../admin/live-config';
 import { Prisma } from '@prisma/client';
 import { Config } from '../config/config';
 import { PrismaService } from '../common/prisma.service';
@@ -9,7 +11,7 @@ import {
   rankedChallenge, utcDateString,
 } from '../competitive-runs/rules';
 import { rankedRulesetPublic } from '../competitive-runs/catalog';
-import { DAILY_COMPLETION_SC, DAILY_STREAK_MILESTONES, milestonesReached, nextMilestone } from './daily-rewards';
+import { milestonesReached, nextMilestone } from './daily-rewards';
 
 @Injectable()
 export class DailyChallengeService {
@@ -17,7 +19,12 @@ export class DailyChallengeService {
     private readonly db: PrismaService,
     private readonly config: Config,
     private readonly leaderboards: LeaderboardService,
+    @Optional() private readonly live?: LiveConfigService,
   ) {}
+
+  private economy() {
+    return economyPolicy(this.live?.current('economy').payload ?? {}, this.config);
+  }
 
   /** Idempotent lazy generation — unique on utcDate prevents multi-instance races. */
   async ensureToday(now = new Date()) {
@@ -105,11 +112,11 @@ export class DailyChallengeService {
         current: current,
         longest: streak?.longestStreak ?? 0,
         last_completed_challenge: streak?.lastUtcDate ?? null,
-        next_milestone: nextMilestone(current),
+        next_milestone: nextMilestone(current, this.economy().streak_milestones),
       },
       rewards: {
-        completion_sc: DAILY_COMPLETION_SC,
-        milestones: DAILY_STREAK_MILESTONES.map((entry) => ({
+        completion_sc: this.economy().daily_completion_sc,
+        milestones: this.economy().streak_milestones.map((entry) => ({
           streak: entry.streak, sc: entry.sc,
         })),
       },
@@ -194,6 +201,8 @@ export class DailyChallengeService {
     await db.currencyWallet.upsert({ where: { playerId }, create: { playerId, balance: 0 }, update: {} });
     await db.$queryRaw`SELECT "playerId" FROM "CurrencyWallet" WHERE "playerId" = ${playerId}::uuid FOR UPDATE`;
 
+    const economy = this.economy();
+    const completionSc = economy.daily_completion_sc;
     let totalSc = 0;
     const completionLedger = `daily:${utcDate}:completion`;
     const existingCompletion = await db.currencyTransaction.findUnique({
@@ -202,21 +211,21 @@ export class DailyChallengeService {
     if (!existingCompletion) {
       await db.currencyTransaction.create({
         data: {
-          playerId, id: completionLedger, transactionType: 'EARN', amount: DAILY_COMPLETION_SC,
+          playerId, id: completionLedger, transactionType: 'EARN', amount: completionSc,
           sourceType: 'online_daily_completion', sourceId: challengeId,
           synchronizationStatus: 'SERVER_CONFIRMED',
         },
       });
       await db.currencyWallet.update({
         where: { playerId },
-        data: { balance: { increment: DAILY_COMPLETION_SC }, revision: { increment: 1 } },
+        data: { balance: { increment: completionSc }, revision: { increment: 1 } },
       });
-      totalSc += DAILY_COMPLETION_SC;
+      totalSc += completionSc;
     }
 
     const claimed: number[] = [];
     let milestoneSc = 0;
-    for (const milestone of milestonesReached(previous, next)) {
+    for (const milestone of milestonesReached(previous, next, economy.streak_milestones)) {
       const ledgerId = `daily:milestone:${milestone.claim_id}`;
       const exists = await db.currencyTransaction.findUnique({
         where: { playerId_id: { playerId, id: ledgerId } },
@@ -241,7 +250,7 @@ export class DailyChallengeService {
     return {
       first_daily_completion: true,
       rewards: {
-        completion_sc: existingCompletion ? 0 : DAILY_COMPLETION_SC,
+        completion_sc: existingCompletion ? 0 : completionSc,
         milestone_sc: milestoneSc,
         total_sc: totalSc,
         milestones_claimed: claimed,
@@ -292,7 +301,7 @@ export class DailyChallengeService {
       round_count: 10,
       catalog: rankedRulesetPublic(),
       rounds: Array.from({ length: 10 }, (_, index) => rankedChallenge(row.seed, index + 1)),
-      rewards: { completion_sc: DAILY_COMPLETION_SC },
+      rewards: { completion_sc: this.economy().daily_completion_sc },
     };
   }
 }
