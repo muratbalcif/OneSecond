@@ -219,11 +219,19 @@ func _build_game_over() -> void:
 	page_margin.add_theme_constant_override("margin_left", side)
 	page_margin.add_theme_constant_override("margin_right", side)
 	content.add_child(page_margin)
+	# Details scroll; the replay actions stay pinned below them so they are always on screen.
+	var page := VBoxContainer.new()
+	page.add_theme_constant_override("separation", ArenaPremiumTheme.px(GameResultLayout.GAP))
+	page_margin.add_child(page)
 	var scroll := ScrollContainer.new()
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	scroll.follow_focus = true
-	page_margin.add_child(scroll)
+	page.add_child(scroll)
+	var footer := VBoxContainer.new()
+	footer.name = "ResultActions"
+	footer.add_theme_constant_override("separation", ArenaPremiumTheme.px(GameResultLayout.GAP))
+	page.add_child(footer)
 	var details := VBoxContainer.new()
 	details.name = "ResultBody"
 	details.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -264,8 +272,8 @@ func _build_game_over() -> void:
 			breakdown.add_theme_color_override("font_color", ArenaPremiumTheme.GM_GOLD)
 			details.add_child(breakdown)
 	_build_rewarded_actions(details)
-	GameResultLayout.play_again(details, "OS27_PLAY_AGAIN", &"restart", _restart)
-	GameResultLayout.secondary_pair(details, ["OS27_CHANGE_MODE", &"settings", _leave_to_modes],
+	GameResultLayout.play_again(footer, "OS27_PLAY_AGAIN", &"restart", _restart)
+	GameResultLayout.secondary_pair(footer, ["OS27_CHANGE_MODE", &"settings", _leave_to_modes],
 		["OS27_MAIN_MENU", &"home", _leave_to_menu])
 	MonetizationService.preload_game_over_rewarded()
 	var first_presentation: bool = FeedbackService.results(result_token, record, failure_reason)

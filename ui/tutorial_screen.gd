@@ -194,7 +194,7 @@ func _build_welcome() -> void:
 	pad.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	pad.size_flags_stretch_ratio = 0.9
 	if not _replay:
-		var analytics := CheckButton.new()
+		var analytics := ArcadeSwitch.new()
 		analytics.name = "AnalyticsConsent"
 		analytics.text = "OS43G2_CONSENT"
 		analytics.tooltip_text = "OS43G2_CONSENT_DETAIL"

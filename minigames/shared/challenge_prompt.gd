@@ -32,12 +32,25 @@ func configure() -> void:
 	autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	add_theme_font_size_override("normal_font_size", ArenaPremiumTheme.px(31))
 	add_theme_color_override("default_color", DesignTokens.TEXT_PRIMARY)
+	resized.connect(_fit_font)
 
 
 func show_instruction(source: String, translate: bool = true) -> void:
 	_source = source
 	_translate = translate
 	_rebuild()
+
+
+## Long translations shrink to fit the fixed prompt box instead of being clipped.
+func _fit_font() -> void:
+	var font_size: int = ArenaPremiumTheme.px(31)
+	var smallest: int = ArenaPremiumTheme.px(18)
+	add_theme_font_size_override("normal_font_size", font_size)
+	if size.y <= 0.0:
+		return
+	while font_size > smallest and get_content_height() > size.y:
+		font_size -= 1
+		add_theme_font_size_override("normal_font_size", font_size)
 
 
 func _notification(what: int) -> void:
@@ -62,3 +75,4 @@ func _rebuild() -> void:
 			pop()
 		else:
 			add_text(word)
+	_fit_font.call_deferred()
