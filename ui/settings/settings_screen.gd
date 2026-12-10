@@ -193,7 +193,7 @@ static func account_summary() -> String:
 		return TranslationServer.translate("OS28_SIGNED_OUT")
 	if OnlineService.is_guest_session():
 		return TranslationServer.translate("OS28_GUEST")
-	var username: String = str(OnlineService.player.get("username", ""))
+	var username: String = OnlineService.account_name()
 	if username.is_empty():
 		return TranslationServer.translate("OS28_AUTHENTICATED")
 	return TranslationServer.translate("OS32_SIGNED_IN_AS") % username
@@ -353,7 +353,7 @@ func _account() -> void:
 		return
 	var player: Dictionary = OnlineService.player
 	var account := _section("player", "OS31_ACCOUNT", T.PURPLE_LIGHT)
-	var username: String = str(player.get("username", ""))
+	var username: String = OnlineService.account_name()
 	if not username.is_empty():
 		# The login identifier cannot be changed; shown read-only (no chevron).
 		var login := _row(account, "player", "OS28_USERNAME", SettingsRow.Kind.ACTION).with_subtitle(username, false)

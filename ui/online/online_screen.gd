@@ -87,7 +87,7 @@ func _account() -> void:
 			ProgressionWidgets.action(_body, "OS10_SIGN_IN", _sign_in, true)
 		return
 	ProgressionWidgets.text(_body, tr("OS10_PLAYER_CODE") % str(OnlineService.player.get("publicCode", "")))
-	var login_name: String = str(OnlineService.player.get("username", ""))
+	var login_name: String = OnlineService.account_name()
 	if not login_name.is_empty():
 		ProgressionWidgets.text(_body, tr("OS28_USERNAME_VALUE") % login_name, DesignTokens.CAPTION, DesignTokens.TEXT_SECONDARY)
 	elif OnlineService.enabled("FEATURE_USERNAME_AUTH"):
