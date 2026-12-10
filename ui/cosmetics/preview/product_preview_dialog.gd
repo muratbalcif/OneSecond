@@ -201,6 +201,15 @@ func open_iap(product_id: String) -> void:
 	elif store_row == null or store_row.localized_price.is_empty() or store_row.status != "AVAILABLE":
 		_action.text = tr("MONETIZATION_PRICE_UNAVAILABLE")
 		_action.disabled = true
+	elif monetization != null and monetization.purchase_unavailable_reason() == "SIGNED_OUT":
+		# Purchases are verified against the player's account, so the button leads to sign-in instead of looking dead.
+		_action.text = tr("IAP_SIGN_IN_TO_BUY") % store_row.localized_price
+		_action.disabled = false
+		_action.pressed.connect(func() -> void:
+			close()
+			var router: Node = get_node_or_null("/root/SceneRouter")
+			if router != null:
+				router.auth())
 	else:
 		_action.text = store_row.localized_price
 		_action.disabled = monetization == null or not monetization.product_purchase_available()

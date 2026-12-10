@@ -130,6 +130,8 @@ func _on_connected() -> void:
 	readiness_changed.emit()
 	if not _catalog_ids.is_empty() and not products_ready:
 		query_products(_catalog_ids)
+	# Purchases paid while the app was closed, or granted but not yet consumed, are still owned: re-verify them.
+	query_owned_purchases()
 
 
 func _on_disconnected() -> void:
@@ -245,6 +247,9 @@ func _on_purchase_failed(request_id: String, product_id: String, code: String, _
 	result.status = "FAILED"
 	result.error_code = code
 	purchase_failed.emit(result)
+	if code == "ITEM_ALREADY_OWNED":
+		# An earlier pack is still unconsumed; verifying it lets the server grant/consume so it can be bought again.
+		query_owned_purchases()
 
 
 func _on_purchase_received(payload: String) -> void:
