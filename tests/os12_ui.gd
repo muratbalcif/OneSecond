@@ -12,7 +12,7 @@ func _run() -> void:
 	root.add_child(settings)
 	await process_frame
 	var privacy := settings.find_child("Row_privacy_choices", true, false) as Button
-	_check(privacy != null and privacy.disabled, "privacy options action is safely disabled when the native consent provider is absent")
+	_check(privacy == null, "privacy options action is hidden when the native consent provider is absent")
 	if privacy != null:
 		privacy.pressed.emit()
 	var shop: Control = (load("res://scenes/cosmetic_shop.tscn") as PackedScene).instantiate() as Control

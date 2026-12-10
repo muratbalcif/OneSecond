@@ -105,7 +105,8 @@ func _ready() -> void:
 	consent = ConsentService.new(admob)
 	if admob != null:
 		admob.consent_result.connect(consent.apply_refresh)
-	consent.set_audience_classification(_ad_config.audience_classification, _ad_config.audience_classification != "unknown", false)
+	# The Android bridge always sends child-directed, under-age-of-consent and G-rating signals (Families policy).
+	consent.set_audience_classification(_ad_config.audience_classification, _ad_config.audience_classification != "unknown", admob != null)
 	var saved: Dictionary = SaveService.store.monetization_payload()
 	var raw_frequency: Variant = saved.get("ad_frequency", {})
 	frequency = AdFrequencyPolicy.new(_ad_config, raw_frequency if raw_frequency is Dictionary else {})
