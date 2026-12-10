@@ -250,13 +250,13 @@ func _restore(row: SettingsRow) -> void:
 			_show_restore(row)
 
 
+## Shown only where the consent provider requires a privacy options entry point (e.g. EEA/UK).
 func _privacy_choices_row(section: SettingsSection) -> void:
+	if not MonetizationService.privacy_options_available():
+		return
 	var choices := _row(section, "choices", "OS32_PRIVACY_CHOICES", SettingsRow.Kind.ACTION)
 	choices.name = "Row_privacy_choices"
 	choices.pressed.connect(func() -> void: MonetizationService.show_privacy_options())
-	if not MonetizationService.privacy_options_available():
-		choices.with_status("OS32_UNAVAILABLE", T.TEXT_MUTED)
-		choices.set_enabled(false)
 
 
 ## Contact, policy and terms rows open the configured URL; an empty setting is a release blocker,

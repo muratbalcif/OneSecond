@@ -340,8 +340,8 @@ func _restore_and_links() -> void:
 	var choices := screen.find_child("Row_privacy_choices", true, false) as SettingsRow
 	screen._open(&"hub")
 	choices = screen.find_child("Row_privacy_choices", true, false) as SettingsRow
-	_check.call(choices != null and choices.disabled == not MonetizationService.privacy_options_available(),
-		"privacy choices follow the consent provider")
+	_check.call((choices != null) == MonetizationService.privacy_options_available(),
+		"privacy choices appear only when the consent provider requires them")
 	screen.free()
 	screen = await _open(&"about")
 	var app := screen.find_child("Row_app", true, false) as SettingsRow
