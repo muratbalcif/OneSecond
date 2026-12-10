@@ -9,6 +9,7 @@ const FALLBACK: String = "NOTIFICATION_CENTER"
 const DESTINATIONS: Array[String] = [
 	"HOME", "DAILY_CHALLENGE", "WEEKLY_CHALLENGE", "FRIEND_REQUESTS", "FRIEND_PROFILE", "DUEL_DETAIL", "DUEL_RESULT",
 	"SEASON_OVERVIEW", "SEASON_REWARDS", "RANKED_DASHBOARD", "ACHIEVEMENTS", "REWARDS", "NOTIFICATION_CENTER",
+	"SUPPORT_TICKET",
 ]
 ## Routing never interrupts a run: the link waits until one of these scenes is gone.
 const BLOCKING_SCENES: Array[String] = [
@@ -73,5 +74,8 @@ static func route(link: Dictionary) -> void:
 			SceneRouter.progression(&"achievements")
 		"REWARDS":
 			SceneRouter.progression(&"rewards")
+		"SUPPORT_TICKET":
+			SettingsScreen.pending_ticket_id = entity
+			SceneRouter.settings(&"ticket" if not entity.is_empty() else &"tickets")
 		_:
 			SceneRouter.notification_center()

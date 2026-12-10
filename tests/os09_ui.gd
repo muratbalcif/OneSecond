@@ -39,7 +39,11 @@ func run(runner: Node, check: Callable) -> void:
 				&"edit_profile":
 					check.call(_find_type(screen, &"LineEdit") != null, "%s editable local name" % language)
 				&"missions":
-					check.call(_find_type(screen, &"ProgressBar") != null, "%s mission progress" % language)
+					check.call(_find_type(screen, &"ProgressBar", PremiumProgressBar) != null
+						and screen.find_child("MissionObjective", true, false) is GradientCard
+						and screen.find_child("MissionCompletion", true, false) is GradientCard
+						and screen.find_child("MissionClaimAll", true, false) is Button,
+						"%s missions use shared cards and progress while keeping reward controls" % language)
 	SceneRouter.progression(&"daily")
 	await _wait_for_route(tree)
 	var daily: Node = tree.current_scene

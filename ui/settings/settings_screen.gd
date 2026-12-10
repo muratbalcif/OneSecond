@@ -7,9 +7,11 @@ extends SafeScreen
 
 const T = preload("res://ui/design_system/arena_premium_theme.gd")
 const MAX_CONTENT_WIDTH: float = 1180.0
-const SUPPORT_URL: String = "application/config/support_url"
 const PRIVACY_URL: String = "application/config/privacy_policy_url"
 const TERMS_URL: String = "application/config/terms_url"
+const COMMUNITY_URL: String = "application/config/community_guidelines_url"
+const DELETION_URL: String = "application/config/account_deletion_url"
+const WEBSITE_URL: String = "application/config/website_url"
 const NAME_PATTERN: String = "^[\\p{L}\\p{M}\\p{N} ._'’-]+$"
 const TITLES: Dictionary = {
 	&"hub": "ACTION_SETTINGS", &"game": "OS31_GAME_SETTINGS", &"account": "OS32_ACCOUNT_SECURITY",
@@ -18,7 +20,11 @@ const TITLES: Dictionary = {
 	&"download_data": "OS32_DOWNLOAD_DATA", &"delete_account": "OS10_DELETE_ACCOUNT",
 	&"notifications": "OS32_NOTIFICATIONS", &"help": "OS31_HELP_FAQ", &"about": "OS31_ABOUT",
 	&"privacy": "OS32_PRIVACY_TERMS", &"live_ops": "OS43D_DIAGNOSTICS", &"analytics": "OS43G2_DIAGNOSTICS",
+	&"contact": "OS31_CONTACT_US", &"tickets": "OS45_MY_REQUESTS", &"ticket": "OS45_REQUEST",
+	&"data_collection": "OS45_DATA_COLLECTION", &"licenses": "OS32_LICENSES",
 }
+## Set by the SUPPORT_TICKET notification deep link before routing to the ticket page.
+static var pending_ticket_id: String = ""
 const ACCOUNT_PAGES: Array[StringName] = [&"change_password", &"recovery_code", &"sessions", &"cloud_sync",
 	&"download_data", &"delete_account"]
 
@@ -35,12 +41,18 @@ var _generation: int
 var _busy: bool
 var _pending_code: String = ""
 var _restore_state: StringName = &""
+## OS-45 Support Center state kept across page rebuilds (language change, failed send).
+var support_draft: Dictionary = {}
+var support_ticket_id: String = ""
 
 
 func _ready() -> void:
 	super()
 	if not TITLES.has(page):
 		page = &"hub"
+	if not pending_ticket_id.is_empty():
+		support_ticket_id = pending_ticket_id
+		pending_ticket_id = ""
 	_backdrop = PremiumBackdrop.new(&"settings")
 	add_child(_backdrop)
 	move_child(_backdrop, _background.get_index() + 1)
@@ -102,6 +114,11 @@ func _open(next: StringName) -> void:
 		&"privacy": _privacy()
 		&"live_ops": _live_ops_diagnostics()
 		&"analytics": _analytics_diagnostics()
+		&"contact": SupportPages.contact(self)
+		&"tickets": SupportPages.tickets(self)
+		&"ticket": SupportPages.ticket(self)
+		&"data_collection": SupportPages.data_collection(self)
+		&"licenses": SupportPages.licenses(self)
 		_: _hub()
 	ButtonFeedback.attach_tree(_body, FeedbackService.ui_click, _reduced)
 	_scroll.scroll_vertical = 0
@@ -114,8 +131,12 @@ func handle_back() -> void:
 		SceneRouter.progression(&"profile")
 	elif page in ACCOUNT_PAGES:
 		_open(&"account")
-	elif page in [&"live_ops", &"analytics"]:
+	elif page in [&"live_ops", &"analytics", &"licenses"]:
 		_open(&"about")
+	elif page == &"ticket":
+		_open(&"tickets")
+	elif page == &"data_collection":
+		_open(&"privacy")
 	else:
 		_open(&"hub")
 
@@ -158,7 +179,8 @@ func _hub() -> void:
 
 	var support := _section("lifebuoy", "OS31_SUPPORT", T.PURPLE_LIGHT)
 	_row(support, "docs", "OS31_HELP_FAQ").pressed.connect(_open.bind(&"help"))
-	_link_row(support, "envelope", "OS31_CONTACT_US", SUPPORT_URL)
+	_row(support, "envelope", "OS31_CONTACT_US").pressed.connect(_open.bind(&"contact"))
+	_row(support, "docs", "OS45_MY_REQUESTS").pressed.connect(_open.bind(&"tickets"))
 	_row(support, "privacy", "OS32_PRIVACY_TERMS").pressed.connect(_open.bind(&"privacy"))
 	_privacy_choices_row(support)
 	_row(support, "info", "OS31_ABOUT").pressed.connect(_open.bind(&"about"))
@@ -228,19 +250,19 @@ func _restore(row: SettingsRow) -> void:
 			_show_restore(row)
 
 
+## Shown only where the consent provider requires a privacy options entry point (e.g. EEA/UK).
 func _privacy_choices_row(section: SettingsSection) -> void:
+	if not MonetizationService.privacy_options_available():
+		return
 	var choices := _row(section, "choices", "OS32_PRIVACY_CHOICES", SettingsRow.Kind.ACTION)
 	choices.name = "Row_privacy_choices"
 	choices.pressed.connect(func() -> void: MonetizationService.show_privacy_options())
-	if not MonetizationService.privacy_options_available():
-		choices.with_status("OS32_UNAVAILABLE", T.TEXT_MUTED)
-		choices.set_enabled(false)
 
 
 ## Contact, policy and terms rows open the configured URL; an empty setting is a release blocker,
 ## shown honestly as "Not configured" instead of a made-up address.
 func _link_row(section: SettingsSection, icon_id: String, key: String, setting: String) -> SettingsRow:
-	var url: String = str(ProjectSettings.get_setting(setting, "")).strip_edges()
+	var url: String = setting_url(setting)
 	var row := _row(section, icon_id, key, SettingsRow.Kind.NAVIGATION if not url.is_empty() else SettingsRow.Kind.ACTION)
 	if url.is_empty():
 		row.with_status("OS32_NOT_CONFIGURED", T.TEXT_MUTED)
@@ -248,6 +270,13 @@ func _link_row(section: SettingsSection, icon_id: String, key: String, setting: 
 	else:
 		row.pressed.connect(func() -> void: OS.shell_open(url))
 	return row
+
+
+## Configured URL for the current language ({lang} → en/tr); empty when not configured or not https.
+static func setting_url(setting: String) -> String:
+	var url: String = str(ProjectSettings.get_setting(setting, "")).strip_edges()
+	url = url.replace("{lang}", "tr" if TranslationServer.get_locale().begins_with("tr") else "en")
+	return url if url.begins_with("https://") else ""
 
 
 # --- Game Settings -----------------------------------------------------------------------------------
@@ -881,28 +910,37 @@ func _save_notification_pref(key: String, value: Variant) -> void:
 
 
 func _help() -> void:
-	var faq := _section("docs", "OS31_HELP_FAQ", T.PURPLE_LIGHT)
-	for index: int in range(1, 5):
-		var row := _row(faq, ["target", "bars_up", "cloud_check", "restore"][index - 1], "OS32_FAQ_Q%d" % index,
-			SettingsRow.Kind.ACTION).with_subtitle("OS32_FAQ_A%d" % index)
-		_static(row)
-	var learn := _section("tutorial", "TUTORIAL", T.TEXT)
-	var tutorial := _row(learn, "tutorial", "OS32_REPLAY_TUTORIAL")
-	tutorial.name = "Row_tutorial"
-	tutorial.pressed.connect(SceneRouter.tutorial)
-	var contact := _section("envelope", "OS31_CONTACT_US", T.TEXT)
-	_link_row(contact, "envelope", "OS31_CONTACT_US", SUPPORT_URL)
+	SupportPages.help(self)
 
 
 func _about() -> void:
+	SupportPages.logo(self)
 	var card := _section("info", "OS31_ABOUT", T.PURPLE_LIGHT)
 	var version: String = str(ProjectSettings.get_setting("application/config/version", ""))
-	var app := _row(card, "gamepad", "OS32_APP_NAME", SettingsRow.Kind.ACTION) \
-		.with_subtitle(TranslationServer.translate("APP_VERSION") % version if not version.is_empty() else "", false)
+	var build: String = str(ProjectSettings.get_setting("application/config/build", ""))
+	var label: String = ""
+	if not version.is_empty():
+		label = TranslationServer.translate("APP_VERSION") % version
+		if not build.is_empty():
+			label += " · " + TranslationServer.translate("OS45_BUILD") % build
+	var app := _row(card, "gamepad", "OS32_APP_NAME", SettingsRow.Kind.ACTION).with_subtitle(label, false)
 	app.name = "Row_app"
 	_static(app)
 	_static(_row(card, "info", "OS32_DEVELOPER", SettingsRow.Kind.ACTION).with_subtitle("OS32_COPYRIGHT"))
-	_static(_row(card, "docs", "OS32_LICENSES", SettingsRow.Kind.ACTION).with_subtitle("ABOUT_LICENSES"))
+	_link_row(card, "globe", "OS45_WEBSITE", WEBSITE_URL).name = "Row_website"
+	var store: String = SupportPages.store_url()
+	var rate := _row(card, "sparkles", "OS45_RATE_APP", SettingsRow.Kind.NAVIGATION if store.begins_with("https://") else SettingsRow.Kind.ACTION)
+	rate.name = "Row_rate"
+	var share := _row(card, "copy", "OS45_SHARE_APP", SettingsRow.Kind.ACTION)
+	share.name = "Row_share"
+	if store.begins_with("https://"):
+		rate.pressed.connect(func() -> void: OS.shell_open(store))
+		share.pressed.connect(func() -> void: ShareService.share_text(tr("OS45_SHARE_APP_TEXT") % store, tr("OS32_APP_NAME")))
+	else:
+		for row: SettingsRow in [rate, share]:
+			row.with_status("OS32_NOT_CONFIGURED", T.TEXT_MUTED)
+			row.set_enabled(false)
+	_row(card, "docs", "OS32_LICENSES").pressed.connect(_open.bind(&"licenses"))
 	if OS.is_debug_build():
 		_row(card, "info", "OS43D_DIAGNOSTICS").pressed.connect(_open.bind(&"live_ops"))
 		_row(card, "info", "OS43G2_DIAGNOSTICS").pressed.connect(_open.bind(&"analytics"))
@@ -962,13 +1000,23 @@ func _privacy() -> void:
 	_info("OS32_PRIVACY_SUMMARY")
 	var links := _section("privacy", "OS32_PRIVACY_TERMS", T.PURPLE_LIGHT)
 	_link_row(links, "privacy", "OS31_PRIVACY_POLICY", PRIVACY_URL)
-	if not str(ProjectSettings.get_setting(TERMS_URL, "")).strip_edges().is_empty():
-		_link_row(links, "terms", "OS32_TERMS", TERMS_URL)
-	_privacy_choices_row(links)
-	_toggle(links, "privacy", "OS43G2_CONSENT", OnlineService.analytics_consent(), OnlineService.set_analytics_consent) \
-		.with_subtitle("OS43G2_CONSENT_DETAIL")
+	# Optional documents appear only once a real, published URL is configured (see OS45 report).
+	for entry: Array in [["terms", "OS32_TERMS", TERMS_URL], ["docs", "OS45_COMMUNITY_GUIDELINES", COMMUNITY_URL],
+			["trash", "OS45_ACCOUNT_DELETION_WEB", DELETION_URL]]:
+		if not setting_url(entry[2]).is_empty():
+			_link_row(links, entry[0], entry[1], entry[2])
+	_row(links, "info", "OS45_DATA_COLLECTION").pressed.connect(_open.bind(&"data_collection"))
 	_row(links, "trash", "OS32_DELETION_INFO").with_subtitle("OS32_DELETION_INFO_HINT") \
 		.pressed.connect(_open.bind(&"account"))
+	var choices := _section("choices", "OS32_PRIVACY_CHOICES", T.TEXT)
+	_privacy_choices_row(choices)
+	if OS.get_name() == "iOS":
+		var att := _row(choices, "privacy", "OS45_ATT_TITLE", SettingsRow.Kind.ACTION).with_value(SupportPages.att_status_key())
+		att.name = "Row_att"
+		att.with_subtitle("OS45_ATT_HINT")
+		_static(att)
+	_toggle(choices, "privacy", "OS43G2_CONSENT", OnlineService.analytics_consent(), OnlineService.set_analytics_consent) \
+		.with_subtitle("OS43G2_CONSENT_DETAIL")
 
 
 # --- Building blocks ---------------------------------------------------------------------------------

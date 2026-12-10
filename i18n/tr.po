@@ -6176,3 +6176,452 @@ msgstr "Sık hata: talimatı okumadan acele etmek"
 
 msgid "IAP_SIGN_IN_TO_BUY"
 msgstr "Satın almak için giriş yap · %s"
+
+msgid "DAILY_RESULT_TITLE"
+msgstr "Günlük Mücadele"
+
+msgid "DAILY_RESULT_SUBTITLE"
+msgstr "Mücadele Sonucu"
+
+msgid "DAILY_ROUND_TIME"
+msgstr "Tur Süresi: %s"
+
+msgid "DAILY_ROUNDS_WON"
+msgstr "Başarılı Tur"
+
+msgid "DAILY_ROUNDS_LOST"
+msgstr "Başarısız Tur"
+
+msgid "DAILY_ROW_RECORD"
+msgstr "Bu ayara ait skor kaydı"
+
+msgid "DAILY_NO_RECORD"
+msgstr "Kayıt yok"
+
+msgid "DAILY_ROW_XP"
+msgstr "Kazanılan Deneyim (XP)"
+
+msgid "DAILY_ROW_REWARD"
+msgstr "Tamamlama Ödülü"
+
+msgid "DAILY_REWARD_EARNED"
+msgstr "Kazanıldı"
+
+msgid "DAILY_REWARD_EARLIER"
+msgstr "Daha önce kazanıldı"
+
+msgid "DAILY_REWARD_NONE"
+msgstr "Kazanılmadı"
+
+msgid "DAILY_ROW_MISSIONS"
+msgstr "Tamamlanan Görev"
+
+msgid "DAILY_ROW_ACHIEVEMENTS"
+msgstr "Açılan Başarım"
+
+# OS-45 Support Center
+
+msgid "OS45_MY_REQUESTS"
+msgstr "Taleplerim"
+
+msgid "OS45_REQUEST"
+msgstr "Destek Talebi"
+
+msgid "OS45_NEW_REQUEST"
+msgstr "Yeni Talep"
+
+msgid "OS45_CATEGORY"
+msgstr "Kategori"
+
+msgid "OS45_CHOOSE"
+msgstr "Seç"
+
+msgid "OS45_CATEGORY_TECHNICAL"
+msgstr "Teknik sorun"
+
+msgid "OS45_CATEGORY_PURCHASE"
+msgstr "Satın alma"
+
+msgid "OS45_CATEGORY_ACCOUNT"
+msgstr "Hesap"
+
+msgid "OS45_CATEGORY_PLAYER_REPORT"
+msgstr "Oyuncu şikâyeti"
+
+msgid "OS45_CATEGORY_FEEDBACK"
+msgstr "Öneri veya geri bildirim"
+
+msgid "OS45_CATEGORY_OTHER"
+msgstr "Diğer"
+
+msgid "OS45_STATUS_OPEN"
+msgstr "Açık"
+
+msgid "OS45_STATUS_IN_PROGRESS"
+msgstr "İnceleniyor"
+
+msgid "OS45_STATUS_WAITING_FOR_USER"
+msgstr "Yanıtın bekleniyor"
+
+msgid "OS45_STATUS_RESOLVED"
+msgstr "Çözüldü"
+
+msgid "OS45_STATUS_CLOSED"
+msgstr "Kapatıldı"
+
+msgid "OS45_SUBJECT"
+msgstr "Konu"
+
+msgid "OS45_SUBJECT_HINT"
+msgstr "Sorunun kısa özeti"
+
+msgid "OS45_DESCRIPTION_HINT"
+msgstr "Ne olduğunu ve ne beklediğini anlat"
+
+msgid "OS45_OPTIONAL"
+msgstr "İsteğe bağlı"
+
+msgid "OS45_ATTACH_SCREENSHOT"
+msgstr "Ekran Görüntüsü Ekle"
+
+msgid "OS45_SCREENSHOT_HINT"
+msgstr "PNG veya JPEG. Konum bilgisi kaldırılır."
+
+msgid "OS45_SCREENSHOT_ATTACHED"
+msgstr "Ekran görüntüsü eklendi"
+
+msgid "OS45_REMOVE"
+msgstr "Kaldır"
+
+msgid "OS45_SHARE_DIAGNOSTICS"
+msgstr "Uygulama ve cihaz bilgisini ekle"
+
+msgid "OS45_SHARE_DIAGNOSTICS_HINT"
+msgstr "Uygulama sürümü, derleme, platform, işletim sistemi sürümü, cihaz modeli ve dil. Sen açmadıkça kapalıdır."
+
+msgid "OS45_NO_SECRETS"
+msgstr "Şifreni, kurtarma kodunu veya kart bilgilerini asla paylaşma. Ekibimiz bunları asla istemez."
+
+msgid "OS45_SEND"
+msgstr "Talebi Gönder"
+
+msgid "OS45_SENDING"
+msgstr "Gönderiliyor…"
+
+msgid "OS45_SEND_REPLY"
+msgstr "Yanıtı Gönder"
+
+msgid "OS45_REPLY_HINT"
+msgstr "Yanıt yaz"
+
+msgid "OS45_CLOSE_REQUEST"
+msgstr "Talebi Kapat"
+
+msgid "OS45_CLOSE_CONFIRM"
+msgstr "Bu talep kapatılsın mı? İstediğin zaman yeni bir talep açabilirsin."
+
+msgid "OS45_CLOSED_HINT"
+msgstr "Bu talep kapatıldı. Hâlâ yardıma ihtiyacın varsa yeni bir talep aç."
+
+msgid "OS45_LOADING"
+msgstr "Yükleniyor…"
+
+msgid "OS45_RETRY"
+msgstr "Tekrar Dene"
+
+msgid "OS45_NO_REQUESTS"
+msgstr "Henüz bir destek talebin yok."
+
+msgid "OS45_NEW_REPLY"
+msgstr "Yeni yanıt"
+
+msgid "OS45_OPENED_ON"
+msgstr "Açılış: %s"
+
+msgid "OS45_STATUS_HISTORY"
+msgstr "Durum Geçmişi"
+
+msgid "OS45_YOU"
+msgstr "Sen"
+
+msgid "OS45_SUPPORT_TEAM"
+msgstr "Destek ekibi"
+
+msgid "OS45_SIGN_IN_REQUIRED"
+msgstr "Destekle iletişime geçmek ve taleplerini takip etmek için giriş yap. Yardım ve SSS hesap olmadan da çalışır."
+
+msgid "OS45_SIGN_IN"
+msgstr "Giriş Yap"
+
+msgid "OS45_STILL_NEED_HELP"
+msgstr "Hâlâ yardıma mı ihtiyacın var?"
+
+msgid "OS45_FAQ_SEARCH"
+msgstr "Yardımda ara"
+
+msgid "OS45_FAQ_SEARCH_HINT"
+msgstr "Sorularda ara"
+
+msgid "OS45_FAQ_NO_RESULTS"
+msgstr "Aramana uyan yanıt yok. Başka kelimeler dene veya bize ulaş."
+
+msgid "OS45_ERR_CATEGORY"
+msgstr "Bir kategori seç."
+
+msgid "OS45_ERR_SUBJECT"
+msgstr "Konu 3–120 karakter olmalı."
+
+msgid "OS45_ERR_DESCRIPTION"
+msgstr "Açıklama 10–4000 karakter olmalı."
+
+msgid "OS45_ERR_MESSAGE"
+msgstr "Önce bir mesaj yaz."
+
+msgid "OS45_ERR_UNAVAILABLE"
+msgstr "İletişim talepleri şu anda kullanılamıyor. Yardım ve SSS çevrimdışı da çalışır."
+
+msgid "OS45_ERR_RATE_LIMITED"
+msgstr "Çok fazla istek. Lütfen bir dakika bekleyip tekrar dene."
+
+msgid "OS45_ERR_TOO_MANY_OPEN"
+msgstr "Zaten birkaç açık talebin var. Lütfen yanıtımızı bekle."
+
+msgid "OS45_ERR_TICKET_CLOSED"
+msgstr "Bu talep kapatıldı. Bunun yerine yeni bir talep aç."
+
+msgid "OS45_ERR_ATTACHMENT"
+msgstr "Ekran görüntüsü PNG veya JPEG olmalı."
+
+msgid "OS45_ERR_NOT_FOUND"
+msgstr "Bu talep bulunamadı."
+
+msgid "OS45_ERR_INVALID"
+msgstr "Lütfen formu kontrol edip tekrar dene."
+
+msgid "OS45_COMMUNITY_GUIDELINES"
+msgstr "Topluluk Kuralları"
+
+msgid "OS45_ACCOUNT_DELETION_WEB"
+msgstr "Hesap ve Veri Silme"
+
+msgid "OS45_DATA_COLLECTION"
+msgstr "Topladığımız Veriler"
+
+msgid "OS45_ATT_TITLE"
+msgstr "Uygulama Takip Şeffaflığı"
+
+msgid "OS45_ATT_HINT"
+msgstr "iOS Ayarlar › Gizlilik ve Güvenlik › Takip bölümünden değiştirebilirsin."
+
+msgid "OS45_ATT_NOT_APPLICABLE"
+msgstr "Kullanılmıyor"
+
+msgid "OS45_ATT_NOT_DETERMINED"
+msgstr "Henüz sorulmadı"
+
+msgid "OS45_ATT_RESTRICTED"
+msgstr "Kısıtlı"
+
+msgid "OS45_ATT_DENIED"
+msgstr "İzin verilmedi"
+
+msgid "OS45_ATT_AUTHORIZED"
+msgstr "İzin verildi"
+
+msgid "OS45_DATA_1_TITLE"
+msgstr "Bu cihazda"
+
+msgid "OS45_DATA_1_BODY"
+msgstr "Rekorların, istatistiklerin, ayarların ve kozmetiklerin bu cihazda saklanır."
+
+msgid "OS45_DATA_2_TITLE"
+msgstr "Çevrimiçi hesabın"
+
+msgid "OS45_DATA_2_BODY"
+msgstr "Giriş yaptığında kullanıcı adın, oyun tercihlerin, genel istatistiklerin, rekabet sonuçların, arkadaşların ve cüzdanın cihazlar arasında çalışsın diye saklanır."
+
+msgid "OS45_DATA_3_TITLE"
+msgstr "Analitik, reklamlar ve satın almalar"
+
+msgid "OS45_DATA_3_BODY"
+msgstr "Oyun ve uygulama kullanım analitiği yalnızca onayınla gönderilir. Reklamlar gizlilik tercihlerine göre Google AdMob tarafından sunulur. Mağaza satın almaları Google Play veya App Store ile doğrulanır; satın alma referanslarını saklarız, ödeme bilgilerini asla saklamayız."
+
+msgid "OS45_DATA_4_TITLE"
+msgstr "Bildirimler ve destek"
+
+msgid "OS45_DATA_4_BODY"
+msgstr "Bildirimlere izin verirsen bunları iletmek için bir cihaz anahtarı saklarız. Destek talepleri mesajlarını, isteğe bağlı ekran görüntüsünü ve yalnızca paylaşmayı seçersen cihaz bilgisini saklar."
+
+msgid "OS45_DATA_5_TITLE"
+msgstr "Verilerini silme"
+
+msgid "OS45_DATA_5_BODY"
+msgstr "Çevrimiçi hesabını istediğin zaman Hesap ve Güvenlik bölümünden silebilirsin. Bu cihazdaki veriler uygulamayı kaldırdığında silinir."
+
+msgid "OS45_BUILD"
+msgstr "Derleme %s"
+
+msgid "OS45_WEBSITE"
+msgstr "MZG Studio Web Sitesi"
+
+msgid "OS45_RATE_APP"
+msgstr "Reflex Rush'ı Değerlendir"
+
+msgid "OS45_SHARE_APP"
+msgstr "Reflex Rush'ı Paylaş"
+
+msgid "OS45_SHARE_APP_TEXT"
+msgstr "Reflex Rush'ta reflekslerini test et! %s"
+
+msgid "OS45_ENGINE_LICENSE"
+msgstr "Godot Engine lisansı"
+
+msgid "OS45_FAQ_CAT_GETTING_STARTED"
+msgstr "Başlarken"
+
+msgid "OS45_FAQ_CAT_GAME_MODES"
+msgstr "Oyun Modları"
+
+msgid "OS45_FAQ_CAT_COMPETITION"
+msgstr "Rekabet"
+
+msgid "OS45_FAQ_CAT_ACCOUNT"
+msgstr "Hesap"
+
+msgid "OS45_FAQ_CAT_PURCHASES"
+msgstr "Satın Almalar"
+
+msgid "OS45_FAQ_CAT_REWARDS"
+msgstr "Ödüller"
+
+msgid "OS45_FAQ_CAT_TROUBLESHOOTING"
+msgstr "Sorun Giderme"
+
+msgid "OS45_FAQ_GETTING_STARTED_1_Q"
+msgstr "Nasıl oynanır?"
+
+msgid "OS45_FAQ_GETTING_STARTED_1_A"
+msgstr "Her turda kısa bir görev çıkar. Süre dolmadan doğru cevap vererek oyununu sürdür."
+
+msgid "OS45_FAQ_GETTING_STARTED_2_Q"
+msgstr "Tur Süresi neyi değiştirir?"
+
+msgid "OS45_FAQ_GETTING_STARTED_2_A"
+msgstr "Her turda ne kadar süren olduğunu 1 ile 5 saniye arasında belirler. Kısa süre daha zordur. Rekorlar süreye göre ayrı tutulur."
+
+msgid "OS45_FAQ_GETTING_STARTED_3_Q"
+msgstr "Eğitimi tekrar görebilir miyim?"
+
+msgid "OS45_FAQ_GETTING_STARTED_3_A"
+msgstr "Evet. Yardım ve SSS'yi açıp Eğitimi Tekrar Oyna'yı seç."
+
+msgid "OS45_FAQ_GAME_MODES_1_Q"
+msgstr "Hangi modları oynayabilirim?"
+
+msgid "OS45_FAQ_GAME_MODES_1_A"
+msgstr "Klasik ilk hatada biter, Hayatta Kalma üç can verir, Maraton 60 saniye sürer, Ekstrem beşinci seviyeden her tur bir saniyeyle başlar, Kategori Ustası tek kategoriye odaklanır ve Zen'de tur süresi yoktur."
+
+msgid "OS45_FAQ_GAME_MODES_2_Q"
+msgstr "Baskı olmadan nasıl pratik yapabilirim?"
+
+msgid "OS45_FAQ_GAME_MODES_2_A"
+msgstr "Zen modunu oyna: tur süresi yoktur, her görevi kendi hızında öğrenebilirsin."
+
+msgid "OS45_FAQ_GAME_MODES_3_Q"
+msgstr "En iyi skorlarım mod bazında mı tutulur?"
+
+msgid "OS45_FAQ_GAME_MODES_3_A"
+msgstr "Evet. Her modun kendi en iyi skoru vardır ve rekorlar tur süresine göre de ayrı tutulur."
+
+msgid "OS45_FAQ_COMPETITION_1_Q"
+msgstr "Dereceli Oyun nasıl çalışır?"
+
+msgid "OS45_FAQ_COMPETITION_1_A"
+msgstr "Dereceli oynamak için giriş yap. Sonuçların çevrimiçi doğrulanır ve sezon boyunca ligler arasında yükselip düşmeni sağlar."
+
+msgid "OS45_FAQ_COMPETITION_2_Q"
+msgstr "Günlük Mücadele nedir?"
+
+msgid "OS45_FAQ_COMPETITION_2_A"
+msgstr "Her gün yeni bir mücadele açılır. Giriş yapmış oyuncu olarak tamamladığında günlük ödülü kazanır ve serini sürdürürsün."
+
+msgid "OS45_FAQ_COMPETITION_3_Q"
+msgstr "Arkadaşlarımla nasıl oynarım?"
+
+msgid "OS45_FAQ_COMPETITION_3_A"
+msgstr "Arkadaşlarını arkadaş kodu veya kullanıcı adıyla ekle, ardından profillerinden düello daveti gönder."
+
+msgid "OS45_FAQ_ACCOUNT_1_Q"
+msgstr "İlerlemem çevrimiçi kaydediliyor mu?"
+
+msgid "OS45_FAQ_ACCOUNT_1_A"
+msgstr "Giriş yaptığında tercihlerin ve genel istatistiklerin hesabınla eşitlenir. Diğer ilerleme bu cihazda kalır."
+
+msgid "OS45_FAQ_ACCOUNT_2_Q"
+msgstr "Şifremi unuttum."
+
+msgid "OS45_FAQ_ACCOUNT_2_A"
+msgstr "Giriş ekranındaki şifre sıfırlamayı kullan. Kullanıcı adın ve kurtarma kodun gerekir; e-posta tek başına yetmez. Destek ekibi bunlar olmadan şifreni sıfırlayamaz."
+
+msgid "OS45_FAQ_ACCOUNT_3_Q"
+msgstr "Hesabımı nasıl silerim?"
+
+msgid "OS45_FAQ_ACCOUNT_3_A"
+msgstr "Ayarlar › Hesap ve Güvenlik › Hesabı Sil yolunu izle. Çevrimiçi hesap verilerin silinir; bu işlem geri alınamaz."
+
+msgid "OS45_FAQ_PURCHASES_1_Q"
+msgstr "Bir satın alımı kaybettim. Ne yapabilirim?"
+
+msgid "OS45_FAQ_PURCHASES_1_A"
+msgstr "Aynı hesapla giriş yap, ardından Ayarlar'daki Satın Alımları Geri Yükle seçeneğini kullan."
+
+msgid "OS45_FAQ_PURCHASES_2_Q"
+msgstr "Ücret alındı ama ürünü alamadım."
+
+msgid "OS45_FAQ_PURCHASES_2_A"
+msgstr "Satın almalar önce mağazayla doğrulanır, bu birkaç dakika sürebilir. Bağlantını kontrol et, Satın Alımları Geri Yükle'yi dene, sonra Satın alma kategorisiyle bize ulaş. Kart bilgisi asla gönderme."
+
+msgid "OS45_FAQ_PURCHASES_3_Q"
+msgstr "Nasıl iade alırım?"
+
+msgid "OS45_FAQ_PURCHASES_3_A"
+msgstr "İadeler Google Play veya App Store tarafından kendi politikalarına göre yapılır. Ödeme yaptığın mağazadan talep et."
+
+msgid "OS45_FAQ_REWARDS_1_Q"
+msgstr "Nasıl SC kazanırım?"
+
+msgid "OS45_FAQ_REWARDS_1_A"
+msgstr "SC'yi oynayarak, görevlerle, başarımlarla ve günlük ödüllerle kazan. Günlük tekrarlanabilir ödüller 250 SC ile sınırlıdır."
+
+msgid "OS45_FAQ_REWARDS_2_Q"
+msgstr "Ödüllü reklamlar nasıl çalışır?"
+
+msgid "OS45_FAQ_REWARDS_2_A"
+msgstr "İsteğe bağlı bir reklamı sonuna kadar izlemek butonda gösterilen ödülü verir. Günlük reklam ödülü sayısı sınırlıdır."
+
+msgid "OS45_FAQ_REWARDS_3_Q"
+msgstr "Bir ödül gelmedi."
+
+msgid "OS45_FAQ_REWARDS_3_A"
+msgstr "Çevrimiçi ödüller sunucularımız tarafından onaylanır. Bağlantını kontrol et ve ekranı yeniden aç. Hâlâ yoksa Satın alma veya Diğer kategorisiyle bize ulaş."
+
+msgid "OS45_FAQ_TROUBLESHOOTING_1_Q"
+msgstr "Oyun yavaş veya takılıyor."
+
+msgid "OS45_FAQ_TROUBLESHOOTING_1_A"
+msgstr "Diğer uygulamaları kapat ve cihazının düşük güç modunda olmadığından emin ol. Oyun Ayarları'nda Hareketi azalt seçeneğini açmak da yardımcı olabilir."
+
+msgid "OS45_FAQ_TROUBLESHOOTING_2_Q"
+msgstr "Giriş yapamıyorum veya çevrimiçi özellikler çalışmıyor."
+
+msgid "OS45_FAQ_TROUBLESHOOTING_2_A"
+msgstr "İnternet bağlantını kontrol edip tekrar dene. Yerel modlar çevrimdışı çalışmaya devam eder; çevrimiçi özellikler bağlantı geri geldiğinde döner."
+
+msgid "OS45_FAQ_TROUBLESHOOTING_3_Q"
+msgstr "Bildirim almıyorum."
+
+msgid "OS45_FAQ_TROUBLESHOOTING_3_A"
+msgstr "Oyunda Ayarlar › Bildirimler bölümünü kontrol et ve cihaz ayarlarında Reflex Rush bildirimlerine izin verildiğinden emin ol."
+
+msgid "OS45_GUEST_NOTE"
+msgstr "Hesap gerekmez. Taleplerin bu cihaza bağlıdır; başka cihazlarda da görmek için giriş yap."

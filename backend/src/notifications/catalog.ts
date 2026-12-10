@@ -12,6 +12,7 @@ export type Category = (typeof CATEGORIES)[number];
 export const DESTINATIONS = [
   'HOME', 'DAILY_CHALLENGE', 'WEEKLY_CHALLENGE', 'FRIEND_REQUESTS', 'FRIEND_PROFILE', 'DUEL_DETAIL', 'DUEL_RESULT',
   'SEASON_OVERVIEW', 'SEASON_REWARDS', 'RANKED_DASHBOARD', 'ACHIEVEMENTS', 'REWARDS', 'NOTIFICATION_CENTER',
+  'SUPPORT_TICKET',
 ] as const;
 export type Destination = (typeof DESTINATIONS)[number];
 
@@ -86,6 +87,11 @@ export const CATALOG = {
   /** OS-43A: individual message from the support team (admin API). Inbox always; push follows the announcements preference. */
   SUPPORT_MESSAGE: { category: 'announcements', engagement: false, destination: 'NOTIFICATION_CENTER', ttlSeconds: 3 * DAY, push: true, version: 1,
     text: { en: '{body}', tr: '{body}' } },
+  /** OS-45: support replied to / resolved one of the player's tickets. Opens the ticket conversation. */
+  SUPPORT_TICKET_REPLY: { category: 'announcements', engagement: false, destination: 'SUPPORT_TICKET', entityKey: 'ticket_id', ttlSeconds: 7 * DAY, push: true, version: 1,
+    text: { en: 'Support replied to your request.', tr: 'Destek ekibi talebine yanıt verdi.' } },
+  SUPPORT_TICKET_RESOLVED: { category: 'announcements', engagement: false, destination: 'SUPPORT_TICKET', entityKey: 'ticket_id', ttlSeconds: 7 * DAY, push: true, version: 1,
+    text: { en: 'Your support request was resolved.', tr: 'Destek talebin çözüldü.' } },
 } as const satisfies Record<string, CatalogEntry>;
 
 /** Types whose title/body come from per-locale payload fields (title_en, body_en, title_tr, body_tr). */

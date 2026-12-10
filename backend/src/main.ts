@@ -3,7 +3,7 @@ import { ConsoleLogger, type LogLevel } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
-import type { Request, Response, NextFunction } from 'express';
+import { json, type Request, type Response, type NextFunction } from 'express';
 import helmet from 'helmet';
 import { AppModule } from './app.module';
 import { ApiExceptionFilter, ApiError, requestId, validationPipe } from './common/http';
@@ -33,6 +33,8 @@ export async function createApi(): Promise<NestExpressApplication> {
   app.use(requestId);
   app.use(helmet({ contentSecurityPolicy: config.production ? undefined : false }));
   if (config.allowedOrigins.length) app.enableCors({ origin: [...config.allowedOrigins] });
+  // OS-45: support tickets may carry one screenshot (≤600 KB binary, base64 in JSON); every other route keeps bodyLimit.
+  app.use('/api/v1/support', json({ limit: 900_000, inflate: false }));
   app.useBodyParser('json', { limit: config.bodyLimit, inflate: false });
   app.use((_req: Request, res: Response, next: NextFunction) => {
     res.setHeader('Cache-Control', 'no-store');

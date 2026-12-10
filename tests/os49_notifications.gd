@@ -50,8 +50,8 @@ func _deep_links() -> void:
 	_check.call(unknown["destination"] == "NOTIFICATION_CENTER" and unknown["entity_id"] == "" \
 		and old["destination"] == "NOTIFICATION_CENTER" and hostile["entity_id"] == "",
 		"unknown destinations, other payload versions and unsafe ids fall back to the Notification Center")
-	_check.call(DeepLinkRouter.DESTINATIONS.size() == 13 and "res://scenes/gameplay.tscn" in DeepLinkRouter.BLOCKING_SCENES \
-		and "res://scenes/ranked.tscn" in DeepLinkRouter.BLOCKING_SCENES, "13 allowlisted destinations; runs are never interrupted")
+	_check.call(DeepLinkRouter.DESTINATIONS.size() == 14 and "SUPPORT_TICKET" in DeepLinkRouter.DESTINATIONS and "res://scenes/gameplay.tscn" in DeepLinkRouter.BLOCKING_SCENES \
+		and "res://scenes/ranked.tscn" in DeepLinkRouter.BLOCKING_SCENES, "14 allowlisted destinations (OS-45 support ticket included); runs are never interrupted")
 
 
 func _provider_and_prompt() -> void:

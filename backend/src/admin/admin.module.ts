@@ -5,6 +5,8 @@ import { BotsModule } from '../bots/bots.module';
 import { CompetitionModule } from '../competitive-runs/competition.module';
 import { NotificationsModule } from '../notifications/notifications.module';
 import { AdminLiveOpsController } from './admin-liveops.controller';
+import { SupportModule } from '../support/support.module';
+import { AdminSupportController } from './admin-support.controller';
 import { AdminAuditService } from './admin-audit.service';
 import { AdminCompetitionService } from './admin-competition.service';
 import { AdminDashboardService } from './admin-dashboard.service';
@@ -19,10 +21,10 @@ import { AdminIdempotencyInterceptor } from './idempotency.interceptor';
 
 /** OS-43A: server-to-server administrative API for the MZG Studio gateway (FEATURE_ADMIN_API, HMAC + RBAC). */
 @Module({
-  imports: [CompetitionModule, BotsModule, NotificationsModule, AnalyticsModule],
+  imports: [CompetitionModule, BotsModule, NotificationsModule, AnalyticsModule, SupportModule],
   controllers: [
     AdminCoreController, AdminPlayersController, AdminSeasonsController, AdminCompetitionController, AdminLiveConfigController,
-    AdminOpsController, AdminLiveOpsController, AdminAnalyticsController,
+    AdminOpsController, AdminLiveOpsController, AdminAnalyticsController, AdminSupportController,
   ],
   providers: [
     AdminAuditService, AdminGuard, AdminIdempotencyInterceptor, AdminMaintenance, AdminPlayersService, AdminDashboardService,

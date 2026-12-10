@@ -54,6 +54,9 @@ export const PERMISSIONS = {
   'moderation.write': ['SUPER_ADMIN', 'MODERATOR'],
   'analytics.read': ['SUPER_ADMIN', 'GAME_ADMIN', 'ANALYTICS_VIEWER', 'MARKETING_MANAGER', 'ECONOMY_MANAGER'],
   'audit.read': ['SUPER_ADMIN'],
+  'support.read': SUPPORT_SIDE,
+  'support.reply': ['SUPER_ADMIN', 'PLAYER_SUPPORT', 'MODERATOR'],
+  'support.manage': ['SUPER_ADMIN', 'PLAYER_SUPPORT'],
 } as const satisfies Record<string, readonly Role[]>;
 export type Permission = keyof typeof PERMISSIONS;
 

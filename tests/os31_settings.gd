@@ -332,21 +332,17 @@ func _restore_and_links() -> void:
 	_check.call(screen._restore_state == &"done", "restore completes from the store's real callback")
 	screen.free()
 	MonetizationService.purchase_provider = original
-	ProjectSettings.set_setting(SettingsScreen.SUPPORT_URL, "")
 	screen = await _open(&"hub")
 	var contact := screen.find_child("Row_os31_contact_us", true, false) as SettingsRow
-	_check.call(contact != null and contact.disabled and (contact.status_pill.get_node("Text") as Label).text == "OS32_NOT_CONFIGURED",
-		"Contact Us never invents an address when support is not configured")
+	_check.call(contact != null and not contact.disabled, "Contact Us opens the in-app Support Center")
+	contact.pressed.emit()
+	_check.call(screen.page == &"contact", "Contact Us routes to the request form")
 	var choices := screen.find_child("Row_privacy_choices", true, false) as SettingsRow
-	_check.call(choices != null and choices.disabled == not MonetizationService.privacy_options_available(),
-		"privacy choices follow the consent provider")
+	screen._open(&"hub")
+	choices = screen.find_child("Row_privacy_choices", true, false) as SettingsRow
+	_check.call((choices != null) == MonetizationService.privacy_options_available(),
+		"privacy choices appear only when the consent provider requires them")
 	screen.free()
-	ProjectSettings.set_setting(SettingsScreen.SUPPORT_URL, "https://support.example.test")
-	screen = await _open(&"hub")
-	contact = screen.find_child("Row_os31_contact_us", true, false) as SettingsRow
-	_check.call(contact != null and not contact.disabled and contact.chevron != null, "a configured support URL becomes a link")
-	screen.free()
-	ProjectSettings.set_setting(SettingsScreen.SUPPORT_URL, null)
 	screen = await _open(&"about")
 	var app := screen.find_child("Row_app", true, false) as SettingsRow
 	_check.call(app != null and app.subtitle_label.text.contains(str(ProjectSettings.get_setting("application/config/version"))),

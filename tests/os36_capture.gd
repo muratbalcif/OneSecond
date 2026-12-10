@@ -7,6 +7,7 @@ extends Node
 const SCENE: String = "res://scenes/progression.tscn"
 ## [file name, page, scenario, locale, online, duration ms]
 const SHOTS: Array[Array] = [
+	["missions_tr", &"missions", "zero", "tr", false, 2000],
 	["daily", &"daily", "new", "en", true, 2000],
 	["daily_duration_selected", &"daily", "new", "en", true, 3000],
 	["daily_completed", &"daily", "completed", "en", true, 2000],
