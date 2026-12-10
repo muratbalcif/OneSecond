@@ -25,6 +25,7 @@ func _run() -> void:
 		var disabled: Object = disabled_script.new()
 		_check(not disabled.is_available(), "disabled store provider is unavailable")
 		_check(disabled.query_products(PackedStringArray()).is_empty(), "disabled provider does not invent localized prices")
+	await _check_owned_purchase_recovery()
 	print("OS-12 purchase provider: %d checks, %d failures" % [_checks, _failures])
 	quit(1 if _failures > 0 else 0)
 
@@ -35,3 +36,40 @@ func _check(condition: bool, message: String) -> void:
 		return
 	_failures += 1
 	printerr("FAIL: " + message)
+
+
+class FakeBridge:
+	extends Object
+	signal billing_connected
+	signal billing_disconnected
+	signal billing_error(code: String, message: String)
+	signal products_loaded(payload: String)
+	signal product_query_failed(code: String)
+	signal purchase_started(request_id: String, product_id: String)
+	signal purchase_pending(payload: String)
+	signal purchase_cancelled(request_id: String, product_id: String, code: String)
+	signal purchase_failed(request_id: String, product_id: String, code: String, message: String)
+	signal purchase_received(payload: String)
+	signal restore_completed(payload: String)
+	var owned_queries: int = 0
+	func supportsStore() -> bool: return true
+	func isBillingConnected() -> bool: return true
+	func startBillingConnection() -> void: pass
+	func queryOwnedStorePurchases() -> void: owned_queries += 1
+
+
+func _check_owned_purchase_recovery() -> void:
+	var bridge := FakeBridge.new()
+	var provider := AndroidPurchaseProvider.new(bridge)
+	provider.initialize()
+	bridge.billing_connected.emit()
+	await process_frame
+	_check(bridge.owned_queries == 1, "billing connect re-verifies purchases that are still owned")
+	bridge.purchase_failed.emit("r1", "onesecond_coins_500", "ITEM_ALREADY_OWNED", "")
+	await process_frame
+	_check(bridge.owned_queries == 2, "ITEM_ALREADY_OWNED recovers the unconsumed pack so it can be bought again")
+	bridge.purchase_failed.emit("r2", "onesecond_coins_500", "NETWORK_ERROR", "")
+	await process_frame
+	_check(bridge.owned_queries == 2, "other failures do not trigger owned-purchase recovery")
+	provider.dispose()
+	bridge.free()

@@ -6173,3 +6173,6 @@ msgstr "Kolaydan Uzmana: daha çok seçenek, çeldirici ve adım"
 
 msgid "LIBRARY_MISTAKE"
 msgstr "Sık hata: talimatı okumadan acele etmek"
+
+msgid "IAP_SIGN_IN_TO_BUY"
+msgstr "Satın almak için giriş yap · %s"

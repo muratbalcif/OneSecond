@@ -58,6 +58,7 @@ var _ranked_session_active: bool = false
 var ad_analytics := AdAnalytics.new()
 var _ssv_polling: Dictionary = {} # request_id -> true while a status poll runs
 var _last_iap_reason: String = "-"
+var _pending_retry_running: bool = false
 
 
 func set_ranked_session_active(active: bool) -> void:
@@ -1009,6 +1010,22 @@ func _queue_pending(transaction: PurchaseTransaction, mzg_tx: String = "") -> vo
 		"request_id": transaction.request_id,
 	})
 	_persist_pending()
+	_retry_pending_soon()
+
+
+## A grant that is still pending keeps being retried for a few minutes, so the balance updates on its own
+## without waiting for the app to come back to the foreground.
+func _retry_pending_soon() -> void:
+	if _pending_retry_running or not is_inside_tree():
+		return
+	_pending_retry_running = true
+	for _attempt in range(12):
+		await get_tree().create_timer(15.0).timeout
+		if _pending_verifications.is_empty():
+			break
+		if AppState.foreground:
+			await _recover_pending()
+	_pending_retry_running = false
 
 
 func _remove_pending(purchase_token: String) -> void:

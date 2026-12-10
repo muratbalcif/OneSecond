@@ -6173,3 +6173,6 @@ msgstr "Easy → Expert: more options, distractors and steps"
 
 msgid "LIBRARY_MISTAKE"
 msgstr "Common mistake: rushing before reading the instruction"
+
+msgid "IAP_SIGN_IN_TO_BUY"
+msgstr "Sign in to buy · %s"
