@@ -21,7 +21,7 @@ const TITLES: Dictionary = {
 	&"notifications": "OS32_NOTIFICATIONS", &"help": "OS31_HELP_FAQ", &"about": "OS31_ABOUT",
 	&"privacy": "OS32_PRIVACY_TERMS", &"live_ops": "OS43D_DIAGNOSTICS", &"analytics": "OS43G2_DIAGNOSTICS",
 	&"contact": "OS31_CONTACT_US", &"tickets": "OS45_MY_REQUESTS", &"ticket": "OS45_REQUEST",
-	&"data_collection": "OS45_DATA_COLLECTION", &"licenses": "OS32_LICENSES",
+	&"data_collection": "OS45_DATA_COLLECTION", &"licenses": "OS32_LICENSES", &"invite": "OS51_INVITE_FRIEND",
 }
 ## Set by the SUPPORT_TICKET notification deep link before routing to the ticket page.
 static var pending_ticket_id: String = ""
@@ -120,6 +120,7 @@ func _open(next: StringName) -> void:
 		&"ticket": SupportPages.ticket(self)
 		&"data_collection": SupportPages.data_collection(self)
 		&"licenses": SupportPages.licenses(self)
+		&"invite": InvitePage.build(self)
 		_: _hub()
 	ButtonFeedback.attach_tree(_body, FeedbackService.ui_click, _reduced)
 	_scroll.scroll_vertical = 0
@@ -171,6 +172,9 @@ func _hub() -> void:
 	_row(preferences, "globe", "OS31_LANGUAGE").with_value(language_name()) \
 		.pressed.connect(_choose_language)
 	_row(preferences, "bell", "OS32_NOTIFICATIONS").pressed.connect(_open.bind(&"notifications"))
+	var invite := _row(preferences, "friends_group", "OS51_INVITE_FRIEND").with_value("+300 SC")
+	invite.name = "Row_invite"
+	invite.pressed.connect(_open.bind(&"invite"))
 	if PlayGamesService.available():
 		var play_games := _row(preferences, "gamepad", "OS50_PLAY_GAMES")
 		play_games.name = "Row_play_games"

@@ -10,6 +10,8 @@ const DEPENDENCIES: PackedStringArray = [
 	"com.android.billingclient:billing:9.1.0",
 	# OS-50: Play Games Services sign-in.
 	"com.google.android.gms:play-services-games-v2:21.0.0",
+	# OS-51: invite code from the Play Store install link.
+	"com.android.installreferrer:installreferrer:2.2",
 ]
 const AD_CONFIG_PATH: String = "res://data/monetization/ad_config.tres"
 

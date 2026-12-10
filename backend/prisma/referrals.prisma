@@ -1,0 +1,9 @@
+/// OS-51 invite-a-friend: one row per invited player (the PK makes a second redemption impossible).
+model ReferralRedemption {
+  inviteeId String   @id @db.Uuid
+  inviterId String   @db.Uuid
+  code      String   @db.VarChar(16)
+  createdAt DateTime @default(now()) @db.Timestamptz(6)
+
+  @@index([inviterId, createdAt])
+}
