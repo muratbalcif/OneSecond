@@ -6625,3 +6625,12 @@ msgstr "Check Settings › Notifications in the game and make sure notifications
 
 msgid "OS45_GUEST_NOTE"
 msgstr "No account needed. Your requests are linked to this device; sign in to see them on other devices too."
+
+msgid "OS50_PLAY_GAMES"
+msgstr "Google Play Games"
+
+msgid "OS50_CONNECTED"
+msgstr "Connected"
+
+msgid "OS50_SIGN_IN"
+msgstr "Sign in"

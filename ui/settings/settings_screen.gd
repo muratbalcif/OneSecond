@@ -72,6 +72,7 @@ func _ready() -> void:
 	_scroll.add_child(_pad)
 	_scroll.resized.connect(_fit_width)
 	OnlineService.changed.connect(_on_online_changed)
+	PlayGamesService.changed.connect(func() -> void: if page == &"hub" and not _busy: _open.call_deferred(page))
 	if OS.is_debug_build():
 		OnlineService.live_ops_changed.connect(_on_live_ops_changed)
 	_open(page)
@@ -170,6 +171,14 @@ func _hub() -> void:
 	_row(preferences, "globe", "OS31_LANGUAGE").with_value(language_name()) \
 		.pressed.connect(_choose_language)
 	_row(preferences, "bell", "OS32_NOTIFICATIONS").pressed.connect(_open.bind(&"notifications"))
+	if PlayGamesService.available():
+		var play_games := _row(preferences, "gamepad", "OS50_PLAY_GAMES")
+		play_games.name = "Row_play_games"
+		if PlayGamesService.signed_in:
+			play_games.with_status("OS50_CONNECTED", T.SUCCESS)
+		else:
+			play_games.with_value(tr("OS50_SIGN_IN"))
+			play_games.pressed.connect(PlayGamesService.sign_in)
 
 	var purchases := _section("restore", "OS32_PURCHASES", T.TEXT)
 	var restore := _row(purchases, "restore", "OS31_RESTORE_PURCHASES", SettingsRow.Kind.ACTION)

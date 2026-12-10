@@ -6625,3 +6625,12 @@ msgstr "Oyunda Ayarlar › Bildirimler bölümünü kontrol et ve cihaz ayarlar�
 
 msgid "OS45_GUEST_NOTE"
 msgstr "Hesap gerekmez. Taleplerin bu cihaza bağlıdır; başka cihazlarda da görmek için giriş yap."
+
+msgid "OS50_PLAY_GAMES"
+msgstr "Google Play Oyunlar"
+
+msgid "OS50_CONNECTED"
+msgstr "Bağlı"
+
+msgid "OS50_SIGN_IN"
+msgstr "Giriş yap"

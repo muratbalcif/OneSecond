@@ -44,6 +44,7 @@ MonetizationService="*res://services/monetization/monetization_service.gd"
 ResultSessionService="*res://services/result_session_service.gd"
 ShareService="*res://services/share_service.gd"
 NotificationService="*res://services/notifications/notification_service.gd"
+PlayGamesService="*res://services/play_games/play_games_service.gd"
 
 [display]
 
