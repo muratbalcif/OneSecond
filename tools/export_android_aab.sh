@@ -38,6 +38,26 @@ if [ -n "${GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD:-}" ]; then
 	export GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD
 fi
 
+# Every run gets a new Play versionCode: bump version/code in the Android preset (kept after export) and
+# mirror it in project.godot config/build, which About and support diagnostics show.
+code="$(python3 - "$presets" project.godot <<'PY'
+import pathlib, re, sys
+presets, project = map(pathlib.Path, sys.argv[1:3])
+text = presets.read_text()
+match = re.search(r"^version/code=(\d+)$", text, re.M)
+if not match:
+    raise SystemExit("version/code not found in export_presets.cfg")
+code = int(match.group(1)) + 1
+presets.write_text(text[:match.start()] + f"version/code={code}" + text[match.end():])
+conf = project.read_text()
+conf, n = re.subn(r'^config/build="\d*"$', f'config/build="{code}"', conf, count=1, flags=re.M)
+if n:
+    project.write_text(conf)
+print(code)
+PY
+)"
+echo "versionCode -> $code"
+
 # Backup + switch Android preset to AAB (0=APK, 1=AAB).
 cp "$presets" "$presets.bak.aab-export"
 restore_presets() {
