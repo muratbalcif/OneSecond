@@ -67,6 +67,7 @@ model Player {
   matchSessionsB    MatchSession[]           @relation("MatchPlayerB")
   aiStats           PlayerAiStats?
   suspensions       PlayerSuspension[]
+  supportTickets    SupportTicket[]
   rpCorrections     RankedRatingCorrection[]
 
   @@index([createdAt])

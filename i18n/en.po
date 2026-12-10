@@ -6176,3 +6176,452 @@ msgstr "Common mistake: rushing before reading the instruction"
 
 msgid "IAP_SIGN_IN_TO_BUY"
 msgstr "Sign in to buy · %s"
+
+msgid "DAILY_RESULT_TITLE"
+msgstr "Daily Challenge"
+
+msgid "DAILY_RESULT_SUBTITLE"
+msgstr "Challenge Result"
+
+msgid "DAILY_ROUND_TIME"
+msgstr "Round time: %s"
+
+msgid "DAILY_ROUNDS_WON"
+msgstr "Rounds won"
+
+msgid "DAILY_ROUNDS_LOST"
+msgstr "Rounds failed"
+
+msgid "DAILY_ROW_RECORD"
+msgstr "Record for this setup"
+
+msgid "DAILY_NO_RECORD"
+msgstr "No record"
+
+msgid "DAILY_ROW_XP"
+msgstr "Experience earned (XP)"
+
+msgid "DAILY_ROW_REWARD"
+msgstr "Completion reward"
+
+msgid "DAILY_REWARD_EARNED"
+msgstr "Earned"
+
+msgid "DAILY_REWARD_EARLIER"
+msgstr "Earned earlier"
+
+msgid "DAILY_REWARD_NONE"
+msgstr "Not earned"
+
+msgid "DAILY_ROW_MISSIONS"
+msgstr "Missions completed"
+
+msgid "DAILY_ROW_ACHIEVEMENTS"
+msgstr "Achievements unlocked"
+
+# OS-45 Support Center
+
+msgid "OS45_MY_REQUESTS"
+msgstr "My Requests"
+
+msgid "OS45_REQUEST"
+msgstr "Support Request"
+
+msgid "OS45_NEW_REQUEST"
+msgstr "New Request"
+
+msgid "OS45_CATEGORY"
+msgstr "Category"
+
+msgid "OS45_CHOOSE"
+msgstr "Choose"
+
+msgid "OS45_CATEGORY_TECHNICAL"
+msgstr "Technical issue"
+
+msgid "OS45_CATEGORY_PURCHASE"
+msgstr "Purchase"
+
+msgid "OS45_CATEGORY_ACCOUNT"
+msgstr "Account"
+
+msgid "OS45_CATEGORY_PLAYER_REPORT"
+msgstr "Report a player"
+
+msgid "OS45_CATEGORY_FEEDBACK"
+msgstr "Suggestion or feedback"
+
+msgid "OS45_CATEGORY_OTHER"
+msgstr "Other"
+
+msgid "OS45_STATUS_OPEN"
+msgstr "Open"
+
+msgid "OS45_STATUS_IN_PROGRESS"
+msgstr "In progress"
+
+msgid "OS45_STATUS_WAITING_FOR_USER"
+msgstr "Waiting for you"
+
+msgid "OS45_STATUS_RESOLVED"
+msgstr "Resolved"
+
+msgid "OS45_STATUS_CLOSED"
+msgstr "Closed"
+
+msgid "OS45_SUBJECT"
+msgstr "Subject"
+
+msgid "OS45_SUBJECT_HINT"
+msgstr "Short summary of the issue"
+
+msgid "OS45_DESCRIPTION_HINT"
+msgstr "Describe what happened and what you expected"
+
+msgid "OS45_OPTIONAL"
+msgstr "Optional"
+
+msgid "OS45_ATTACH_SCREENSHOT"
+msgstr "Attach Screenshot"
+
+msgid "OS45_SCREENSHOT_HINT"
+msgstr "PNG or JPEG. Location data is removed."
+
+msgid "OS45_SCREENSHOT_ATTACHED"
+msgstr "Screenshot attached"
+
+msgid "OS45_REMOVE"
+msgstr "Remove"
+
+msgid "OS45_SHARE_DIAGNOSTICS"
+msgstr "Include app and device info"
+
+msgid "OS45_SHARE_DIAGNOSTICS_HINT"
+msgstr "App version, build, platform, OS version, device model and language. Off unless you turn it on."
+
+msgid "OS45_NO_SECRETS"
+msgstr "Never share your password, recovery code or payment card details. Our team will never ask for them."
+
+msgid "OS45_SEND"
+msgstr "Send Request"
+
+msgid "OS45_SENDING"
+msgstr "Sending…"
+
+msgid "OS45_SEND_REPLY"
+msgstr "Send Reply"
+
+msgid "OS45_REPLY_HINT"
+msgstr "Write a reply"
+
+msgid "OS45_CLOSE_REQUEST"
+msgstr "Close Request"
+
+msgid "OS45_CLOSE_CONFIRM"
+msgstr "Close this request? You can open a new one any time."
+
+msgid "OS45_CLOSED_HINT"
+msgstr "This request is closed. Open a new request if you still need help."
+
+msgid "OS45_LOADING"
+msgstr "Loading…"
+
+msgid "OS45_RETRY"
+msgstr "Try Again"
+
+msgid "OS45_NO_REQUESTS"
+msgstr "You have no support requests yet."
+
+msgid "OS45_NEW_REPLY"
+msgstr "New reply"
+
+msgid "OS45_OPENED_ON"
+msgstr "Opened %s"
+
+msgid "OS45_STATUS_HISTORY"
+msgstr "Status History"
+
+msgid "OS45_YOU"
+msgstr "You"
+
+msgid "OS45_SUPPORT_TEAM"
+msgstr "Support team"
+
+msgid "OS45_SIGN_IN_REQUIRED"
+msgstr "Sign in to contact support and follow your requests. Help & FAQ works without an account."
+
+msgid "OS45_SIGN_IN"
+msgstr "Sign In"
+
+msgid "OS45_STILL_NEED_HELP"
+msgstr "Still need help?"
+
+msgid "OS45_FAQ_SEARCH"
+msgstr "Search help"
+
+msgid "OS45_FAQ_SEARCH_HINT"
+msgstr "Search questions"
+
+msgid "OS45_FAQ_NO_RESULTS"
+msgstr "No answers match your search. Try other words or contact us."
+
+msgid "OS45_ERR_CATEGORY"
+msgstr "Choose a category."
+
+msgid "OS45_ERR_SUBJECT"
+msgstr "Subject must be 3–120 characters."
+
+msgid "OS45_ERR_DESCRIPTION"
+msgstr "Description must be 10–4000 characters."
+
+msgid "OS45_ERR_MESSAGE"
+msgstr "Write a message first."
+
+msgid "OS45_ERR_UNAVAILABLE"
+msgstr "Contact requests are unavailable right now. Help & FAQ still works offline."
+
+msgid "OS45_ERR_RATE_LIMITED"
+msgstr "Too many requests. Please wait a minute and try again."
+
+msgid "OS45_ERR_TOO_MANY_OPEN"
+msgstr "You already have several open requests. Please wait for our reply."
+
+msgid "OS45_ERR_TICKET_CLOSED"
+msgstr "This request is closed. Open a new request instead."
+
+msgid "OS45_ERR_ATTACHMENT"
+msgstr "The screenshot must be a PNG or JPEG image."
+
+msgid "OS45_ERR_NOT_FOUND"
+msgstr "This request could not be found."
+
+msgid "OS45_ERR_INVALID"
+msgstr "Please check the form and try again."
+
+msgid "OS45_COMMUNITY_GUIDELINES"
+msgstr "Community Guidelines"
+
+msgid "OS45_ACCOUNT_DELETION_WEB"
+msgstr "Account & Data Deletion"
+
+msgid "OS45_DATA_COLLECTION"
+msgstr "Data We Collect"
+
+msgid "OS45_ATT_TITLE"
+msgstr "App Tracking Transparency"
+
+msgid "OS45_ATT_HINT"
+msgstr "Change it in iOS Settings › Privacy & Security › Tracking."
+
+msgid "OS45_ATT_NOT_APPLICABLE"
+msgstr "Not used"
+
+msgid "OS45_ATT_NOT_DETERMINED"
+msgstr "Not asked yet"
+
+msgid "OS45_ATT_RESTRICTED"
+msgstr "Restricted"
+
+msgid "OS45_ATT_DENIED"
+msgstr "Not allowed"
+
+msgid "OS45_ATT_AUTHORIZED"
+msgstr "Allowed"
+
+msgid "OS45_DATA_1_TITLE"
+msgstr "On this device"
+
+msgid "OS45_DATA_1_BODY"
+msgstr "Your records, statistics, settings and cosmetics are saved on this device."
+
+msgid "OS45_DATA_2_TITLE"
+msgstr "Your online account"
+
+msgid "OS45_DATA_2_BODY"
+msgstr "When you sign in we store your username, game preferences, lifetime statistics, competitive results, friends and wallet so they work across devices."
+
+msgid "OS45_DATA_3_TITLE"
+msgstr "Analytics, ads and purchases"
+
+msgid "OS45_DATA_3_BODY"
+msgstr "Gameplay and app usage analytics are sent only with your consent. Ads are served by Google AdMob according to your privacy choices. Store purchases are verified with Google Play or the App Store; we keep purchase references, never your payment details."
+
+msgid "OS45_DATA_4_TITLE"
+msgstr "Notifications and support"
+
+msgid "OS45_DATA_4_BODY"
+msgstr "If you allow notifications we store a device token to deliver them. Support requests keep your messages, an optional screenshot and device info only if you choose to share it."
+
+msgid "OS45_DATA_5_TITLE"
+msgstr "Deleting your data"
+
+msgid "OS45_DATA_5_BODY"
+msgstr "Delete your online account any time from Account & Security. Data on this device is removed when you uninstall the app."
+
+msgid "OS45_BUILD"
+msgstr "Build %s"
+
+msgid "OS45_WEBSITE"
+msgstr "MZG Studio Website"
+
+msgid "OS45_RATE_APP"
+msgstr "Rate Reflex Rush"
+
+msgid "OS45_SHARE_APP"
+msgstr "Share Reflex Rush"
+
+msgid "OS45_SHARE_APP_TEXT"
+msgstr "Test your reflexes in Reflex Rush! %s"
+
+msgid "OS45_ENGINE_LICENSE"
+msgstr "Godot Engine license"
+
+msgid "OS45_FAQ_CAT_GETTING_STARTED"
+msgstr "Getting Started"
+
+msgid "OS45_FAQ_CAT_GAME_MODES"
+msgstr "Game Modes"
+
+msgid "OS45_FAQ_CAT_COMPETITION"
+msgstr "Competition"
+
+msgid "OS45_FAQ_CAT_ACCOUNT"
+msgstr "Account"
+
+msgid "OS45_FAQ_CAT_PURCHASES"
+msgstr "Purchases"
+
+msgid "OS45_FAQ_CAT_REWARDS"
+msgstr "Rewards"
+
+msgid "OS45_FAQ_CAT_TROUBLESHOOTING"
+msgstr "Troubleshooting"
+
+msgid "OS45_FAQ_GETTING_STARTED_1_Q"
+msgstr "How do I play?"
+
+msgid "OS45_FAQ_GETTING_STARTED_1_A"
+msgstr "Each round shows one quick challenge. Answer correctly before the timer runs out to keep your run going."
+
+msgid "OS45_FAQ_GETTING_STARTED_2_Q"
+msgstr "What does Round Duration change?"
+
+msgid "OS45_FAQ_GETTING_STARTED_2_A"
+msgstr "It sets how long you have per round, from 1 to 5 seconds. Shorter is harder. Records are kept per duration."
+
+msgid "OS45_FAQ_GETTING_STARTED_3_Q"
+msgstr "Can I see the tutorial again?"
+
+msgid "OS45_FAQ_GETTING_STARTED_3_A"
+msgstr "Yes. Open Help & FAQ and choose Replay Tutorial."
+
+msgid "OS45_FAQ_GAME_MODES_1_Q"
+msgstr "Which modes can I play?"
+
+msgid "OS45_FAQ_GAME_MODES_1_A"
+msgstr "Classic ends at the first mistake, Survival gives you three lives, Marathon lasts 60 seconds, Extreme starts at level five with one second per round, Category Master focuses on one category and Zen has no round deadline."
+
+msgid "OS45_FAQ_GAME_MODES_2_Q"
+msgstr "How can I practice without pressure?"
+
+msgid "OS45_FAQ_GAME_MODES_2_A"
+msgstr "Play Zen mode: there is no round deadline, so you can learn each challenge at your own pace."
+
+msgid "OS45_FAQ_GAME_MODES_3_Q"
+msgstr "Are my best scores kept per mode?"
+
+msgid "OS45_FAQ_GAME_MODES_3_A"
+msgstr "Yes. Each mode keeps its own best score, and records are also kept per round duration."
+
+msgid "OS45_FAQ_COMPETITION_1_Q"
+msgstr "How does Ranked Play work?"
+
+msgid "OS45_FAQ_COMPETITION_1_A"
+msgstr "Sign in to play ranked runs. Your results are verified online and move you up or down the leagues during a season."
+
+msgid "OS45_FAQ_COMPETITION_2_Q"
+msgstr "What is the Daily Challenge?"
+
+msgid "OS45_FAQ_COMPETITION_2_A"
+msgstr "A new challenge appears every day. Completing it as a signed-in player earns the daily reward and keeps your streak going."
+
+msgid "OS45_FAQ_COMPETITION_3_Q"
+msgstr "How do I play against friends?"
+
+msgid "OS45_FAQ_COMPETITION_3_A"
+msgstr "Add friends with their friend code or username, then send a duel invitation from their profile."
+
+msgid "OS45_FAQ_ACCOUNT_1_Q"
+msgstr "Is my progress saved online?"
+
+msgid "OS45_FAQ_ACCOUNT_1_A"
+msgstr "When you sign in, your preferences and lifetime statistics sync to your account. Other progress stays on this device."
+
+msgid "OS45_FAQ_ACCOUNT_2_Q"
+msgstr "I forgot my password."
+
+msgid "OS45_FAQ_ACCOUNT_2_A"
+msgstr "Use password reset on the sign-in screen. It needs your username and recovery code; email alone is not enough. Support cannot reset it without them."
+
+msgid "OS45_FAQ_ACCOUNT_3_Q"
+msgstr "How do I delete my account?"
+
+msgid "OS45_FAQ_ACCOUNT_3_A"
+msgstr "Go to Settings › Account & Security › Delete Account. Your online account data is removed; this cannot be undone."
+
+msgid "OS45_FAQ_PURCHASES_1_Q"
+msgstr "I lost a purchase. What can I do?"
+
+msgid "OS45_FAQ_PURCHASES_1_A"
+msgstr "Sign in with the same account, then use Restore Purchases in Settings."
+
+msgid "OS45_FAQ_PURCHASES_2_Q"
+msgstr "I was charged but didn't get my item."
+
+msgid "OS45_FAQ_PURCHASES_2_A"
+msgstr "Purchases are verified with the store first, which can take a few minutes. Check your connection, try Restore Purchases, then contact us with the Purchase category. Never send card details."
+
+msgid "OS45_FAQ_PURCHASES_3_Q"
+msgstr "How do I get a refund?"
+
+msgid "OS45_FAQ_PURCHASES_3_A"
+msgstr "Refunds are handled by Google Play or the App Store under their policies. Request it from the store where you paid."
+
+msgid "OS45_FAQ_REWARDS_1_Q"
+msgstr "How do I earn SC?"
+
+msgid "OS45_FAQ_REWARDS_1_A"
+msgstr "Earn SC through play, missions, achievements and daily rewards. Daily repeatable rewards are capped at 250 SC."
+
+msgid "OS45_FAQ_REWARDS_2_Q"
+msgstr "How do rewarded ads work?"
+
+msgid "OS45_FAQ_REWARDS_2_A"
+msgstr "Watching an optional ad to the end gives the reward shown on the button. The number of ad rewards per day is limited."
+
+msgid "OS45_FAQ_REWARDS_3_Q"
+msgstr "A reward did not arrive."
+
+msgid "OS45_FAQ_REWARDS_3_A"
+msgstr "Online rewards are confirmed by our servers. Check your connection and reopen the screen. If it is still missing, contact us with the Purchase or Other category."
+
+msgid "OS45_FAQ_TROUBLESHOOTING_1_Q"
+msgstr "The game feels slow or stutters."
+
+msgid "OS45_FAQ_TROUBLESHOOTING_1_A"
+msgstr "Close other apps and make sure your device is not in a low-power mode. Turning on Reduced motion in Game Settings can also help."
+
+msgid "OS45_FAQ_TROUBLESHOOTING_2_Q"
+msgstr "I can't sign in or online features fail."
+
+msgid "OS45_FAQ_TROUBLESHOOTING_2_A"
+msgstr "Check your internet connection and try again. Local modes keep working offline; online features return when the connection does."
+
+msgid "OS45_FAQ_TROUBLESHOOTING_3_Q"
+msgstr "I don't receive notifications."
+
+msgid "OS45_FAQ_TROUBLESHOOTING_3_A"
+msgstr "Check Settings › Notifications in the game and make sure notifications are allowed for Reflex Rush in your device settings."
+
+msgid "OS45_GUEST_NOTE"
+msgstr "No account needed. Your requests are linked to this device; sign in to see them on other devices too."

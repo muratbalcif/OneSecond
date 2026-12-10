@@ -1,0 +1,72 @@
+/// OS-45 Support Center. Player-owned tickets; INTERNAL messages are staff-only and never returned to players.
+model SupportTicket {
+  id                String   @id @default(uuid()) @db.Uuid
+  playerId          String   @db.Uuid
+  player            Player   @relation(fields: [playerId], references: [id], onDelete: Cascade)
+  category          String   @db.VarChar(24)
+  subject           String   @db.VarChar(120)
+  status            String   @default("OPEN") @db.VarChar(24)
+  priority          String   @default("NORMAL") @db.VarChar(12)
+  assigneeId        String?  @db.VarChar(64)
+  locale            String   @default("en") @db.VarChar(5)
+  /// Present only when the player consented: app version, platform, OS version, device model, build.
+  diagnostics       Json?
+  playerUnread      Boolean  @default(false)
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+  lastMessageAt     DateTime @default(now())
+  resolvedAt        DateTime?
+  closedAt          DateTime?
+  messages          SupportMessage[]
+  attachments       SupportAttachment[]
+  statusEvents      SupportStatusEvent[]
+
+  @@index([playerId, lastMessageAt])
+  @@index([status, priority, lastMessageAt])
+  @@index([assigneeId, status])
+}
+
+model SupportMessage {
+  id          String        @id @default(uuid()) @db.Uuid
+  ticketId    String        @db.Uuid
+  ticket      SupportTicket @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+  /// PLAYER | SUPPORT | INTERNAL
+  author      String        @db.VarChar(12)
+  actorId     String?       @db.VarChar(64)
+  body        String        @db.VarChar(4000)
+  createdAt   DateTime      @default(now())
+  attachments SupportAttachment[]
+
+  @@index([ticketId, createdAt])
+}
+
+/// Private storage: bytes live in PostgreSQL and are served only to the owner or an authorised admin.
+model SupportAttachment {
+  id        String          @id @default(uuid()) @db.Uuid
+  ticketId  String          @db.Uuid
+  ticket    SupportTicket   @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+  messageId String?         @db.Uuid
+  message   SupportMessage? @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  mime      String          @db.VarChar(16)
+  size      Int
+  sha256    String          @db.VarChar(64)
+  data      Bytes
+  createdAt DateTime        @default(now())
+
+  @@index([ticketId])
+}
+
+model SupportStatusEvent {
+  id         String        @id @default(uuid()) @db.Uuid
+  ticketId   String        @db.Uuid
+  ticket     SupportTicket @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+  fromStatus String?       @db.VarChar(24)
+  toStatus   String        @db.VarChar(24)
+  /// PLAYER | ADMIN | SYSTEM
+  actorType  String        @db.VarChar(8)
+  actorId    String?       @db.VarChar(64)
+  reason     String?       @db.VarChar(500)
+  createdAt  DateTime      @default(now())
+
+  @@index([ticketId, createdAt])
+}

@@ -1,0 +1,6 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://tests/os45_support_capture.gd" id="1"]
+
+[node name="Os45SupportCapture" type="Node"]
+script = ExtResource("1")
