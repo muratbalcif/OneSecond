@@ -347,7 +347,8 @@ func _ads_suppressed_for_onboarding() -> bool:
 
 
 func _banners_may_show() -> bool:
-	return AppState.foreground and can_request_ads() and not _ads_suppressed_for_onboarding() and not _ranked_session_active \
+	# No banners on iOS (product decision); rewarded and interstitial ads still run.
+	return not OS.has_feature("ios") and AppState.foreground and can_request_ads() and not _ads_suppressed_for_onboarding() and not _ranked_session_active \
 		and OnlineService.live_ad_allowed("banner_enabled", "menu_banner")
 
 
