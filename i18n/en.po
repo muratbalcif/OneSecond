@@ -3112,15 +3112,6 @@ msgstr "Duel Result"
 msgid "OS23_YOUR_SCORE"
 msgstr "Your score: %s"
 
-msgid "OS23_SCORE_LINE"
-msgstr "%s vs %s · %s"
-
-msgid "OS23_DETAIL_STATS"
-msgstr "Correct %d · Timeouts %d · Reaction %d ms"
-
-msgid "OS23_OPP_STATS"
-msgstr "Opponent correct %d · timeouts %d"
-
 msgid "OS23_REWARD"
 msgstr "+%d SC"
 
@@ -5060,6 +5051,15 @@ msgstr "No finished duels yet"
 msgid "DU_EMPTY_HISTORY_SUB"
 msgstr "Your completed duels and results appear here."
 
+msgid "DU_STAT_CORRECT"
+msgstr "Correct"
+
+msgid "DU_STAT_WRONG"
+msgstr "Wrong"
+
+msgid "DU_STAT_TIMEOUTS"
+msgstr "Timeouts"
+
 msgid "DU_ACCEPT"
 msgstr "Accept"
 
@@ -5124,22 +5124,22 @@ msgid "IAP_RETRY"
 msgstr "Try Again"
 
 msgid "IAP_ERR_NO_STORE"
-msgstr "Purchases need the Google Play version of Reflex Rush."
+msgstr "Purchases aren't available in this version of Reflex Rush."
 
 msgid "IAP_ERR_SIGNED_OUT"
 msgstr "Sign in to your account to buy or restore purchases."
 
 msgid "IAP_ERR_BILLING_UNAVAILABLE"
-msgstr "Google Play Billing isn't available. Make sure you're signed in to Google Play and the Play Store app is up to date."
+msgstr "Purchases aren't available. Make sure you're signed in to your device's app store and purchases are allowed."
 
 msgid "IAP_ERR_NO_PRODUCTS"
-msgstr "Google Play didn't return any products right now. Please try again in a moment."
+msgstr "The store didn't return any products right now. Please try again in a moment."
 
 msgid "IAP_ERR_CONFIG"
-msgstr "The store isn't set up for this app version. Update Reflex Rush from Google Play and try again."
+msgstr "The store isn't set up for this app version. Update Reflex Rush and try again."
 
 msgid "IAP_ERR_NETWORK"
-msgstr "Can't reach Google Play. Check your connection and try again."
+msgstr "Can't reach the store. Check your connection and try again."
 
 msgid "ADS_DAILY_BONUS"
 msgstr "Daily Bonus"
@@ -6444,7 +6444,7 @@ msgid "OS45_DATA_3_TITLE"
 msgstr "Analytics, ads and purchases"
 
 msgid "OS45_DATA_3_BODY"
-msgstr "Gameplay and app usage analytics are sent only with your consent. Ads are served by Google AdMob according to your privacy choices. Store purchases are verified with Google Play or the App Store; we keep purchase references, never your payment details."
+msgstr "Gameplay and app usage analytics are sent only with your consent. Ads are served by Google AdMob according to your privacy choices. Store purchases are verified with the app store you use; we keep purchase references, never your payment details."
 
 msgid "OS45_DATA_4_TITLE"
 msgstr "Notifications and support"
@@ -6585,7 +6585,7 @@ msgid "OS45_FAQ_PURCHASES_3_Q"
 msgstr "How do I get a refund?"
 
 msgid "OS45_FAQ_PURCHASES_3_A"
-msgstr "Refunds are handled by Google Play or the App Store under their policies. Request it from the store where you paid."
+msgstr "Refunds are handled by the app store you paid through, under its policies. Request it from the store where you paid."
 
 msgid "OS45_FAQ_REWARDS_1_Q"
 msgstr "How do I earn SC?"

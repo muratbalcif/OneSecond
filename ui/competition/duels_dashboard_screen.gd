@@ -543,8 +543,8 @@ func _score_text(item: Dictionary, tab: int) -> String:
 		return ""
 	var own: Variant = item.get("own_score", item.get("ownScore"))
 	var other: Variant = item.get("opponent_score", item.get("opponentScore"))
-	var them: String = str(other) if other != null else ("?" if bool(item.get("opponent_completed", false)) else "—")
-	return "%s – %s" % [str(own) if own != null else "—", them]
+	var them: String = str(int(other)) if other != null else ("?" if bool(item.get("opponent_completed", false)) else "—")
+	return "%s – %s" % [str(int(own)) if own != null else "—", them]
 
 
 func _notice(key: String, action_key: String, action: Callable) -> void:

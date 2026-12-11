@@ -7,6 +7,7 @@ extends Node
 ## server-shaped fixture rows fed through render() / render_friends().
 
 const DUELS: String = "res://scenes/duels_dashboard.tscn"
+const RESULT: String = "res://scenes/duel_result.tscn"
 const FEATURES: Dictionary = {"FEATURE_DUELS": true, "FEATURE_FRIENDS": true, "FEATURE_QUICK_MATCH": true,
 	"FEATURE_AI_MATCHMAKING_FALLBACK": true, "FEATURE_AI_BATTLE": true}
 const PLAYER: Dictionary = {"id": "me", "display_name": "Capture"}
@@ -27,6 +28,22 @@ static func items() -> Array:
 		{"id": "h3", "state": "COMPLETED", "own_score": 70, "opponent_score": 70, "outcome": "DRAW",
 			"opponent": {"display_name": "Lia"}},
 	]
+
+
+## /duels/:id documents as JSON delivers them (numbers are floats).
+static func result(outcome: String, winner: String) -> Dictionary:
+	return {"id": "h1", "state": "COMPLETED", "rounds": 10.0, "own_score": 10.0, "opponent_score": 7.0,
+		"outcome": outcome, "winner_id": winner, "can_rematch": true, "rewards": {"total_sc": 25.0},
+		"own_stats": {"correct": 10.0, "timeouts": 0.0, "reaction_ms": 636.0},
+		"opponent_stats": {"correct": 7.0, "timeouts": 1.0, "reaction_ms": 812.0},
+		"opponent": {"id": "x", "display_name": "NeonFox"}}
+
+
+static func forfeit() -> Dictionary:
+	var data: Dictionary = result("FORFEIT_WIN", "me")
+	data.merge({"opponent_score": null, "rewards": null,
+		"opponent_stats": {"correct": null, "timeouts": null, "reaction_ms": null}}, true)
+	return data
 
 
 func _ready() -> void:
@@ -64,11 +81,15 @@ func _run() -> void:
 		s._clear(s._state)
 		s.render_friends([{"display_name": "NeonFox", "level": 12, "public_code": "RR-1"},
 			{"display_name": "Mira", "level": 4, "public_code": "RR-2"}]))
+	for state: Array in [["win", result("WIN", "me")], ["loss", result("WIN", "x")], ["forfeit", forfeit()],
+			["waiting", {"opponent_pending": true, "own_score": 8.0}]]:
+		await _shot(folder, prefix, locale, "result_" + state[0], func(s: Node) -> void: s.render(state[1]), false, RESULT)
 	get_tree().quit()
 
 
-func _shot(folder: String, prefix: String, locale: String, state: String, setup: Callable, scrolled: bool = false) -> void:
-	var screen := (load(DUELS) as PackedScene).instantiate() as Control
+func _shot(folder: String, prefix: String, locale: String, state: String, setup: Callable, scrolled: bool = false,
+		scene: String = DUELS) -> void:
+	var screen := (load(scene) as PackedScene).instantiate() as Control
 	add_child(screen)
 	await get_tree().process_frame
 	setup.call(screen)
