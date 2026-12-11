@@ -16,12 +16,12 @@ FW=$BUILD/OneSecondAds.framework
 rm -rf "$BUILD" && mkdir -p "$FW"
 
 xcrun --sdk iphoneos clang++ -c src/one_second_ads.mm -o $BUILD/one_second_ads.o \
-	-arch arm64 -miphoneos-version-min=15.0 -isysroot "$SDK" -std=c++17 -fobjc-arc -O2 -fvisibility=hidden \
+	-arch arm64 -miphoneos-version-min=15.0 -isysroot "$SDK" -std=c++17 -fobjc-arc -O2 -g -fvisibility=hidden \
 	-I$V/godot-cpp/include -I$V/godot-cpp/gen/include -I$V/godot-cpp/gdextension \
 	-F$GMA -F$UMP
 
 xcrun --sdk iphoneos swiftc -c src/one_second_store.swift -o $BUILD/one_second_store.o \
-	-target arm64-apple-ios15.0 -sdk "$SDK" -O -parse-as-library -module-name OneSecondStore
+	-target arm64-apple-ios15.0 -sdk "$SDK" -O -g -parse-as-library -module-name OneSecondStore
 
 xcrun --sdk iphoneos clang++ -dynamiclib -o $FW/OneSecondAds $BUILD/one_second_ads.o $BUILD/one_second_store.o \
 	-arch arm64 -miphoneos-version-min=15.0 -isysroot "$SDK" \
@@ -51,5 +51,8 @@ PLIST
 cp $GMA/GoogleMobileAds.framework/PrivacyInfo.xcprivacy $FW/PrivacyInfo.xcprivacy
 
 rm -rf "$OUT/OneSecondAds.xcframework" && mkdir -p "$OUT"
-xcodebuild -create-xcframework -framework $FW -output "$OUT/OneSecondAds.xcframework" >/dev/null
+# App Store Connect wants a dSYM for every framework; Xcode copies it from the xcframework into the archive.
+xcrun dsymutil $FW/OneSecondAds -o $BUILD/OneSecondAds.framework.dSYM
+xcrun strip -S $FW/OneSecondAds
+xcodebuild -create-xcframework -framework $FW -debug-symbols "$PWD/$BUILD/OneSecondAds.framework.dSYM" -output "$OUT/OneSecondAds.xcframework" >/dev/null
 echo "built $OUT/OneSecondAds.xcframework"
