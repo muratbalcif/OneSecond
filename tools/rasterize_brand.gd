@@ -6,6 +6,8 @@ extends SceneTree
 const OUTPUTS: Dictionary = {
 	"res://assets/branding/splash_wordmark.svg": "res://assets/branding/splash_wordmark.png",
 	"res://assets/branding/ios_app_icon.svg": "res://assets/branding/ios_app_icon.png",
+	"res://assets/branding/ios_app_icon_dark.svg": "res://assets/branding/ios_app_icon_dark.png",
+	"res://assets/branding/ios_app_icon_tinted.svg": "res://assets/branding/ios_app_icon_tinted.png",
 }
 
 
