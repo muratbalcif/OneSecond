@@ -3112,15 +3112,6 @@ msgstr "Düello Sonucu"
 msgid "OS23_YOUR_SCORE"
 msgstr "Skorun: %s"
 
-msgid "OS23_SCORE_LINE"
-msgstr "%s — %s · %s"
-
-msgid "OS23_DETAIL_STATS"
-msgstr "Doğru %d · Süre aşımı %d · Tepki %d ms"
-
-msgid "OS23_OPP_STATS"
-msgstr "Rakip doğru %d · süre aşımı %d"
-
 msgid "OS23_REWARD"
 msgstr "+%d SC"
 
@@ -5060,6 +5051,15 @@ msgstr "Henüz biten düello yok"
 msgid "DU_EMPTY_HISTORY_SUB"
 msgstr "Tamamlanan düelloların ve sonuçları burada görünür."
 
+msgid "DU_STAT_CORRECT"
+msgstr "Doğru"
+
+msgid "DU_STAT_WRONG"
+msgstr "Yanlış"
+
+msgid "DU_STAT_TIMEOUTS"
+msgstr "Süre aşımı"
+
 msgid "DU_ACCEPT"
 msgstr "Kabul Et"
 
@@ -5124,22 +5124,22 @@ msgid "IAP_RETRY"
 msgstr "Tekrar Dene"
 
 msgid "IAP_ERR_NO_STORE"
-msgstr "Satın alımlar için Reflex Rush'ın Google Play sürümü gerekir."
+msgstr "Reflex Rush'ın bu sürümünde satın alım yapılamıyor."
 
 msgid "IAP_ERR_SIGNED_OUT"
 msgstr "Satın almak veya geri yüklemek için hesabına giriş yap."
 
 msgid "IAP_ERR_BILLING_UNAVAILABLE"
-msgstr "Google Play Faturalandırma kullanılamıyor. Google Play'de oturum açtığından ve Play Store'un güncel olduğundan emin ol."
+msgstr "Satın alım kullanılamıyor. Cihazının uygulama mağazasında oturum açtığından ve satın alımlara izin verildiğinden emin ol."
 
 msgid "IAP_ERR_NO_PRODUCTS"
-msgstr "Google Play şu anda ürün döndürmedi. Lütfen biraz sonra tekrar dene."
+msgstr "Mağaza şu anda ürün döndürmedi. Lütfen biraz sonra tekrar dene."
 
 msgid "IAP_ERR_CONFIG"
-msgstr "Mağaza bu uygulama sürümü için ayarlı değil. Reflex Rush'ı Google Play'den güncelleyip tekrar dene."
+msgstr "Mağaza bu uygulama sürümü için ayarlı değil. Reflex Rush'ı güncelleyip tekrar dene."
 
 msgid "IAP_ERR_NETWORK"
-msgstr "Google Play'e ulaşılamıyor. Bağlantını kontrol edip tekrar dene."
+msgstr "Mağazaya ulaşılamıyor. Bağlantını kontrol edip tekrar dene."
 
 msgid "ADS_DAILY_BONUS"
 msgstr "Günlük Bonus"
@@ -6444,7 +6444,7 @@ msgid "OS45_DATA_3_TITLE"
 msgstr "Analitik, reklamlar ve satın almalar"
 
 msgid "OS45_DATA_3_BODY"
-msgstr "Oyun ve uygulama kullanım analitiği yalnızca onayınla gönderilir. Reklamlar gizlilik tercihlerine göre Google AdMob tarafından sunulur. Mağaza satın almaları Google Play veya App Store ile doğrulanır; satın alma referanslarını saklarız, ödeme bilgilerini asla saklamayız."
+msgstr "Oyun ve uygulama kullanım analitiği yalnızca onayınla gönderilir. Reklamlar gizlilik tercihlerine göre Google AdMob tarafından sunulur. Mağaza satın almaları kullandığın uygulama mağazasıyla doğrulanır; satın alma referanslarını saklarız, ödeme bilgilerini asla saklamayız."
 
 msgid "OS45_DATA_4_TITLE"
 msgstr "Bildirimler ve destek"
@@ -6585,7 +6585,7 @@ msgid "OS45_FAQ_PURCHASES_3_Q"
 msgstr "Nasıl iade alırım?"
 
 msgid "OS45_FAQ_PURCHASES_3_A"
-msgstr "İadeler Google Play veya App Store tarafından kendi politikalarına göre yapılır. Ödeme yaptığın mağazadan talep et."
+msgstr "İadeler ödeme yaptığın uygulama mağazası tarafından kendi politikalarına göre yapılır. Ödeme yaptığın mağazadan talep et."
 
 msgid "OS45_FAQ_REWARDS_1_Q"
 msgstr "Nasıl SC kazanırım?"

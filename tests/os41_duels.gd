@@ -82,13 +82,28 @@ func run(runner: Node, check: Callable, _directory: String) -> void:
 	screen.queue_free()
 	await _runner.get_tree().process_frame
 
+	var result: SafeScreen = await _mount(Capture.RESULT)
+	result.render(Capture.result("WIN", "me"))
+	_check.call(_row(result, "Correct") == ["10", "7"] and _row(result, "Wrong") == ["0", "2"]
+		and _row(result, "Timeouts") == ["0", "1"] and _row(result, "Reaction") == ["636 ms", "812 ms"],
+		"duel result compares correct, wrong, timeouts and reaction for both players")
+	_check.call((result.find_child("OwnSide", true, false).find_child("Score", true, false) as Label).text == "10"
+		and (result.find_child("Outcome", true, false) as Label).text == "OS23_VICTORY", "duel result shows whole scores and the outcome")
+	result.render(Capture.forfeit())
+	_check.call(_row(result, "Correct") == ["10", "—"] and _row(result, "Wrong") == ["0", "—"],
+		"a forfeited opponent shows dashes, not zeros")
+	result.render({"state": "EXPIRED", "outcome": null})
+	_check.call(result.find_child("OutcomeCard", true, false) == null, "a duel without a result is not shown as a draw")
+	result.queue_free()
+	await _runner.get_tree().process_frame
+
 	var untranslated: Array[String] = []
 	for language: String in ["en", "tr"]:
 		TranslationServer.set_locale(language)
 		for key: String in ["DU_FIND_OPPONENT", "DU_AI_FALLBACK_HINT", "DU_CHALLENGE_FRIEND", "DU_PLAY_AI",
 				"DU_WIN_STREAK", "DU_TAB_ACTIVE", "DU_TAB_INVITES", "DU_TAB_HISTORY", "DU_STATUS_YOUR_TURN",
 				"DU_STATUS_INVITED", "DU_STATUS_SENT", "DU_EMPTY_ACTIVE", "DU_EMPTY_INVITES", "DU_EMPTY_HISTORY",
-				"DU_ACCEPT", "DU_DECLINE"]:
+				"DU_ACCEPT", "DU_DECLINE", "DU_STAT_CORRECT", "DU_STAT_WRONG", "DU_STAT_TIMEOUTS"]:
 			if tr(key) == key:
 				untranslated.append("%s:%s" % [language, key])
 	_check.call(untranslated.is_empty(), "duels keys exist in EN and TR %s" % [untranslated])
@@ -98,20 +113,24 @@ func run(runner: Node, check: Callable, _directory: String) -> void:
 		TranslationServer.set_locale(language)
 		for logical: Vector2i in SIZES:
 			_view.size = Vector2i(1080, roundi(1080.0 * logical.y / logical.x))
-			var page: SafeScreen = await _mount()
-			page.render(Capture.STATS, Capture.items())
-			for frame: int in range(2):
+			for scene: String in [DUELS, Capture.RESULT]:
+				var page: SafeScreen = await _mount(scene)
+				if scene == DUELS:
+					page.render(Capture.STATS, Capture.items())
+				else:
+					page.render(Capture.result("WIN", "me"))
+				for frame: int in range(2):
+					await _runner.get_tree().process_frame
+				var spill: Array[String] = []
+				_overflow(page, float(_view.size.x), spill)
+				var scroll := page.find_children("*", "ScrollContainer", true, false)[0] as ScrollContainer
+				var nav := page.find_child("BottomNavigation", true, false) as Control
+				if scroll.get_global_rect().end.y > nav.get_global_rect().position.y + 1.0:
+					spill.append("scroll overlaps navigation")
+				if not spill.is_empty():
+					problems.append("%s %s %s %s" % [scene, language, logical, spill])
+				page.queue_free()
 				await _runner.get_tree().process_frame
-			var spill: Array[String] = []
-			_overflow(page, float(_view.size.x), spill)
-			var scroll := page.find_children("*", "ScrollContainer", true, false)[0] as ScrollContainer
-			var nav := page.find_child("BottomNavigation", true, false) as Control
-			if scroll.get_global_rect().end.y > nav.get_global_rect().position.y + 1.0:
-				spill.append("scroll overlaps navigation")
-			if not spill.is_empty():
-				problems.append("%s %s %s" % [language, logical, spill])
-			page.queue_free()
-			await _runner.get_tree().process_frame
 	_check.call(problems.is_empty(), "Duels fits EN/TR from 360x640 to tablet above the navigation %s" % [problems])
 
 	_view.queue_free()
@@ -121,8 +140,13 @@ func run(runner: Node, check: Callable, _directory: String) -> void:
 	OnlineService.player = saved_player
 
 
-func _mount() -> SafeScreen:
-	var screen := (load(DUELS) as PackedScene).instantiate() as SafeScreen
+func _row(screen: Node, metric: String) -> Array:
+	var row: Node = screen.find_child("Comparison", true, false).find_child(metric, true, false)
+	return [(row.find_child("Own", true, false) as Label).text, (row.find_child("Opponent", true, false) as Label).text]
+
+
+func _mount(scene: String = DUELS) -> SafeScreen:
+	var screen := (load(scene) as PackedScene).instantiate() as SafeScreen
 	_view.add_child(screen)
 	for frame: int in range(3):
 		await _runner.get_tree().process_frame

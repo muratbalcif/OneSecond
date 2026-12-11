@@ -25,6 +25,7 @@ const NOTIFICATION_CENTER_PATH: String = "res://scenes/notification_center.tscn"
 var _ranked_result: Dictionary = {}
 var _daily_result: Dictionary = {}
 var _duel_id: String = ""
+var _friend_profile_id: String = ""
 var _ai_result: Dictionary = {}
 ## Last Match Setup choice; Quick Match sends it with every search ("find new" reuses it).
 var match_rules: Dictionary = {}
@@ -122,7 +123,9 @@ func auth(page: StringName = &"sign_in") -> void:
 	_request(AUTH_PATH, 0, page)
 
 
-func friends_dashboard() -> void:
+## With a player ID the screen opens on that public profile.
+func friends_dashboard(profile_id: String = "") -> void:
+	_friend_profile_id = profile_id
 	_request(FRIENDS_DASHBOARD_PATH)
 
 
@@ -283,8 +286,11 @@ func _change(path: String, score: int, reason: StringName, configuration: RunCon
 	elif path == DUEL_RESULT_PATH:
 		scene.set("duel_id", _duel_id)
 		_duel_id = ""
+	elif path == FRIENDS_DASHBOARD_PATH:
+		scene.set("_profile_id", _friend_profile_id)
+		_friend_profile_id = ""
 	elif path in [COMPETITION_PATH, COMPETITION_LEADERBOARDS_PATH, RANKED_DASHBOARD_PATH,
-			DAILY_DASHBOARD_PATH, FRIENDS_DASHBOARD_PATH, DUELS_DASHBOARD_PATH, NOTIFICATION_CENTER_PATH]:
+			DAILY_DASHBOARD_PATH, DUELS_DASHBOARD_PATH, NOTIFICATION_CENTER_PATH]:
 		pass
 	elif path == SHOP_PATH:
 		scene.set("page", reason)
