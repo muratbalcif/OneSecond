@@ -1,7 +1,7 @@
 class_name AdMobAdProvider
 extends AdProvider
 
-## Talks to the OneSecondMonetization Android singleton. Frequency, consent and reward rules stay in the services.
+## Talks to the OneSecondMonetization singleton (Android plugin or iOS GDExtension). Frequency, consent and reward rules stay in the services.
 
 signal consent_result(status: String, can_request_ads: bool, privacy_options_required: bool)
 
@@ -10,6 +10,9 @@ const SINGLETON: String = "OneSecondMonetization"
 const TEST_REWARDED: String = "ca-app-pub-3940256099942544/5224354917"
 const TEST_INTERSTITIAL: String = "ca-app-pub-3940256099942544/1033173712"
 const TEST_BANNER: String = "ca-app-pub-3940256099942544/6300978111"
+const TEST_REWARDED_IOS: String = "ca-app-pub-3940256099942544/1712485313"
+const TEST_INTERSTITIAL_IOS: String = "ca-app-pub-3940256099942544/4411468910"
+const TEST_BANNER_IOS: String = "ca-app-pub-3940256099942544/2435281174"
 const RETRY_SECONDS: int = 30
 
 ## placement_id -> [reward_type, amount]; AdMob's own reward item is ignored so the console setting cannot change payouts.
@@ -66,9 +69,13 @@ func initialize(config: Resource) -> void:
 		initialization_failed.emit("PROVIDER_UNAVAILABLE")
 		return
 	var production: bool = _config.production_ads_enabled and not _config.test_ads_enabled and not OS.is_debug_build()
-	_rewarded_unit = _config.android_rewarded_ad_unit_id if production else TEST_REWARDED
-	_interstitial_unit = _config.android_interstitial_ad_unit_id if production else TEST_INTERSTITIAL
-	_banner_unit = _config.android_banner_ad_unit_id if production else TEST_BANNER
+	var ios: bool = OS.has_feature("ios")
+	_rewarded_unit = (_config.ios_rewarded_ad_unit_id if ios else _config.android_rewarded_ad_unit_id) if production \
+		else (TEST_REWARDED_IOS if ios else TEST_REWARDED)
+	_interstitial_unit = (_config.ios_interstitial_ad_unit_id if ios else _config.android_interstitial_ad_unit_id) if production \
+		else (TEST_INTERSTITIAL_IOS if ios else TEST_INTERSTITIAL)
+	_banner_unit = (_config.ios_banner_ad_unit_id if ios else _config.android_banner_ad_unit_id) if production \
+		else (TEST_BANNER_IOS if ios else TEST_BANNER)
 	_bridge.call("initialize", "")
 
 

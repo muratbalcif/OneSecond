@@ -120,7 +120,7 @@ class OneSecondMonetizationPlugin(godot: Godot) : GodotPlugin(godot) {
     fun requestConsent(testDeviceHashedId: String, forceEea: Boolean) {
         val host = activity ?: return emitConsent("UNKNOWN", "NO_ACTIVITY")
         host.runOnUiThread {
-            val builder = ConsentRequestParameters.Builder().setTagForUnderAgeOfConsent(false)
+            val builder = ConsentRequestParameters.Builder().setTagForUnderAgeOfConsent(true)
             if (forceEea || testDeviceHashedId.isNotEmpty()) {
                 val debug = ConsentDebugSettings.Builder(host)
                 if (forceEea) debug.setDebugGeography(ConsentDebugSettings.DebugGeography.DEBUG_GEOGRAPHY_EEA)
@@ -155,7 +155,16 @@ class OneSecondMonetizationPlugin(godot: Godot) : GodotPlugin(godot) {
             return
         }
         val ids = testDeviceIds.split(",").map { it.trim() }.filter { it.isNotEmpty() }
-        MobileAds.setRequestConfiguration(RequestConfiguration.Builder().setTestDeviceIds(ids).build())
+        // Google Play Families policy: every request is child-directed and capped at G-rated ad content
+        // (no gambling, contests or sweepstakes). Sensitive categories are also blocked in the AdMob console.
+        MobileAds.setRequestConfiguration(
+            RequestConfiguration.Builder()
+                .setTestDeviceIds(ids)
+                .setTagForChildDirectedTreatment(RequestConfiguration.TAG_FOR_CHILD_DIRECTED_TREATMENT_TRUE)
+                .setTagForUnderAgeOfConsent(RequestConfiguration.TAG_FOR_UNDER_AGE_OF_CONSENT_TRUE)
+                .setMaxAdContentRating(RequestConfiguration.MAX_AD_CONTENT_RATING_G)
+                .build()
+        )
         Thread {
             MobileAds.initialize(host) { emitSignal("initialized") }
         }.start()

@@ -371,7 +371,7 @@ func account_name() -> String:
 
 
 func has_username_account() -> bool:
-	return bool(player.get("has_password", false)) or str(player.get("username", "")).length() > 0
+	return bool(player.get("has_password", false)) or not account_name().is_empty()
 
 
 func is_guest_session() -> bool:

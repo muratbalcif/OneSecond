@@ -105,7 +105,8 @@ func _ready() -> void:
 	consent = ConsentService.new(admob)
 	if admob != null:
 		admob.consent_result.connect(consent.apply_refresh)
-	consent.set_audience_classification(_ad_config.audience_classification, _ad_config.audience_classification != "unknown", false)
+	# The Android bridge always sends child-directed, under-age-of-consent and G-rating signals (Families policy).
+	consent.set_audience_classification(_ad_config.audience_classification, _ad_config.audience_classification != "unknown", admob != null)
 	var saved: Dictionary = SaveService.store.monetization_payload()
 	var raw_frequency: Variant = saved.get("ad_frequency", {})
 	frequency = AdFrequencyPolicy.new(_ad_config, raw_frequency if raw_frequency is Dictionary else {})
@@ -346,7 +347,8 @@ func _ads_suppressed_for_onboarding() -> bool:
 
 
 func _banners_may_show() -> bool:
-	return AppState.foreground and can_request_ads() and not _ads_suppressed_for_onboarding() and not _ranked_session_active \
+	# No banners on iOS (product decision); rewarded and interstitial ads still run.
+	return not OS.has_feature("ios") and AppState.foreground and can_request_ads() and not _ads_suppressed_for_onboarding() and not _ranked_session_active \
 		and OnlineService.live_ad_allowed("banner_enabled", "menu_banner")
 
 
@@ -422,6 +424,9 @@ func _verify_purchase(transaction: PurchaseTransaction) -> void:
 	if status not in ["VERIFIED", "ALREADY_PROCESSED"]:
 		_set_flow(Flow.FAILED, transaction.product_id)
 		return
+	# StoreKit finishes by its own transaction id, not MZG's.
+	if not transaction.has_meta("store_transaction_id"):
+		transaction.set_meta("store_transaction_id", transaction.transaction_id)
 	transaction.transaction_id = mzg_tx if not mzg_tx.is_empty() else transaction.transaction_id
 	if grant_status != "GRANTED":
 		_set_flow(Flow.GRANT_PENDING, transaction.product_id)

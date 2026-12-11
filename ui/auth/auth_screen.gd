@@ -195,7 +195,7 @@ func _settings() -> void:
 	if OnlineService.player.is_empty():
 		AuthWidgets.primary_button(_body, "OS28_SIGN_IN", &"play", _open.bind(&"sign_in"))
 		return
-	var username: String = str(OnlineService.player.get("username", ""))
+	var username: String = OnlineService.account_name()
 	if username.is_empty():
 		ProgressionWidgets.text(_body, "OS28_GUEST", DesignTokens.BODY, AuthWidgets.TEXT_DIM)
 		if OnlineService.enabled("FEATURE_GUEST_ACCOUNT_UPGRADE"):

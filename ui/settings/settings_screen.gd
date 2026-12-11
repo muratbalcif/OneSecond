@@ -21,7 +21,7 @@ const TITLES: Dictionary = {
 	&"notifications": "OS32_NOTIFICATIONS", &"help": "OS31_HELP_FAQ", &"about": "OS31_ABOUT",
 	&"privacy": "OS32_PRIVACY_TERMS", &"live_ops": "OS43D_DIAGNOSTICS", &"analytics": "OS43G2_DIAGNOSTICS",
 	&"contact": "OS31_CONTACT_US", &"tickets": "OS45_MY_REQUESTS", &"ticket": "OS45_REQUEST",
-	&"data_collection": "OS45_DATA_COLLECTION", &"licenses": "OS32_LICENSES",
+	&"data_collection": "OS45_DATA_COLLECTION", &"licenses": "OS32_LICENSES", &"invite": "OS51_INVITE_FRIEND",
 }
 ## Set by the SUPPORT_TICKET notification deep link before routing to the ticket page.
 static var pending_ticket_id: String = ""
@@ -72,6 +72,7 @@ func _ready() -> void:
 	_scroll.add_child(_pad)
 	_scroll.resized.connect(_fit_width)
 	OnlineService.changed.connect(_on_online_changed)
+	PlayGamesService.changed.connect(func() -> void: if page == &"hub" and not _busy: _open.call_deferred(page))
 	if OS.is_debug_build():
 		OnlineService.live_ops_changed.connect(_on_live_ops_changed)
 	_open(page)
@@ -119,6 +120,7 @@ func _open(next: StringName) -> void:
 		&"ticket": SupportPages.ticket(self)
 		&"data_collection": SupportPages.data_collection(self)
 		&"licenses": SupportPages.licenses(self)
+		&"invite": InvitePage.build(self)
 		_: _hub()
 	ButtonFeedback.attach_tree(_body, FeedbackService.ui_click, _reduced)
 	_scroll.scroll_vertical = 0
@@ -170,6 +172,17 @@ func _hub() -> void:
 	_row(preferences, "globe", "OS31_LANGUAGE").with_value(language_name()) \
 		.pressed.connect(_choose_language)
 	_row(preferences, "bell", "OS32_NOTIFICATIONS").pressed.connect(_open.bind(&"notifications"))
+	var invite := _row(preferences, "friends_group", "OS51_INVITE_FRIEND").with_value("+300 SC")
+	invite.name = "Row_invite"
+	invite.pressed.connect(_open.bind(&"invite"))
+	if PlayGamesService.available():
+		var play_games := _row(preferences, "gamepad", "OS50_PLAY_GAMES")
+		play_games.name = "Row_play_games"
+		if PlayGamesService.signed_in:
+			play_games.with_status("OS50_CONNECTED", T.SUCCESS)
+		else:
+			play_games.with_value(tr("OS50_SIGN_IN"))
+			play_games.pressed.connect(PlayGamesService.sign_in)
 
 	var purchases := _section("restore", "OS32_PURCHASES", T.TEXT)
 	var restore := _row(purchases, "restore", "OS31_RESTORE_PURCHASES", SettingsRow.Kind.ACTION)
@@ -193,7 +206,7 @@ static func account_summary() -> String:
 		return TranslationServer.translate("OS28_SIGNED_OUT")
 	if OnlineService.is_guest_session():
 		return TranslationServer.translate("OS28_GUEST")
-	var username: String = str(OnlineService.player.get("username", ""))
+	var username: String = OnlineService.account_name()
 	if username.is_empty():
 		return TranslationServer.translate("OS28_AUTHENTICATED")
 	return TranslationServer.translate("OS32_SIGNED_IN_AS") % username
@@ -353,7 +366,7 @@ func _account() -> void:
 		return
 	var player: Dictionary = OnlineService.player
 	var account := _section("player", "OS31_ACCOUNT", T.PURPLE_LIGHT)
-	var username: String = str(player.get("username", ""))
+	var username: String = OnlineService.account_name()
 	if not username.is_empty():
 		# The login identifier cannot be changed; shown read-only (no chevron).
 		var login := _row(account, "player", "OS28_USERNAME", SettingsRow.Kind.ACTION).with_subtitle(username, false)

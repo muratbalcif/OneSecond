@@ -92,7 +92,7 @@ func handle_verified(result: PurchaseResult, transaction: PurchaseTransaction) -
 	if product.product_type == "NON_CONSUMABLE":
 		if _entitlements == null or not _entitlements.apply_verified(transaction, product):
 			return false
-		_provider.finish_verified_transaction(transaction.transaction_id)
+		_provider.finish_verified_transaction(str(transaction.get_meta("store_transaction_id", transaction.transaction_id)))
 		_requests.erase(transaction.request_id)
 		return true
 	if product.product_type == "CONSUMABLE":
@@ -100,7 +100,7 @@ func handle_verified(result: PurchaseResult, transaction: PurchaseTransaction) -
 		# mark the request complete once verification_status is VERIFIED with a granted wallet sync.
 		if transaction.get_meta("grant_status", "") != "GRANTED":
 			return false
-		_provider.finish_verified_transaction(transaction.transaction_id)
+		_provider.finish_verified_transaction(str(transaction.get_meta("store_transaction_id", transaction.transaction_id)))
 		_requests.erase(transaction.request_id)
 		return true
 	return false

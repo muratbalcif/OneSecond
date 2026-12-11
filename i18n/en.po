@@ -6625,3 +6625,63 @@ msgstr "Check Settings › Notifications in the game and make sure notifications
 
 msgid "OS45_GUEST_NOTE"
 msgstr "No account needed. Your requests are linked to this device; sign in to see them on other devices too."
+
+msgid "OS50_PLAY_GAMES"
+msgstr "Google Play Games"
+
+msgid "OS50_CONNECTED"
+msgstr "Connected"
+
+msgid "OS50_SIGN_IN"
+msgstr "Sign in"
+
+msgid "OS51_INVITE_FRIEND"
+msgstr "Invite a Friend"
+
+msgid "OS51_EXPLAIN"
+msgstr "Share your link. When a friend installs Reflex Rush with it, you get %d SC and they get %d SC."
+
+msgid "OS51_SHARE"
+msgstr "Share Invite"
+
+msgid "OS51_COPY_CODE"
+msgstr "Copy Code"
+
+msgid "OS51_COPIED"
+msgstr "Code copied."
+
+msgid "OS51_STATS"
+msgstr "Friends invited: %d · Earned: %d SC"
+
+msgid "OS51_HAVE_CODE"
+msgstr "Have a friend's code?"
+
+msgid "OS51_CODE_HINT"
+msgstr "Enter invite code"
+
+msgid "OS51_REDEEM"
+msgstr "Use Code"
+
+msgid "OS51_SHARE_SUBJECT"
+msgstr "Play Reflex Rush with me!"
+
+msgid "OS51_SHARE_TEXT"
+msgstr "Play Reflex Rush with me! Use my invite code %s and get 300 SC: %s"
+
+msgid "OS51_ERR_INVALID_CODE"
+msgstr "That code doesn't look right."
+
+msgid "OS51_ERR_OWN_CODE"
+msgstr "You can't use your own code."
+
+msgid "OS51_ERR_TOO_LATE"
+msgstr "Invite codes are only for new players."
+
+msgid "OS51_ERR_CODE_NOT_FOUND"
+msgstr "Invite code not found."
+
+msgid "OS51_ERR_MUTUAL_INVITE"
+msgstr "You can't use the code of a friend you invited."
+
+msgid "OS51_ERR_ALREADY_REDEEMED"
+msgstr "You've already used an invite code."

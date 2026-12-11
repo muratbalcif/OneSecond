@@ -14,11 +14,12 @@ import { NotificationsModule } from './notifications/notifications.module';
 import { BotsModule } from './bots/bots.module';
 import { MatchmakingModule } from './matchmaking/matchmaking.module';
 import { AdminModule } from './admin/admin.module';
+import { ReferralsModule } from './referrals/referrals.module';
 
 @Module({
   imports: [
     CommonModule, AuthModule, PlayersModule, ModerationModule, HealthModule,
-    CompetitionModule, SocialModule, CloudSyncModule, EconomyModule, MonetizationModule,
+    CompetitionModule, SocialModule, CloudSyncModule, EconomyModule, MonetizationModule, ReferralsModule,
     NotificationsModule, BotsModule, MatchmakingModule, AdminModule, AnalyticsModule,
   ],
 })

@@ -1,0 +1,7 @@
+[configuration]
+entry_symbol = "onesecond_ads_init"
+compatibility_minimum = "4.5"
+
+[libraries]
+ios.debug = "res://addons/onesecond_ads/ios/OneSecondAds.xcframework"
+ios.release = "res://addons/onesecond_ads/ios/OneSecondAds.xcframework"

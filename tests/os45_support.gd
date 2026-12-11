@@ -23,6 +23,7 @@ func run(runner: Node, check: Callable, _directory: String) -> void:
 	_localization()
 	_faq()
 	_rules()
+	_guest_name()
 	_deep_link()
 	await _pages()
 	_view.queue_free()
@@ -97,6 +98,14 @@ func _rules() -> void:
 	_check.call(prepared.size() > 3 and prepared.size() <= SupportClient.MAX_ATTACHMENT_BYTES and prepared[0] == 0xFF and prepared[1] == 0xD8,
 		"screenshots are re-encoded as JPEG under the upload limit")
 	_check.call(SupportClient.prepare_screenshot("GIF89a not an image".to_utf8_buffer()).is_empty(), "non-images are rejected")
+
+
+func _guest_name() -> void:
+	var saved: Dictionary = OnlineService.player
+	OnlineService.player = {"id": "guest", "username": null, "accountState": "anonymous"}
+	_check.call(OnlineService.account_name() == "" and OnlineService.is_guest_session()
+		and not SettingsScreen.account_summary().contains("null"), "a guest with username null is a guest, never '<null>'")
+	OnlineService.player = saved
 
 
 func _deep_link() -> void:

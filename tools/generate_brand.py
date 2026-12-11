@@ -124,6 +124,13 @@ def main() -> None:
                  f'<g opacity=".35">{mark(90, MAGENTA, "url(#ring)")}</g>{mark(46, "url(#bolt)", "url(#ring)")}')
     write(BRANDING / "app_icon.svg", svg(1024, 1024, icon_body, icon_defs))
     write(BRANDING / "ios_app_icon.svg", svg(1024, 1024, icon_body, icon_defs))
+    # iOS 18+ Home Screen appearances: dark, and tinted (grayscale on black; the system applies the colour).
+    write(BRANDING / "ios_app_icon_dark.svg", svg(1024, 1024, (
+        f'<rect width="1024" height="1024" fill="{NIGHT}"/><g opacity=".35">{mark(90, MAGENTA, "url(#ring)")}</g>'
+        f'{mark(46, "url(#bolt)", "url(#ring)")}'), icon_defs))
+    write(BRANDING / "ios_app_icon_tinted.svg", svg(1024, 1024, (
+        f'<rect width="1024" height="1024" fill="#000000"/>{mark(46, "#FFFFFF", "url(#gray)")}'),
+        gradient("gray", "#E0E0E0", "#8C8C8C", "1", "1")))
     # Adaptive layers keep the mark inside the 66% safe zone of the 1024 canvas.
     write(BRANDING / "android_adaptive_background.svg", svg(1024, 1024,
         f'<rect width="1024" height="1024" fill="{NAVY}"/><circle cx="512" cy="512" r="420" fill="url(#glow)"/>', icon_defs))

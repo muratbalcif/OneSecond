@@ -1,7 +1,7 @@
 class_name AndroidPurchaseProvider
 extends PurchaseProvider
 
-## Bridges OneSecondMonetization Play Billing APIs. Never fabricates prices.
+## Bridges OneSecondMonetization store APIs (Play Billing on Android, StoreKit 2 on iOS). Never fabricates prices.
 
 const SINGLETON: String = "OneSecondMonetization"
 ## Automatic retries after a billing/product failure (1, 2, 4, 8, 16, 32 s); resume and manual retry reset it.
@@ -260,7 +260,7 @@ func _on_purchase_received(payload: String) -> void:
 	transaction.request_id = str(parsed.get("request_id", ""))
 	transaction.transaction_id = str(parsed.get("transaction_id", ""))
 	transaction.product_id = str(parsed.get("product_id", ""))
-	transaction.platform = "android"
+	transaction.platform = "ios" if OS.has_feature("ios") else "android"
 	transaction.purchase_token = str(parsed.get("purchase_token", ""))
 	transaction.state = "PENDING"
 	transaction.verification_status = "PENDING"
@@ -279,7 +279,7 @@ func _on_restore_completed(payload: String) -> void:
 			var transaction := PurchaseTransaction.new()
 			transaction.transaction_id = str(row.get("transaction_id", ""))
 			transaction.product_id = str(row.get("product_id", ""))
-			transaction.platform = "android"
+			transaction.platform = "ios" if OS.has_feature("ios") else "android"
 			transaction.purchase_token = str(row.get("purchase_token", ""))
 			transaction.state = "PENDING"
 			transaction.verification_status = "PENDING"

@@ -7,6 +7,8 @@ plugins {
 ext.adsVersion = '24.7.0'
 ext.umpVersion = '3.2.0'
 ext.billingVersion = '9.1.0'
+ext.playGamesVersion = '21.0.0'
+ext.installReferrerVersion = '2.2'
 // Keep in sync with addons/mobile_firebase/firebase_export.gd (25.0.x pairs with firebase-common 22.x).
 ext.messagingVersion = '25.0.1'
 
@@ -30,6 +32,8 @@ dependencies {
     compileOnly "com.google.android.gms:play-services-ads:$adsVersion"
     compileOnly "com.google.android.ump:user-messaging-platform:$umpVersion"
     compileOnly "com.android.billingclient:billing:$billingVersion"
+    compileOnly "com.google.android.gms:play-services-games-v2:$playGamesVersion"
+    compileOnly "com.android.installreferrer:installreferrer:$installReferrerVersion"
     compileOnly "com.google.firebase:firebase-messaging:$messagingVersion"
 }
 

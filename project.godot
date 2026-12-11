@@ -16,7 +16,7 @@ compatibility/default_parent_skeleton_in_mesh_instance_3d=true
 
 config/name="Reflex Rush"
 config/version="1.0.10"
-config/build="16"
+config/build="18"
 config/website_url="https://mzgstudio.com"
 config/privacy_policy_url="https://mzgstudio.com/{lang}/legal/reflex-rush/privacy"
 config/android_store_url="https://play.google.com/store/apps/details?id=com.mzglabs.reflexrush"
@@ -44,6 +44,8 @@ MonetizationService="*res://services/monetization/monetization_service.gd"
 ResultSessionService="*res://services/result_session_service.gd"
 ShareService="*res://services/share_service.gd"
 NotificationService="*res://services/notifications/notification_service.gd"
+PlayGamesService="*res://services/play_games/play_games_service.gd"
+InviteService="*res://services/invites/invite_service.gd"
 
 [display]
 

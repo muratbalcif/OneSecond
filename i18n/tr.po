@@ -6625,3 +6625,63 @@ msgstr "Oyunda Ayarlar › Bildirimler bölümünü kontrol et ve cihaz ayarlar�
 
 msgid "OS45_GUEST_NOTE"
 msgstr "Hesap gerekmez. Taleplerin bu cihaza bağlıdır; başka cihazlarda da görmek için giriş yap."
+
+msgid "OS50_PLAY_GAMES"
+msgstr "Google Play Oyunlar"
+
+msgid "OS50_CONNECTED"
+msgstr "Bağlı"
+
+msgid "OS50_SIGN_IN"
+msgstr "Giriş yap"
+
+msgid "OS51_INVITE_FRIEND"
+msgstr "Arkadaşını Davet Et"
+
+msgid "OS51_EXPLAIN"
+msgstr "Bağlantını paylaş. Arkadaşın Reflex Rush'ı bu bağlantıyla yüklediğinde sen %d SC, o %d SC kazanır."
+
+msgid "OS51_SHARE"
+msgstr "Daveti Paylaş"
+
+msgid "OS51_COPY_CODE"
+msgstr "Kodu Kopyala"
+
+msgid "OS51_COPIED"
+msgstr "Kod kopyalandı."
+
+msgid "OS51_STATS"
+msgstr "Davet edilen arkadaş: %d · Kazanılan: %d SC"
+
+msgid "OS51_HAVE_CODE"
+msgstr "Arkadaşının kodu var mı?"
+
+msgid "OS51_CODE_HINT"
+msgstr "Davet kodunu gir"
+
+msgid "OS51_REDEEM"
+msgstr "Kodu Kullan"
+
+msgid "OS51_SHARE_SUBJECT"
+msgstr "Reflex Rush'ı benimle oyna!"
+
+msgid "OS51_SHARE_TEXT"
+msgstr "Reflex Rush'ı benimle oyna! %s davet koduyla 300 SC kazan: %s"
+
+msgid "OS51_ERR_INVALID_CODE"
+msgstr "Bu kod geçerli görünmüyor."
+
+msgid "OS51_ERR_OWN_CODE"
+msgstr "Kendi kodunu kullanamazsın."
+
+msgid "OS51_ERR_TOO_LATE"
+msgstr "Davet kodları yalnızca yeni oyuncular içindir."
+
+msgid "OS51_ERR_CODE_NOT_FOUND"
+msgstr "Davet kodu bulunamadı."
+
+msgid "OS51_ERR_MUTUAL_INVITE"
+msgstr "Davet ettiğin arkadaşının kodunu kullanamazsın."
+
+msgid "OS51_ERR_ALREADY_REDEEMED"
+msgstr "Zaten bir davet kodu kullandın."
