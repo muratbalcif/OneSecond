@@ -173,6 +173,7 @@ export class PlayersService implements OnModuleInit, OnApplicationShutdown {
       where: { id: player.id, deletingAt: null },
       select: {
         id: true, publicCode: true, createdAt: true, profile: true, settings: true, progression: true,
+        credential: { select: { username: true, recoveryEmail: true, recoveryEmailVerifiedAt: true } },
         achievements: { take: 500, orderBy: { unlockedAt: 'desc' } },
         entitlements: { take: 500, orderBy: { earnedAt: 'desc' } },
         transactions: { take: 1000, orderBy: { createdAt: 'desc' } },
@@ -201,6 +202,7 @@ export class PlayersService implements OnModuleInit, OnApplicationShutdown {
   }
 
   private async finalizeDeletion(id: string, uid: string): Promise<void> {
+    await this.firebase.deleteIdentity(this.firebase.recoveryUid(id));
     await this.firebase.deleteIdentity(uid);
     await this.prisma.player.deleteMany({ where: { id, deletingAt: { not: null } } });
   }

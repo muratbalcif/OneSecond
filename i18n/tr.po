@@ -6432,7 +6432,7 @@ msgid "OS45_DATA_2_TITLE"
 msgstr "Çevrimiçi hesabın"
 
 msgid "OS45_DATA_2_BODY"
-msgstr "Giriş yaptığında kullanıcı adın, oyun tercihlerin, genel istatistiklerin, rekabet sonuçların, arkadaşların ve cüzdanın cihazlar arasında çalışsın diye saklanır."
+msgstr "Giriş yaptığında kullanıcı adın, oyun tercihlerin, genel istatistiklerin, rekabet sonuçların, arkadaşların ve cüzdanın cihazlar arasında çalışsın diye saklanır. Kurtarma e-postası yalnızca eklersen saklanır ve sadece hesap kurtarma için kullanılır."
 
 msgid "OS45_DATA_3_TITLE"
 msgstr "Analitik, reklamlar ve satın almalar"
@@ -6679,3 +6679,60 @@ msgstr "Davet ettiğin arkadaşının kodunu kullanamazsın."
 
 msgid "OS51_ERR_ALREADY_REDEEMED"
 msgstr "Zaten bir davet kodu kullandın."
+
+msgid "OS52_RECOVERY_EMAIL"
+msgstr "Kurtarma E-postası"
+
+msgid "OS52_EMAIL_NOT_SET"
+msgstr "Eklenmedi"
+
+msgid "OS52_EMAIL_ADDRESS"
+msgstr "E-posta adresi"
+
+msgid "OS52_SENDING"
+msgstr "Lütfen bekle…"
+
+msgid "OS52_CHANGE_EMAIL"
+msgstr "Adresi Değiştir veya Tekrar Gönder"
+
+msgid "OS52_REMOVE_EMAIL"
+msgstr "E-postayı Kaldır"
+
+msgid "OS52_REMOVE_CONFIRM"
+msgstr "Şifreni unutursan sıfırlamak için kurtarma kodun gerekecek."
+
+msgid "OS52_ERR_EMAIL"
+msgstr "Geçerli bir e-posta adresi gir"
+
+msgid "OS52_ERR_SEND"
+msgstr "E-posta gönderilemedi. Daha sonra tekrar dene."
+
+msgid "OS52_ERR_RATE_LIMITED"
+msgstr "Çok fazla deneme yapıldı. Daha sonra tekrar dene."
+
+msgid "OS52_EMAIL_PENDING"
+msgstr "Doğrulama bekliyor"
+
+msgid "OS52_EMAIL_EXPLAIN"
+msgstr "İsteğe bağlı. Şifreni unutursan yenisini belirlemen için bu adrese bağlantı göndeririz. Yalnızca hesap kurtarma için kullanırız."
+
+msgid "OS52_SEND_LINK"
+msgstr "Doğrulama Bağlantısı Gönder"
+
+msgid "OS52_LINK_SENT"
+msgstr "%s adresine bağlantı gönderdik. Bağlantıyı aç, sonra buraya dönüp aşağıdaki düğmeye bas. Spam klasörüne de bak."
+
+msgid "OS52_VERIFIED"
+msgstr "Bağlantıyı Açtım"
+
+msgid "OS52_EMAIL_ME_LINK"
+msgstr "Kodum yok, e-postama bağlantı gönder"
+
+msgid "OS52_RESET_SENT"
+msgstr "Bu hesapta doğrulanmış e-posta varsa bağlantı gönderdik. Yeni şifreni orada belirle, sonra buradan giriş yap."
+
+msgid "OS52_ERR_NOT_VERIFIED"
+msgstr "Henüz doğrulanmadı. Önce e-postadaki bağlantıyı aç."
+
+msgid "OS52_ERR_IN_USE"
+msgstr "Bu e-posta başka bir hesapta kullanılıyor"

@@ -301,6 +301,27 @@ func _accounts() -> void:
 	_check.call((account.find_child("RecoveryCode", true, false) as Label).text == "RR-TEST-CODE", "a new recovery code is shown")
 	account._open(&"recovery_code")
 	_check.call(account.find_child("RecoveryCode", true, false) == null, "the recovery code is shown only once")
+	_check.call(account.find_child("Row_os52_recovery_email", true, false) == null, "recovery email is hidden while its feature is off")
+	OnlineService.features["FEATURE_RECOVERY_EMAIL"] = true
+	account._open(&"account")
+	var email_row := account.find_child("Row_os52_recovery_email", true, false) as SettingsRow
+	_check.call(email_row != null and email_row.subtitle_label.text == "OS52_EMAIL_NOT_SET", "the recovery email row says none is added")
+	email_row.pressed.emit()
+	(account.find_child("Primary_os52_send_link", true, false) as Button).pressed.emit()
+	var email_error := (account.find_child("Status", true, false) as Label).text
+	_check.call(email_error == "OS52_ERR_EMAIL" and account.find_child("Secondary_os52_remove_email", true, false) == null,
+		"an empty address is refused and there is nothing to remove")
+	OnlineService.player.merge({"recovery_email": "ace@example.test", "recovery_email_verified": false}, true)
+	account._open(&"recovery_email")
+	_check.call((account.find_child("PendingEmail", true, false) as Label).text.contains("ace@example.test")
+		and account.find_child("Primary_os52_verified", true, false) != null, "an unverified address waits for its link")
+	(account.find_child("Secondary_os52_change_email", true, false) as Button).pressed.emit()
+	_check.call(account.find_child("Primary_os52_send_link", true, false) != null, "a waiting address can be changed or sent again")
+	OnlineService.player.merge({"recovery_email": "ace@example.test", "recovery_email_verified": true}, true)
+	account._open(&"recovery_email")
+	_check.call((account.find_child("CurrentEmail", true, false) as Label).text == "ace@example.test"
+		and account.find_child("Secondary_os52_remove_email", true, false) != null, "a verified address is shown and can be removed")
+	OnlineService.features["FEATURE_RECOVERY_EMAIL"] = false
 	account._open(&"change_password")
 	var fields: Array[Node] = account.find_children("Password_*", "", true, false)
 	_check.call(fields.size() == 3 and (fields[0] as SecurePasswordField).field.secret

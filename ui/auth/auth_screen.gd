@@ -169,6 +169,8 @@ func _reset() -> void:
 	AuthWidgets.title_block(_body, "OS28_RESET_TITLE", "OS28_RESET_HINT")
 	var user := AuthWidgets.labeled_field(_body, "OS28_USERNAME", "OS28_USERNAME", 20, &"profile")
 	var recovery := AuthWidgets.labeled_field(_body, "OS28_RECOVERY_CODE", "OS28_RECOVERY_CODE", 32, &"warning")
+	if OnlineService.recovery_email_enabled():
+		AuthWidgets.link(_body, "OS52_EMAIL_ME_LINK", func() -> void: await _do_request_reset(user["field"].text))
 	var password_field := AuthWidgets.labeled_field(_body, "OS28_NEW_PASSWORD", "OS28_NEW_PASSWORD", 128, &"settings", true)
 	AuthWidgets.attach_toggle(password_field["trailing"], password_field["field"])
 	var meter: Dictionary = AuthWidgets.strength_meter(_body)
@@ -383,6 +385,22 @@ func _do_upgrade(username: String, password: String, confirm: String) -> void:
 	_open(&"recovery_code" if not _pending_recovery.is_empty() else &"settings")
 
 
+func _do_request_reset(username: String) -> void:
+	if not _client_username_ok(username):
+		_warn("OS28_ERR_INVALID_USERNAME")
+		return
+	var generation: int = _generation
+	_progress.show_progress("OS52_SENDING")
+	var code: String = await OnlineService.request_password_reset(username)
+	_progress.hide_progress()
+	if generation != _generation:
+		return
+	if code.is_empty():
+		# The new password is chosen on the linked page; the player then signs in with it.
+		_open(&"sign_in")
+	_warn("OS52_RESET_SENT" if code.is_empty() else _error_key(code))
+
+
 func _do_reset(username: String, recovery: String, password: String) -> void:
 	if password.length() < 6 or not _client_username_ok(username) or recovery.strip_edges().is_empty():
 		_warn("OS28_ERR_INVALID_CREDENTIALS")
@@ -449,5 +467,6 @@ static func _error_key(code: String) -> String:
 		"SESSION_REVOKED": return "OS10_SESSION_EXPIRED"
 		"PLAYER_SUSPENDED": return "OS43_ERR_ACCOUNT_SUSPENDED"
 		"AUTH_FAILED", "INVALID_TOKEN", "AUTH_CONFIG_MISSING": return "OS28_ERR_AUTH_FAILED"
+		"RATE_LIMITED": return "OS52_ERR_RATE_LIMITED"
 		"BUSY": return "OS28_AUTHENTICATING"
 	return "OS10_REQUEST_FAILED"

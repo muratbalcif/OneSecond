@@ -6,7 +6,7 @@ import { ApiError } from './http';
 
 const RATE_LIMIT = `
 local count = redis.call("INCR", KEYS[1])
-if count == 1 then redis.call("EXPIRE", KEYS[1], 60) end
+if count == 1 then redis.call("EXPIRE", KEYS[1], ARGV[1]) end
 return count
 `;
 
@@ -32,12 +32,12 @@ export class RedisService implements OnModuleInit, OnApplicationShutdown {
     if (this.client.isOpen) this.client.destroy();
   }
 
-  async rate(scope: string, subject: string, maximum: number): Promise<void> {
+  async rate(scope: string, subject: string, maximum: number, windowSeconds = 60): Promise<void> {
     if (!this.config.rateLimitEnabled) return;
     const hash = createHash('sha256').update(subject).digest('hex');
     let count: unknown;
     try {
-      count = await this.client.eval(RATE_LIMIT, { keys: [`os:rate:${scope}:${hash}`] });
+      count = await this.client.eval(RATE_LIMIT, { keys: [`os:rate:${scope}:${hash}`], arguments: [String(windowSeconds)] });
     } catch {
       throw new ApiError(503, 'SERVICE_UNAVAILABLE', 'The service is temporarily unavailable.');
     }

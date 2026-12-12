@@ -6432,7 +6432,7 @@ msgid "OS45_DATA_2_TITLE"
 msgstr "Your online account"
 
 msgid "OS45_DATA_2_BODY"
-msgstr "When you sign in we store your username, game preferences, lifetime statistics, competitive results, friends and wallet so they work across devices."
+msgstr "When you sign in we store your username, game preferences, lifetime statistics, competitive results, friends and wallet so they work across devices. A recovery email is stored only if you add one, and is used only for account recovery."
 
 msgid "OS45_DATA_3_TITLE"
 msgstr "Analytics, ads and purchases"
@@ -6679,3 +6679,60 @@ msgstr "You can't use the code of a friend you invited."
 
 msgid "OS51_ERR_ALREADY_REDEEMED"
 msgstr "You've already used an invite code."
+
+msgid "OS52_RECOVERY_EMAIL"
+msgstr "Recovery Email"
+
+msgid "OS52_EMAIL_NOT_SET"
+msgstr "Not added"
+
+msgid "OS52_EMAIL_ADDRESS"
+msgstr "Email address"
+
+msgid "OS52_SENDING"
+msgstr "Please wait…"
+
+msgid "OS52_CHANGE_EMAIL"
+msgstr "Change Address or Resend"
+
+msgid "OS52_REMOVE_EMAIL"
+msgstr "Remove Email"
+
+msgid "OS52_REMOVE_CONFIRM"
+msgstr "You will need your recovery code to reset a forgotten password."
+
+msgid "OS52_ERR_EMAIL"
+msgstr "Enter a valid email address"
+
+msgid "OS52_ERR_SEND"
+msgstr "The email could not be sent. Try again later."
+
+msgid "OS52_ERR_RATE_LIMITED"
+msgstr "Too many attempts. Try again later."
+
+msgid "OS52_EMAIL_PENDING"
+msgstr "Waiting for verification"
+
+msgid "OS52_EMAIL_EXPLAIN"
+msgstr "Optional. If you forget your password we email you a link to set a new one. We use this address only for account recovery."
+
+msgid "OS52_SEND_LINK"
+msgstr "Send Verification Link"
+
+msgid "OS52_LINK_SENT"
+msgstr "We emailed a link to %s. Open it, then come back and tap the button below. Check your spam folder too."
+
+msgid "OS52_VERIFIED"
+msgstr "I Opened the Link"
+
+msgid "OS52_EMAIL_ME_LINK"
+msgstr "No recovery code? Email me a link"
+
+msgid "OS52_RESET_SENT"
+msgstr "If this account has a verified email, we sent a link. Set your new password there, then sign in here."
+
+msgid "OS52_ERR_NOT_VERIFIED"
+msgstr "Not verified yet. Open the link in the email first."
+
+msgid "OS52_ERR_IN_USE"
+msgstr "This email is used by another account"

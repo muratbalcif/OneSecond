@@ -27,7 +27,7 @@ func _run() -> void:
 	get_window().size = window_size
 	TranslationServer.set_locale(locale)
 	OnlineService.set("_base", "http://127.0.0.1:9")
-	for flag: String in ["FEATURE_ONLINE_AUTH", "FEATURE_USERNAME_AUTH", "FEATURE_ACCOUNT_RECOVERY"]:
+	for flag: String in ["FEATURE_ONLINE_AUTH", "FEATURE_USERNAME_AUTH", "FEATURE_ACCOUNT_RECOVERY", "FEATURE_RECOVERY_EMAIL"]:
 		OnlineService.features[flag] = true
 	for page: StringName in PAGES:
 		var screen := (load(AUTH) as PackedScene).instantiate() as Control

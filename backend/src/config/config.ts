@@ -59,6 +59,8 @@ export class Config {
   readonly firebaseServiceAccountPath = process.env.FIREBASE_SERVICE_ACCOUNT_PATH?.trim() ?? '';
   /** Shared HMAC secret with MZG Studio purchase grant dispatcher. */
   readonly purchaseGrantSecret = process.env.PURCHASE_GRANT_SECRET?.trim() ?? '';
+  /** Public Firebase web API key; Firebase sends the recovery emails and checks passwords reset through them. */
+  readonly firebaseWebApiKey = process.env.FIREBASE_WEB_API_KEY?.trim() ?? '';
   /** OS-43A admin gateway keys (never PURCHASE_GRANT_SECRET). Several ids may be active during rotation. */
   readonly adminKeys = parseAdminKeys(process.env.ADMIN_API_KEYS);
   readonly adminRateLimitPerMinute = envInt('ADMIN_RATE_LIMIT_PER_MINUTE', 300, 10, 10_000);
@@ -125,6 +127,9 @@ export class Config {
     }
     if (this.production && this.enabled('FEATURE_ADMOB_SSV') && this.adMobRewardedAdUnits.length === 0) {
       throw new Error('ADMOB_SSV_AD_UNITS is required when production SSV is enabled');
+    }
+    if (this.enabled('FEATURE_RECOVERY_EMAIL') && !this.firebaseWebApiKey) {
+      throw new Error('FIREBASE_WEB_API_KEY is required when recovery email is enabled');
     }
     if (this.production && process.env.FIREBASE_AUTH_EMULATOR_HOST) {
       throw new Error('FIREBASE_AUTH_EMULATOR_HOST is forbidden in production');

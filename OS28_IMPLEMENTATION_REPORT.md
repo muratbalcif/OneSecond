@@ -108,6 +108,10 @@ Existing players / migrations are not rewritten or deleted.
 | POST | `/api/v1/auth/recovery/reset-password` | public + rate limit |
 | POST | `/api/v1/auth/change-password` | Firebase |
 | POST | `/api/v1/auth/recovery/regenerate` | Firebase |
+| POST | `/api/v1/auth/recovery/request-reset` | public + rate limit; Firebase emails a reset link to a verified address |
+| POST | `/api/v1/auth/recovery/email` | Firebase + password; Firebase emails a verification link |
+| POST | `/api/v1/auth/recovery/email/verify` | Firebase |
+| POST | `/api/v1/auth/recovery/email/remove` | Firebase + password |
 | POST | `/api/v1/auth/logout-all` | Firebase |
 | GET | `/api/v1/auth/me` | Firebase |
 
@@ -180,7 +184,7 @@ FEATURE_CLOUD_SYNC=true   # when sync is intentionally on
 
 ## 20. Known Limitations
 
-- Recovery email column exists but verified-email reset is not enabled.
+- Verified-email reset is off until `FEATURE_RECOVERY_EMAIL` and `FIREBASE_WEB_API_KEY` are set and the Email/Password provider is enabled in Firebase.
 - Secure storage adapter is obfuscated file fallback until native Keystore/Keychain plugins are wired.
 - Cloud sync still does not transport competitive/economy state (by design); those hydrate via APIs after login.
 - Unsynced offline progress will not appear on another device until a successful sync push.

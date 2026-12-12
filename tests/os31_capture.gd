@@ -21,6 +21,8 @@ const SHOTS: Array[Array] = [
 	["settings_signed_out", &"hub", &"signed_out", "en"],
 	["change_password", &"change_password", &"signed_in", "en"],
 	["recovery_code", &"recovery_code", &"signed_in", "en"],
+	["recovery_email_tr", &"recovery_email", &"signed_in", "tr"],
+	["recovery_email_pending_tr", &"recovery_email", &"signed_in", "tr"],
 	["cloud_sync", &"cloud_sync", &"signed_in", "en"],
 	["session_management", &"sessions", &"signed_in", "en"],
 	["delete_account_confirmation", &"delete_account", &"signed_in", "en"],
@@ -54,7 +56,7 @@ func _run() -> void:
 	SaveService.store.onboarding_complete = true
 	SaveService.store.music_enabled = true
 	for flag: String in ["FEATURE_ONLINE_AUTH", "FEATURE_USERNAME_AUTH", "FEATURE_ACCOUNT_RECOVERY",
-			"FEATURE_CLOUD_SYNC", "FEATURE_GUEST_ACCOUNT_UPGRADE"]:
+			"FEATURE_CLOUD_SYNC", "FEATURE_GUEST_ACCOUNT_UPGRADE", "FEATURE_RECOVERY_EMAIL"]:
 		OnlineService.features[flag] = true
 	if prefix == "before":
 		for locale: String in ["en", "tr"]:
@@ -81,6 +83,8 @@ func _run() -> void:
 		SaveService.store.haptics = not off
 		var screen: Control = (load("res://scenes/settings.tscn") as PackedScene).instantiate() as Control
 		screen.set("page", shot[1])
+		if shot[0] == "recovery_email_pending_tr":
+			OnlineService.player["recovery_email"] = "player@example.test"
 		add_child(screen)
 		if shot[0] == "delete_account_confirmation":
 			await _settle()

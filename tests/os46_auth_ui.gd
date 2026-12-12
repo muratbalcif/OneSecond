@@ -106,6 +106,17 @@ func _behaviour() -> void:
 			_tap(target.get_global_rect().get_center())
 			if not edit.is_editing():
 				dead.append("%s/%s" % [field.name, target.name])
+	OnlineService.features["FEATURE_RECOVERY_EMAIL"] = false
+	screen.call("_open", &"reset")
+	var hidden: bool = screen.find_child("Link_OS52_EMAIL_ME_LINK", true, false) == null
+	OnlineService.features["FEATURE_RECOVERY_EMAIL"] = true
+	screen.call("_open", &"reset")
+	var email_link := screen.find_child("Link_OS52_EMAIL_ME_LINK", true, false) as Button
+	if email_link != null:
+		email_link.pressed.emit()
+	var ask := screen.find_child("SettingsDialog", true, false) as SettingsDialog
+	_check.call(hidden and ask != null and (ask.body.get_node("Title") as Label).text == "OS28_ERR_INVALID_USERNAME",
+		"the emailed reset link is offered only when enabled and needs a username")
 	_check.call(fields.size() == 3 and dead.is_empty(),
 		"Forgot password opens the form and a tap anywhere in a field starts typing %s" % [dead])
 	screen.queue_free()
