@@ -3559,12 +3559,6 @@ msgstr "İlerlemeyi cihazlar arasında korumak için kullanıcı adı oluştur."
 msgid "OS28_UPGRADE"
 msgstr "Hesap oluştur"
 
-msgid "OS28_FORGOT_TITLE"
-msgstr "Hesap kurtarma"
-
-msgid "OS28_FORGOT_HINT"
-msgstr "Sıfırlama için kullanıcı adı ve kurtarma kodu gerekir. Yalnızca e-posta yeterli değildir."
-
 msgid "OS28_RESET_TITLE"
 msgstr "Şifreyi sıfırla"
 

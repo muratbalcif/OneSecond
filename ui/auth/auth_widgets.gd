@@ -212,6 +212,10 @@ static func labeled_field(parent: Container, label_key: String, placeholder_key:
 		card.add_theme_stylebox_override("panel", _field_face(false))
 		mark.modulate = PURPLE_LIGHT)
 	row.add_child(field)
+	# The whole pill opens the keyboard, not just the text area.
+	card.gui_input.connect(func(event: InputEvent) -> void:
+		if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
+			field.edit())
 	var trailing := Control.new()
 	trailing.name = "Trailing"
 	trailing.custom_minimum_size = Vector2.ONE * T.px(40)

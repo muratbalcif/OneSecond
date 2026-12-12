@@ -5,7 +5,7 @@ extends Node
 ## The API base points at an unreachable local port; flags are set locally for the capture only.
 
 const AUTH: String = "res://scenes/auth.tscn"
-const PAGES: Array[StringName] = [&"sign_in", &"register", &"forgot", &"reset"]
+const PAGES: Array[StringName] = [&"sign_in", &"register", &"reset"]
 
 
 func _ready() -> void:

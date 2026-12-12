@@ -11,6 +11,7 @@ var _pending_recovery: String = ""
 var _switch_username: String = ""
 var _switch_password: String = ""
 var _progress: AuthProgressDialog
+var _dialog: SettingsDialog
 
 
 func _ready() -> void:
@@ -37,8 +38,11 @@ func handle_back() -> void:
 	# Keep the request's screen while it is in flight.
 	if _progress != null and _progress.visible:
 		return
+	if is_instance_valid(_dialog):
+		_dialog.close()
+		return
 	# Register / recovery pages step back to Sign In before leaving the screen.
-	if page in [&"register", &"forgot", &"reset"]:
+	if page in [&"register", &"reset"]:
 		_open(&"sign_in")
 		return
 	super()
@@ -52,11 +56,27 @@ func _apply_safe_rect(safe: Rect2, bounds: Rect2) -> void:
 	_margin.add_theme_constant_override("margin_top", ArenaPremiumTheme.px(8) + ceili(maxf(0, safe.position.y)))
 
 
-## Status line under the title: hidden for the neutral connection states, shown for progress and errors.
+## Status line under the title: hidden for the neutral connection states, shown for progress and connection problems.
 func _say(key: String) -> void:
 	_status.text = key
 	_status.visible = not key.is_empty() and key not in ["OS28_SIGNED_OUT", "OS10_ONLINE", "OS28_AUTHENTICATED",
 		"OS28_GUEST"]
+
+
+## Result of the player's own action, as a popup with one button.
+func _warn(key: String) -> void:
+	_say(OnlineService.status_key())
+	if key == "OS28_ERR_USERNAME_TAKEN":
+		# The check mark only means the format is valid; it must not contradict the popup.
+		for mark: Node in _body.find_children("Valid", "", true, false):
+			mark.queue_free()
+	# Closes the phone keyboard so it cannot cover the popup.
+	get_viewport().gui_release_focus()
+	if is_instance_valid(_dialog):
+		_dialog.close()
+	_dialog = SettingsDialog.new(key)
+	_dialog.button("OS45_GOT_IT", true, _dialog.close)
+	add_child(_dialog)
 
 
 func _active_destination() -> int:
@@ -74,13 +94,14 @@ func _open(section: StringName) -> void:
 	for child: Node in _body.get_children():
 		_body.remove_child(child)
 		child.queue_free()
-	AuthWidgets.brand(_body)
+	# Without the brand all three recovery fields stay above the phone keyboard.
+	if section != &"reset":
+		AuthWidgets.brand(_body)
 	_status = AuthWidgets.status_label(_body)
 	_say(OnlineService.status_key())
 	match section:
 		&"register": _register()
 		&"upgrade": _upgrade()
-		&"forgot": _forgot()
 		&"recovery_code": _recovery_code()
 		&"reset": _reset()
 		&"settings": _settings()
@@ -88,8 +109,8 @@ func _open(section: StringName) -> void:
 		&"switch_confirm": _switch_confirm()
 		&"sync": _sync_progress()
 		_: _sign_in()
-	# Brand, title and hint come first; the status line sits right under them.
-	_body.move_child(_status, mini(3, _body.get_child_count() - 1))
+	# The status line sits right under the hint.
+	_body.move_child(_status, _body.get_node("Hint").get_index())
 
 
 func _sign_in() -> void:
@@ -98,7 +119,7 @@ func _sign_in() -> void:
 	var password_field := AuthWidgets.labeled_field(_body, "OS28_PASSWORD", "OS28_PASSWORD", 128, &"settings", true)
 	AuthWidgets.attach_toggle(password_field["trailing"], password_field["field"])
 	if OnlineService.enabled("FEATURE_ACCOUNT_RECOVERY"):
-		AuthWidgets.link(_body, "OS28_FORGOT_PASSWORD", _open.bind(&"forgot"))
+		AuthWidgets.link(_body, "OS28_FORGOT_PASSWORD", _open.bind(&"reset"))
 	AuthWidgets.primary_button(_body, "OS28_SIGN_IN", &"play", func() -> void:
 		await _do_login(user["field"].text, password_field["field"].text))
 	AuthWidgets.or_divider(_body)
@@ -144,15 +165,6 @@ func _upgrade() -> void:
 	AuthWidgets.outline_button(_body, "ACTION_BACK", &"back", _open.bind(&"settings"))
 
 
-func _forgot() -> void:
-	AuthWidgets.title_block(_body, "OS28_FORGOT_TITLE", "OS28_FORGOT_HINT")
-	AuthWidgets.tip_card(_body, "OS28_RESET_HINT")
-	AuthWidgets.primary_button(_body, "OS28_RESET_PASSWORD", &"restart", _open.bind(&"reset"))
-	AuthWidgets.or_divider(_body)
-	AuthWidgets.outline_button(_body, "OS28_SIGN_IN", &"play", _open.bind(&"sign_in"))
-	AuthWidgets.outline_button(_body, "OS28_CREATE_ACCOUNT", &"profile", _open.bind(&"register"))
-
-
 func _reset() -> void:
 	AuthWidgets.title_block(_body, "OS28_RESET_TITLE", "OS28_RESET_HINT")
 	var user := AuthWidgets.labeled_field(_body, "OS28_USERNAME", "OS28_USERNAME", 20, &"profile")
@@ -184,7 +196,7 @@ func _recovery_code() -> void:
 	card.add_child(code)
 	AuthWidgets.primary_button(_body, "OS28_COPY_RECOVERY", &"check", func() -> void:
 		DisplayServer.clipboard_set(_pending_recovery)
-		_say("OS28_RECOVERY_COPIED"))
+		_warn("OS28_RECOVERY_COPIED"))
 	AuthWidgets.outline_button(_body, "OS28_RECOVERY_SAVED", &"play", func() -> void:
 		_pending_recovery = ""
 		_open(&"sync"))
@@ -296,7 +308,7 @@ func _continue_guest() -> void:
 
 func _do_login(username: String, password: String) -> void:
 	if not _client_username_ok(username) or password.length() < 6:
-		_say("OS28_ERR_INVALID_CREDENTIALS")
+		_warn("OS28_ERR_INVALID_CREDENTIALS")
 		return
 	if OnlineService.is_guest_session() and OnlineService.enabled("FEATURE_USERNAME_AUTH"):
 		_switch_username = username.strip_edges()
@@ -325,7 +337,7 @@ func _finish_login(username: String, password: String) -> void:
 	if generation != _generation:
 		return
 	if not result.get("ok", false):
-		_say(_error_key(str(result.get("code", ""))))
+		_warn(_error_key(str(result.get("code", ""))))
 		return
 	_open(&"sync")
 
@@ -333,10 +345,10 @@ func _finish_login(username: String, password: String) -> void:
 func _do_register(username: String, password: String, confirm: String) -> void:
 	var mismatch: String = _validate_passwords(password, confirm)
 	if not mismatch.is_empty():
-		_say(mismatch)
+		_warn(mismatch)
 		return
 	if not _client_username_ok(username):
-		_say("OS28_ERR_INVALID_USERNAME")
+		_warn("OS28_ERR_INVALID_USERNAME")
 		return
 	var generation: int = _generation
 	_say("OS28_AUTHENTICATING")
@@ -346,7 +358,7 @@ func _do_register(username: String, password: String, confirm: String) -> void:
 	if generation != _generation:
 		return
 	if not result.get("ok", false):
-		_say(_error_key(str(result.get("code", ""))))
+		_warn(_error_key(str(result.get("code", ""))))
 		return
 	_pending_recovery = str(result.get("recovery_code", ""))
 	_open(&"recovery_code" if not _pending_recovery.is_empty() else &"sync")
@@ -355,17 +367,17 @@ func _do_register(username: String, password: String, confirm: String) -> void:
 func _do_upgrade(username: String, password: String, confirm: String) -> void:
 	var mismatch: String = _validate_passwords(password, confirm)
 	if not mismatch.is_empty():
-		_say(mismatch)
+		_warn(mismatch)
 		return
 	if not _client_username_ok(username):
-		_say("OS28_ERR_INVALID_USERNAME")
+		_warn("OS28_ERR_INVALID_USERNAME")
 		return
 	var generation: int = _generation
 	var result: Dictionary = await OnlineService.guest_upgrade(username.strip_edges(), password)
 	if generation != _generation:
 		return
 	if not result.get("ok", false):
-		_say(_error_key(str(result.get("code", ""))))
+		_warn(_error_key(str(result.get("code", ""))))
 		return
 	_pending_recovery = str(result.get("recovery_code", ""))
 	_open(&"recovery_code" if not _pending_recovery.is_empty() else &"settings")
@@ -373,7 +385,7 @@ func _do_upgrade(username: String, password: String, confirm: String) -> void:
 
 func _do_reset(username: String, recovery: String, password: String) -> void:
 	if password.length() < 6 or not _client_username_ok(username) or recovery.strip_edges().is_empty():
-		_say("OS28_ERR_INVALID_CREDENTIALS")
+		_warn("OS28_ERR_INVALID_CREDENTIALS")
 		return
 	var generation: int = _generation
 	var result: Dictionary = await OnlineService.reset_password_with_recovery(
@@ -381,7 +393,7 @@ func _do_reset(username: String, recovery: String, password: String) -> void:
 	if generation != _generation:
 		return
 	if not result.get("ok", false):
-		_say(_error_key(str(result.get("code", ""))))
+		_warn(_error_key(str(result.get("code", ""))))
 		return
 	_pending_recovery = str(result.get("recovery_code", ""))
 	_open(&"recovery_code" if not _pending_recovery.is_empty() else &"sync")
@@ -390,13 +402,13 @@ func _do_reset(username: String, recovery: String, password: String) -> void:
 func _do_change_password(current: String, next: String, confirm: String) -> void:
 	var mismatch: String = _validate_passwords(next, confirm)
 	if not mismatch.is_empty():
-		_say(mismatch)
+		_warn(mismatch)
 		return
 	var generation: int = _generation
 	var result: Dictionary = await OnlineService.change_password(current, next)
 	if generation != _generation:
 		return
-	_say("OS28_PASSWORD_CHANGED" if result.get("ok", false) else _error_key(str(result.get("code", ""))))
+	_warn("OS28_PASSWORD_CHANGED" if result.get("ok", false) else _error_key(str(result.get("code", ""))))
 	if result.get("ok", false):
 		_open(&"settings")
 
@@ -407,7 +419,7 @@ func _do_regenerate(password: String) -> void:
 	if generation != _generation:
 		return
 	if not result.get("ok", false):
-		_say(_error_key(str(result.get("code", ""))))
+		_warn(_error_key(str(result.get("code", ""))))
 		return
 	_pending_recovery = str(result.get("recovery_code", ""))
 	_open(&"recovery_code")
@@ -421,7 +433,7 @@ func _do_logout_all(password: String) -> void:
 	if result.get("ok", false):
 		_open(&"sign_in")
 	else:
-		_say(_error_key(str(result.get("code", ""))))
+		_warn(_error_key(str(result.get("code", ""))))
 
 
 static func _error_key(code: String) -> String:

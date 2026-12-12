@@ -3559,12 +3559,6 @@ msgstr "Create a username to keep progress across devices."
 msgid "OS28_UPGRADE"
 msgstr "Create account"
 
-msgid "OS28_FORGOT_TITLE"
-msgstr "Account recovery"
-
-msgid "OS28_FORGOT_HINT"
-msgstr "Reset requires your username and recovery code. Email alone is not enough."
-
 msgid "OS28_RESET_TITLE"
 msgstr "Reset password"
 
