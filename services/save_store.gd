@@ -39,7 +39,7 @@ var onboarding_step: int = 0
 ## Suppress banner/interstitial for the first Classic run after onboarding CTA.
 var suppress_ads_for_first_run: bool = false
 var statistics: LocalStatistics = LocalStatistics.new()
-var language: String = "en"
+var language: String = device_language()
 var sound: bool = true
 var haptics: bool = true
 var music_enabled: bool = false
@@ -72,6 +72,11 @@ func _init(path: String) -> void:
 	_path = path
 
 
+## First-launch language: the phone's when supported, otherwise English. A saved choice overrides it.
+static func device_language(locale: String = OS.get_locale_language()) -> String:
+	return "tr" if locale == "tr" else "en"
+
+
 func best_for_duration(duration_ms: int) -> int:
 	return best_for_mode(&"classic", RoundDuration.normalize(duration_ms))
 
@@ -89,7 +94,7 @@ func load_data() -> Error:
 	_profile_fields.clear()
 	_preference_fields.clear()
 	round_duration_ms = CLASSIC_DURATION_MS
-	language = "en"
+	language = device_language()
 	sound = true
 	haptics = true
 	music_enabled = false

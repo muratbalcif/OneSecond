@@ -23,21 +23,23 @@ func _run() -> void:
 
 func _test_frequency_and_cooldown() -> void:
 	var config: AdConfig = (load("res://data/monetization/ad_config.tres") as AdConfig).duplicate()
-	_check(config.interstitial_every_n_completed_runs == 3, "config every_n is 3")
+	_check(config.interstitial_every_n_completed_runs == 5, "config every_n is 5")
 	_check(config.interstitial_min_interval_seconds == 120, "config cooldown is 120 seconds")
 	_check(config.first_session_grace_runs == 2, "config grace is 2 runs")
 	var policy := AdFrequencyPolicy.new(config)
 	var context := _context()
-	for index: int in 2:
+	for index: int in 4:
 		policy.record_completed_run("2026-12-03", "classic", true)
-	_check(not policy.can_show_interstitial(context, "2026-12-03", 0), "grace blocks interstitial before run 3")
+	_check(not policy.can_show_interstitial(context, "2026-12-03", 0), "no interstitial before run 5")
 	policy.record_completed_run("2026-12-03", "classic", true)
-	_check(policy.can_show_interstitial(context, "2026-12-03", 0), "run 3 is interstitial-eligible")
+	_check(policy.can_show_interstitial(context, "2026-12-03", 0), "run 5 is interstitial-eligible")
 	policy.record_interstitial_shown("2026-12-03", 0)
+	for index: int in 5:
+		policy.record_completed_run("2026-12-03", "classic", true)
 	_check(not policy.can_show_interstitial(context, "2026-12-03", 119999), "cooldown rejects early re-show")
 	_check(policy.can_show_interstitial(context, "2026-12-03", 120000), "cooldown allows show at 120s")
 	policy.record_completed_run("2026-12-03", "zen", true)
-	_check(policy.completed_runs() == 3, "zen runs do not advance interstitial counters")
+	_check(policy.completed_runs() == 10, "zen runs do not advance interstitial counters")
 
 
 func _test_remove_ads_and_supporter() -> void:

@@ -235,9 +235,11 @@ func _test_selection() -> void:
 func _test_save(directory: String) -> void:
 	var path: String = directory.path_join("storage-test.json")
 	var profile := SaveStore.new(path)
-	check(profile.load_data() == OK and profile.high_score == 0 and profile.language == "en",
+	check(profile.load_data() == OK and profile.high_score == 0 and profile.language == SaveStore.device_language(),
 		"missing save starts with defaults")
 	profile.high_score = 7
+	check(SaveStore.device_language("tr") == "tr" and SaveStore.device_language("en") == "en"
+		and SaveStore.device_language("de") == "en", "first launch follows the phone language, English otherwise")
 	profile.language = "tr"
 	profile.sound = false
 	profile.haptics = false
@@ -248,13 +250,13 @@ func _test_save(directory: String) -> void:
 	check(decoder.load_data() == OK and decoder.high_score == 8 and decoder.language == "tr"
 		and not decoder.sound and not decoder.haptics, "round-trip score and settings")
 	_write(path, '{"version":1,"high_score":8,"preferences":{"language":"invalid","sound":1}}')
-	check(decoder.load_data() == OK and decoder.high_score == 8 and decoder.language == "en"
+	check(decoder.load_data() == OK and decoder.high_score == 8 and decoder.language == SaveStore.device_language()
 		and decoder.sound and decoder.haptics, "invalid preferences fall back independently")
 	_write(path, JSON.stringify({"version": SaveStore.VERSION + 1, "high_score": 99}))
 	check(decoder.load_data() == ERR_UNAVAILABLE and decoder.persist() == ERR_UNAVAILABLE
 		and FileAccess.get_file_as_string(path).contains("99"), "preserve an unknown future save version")
 	_write(path, "{broken")
-	check(decoder.load_data() == OK and decoder.high_score == 0 and decoder.language == "en"
+	check(decoder.load_data() == OK and decoder.high_score == 0 and decoder.language == SaveStore.device_language()
 		and not FileAccess.file_exists(path), "invalid JSON is quarantined and defaults recover")
 	var quarantined: bool = false
 	for entry: String in DirAccess.get_files_at(directory):

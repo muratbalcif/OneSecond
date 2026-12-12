@@ -16,8 +16,8 @@ enum AdEnvironment { DEVELOPMENT, STAGING, PRODUCTION }
 @export var feature_rewarded_continue: bool = true
 @export var feature_rewarded_double_score: bool = true
 @export_range(0, 1000, 1) var interstitial_min_completed_runs: int = 3
-## Show on every Nth eligible completed run (3 → runs 3, 6, 9…).
-@export_range(0, 100, 1) var interstitial_every_n_completed_runs: int = 3
+## Eligible completed runs needed since the last interstitial; a missed one stays due.
+@export_range(0, 100, 1) var interstitial_every_n_completed_runs: int = 5
 @export_range(0, 86400, 1) var interstitial_min_interval_seconds: int = 120
 @export_range(0, 20, 1) var interstitial_max_per_session: int = 4
 @export_range(0, 100, 1) var interstitial_max_per_day: int = 12

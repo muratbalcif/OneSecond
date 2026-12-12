@@ -35,25 +35,34 @@ func accept(event: InputEvent, surface: Control, active_usec: int = -1) -> Vecto
 		return _contact(event.index, event.position, event.pressed, event.canceled, surface, active_usec)
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
 		return _contact(MOUSE, event.position, event.pressed, event.canceled, surface, active_usec)
+	if event is InputEventScreenDrag and event.index == _pointer:
+		return _resolve(TouchTarget.local_point(surface, event.position), surface)
+	if event is InputEventMouseMotion and _pointer == MOUSE:
+		return _resolve(TouchTarget.local_point(surface, event.position), surface)
 	return Vector2i.ZERO
 
 
 func _contact(pointer: int, position: Vector2, pressed: bool, canceled: bool, surface: Control, active_usec: int) -> Vector2i:
 	var local: Vector2 = TouchTarget.local_point(surface, position)
-	var inside: bool = Rect2(Vector2.ZERO, surface.size).has_point(local)
 	if pressed and not canceled:
-		if _pointer == IDLE and inside:
+		if _pointer == IDLE and Rect2(Vector2.ZERO, surface.size).has_point(local):
 			_pointer = pointer
 			_origin = local
 			_started_usec = active_usec
 		return Vector2i.ZERO
 	if pointer != _pointer:
 		return Vector2i.ZERO
-	reset()
-	if canceled or not inside:
-		return Vector2i.ZERO
+	var direction: Vector2i = Vector2i.ZERO if canceled else _resolve(local, surface)
+	if direction == Vector2i.ZERO:
+		reset()
+	return direction
+
+
+## Resolves as soon as the travel is clear, so a late lift or one outside the arena still counts.
+func _resolve(local: Vector2, surface: Control) -> Vector2i:
 	var direction: Vector2i = classify(local - _origin, minf(surface.size.x, surface.size.y))
 	if direction != Vector2i.ZERO:
+		reset()
 		accepted_start_usec = _started_usec
 	return direction
 
