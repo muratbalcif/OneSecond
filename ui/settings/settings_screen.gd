@@ -12,7 +12,6 @@ const TERMS_URL: String = "application/config/terms_url"
 const COMMUNITY_URL: String = "application/config/community_guidelines_url"
 const DELETION_URL: String = "application/config/account_deletion_url"
 const WEBSITE_URL: String = "application/config/website_url"
-const NAME_PATTERN: String = "^[\\p{L}\\p{M}\\p{N} ._'’-]+$"
 const TITLES: Dictionary = {
 	&"hub": "ACTION_SETTINGS", &"game": "OS31_GAME_SETTINGS", &"account": "OS32_ACCOUNT_SECURITY",
 	&"change_password": "OS32_CHANGE_PASSWORD", &"recovery_code": "OS32_RECOVERY_CODE",
@@ -376,11 +375,6 @@ func _account() -> void:
 		var login := _row(account, "player", "OS28_USERNAME", SettingsRow.Kind.ACTION).with_subtitle(username, false)
 		login.name = "Row_username"
 		_static(login)
-	var public_name: String = str(player.get("displayName", "")) if player.get("displayName") is String else ""
-	var display := _row(account, "name_tag", "OS32_DISPLAY_NAME") \
-		.with_subtitle(public_name if not public_name.is_empty() else "OS10_ANONYMOUS", public_name.is_empty())
-	display.name = "Row_display_name"
-	display.pressed.connect(_edit_display_name)
 	if not OnlineService.recovery_email_enabled() and OnlineService.recovery_email_verified():
 		var email := _row(account, "envelope", "OS32_EMAIL", SettingsRow.Kind.ACTION) \
 			.with_subtitle(OnlineService.recovery_email(), false)
@@ -468,51 +462,6 @@ func _guest_state() -> void:
 		var note := T.label(self, "OS32_ONLINE_UNAVAILABLE", 12.5, T.TEXT_MUTED)
 		note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		column.add_child(note)
-
-
-func _edit_display_name() -> void:
-	var dialog := _show_dialog("OS32_DISPLAY_NAME")
-	dialog.message("OS32_DISPLAY_NAME_HINT")
-	var field := LineEdit.new()
-	field.name = "NameField"
-	field.max_length = 24
-	field.text = str(OnlineService.player.get("displayName", "")) if OnlineService.player.get("displayName") is String else ""
-	field.custom_minimum_size.y = T.px(T.TOUCH_MIN)
-	field.add_theme_font_size_override("font_size", T.px(15))
-	dialog.body.add_child(field)
-	var feedback := dialog.message("", T.DANGER)
-	var save := dialog.button("OS32_SAVE", true, func() -> void: pass)
-	save.pressed.connect(func() -> void:
-		var error: String = display_name_error(field.text)
-		if not error.is_empty():
-			feedback.text = error
-			return
-		save.disabled = true
-		var generation: int = _generation
-		var reply: OnlineHttp.Reply = await OnlineService.call_api("/players/me", HTTPClient.METHOD_PATCH,
-			{"displayName": field.text.strip_edges()})
-		if generation != _generation or not is_instance_valid(dialog):
-			return
-		save.disabled = false
-		if not reply.ok():
-			feedback.text = "OS32_DISPLAY_NAME_INVALID" if reply.code == "INVALID_DISPLAY_NAME" else _error_key(reply.code)
-			return
-		if reply.data is Dictionary:
-			OnlineService.player.merge(reply.data, true)
-		dialog.close()
-		_open(&"account"))
-	dialog.button("OS10_CANCEL", false, dialog.close)
-	field.grab_focus.call_deferred()
-
-
-## Mirrors the server rule (1–24 letters, digits, spaces, . _ ' -) so most mistakes never leave the device.
-static func display_name_error(value: String) -> String:
-	var clean: String = value.strip_edges()
-	if clean.is_empty() or clean.length() > 24:
-		return "OS32_DISPLAY_NAME_LENGTH"
-	var pattern := RegEx.new()
-	pattern.compile(NAME_PATTERN)
-	return "" if pattern.search(clean) != null else "OS32_DISPLAY_NAME_INVALID"
 
 
 func _confirm_sign_out() -> void:

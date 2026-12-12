@@ -204,6 +204,7 @@ func _profile_screen() -> void:
 	var signed: Control = await _open(PROGRESSION, &"profile")
 	_check.call(signed.find_child("SignIn", true, false) == null and signed.find_child("SyncStatus", true, false) != null,
 		"signed-in players see account and sync status instead of the invite")
+	_check.call((signed.find_child("DisplayName", true, false) as Label).text == "reflex_ace", "the profile shows the username as the name")
 	signed.free()
 	OnlineService.player = {}
 

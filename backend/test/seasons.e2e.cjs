@@ -77,6 +77,7 @@ test('seasons: create/activate/rating/finalize/rewards/idempotent reset', { skip
       data: {
         publicCode: 'OS-SPLYX2',
         profile: { create: { displayName: 'Season Player', country: 'TR' } },
+        credential: { create: { username: 'Season_P', normalizedUsername: 'season_p', passwordHash: 'x', recoveryCodeHash: 'x' } },
         progression: { create: { snapshot: { profile: { total_xp: 250 } } } },
         rankedRating: {
           create: {
@@ -117,7 +118,9 @@ test('seasons: create/activate/rating/finalize/rewards/idempotent reset', { skip
     assert.equal(me.estimated_reward.sc, 500);
 
     const board = await seasons.leaderboard(player.id, season.id, { scope: 'global' });
-    assert.ok(board.entries.some((entry) => entry.public_code === 'OS-SPLYX2'));
+    assert.equal(board.entries.find((entry) => entry.public_code === 'OS-SPLYX2')?.display_name, 'Season_P');
+    const rp = await boards.rpBoard(player.id, {}, 'self');
+    assert.equal(rp.entries[0]?.display_name, 'Season_P');
 
     await db.competitiveSeason.update({
       where: { id: season.id },

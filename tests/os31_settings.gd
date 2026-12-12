@@ -112,11 +112,6 @@ func _rules() -> void:
 	OnlineService.clear_local_account_cache()
 	_check.call(OnlineService.sync_status == "" and OnlineService.last_sync_unix == 0.0,
 		"account switch clears the previous player's sync status and time")
-	_check.call(SettingsScreen.display_name_error("Reflex Ace") == "" and SettingsScreen.display_name_error("Çağrı Öz") == ""
-		and SettingsScreen.display_name_error("  ") == "OS32_DISPLAY_NAME_LENGTH"
-		and SettingsScreen.display_name_error("x".repeat(25)) == "OS32_DISPLAY_NAME_LENGTH"
-		and SettingsScreen.display_name_error("bad<name>") == "OS32_DISPLAY_NAME_INVALID",
-		"display name validation mirrors the server rule, Turkish letters included")
 	_check.call(SettingsScreen.password_error("abc", "abc") == "OS28_ERR_PASSWORD_SHORT"
 		and SettingsScreen.password_error("secret1", "secret2") == "OS28_ERR_PASSWORD_MISMATCH"
 		and SettingsScreen.password_error("secret1", "secret1") == "", "password validation follows the OS-28 rule")
@@ -273,8 +268,7 @@ func _accounts() -> void:
 	var username := account.find_child("Row_username", true, false) as SettingsRow
 	_check.call(username != null and username.subtitle_label.text == "reflex_ace" and username.chevron == null
 		and username.mouse_filter == Control.MOUSE_FILTER_IGNORE, "the username is shown read-only")
-	var display := account.find_child("Row_display_name", true, false) as SettingsRow
-	_check.call(display != null and display.subtitle_label.text == "Reflex Ace", "the public display name is separate from the username")
+	_check.call(account.find_child("Row_display_name", true, false) == null, "accounts have no display name apart from the username")
 	_check.call(account.find_child("Row_email", true, false) == null, "no email row without a verified recovery email")
 	var sync := account.find_child("Row_os10_cloud_sync", true, false) as SettingsRow
 	_check.call(sync != null and (sync.status_pill.get_node("Text") as Label).text == "OS31_SYNCED"

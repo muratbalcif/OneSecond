@@ -83,7 +83,7 @@ export class LeaderboardService {
       ))` : Prisma.empty;
 
     const bestCte = Prisma.sql`
-      SELECT u."publicCode" public_code, COALESCE(p."displayName", '') display_name,
+      SELECT u."publicCode" public_code, COALESCE(cred."username", p."displayName", '') display_name,
         COALESCE(p."avatarId", 'avatar_default') avatar_id,
         COALESCE(p."country", '') country,
         COALESCE((prog."snapshot"->'profile'->>'total_xp')::int, 0) total_xp,
@@ -91,6 +91,7 @@ export class LeaderboardService {
       FROM "CompetitiveScore" s
       JOIN "Player" u ON u."id" = s."playerId"
       LEFT JOIN "PlayerProfile" p ON p."playerId" = s."playerId"
+      LEFT JOIN "PlayerCredential" cred ON cred."playerId" = s."playerId"
       LEFT JOIN "PlayerProgression" prog ON prog."playerId" = s."playerId"
       WHERE u."deletingAt" IS NULL AND s."partition" = ${part}
         AND s."acceptedAt" >= ${from.start} AND s."acceptedAt" < ${from.end}
@@ -99,7 +100,7 @@ export class LeaderboardService {
           (b."blockerId" = ${playerId}::uuid AND b."blockedId" = s."playerId") OR
           (b."blockedId" = ${playerId}::uuid AND b."blockerId" = s."playerId"))
         ${scopeFilter}
-      GROUP BY u."publicCode", p."displayName", p."avatarId", p."country", prog."snapshot"
+      GROUP BY u."publicCode", cred."username", p."displayName", p."avatarId", p."country", prog."snapshot"
     `;
 
     const includeBots = this.bots && ['classic','survival','extreme'].includes(cfg.mode_id) && view === 'page' && scope !== 'friends'
@@ -223,7 +224,7 @@ export class LeaderboardService {
 
     const rows = await this.db.$queryRaw<Array<RawEntry & { league: string; matches: number; frame_id: string }>>(Prisma.sql`
       WITH best AS (
-        SELECT u."publicCode" public_code, COALESCE(p."displayName", '') display_name,
+        SELECT u."publicCode" public_code, COALESCE(cred."username", p."displayName", '') display_name,
           COALESCE(p."avatarId", 'avatar_default') avatar_id,
           COALESCE(CASE WHEN COALESCE(p."showCountry", true) THEN p."country" ELSE '' END, '') country,
           COALESCE((prog."snapshot"->'profile'->>'total_xp')::int, 0) total_xp,
@@ -234,6 +235,7 @@ export class LeaderboardService {
         FROM "SeasonPlayerRating" r
         JOIN "Player" u ON u."id" = r."playerId"
         LEFT JOIN "PlayerProfile" p ON p."playerId" = r."playerId"
+        LEFT JOIN "PlayerCredential" cred ON cred."playerId" = r."playerId"
         LEFT JOIN "PlayerProgression" prog ON prog."playerId" = r."playerId"
         LEFT JOIN "CosmeticLoadout" loadout ON loadout."playerId" = r."playerId"
         WHERE u."deletingAt" IS NULL AND r."seasonId" = ${seasonId}::uuid AND r."verifiedMatches" > 0
@@ -319,7 +321,7 @@ export class LeaderboardService {
 
     const rows = await this.db.$queryRaw<RawEntry[]>(Prisma.sql`
       WITH best AS (
-        SELECT u."publicCode" public_code, COALESCE(p."displayName", '') display_name,
+        SELECT u."publicCode" public_code, COALESCE(cred."username", p."displayName", '') display_name,
           COALESCE(p."avatarId", 'avatar_default') avatar_id,
           COALESCE(p."country", '') country,
           COALESCE((prog."snapshot"->'profile'->>'total_xp')::int, 0) total_xp,
@@ -327,6 +329,7 @@ export class LeaderboardService {
         FROM "RankedRating" r
         JOIN "Player" u ON u."id" = r."playerId"
         LEFT JOIN "PlayerProfile" p ON p."playerId" = r."playerId"
+        LEFT JOIN "PlayerCredential" cred ON cred."playerId" = r."playerId"
         LEFT JOIN "PlayerProgression" prog ON prog."playerId" = r."playerId"
         WHERE u."deletingAt" IS NULL AND r."totalMatches" > 0
           AND (COALESCE(p."publicProfile", false) OR r."playerId" = ${playerId}::uuid)

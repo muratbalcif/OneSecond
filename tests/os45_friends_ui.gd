@@ -18,11 +18,11 @@ func _run() -> void:
 	var screen: Control = (load("res://scenes/friends_dashboard.tscn") as PackedScene).instantiate()
 	root.add_child(screen)
 	await process_frame
-	for node_name: String in ["ProfileCard", "SearchBar", "SearchField", "CopyCode", "ShareCode", "Tabs"]:
+	for node_name: String in ["ProfileCard", "SearchBar", "SearchField", "CopyUsername", "ShareUsername", "Tabs"]:
 		_check(screen.find_child(node_name, true, false) != null, "has %s" % node_name)
 	var tabs: Node = screen.find_child("Tabs", true, false)
 	_check(tabs != null and tabs.get_child_count() == 4, "four icon tabs")
-	_check(screen.find_child("Code", true, false).text == "OS-ABC234", "shows own friend code")
+	_check(screen.find_child("CodeBox", true, false) == null, "no friend code")
 	_check(screen.find_child("OwnName", true, false).text == "@tester_01", "shows own username")
 	_check(screen.find_child("Action_OS22_ADD_FRIEND", true, false) == null, "no separate add-friend button")
 	screen._generation += 1
@@ -58,6 +58,13 @@ func _run() -> void:
 			_check(tr(key) != key, "%s translates %s" % [language, key])
 	TranslationServer.set_locale("en")
 	screen.queue_free()
+	online.player = {"id": "guest", "accountState": "anonymous", "publicCode": "OS-ABC234"}
+	var guest: Control = (load("res://scenes/friends_dashboard.tscn") as PackedScene).instantiate()
+	root.add_child(guest)
+	await process_frame
+	_check(guest.find_child("Action_OS28_UPGRADE", true, false) != null and guest.find_child("ShareUsername", true, false) == null,
+		"guests are asked to create an account instead of sharing a name")
+	guest.queue_free()
 	print("OS-45 friends UI: %d checks, %d failures" % [_checks, _failures])
 	quit(1 if _failures > 0 else 0)
 

@@ -182,67 +182,32 @@ func _profile_card() -> GradientCard:
 	who.alignment = BoxContainer.ALIGNMENT_CENTER
 	who.add_theme_constant_override("separation", 0)
 	row.add_child(who)
-	var handle: String = PlayerIdentity.handle(me)
-	var own_name: Label = T.label(card, handle if not handle.is_empty() else PlayerIdentity.display_name(me), 15.0, T.GM_TEXT, 1.0)
+	var username: String = OnlineService.account_name()
+	var own_name: Label = T.label(card, "@" + username if not username.is_empty() else PlayerIdentity.display_name(me), 15.0, T.GM_TEXT, 1.0)
 	own_name.name = "OwnName"
 	own_name.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	own_name.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	who.add_child(own_name)
-	who.add_child(T.label(card, "OS45_YOUR_PROFILE", 11.5, T.GM_TEXT_SECONDARY))
-	var divider := ColorRect.new()
-	divider.color = Color(T.GM_BORDER, 0.9)
-	divider.custom_minimum_size = Vector2(maxi(2, T.px(0.8)), T.px(40))
-	divider.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	divider.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	row.add_child(divider)
-	var code: String = PlayerIdentity.clean(me.get("publicCode", me.get("public_code")))
-	var code_column := VBoxContainer.new()
-	code_column.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	code_column.add_theme_constant_override("separation", T.px(2))
-	row.add_child(code_column)
-	var caption_row := HBoxContainer.new()
-	caption_row.add_theme_constant_override("separation", T.px(4))
-	code_column.add_child(caption_row)
-	caption_row.add_child(T.label(card, "OS45_FRIEND_CODE", 11.5, T.GM_CYAN, 0.6))
-	var info: Button = _icon_button("CodeInfo", "fr_info", "OS45_FRIEND_CODE_INFO", 15, T.GM_TEXT_SECONDARY, _code_info)
-	info.custom_minimum_size = Vector2.ONE * T.px(18)
-	caption_row.add_child(info)
-	var code_row := HBoxContainer.new()
-	code_row.add_theme_constant_override("separation", T.px(6))
-	code_column.add_child(code_row)
-	var box := PanelContainer.new()
-	box.name = "CodeBox"
-	box.add_theme_stylebox_override("panel", _pill_style(T.GM_CYAN, 0.12, 10.0, Vector2(8, 2)))
-	code_row.add_child(box)
-	var box_row := HBoxContainer.new()
-	box_row.add_theme_constant_override("separation", T.px(4))
-	box.add_child(box_row)
-	var code_label: Label = T.label(card, code if not code.is_empty() else "—", 15.0, T.GM_MINT_LIGHT, 1.0)
-	code_label.name = "Code"
-	code_label.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
-	code_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	ArcadeTypography.use_tabular(code_label)
-	box_row.add_child(code_label)
-	box_row.add_child(_icon_button("CopyCode", "fr_copy", "OS22_COPY_CODE", 16, T.GM_TEXT, func() -> void:
-		if not code.is_empty():
-			DisplayServer.clipboard_set(code)
-			_set_status("OS22_CODE_COPIED", true)))
-	var share_code := func() -> void:
-		if code.is_empty():
-			return
-		# Native share sheet; copies only the code when sharing is unavailable.
-		if not ShareService.share_friend_code(code):
-			DisplayServer.clipboard_set(code)
-			_set_status("OS22_CODE_COPIED", true)
-	code_row.add_child(_icon_button("ShareCode", "fr_share", "OS22_SHARE_CODE", 18, T.GM_MINT_LIGHT, share_code, true))
+	var hint: Label = T.label(card, "OS53_SHARE_USERNAME_HINT" if not username.is_empty() else "OS53_NEED_USERNAME",
+		11.5, T.GM_TEXT_SECONDARY)
+	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	who.add_child(hint)
+	if username.is_empty():
+		var create: NeonButton = _button("OS28_UPGRADE", true, SceneRouter.auth.bind(&"upgrade"))
+		create.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		row.add_child(create)
+		return card
+	row.add_child(_icon_button("CopyUsername", "fr_copy", "OS22_COPY_CODE", 18, T.GM_TEXT, func() -> void:
+		DisplayServer.clipboard_set(username)
+		_set_status("OS53_USERNAME_COPIED", true), true))
+	row.add_child(_icon_button("ShareUsername", "fr_share", "OS22_SHARE_CODE", 18, T.GM_MINT_LIGHT, func() -> void:
+		# Native share sheet; copies only the username when sharing is unavailable.
+		if not ShareService.share_username(username):
+			DisplayServer.clipboard_set(username)
+			_set_status("OS53_USERNAME_COPIED", true), true))
+	for button: String in ["CopyUsername", "ShareUsername"]:
+		(row.get_node(button) as Button).size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	return card
-
-
-func _code_info() -> void:
-	var dialog := SettingsDialog.new("OS45_FRIEND_CODE")
-	dialog.message("OS45_FRIEND_CODE_INFO")
-	dialog.button("OS45_GOT_IT", true, dialog.close)
-	add_child(dialog)
 
 
 func _search_bar() -> PanelContainer:
@@ -260,7 +225,7 @@ func _search_bar() -> PanelContainer:
 	_field = LineEdit.new()
 	_field.name = "SearchField"
 	_field.placeholder_text = tr("OS22_SEARCH_PLACEHOLDER")
-	_field.max_length = 120 # room for a pasted share message that contains the code
+	_field.max_length = 21 # "@" plus a 20 character username
 	_field.text = _query
 	_field.clear_button_enabled = true
 	_field.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -354,7 +319,7 @@ func _set_tab(id: String) -> void:
 func _run_search() -> void:
 	if _field == null:
 		return
-	_query = _field.text.strip_edges()
+	_query = _field.text.strip_edges().trim_prefix("@")
 	_search(_query)
 
 
@@ -371,8 +336,9 @@ func _search(query: String) -> void:
 	var generation: int = _generation
 	var section: VBoxContainer = _section(_results, "fr_search", "OS45_SEARCH_RESULTS")
 	var loading: Label = _loading(section)
+	# "@" makes the server match usernames only.
 	var reply: OnlineHttp.Reply = await OnlineService.call_api(
-		"/friends/search" + OnlineService.query({"q": query}))
+		"/friends/search" + OnlineService.query({"q": "@" + query}))
 	if generation != _generation or not is_instance_valid(section):
 		return
 	loading.queue_free()

@@ -12,7 +12,8 @@ func _initialize() -> void:
 func _run() -> void:
 	var identity: GDScript = load("res://core/online/player_identity.gd")
 	TranslationServer.set_locale("en")
-	_check(identity.display_name({"display_name": "Mu", "username": "murat"}) == "Mu", "display name wins")
+	_check(identity.display_name({"display_name": "Mu", "username": "murat"}) == "murat", "username wins over an old nickname")
+	_check(identity.display_name({"display_name": "Mu", "username": null}) == "Mu", "guest nickname is used without a username")
 	_check(identity.display_name({"display_name": null, "username": "murat_42"}) == "murat_42", "null name falls back to username")
 	_check(identity.display_name({"display_name": "<null>", "public_code": "OS-ABC234"}) == "OS-ABC234", "placeholder falls back to code")
 	_check(identity.display_name({"display_name": "  "}) == tr("OS10_ANONYMOUS"), "blank uses localized fallback")
@@ -29,7 +30,7 @@ func _run() -> void:
 		_check(source.contains("PlayerIdentity.display_name"), "%s uses the shared formatter" % path.get_file())
 	var friends := FileAccess.get_file_as_string("res://ui/competition/friends_dashboard_screen.gd")
 	_check(not friends.contains("{\"publicCode\": code}"), "friend mutations no longer send raw codes")
-	_check(friends.contains("ShareService.share_friend_code"), "share uses native share sheet")
+	_check(friends.contains("ShareService.share_username"), "share uses native share sheet")
 	_check(friends.contains("\"player_id\": player_id"), "challenge uses canonical player id")
 
 	for language: String in ["en", "tr"]:

@@ -29,8 +29,8 @@ func share_text(text: String, subject: String = "") -> bool:
 	return true
 
 
-func share_friend_code(code: String) -> bool:
-	return share_text(tr("OS25_SHARE_FRIEND") % code, tr("OS25_SHARE_SUBJECT_FRIEND"))
+func share_username(username: String) -> bool:
+	return share_text(tr("OS25_SHARE_FRIEND") % username, tr("OS25_SHARE_SUBJECT_FRIEND"))
 
 
 func share_record(score: int, mode_key: String) -> bool:

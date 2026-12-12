@@ -195,11 +195,11 @@ export class SocialService {
     const match: Prisma.PlayerWhereInput[] = [];
     if (code) match.push({ publicCode: code });
     if (username) match.push({ credential: { normalizedUsername: username } });
-    if (text.length <= 24) match.push({ profile: { displayName: { equals: text, mode: 'insensitive' } } });
+    if (text.length <= 24) match.push({ credential: null, profile: { displayName: { equals: text, mode: 'insensitive' } } });
     const players = await this.db.player.findMany({
       where: { AND: [visible, { OR: match }] }, select: publicPlayer, take: 5,
     });
-    // Exact code first, then exact username, then nickname matches.
+    // Exact code first, then exact username, then guest nickname matches.
     const rank = (p: PublicPlayer) => (p.publicCode === code ? 0 : p.credential?.username.toLowerCase() === username ? 1 : 2);
     players.sort((a, b) => rank(a) - rank(b));
     const items = [];
@@ -207,7 +207,10 @@ export class SocialService {
       const relation = await this.relation(playerId, player.id);
       items.push(this.present(player, 'UNKNOWN', relation.status, relation.requestId));
     }
-    const self = Boolean(code && code === (await this.db.player.findUnique({ where: { id: playerId }, select: { publicCode: true } }))?.publicCode);
+    const me = await this.db.player.findUnique({
+      where: { id: playerId }, select: { publicCode: true, credential: { select: { normalizedUsername: true } } },
+    });
+    const self = Boolean((code && code === me?.publicCode) || (username && username === me?.credential?.normalizedUsername));
     return { items, not_found: items.length === 0, self, query_kind: code ? 'friend_code' : 'username' };
   }
 

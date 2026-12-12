@@ -40,6 +40,8 @@ func _run() -> void:
 	OnlineService.features = FEATURES.duplicate()
 	OnlineService.player = {}
 	await _shot(folder, prefix, locale, "signed_out", func(_s: Node) -> void: pass)
+	OnlineService.player = {"id": "guest", "accountState": "anonymous", "avatarId": "avatar_default"}
+	await _shot(folder, prefix, locale, "guest", func(_s: Node) -> void: pass)
 	OnlineService.player = ME.duplicate()
 	await _shot(folder, prefix, locale, "friends", func(s: Node) -> void:
 		s._pending_badge = 1

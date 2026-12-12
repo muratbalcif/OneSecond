@@ -121,9 +121,9 @@ static func profile_hero(body: VBoxContainer, profile: Dictionary, level: Dictio
 	name_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	name_row.add_theme_constant_override("separation", T.px(8))
 	column.add_child(name_row)
-	var display_name: String = profile["display_name"]
+	var display_name: String = OnlineService.account_name()
 	if display_name.is_empty():
-		display_name = OnlineService.account_name()
+		display_name = profile["display_name"]
 	var title := T.label(card, display_name if not display_name.is_empty() else "OS30_LOCAL_PLAYER", 20.0, T.TEXT, 1.0)
 	title.name = "DisplayName"
 	title.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED if not display_name.is_empty() \
