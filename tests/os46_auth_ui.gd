@@ -41,7 +41,7 @@ func _parity() -> void:
 	for page: StringName in PAGES:
 		var screen: Control = await _mount(page)
 		for node_name: String in ["HeaderBar", "Brand", "Title", "Hint"]:
-			if node_name == "Brand" and page == &"reset":
+			if node_name == "Brand" and page != &"sign_in":
 				continue
 			if screen.find_child(node_name, true, false) == null:
 				problems.append("%s: no %s" % [page, node_name])
@@ -110,6 +110,24 @@ func _behaviour() -> void:
 	screen.call("_open", &"reset")
 	var hidden: bool = screen.find_child("Link_OS52_EMAIL_ME_LINK", true, false) == null
 	OnlineService.features["FEATURE_RECOVERY_EMAIL"] = true
+	screen.call("_open", &"reset")
+	screen.call("_open", &"register")
+	var email := (screen.find_child("Field_OS52_EMAIL_OPTIONAL", true, false) as Node).find_child("Input", true, false) as LineEdit
+	for entry: Array in [["OS28_USERNAME", "Mehmet"], ["OS28_PASSWORD", "secret1"], ["OS28_CONFIRM_PASSWORD", "secret1"]]:
+		(screen.find_child("Field_" + entry[0], true, false).find_child("Input", true, false) as LineEdit).text = entry[1]
+	email.text = "not an email"
+	(screen.find_child("Primary_OS28_CREATE_ACCOUNT", true, false) as Button).pressed.emit()
+	var refused := screen.find_child("SettingsDialog", true, false) as SettingsDialog
+	_check.call(refused != null and (refused.body.get_node("Title") as Label).text == "OS52_ERR_EMAIL",
+		"a mistyped sign-up email is caught before the account is created")
+	screen.call("handle_back")
+	await _runner.get_tree().process_frame
+	await screen.call("_add_email", "ace@example.test", "secret1")
+	var failed := screen.find_child("SettingsDialog", true, false) as SettingsDialog
+	_check.call(failed != null and (failed.body.get_node("Title") as Label).text == "OS52_SIGNUP_EMAIL_FAILED",
+		"a failed sign-up email says the account is ready and keeps going")
+	screen.call("handle_back")
+	await _runner.get_tree().process_frame
 	screen.call("_open", &"reset")
 	var email_link := screen.find_child("Link_OS52_EMAIL_ME_LINK", true, false) as Button
 	if email_link != null:

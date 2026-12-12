@@ -6736,3 +6736,12 @@ msgstr "Henüz doğrulanmadı. Önce e-postadaki bağlantıyı aç."
 
 msgid "OS52_ERR_IN_USE"
 msgstr "Bu e-posta başka bir hesapta kullanılıyor"
+
+msgid "OS52_EMAIL_OPTIONAL"
+msgstr "E-posta (isteğe bağlı)"
+
+msgid "OS52_SIGNUP_LINK_SENT"
+msgstr "Kurtarma e-postanı doğrulamak için bağlantı gönderdik. Tamamlamak için bağlantıyı aç."
+
+msgid "OS52_SIGNUP_EMAIL_FAILED"
+msgstr "Hesabın hazır ama e-posta eklenemedi. Ayarlar'dan tekrar dene."

@@ -64,7 +64,7 @@ func _say(key: String) -> void:
 
 
 ## Result of the player's own action, as a popup with one button.
-func _warn(key: String) -> void:
+func _warn(key: String, reason: String = "") -> void:
 	_say(OnlineService.status_key())
 	if key == "OS28_ERR_USERNAME_TAKEN":
 		# The check mark only means the format is valid; it must not contradict the popup.
@@ -75,6 +75,8 @@ func _warn(key: String) -> void:
 	if is_instance_valid(_dialog):
 		_dialog.close()
 	_dialog = SettingsDialog.new(key)
+	if not reason.is_empty():
+		_dialog.message(reason)
 	_dialog.button("OS45_GOT_IT", true, _dialog.close)
 	add_child(_dialog)
 
@@ -94,8 +96,8 @@ func _open(section: StringName) -> void:
 	for child: Node in _body.get_children():
 		_body.remove_child(child)
 		child.queue_free()
-	# Without the brand all three recovery fields stay above the phone keyboard.
-	if section != &"reset":
+	# Without the brand the longer forms stay above the phone keyboard.
+	if section not in [&"register", &"upgrade", &"reset"]:
 		AuthWidgets.brand(_body)
 	_status = AuthWidgets.status_label(_body)
 	_say(OnlineService.status_key())
@@ -131,6 +133,7 @@ func _sign_in() -> void:
 func _register() -> void:
 	AuthWidgets.title_block(_body, "OS28_CREATE_ACCOUNT", "OS28_REGISTER_HINT")
 	var user := AuthWidgets.labeled_field(_body, "OS28_USERNAME", "OS28_USERNAME", 20, &"profile")
+	var email: LineEdit = _email_field()
 	var password_field := AuthWidgets.labeled_field(_body, "OS28_PASSWORD", "OS28_PASSWORD", 128, &"settings", true)
 	AuthWidgets.attach_toggle(password_field["trailing"], password_field["field"])
 	var confirm := AuthWidgets.labeled_field(_body, "OS28_CONFIRM_PASSWORD", "OS28_CONFIRM_PASSWORD", 128, &"settings", true)
@@ -143,15 +146,29 @@ func _register() -> void:
 		_sync_username_mark(user))
 	AuthWidgets.tip_card(_body, "OS28_RECOVERY_TIP")
 	AuthWidgets.primary_button(_body, "OS28_CREATE_ACCOUNT", &"profile", func() -> void:
-		await _do_register(user["field"].text, password_field["field"].text, confirm["field"].text))
+		await _do_register(user["field"].text, password_field["field"].text, confirm["field"].text, _text_of(email)))
 	AuthWidgets.or_divider(_body)
 	AuthWidgets.outline_button(_body, "OS28_SIGN_IN", &"play", _open.bind(&"sign_in"))
 	AuthWidgets.outline_button(_body, "OS28_CONTINUE_GUEST", &"challenges", _continue_guest)
 
 
+## Optional recovery address while creating an account; null while the feature is off.
+func _email_field() -> LineEdit:
+	if not OnlineService.recovery_email_enabled():
+		return null
+	var field: LineEdit = AuthWidgets.labeled_field(_body, "OS52_EMAIL_OPTIONAL", "OS52_EMAIL_OPTIONAL", 254, &"envelope")["field"]
+	field.virtual_keyboard_type = LineEdit.KEYBOARD_TYPE_EMAIL_ADDRESS
+	return field
+
+
+func _text_of(field: LineEdit) -> String:
+	return field.text.strip_edges() if field != null else ""
+
+
 func _upgrade() -> void:
 	AuthWidgets.title_block(_body, "OS28_UPGRADE_TITLE", "OS28_UPGRADE_HINT")
 	var user := AuthWidgets.labeled_field(_body, "OS28_USERNAME", "OS28_USERNAME", 20, &"profile")
+	var email: LineEdit = _email_field()
 	var password_field := AuthWidgets.labeled_field(_body, "OS28_PASSWORD", "OS28_PASSWORD", 128, &"settings", true)
 	AuthWidgets.attach_toggle(password_field["trailing"], password_field["field"])
 	var confirm := AuthWidgets.labeled_field(_body, "OS28_CONFIRM_PASSWORD", "OS28_CONFIRM_PASSWORD", 128, &"settings", true)
@@ -161,7 +178,7 @@ func _upgrade() -> void:
 		AuthWidgets.update_strength(meter, value))
 	AuthWidgets.tip_card(_body, "OS28_RECOVERY_TIP")
 	AuthWidgets.primary_button(_body, "OS28_UPGRADE", &"profile", func() -> void:
-		await _do_upgrade(user["field"].text, password_field["field"].text, confirm["field"].text))
+		await _do_upgrade(user["field"].text, password_field["field"].text, confirm["field"].text, _text_of(email)))
 	AuthWidgets.outline_button(_body, "ACTION_BACK", &"back", _open.bind(&"settings"))
 
 
@@ -344,13 +361,16 @@ func _finish_login(username: String, password: String) -> void:
 	_open(&"sync")
 
 
-func _do_register(username: String, password: String, confirm: String) -> void:
+func _do_register(username: String, password: String, confirm: String, email: String = "") -> void:
 	var mismatch: String = _validate_passwords(password, confirm)
 	if not mismatch.is_empty():
 		_warn(mismatch)
 		return
 	if not _client_username_ok(username):
 		_warn("OS28_ERR_INVALID_USERNAME")
+		return
+	if not email.is_empty() and not AuthWidgets.email_ok(email):
+		_warn("OS52_ERR_EMAIL")
 		return
 	var generation: int = _generation
 	_say("OS28_AUTHENTICATING")
@@ -364,9 +384,10 @@ func _do_register(username: String, password: String, confirm: String) -> void:
 		return
 	_pending_recovery = str(result.get("recovery_code", ""))
 	_open(&"recovery_code" if not _pending_recovery.is_empty() else &"sync")
+	await _add_email(email, password)
 
 
-func _do_upgrade(username: String, password: String, confirm: String) -> void:
+func _do_upgrade(username: String, password: String, confirm: String, email: String = "") -> void:
 	var mismatch: String = _validate_passwords(password, confirm)
 	if not mismatch.is_empty():
 		_warn(mismatch)
@@ -374,8 +395,13 @@ func _do_upgrade(username: String, password: String, confirm: String) -> void:
 	if not _client_username_ok(username):
 		_warn("OS28_ERR_INVALID_USERNAME")
 		return
+	if not email.is_empty() and not AuthWidgets.email_ok(email):
+		_warn("OS52_ERR_EMAIL")
+		return
 	var generation: int = _generation
+	_progress.show_progress("OS28_PROGRESS_REGISTER")
 	var result: Dictionary = await OnlineService.guest_upgrade(username.strip_edges(), password)
+	_progress.hide_progress()
 	if generation != _generation:
 		return
 	if not result.get("ok", false):
@@ -383,6 +409,23 @@ func _do_upgrade(username: String, password: String, confirm: String) -> void:
 		return
 	_pending_recovery = str(result.get("recovery_code", ""))
 	_open(&"recovery_code" if not _pending_recovery.is_empty() else &"settings")
+	await _add_email(email, password)
+
+
+## The account already exists here, so a failed email never blocks it; it can be added later in Settings.
+func _add_email(email: String, password: String) -> void:
+	if email.is_empty():
+		return
+	var generation: int = _generation
+	_progress.show_progress("OS52_SENDING")
+	var code: String = await OnlineService.add_recovery_email(email, password)
+	_progress.hide_progress()
+	if generation != _generation:
+		return
+	if code.is_empty():
+		_warn("OS52_SIGNUP_LINK_SENT")
+	else:
+		_warn("OS52_SIGNUP_EMAIL_FAILED", "OS52_ERR_EMAIL" if code == "INVALID_REQUEST" else _error_key(code))
 
 
 func _do_request_reset(username: String) -> void:
@@ -467,6 +510,8 @@ static func _error_key(code: String) -> String:
 		"SESSION_REVOKED": return "OS10_SESSION_EXPIRED"
 		"PLAYER_SUSPENDED": return "OS43_ERR_ACCOUNT_SUSPENDED"
 		"AUTH_FAILED", "INVALID_TOKEN", "AUTH_CONFIG_MISSING": return "OS28_ERR_AUTH_FAILED"
+		"EMAIL_IN_USE": return "OS52_ERR_IN_USE"
+		"EMAIL_UNAVAILABLE": return "OS52_ERR_SEND"
 		"RATE_LIMITED": return "OS52_ERR_RATE_LIMITED"
 		"BUSY": return "OS28_AUTHENTICATING"
 	return "OS10_REQUEST_FAILED"

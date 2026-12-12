@@ -35,6 +35,8 @@ static func art(id: String) -> Texture2D:
 
 
 static func glyph(icon: StringName) -> Texture2D:
+	if icon == &"envelope":
+		return T.texture("envelope")
 	var id: String = GLYPHS.get(icon, "")
 	return art(id) if not id.is_empty() else ArcadeIcons.texture(icon)
 
@@ -222,6 +224,11 @@ static func labeled_field(parent: Container, label_key: String, placeholder_key:
 	trailing.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	row.add_child(trailing)
 	return {"wrap": wrap, "field": field, "trailing": trailing, "card": card}
+
+
+## Catches typing slips only; the server checks the address and the emailed link proves it.
+static func email_ok(address: String) -> bool:
+	return address.contains("@") and not address.contains(" ")
 
 
 static func attach_valid_mark(trailing: Control) -> TextureRect:

@@ -699,7 +699,7 @@ func _recovery_email() -> void:
 		shown.name = "CurrentEmail"
 		shown.text = current
 		shown.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
-	var email: LineEdit = AuthWidgets.labeled_field(_body, "OS52_EMAIL_ADDRESS", "OS52_EMAIL_ADDRESS", 254)["field"]
+	var email: LineEdit = AuthWidgets.labeled_field(_body, "OS52_EMAIL_ADDRESS", "OS52_EMAIL_ADDRESS", 254, &"envelope")["field"]
 	email.virtual_keyboard_type = LineEdit.KEYBOARD_TYPE_EMAIL_ADDRESS
 	var password := SecurePasswordField.new("OS28_CURRENT_PASSWORD")
 	_body.add_child(password)
@@ -707,7 +707,7 @@ func _recovery_email() -> void:
 	var send := _primary("OS52_SEND_LINK", func() -> void: pass)
 	send.pressed.connect(func() -> void:
 		var address: String = email.text.strip_edges()
-		if not address.contains("@") or address.contains(" "):
+		if not AuthWidgets.email_ok(address):
 			_status.text = "OS52_ERR_EMAIL"
 		elif password.text().is_empty():
 			_status.text = "OS32_CURRENT_PASSWORD_REQUIRED"

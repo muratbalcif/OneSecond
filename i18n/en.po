@@ -6736,3 +6736,12 @@ msgstr "Not verified yet. Open the link in the email first."
 
 msgid "OS52_ERR_IN_USE"
 msgstr "This email is used by another account"
+
+msgid "OS52_EMAIL_OPTIONAL"
+msgstr "Email (optional)"
+
+msgid "OS52_SIGNUP_LINK_SENT"
+msgstr "We sent a link to verify your recovery email. Open it to finish."
+
+msgid "OS52_SIGNUP_EMAIL_FAILED"
+msgstr "Your account is ready, but the email was not added. Try again in Settings."
