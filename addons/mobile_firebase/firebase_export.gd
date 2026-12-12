@@ -2,7 +2,9 @@
 extends EditorExportPlugin
 
 const CONFIG_PATH: String = "res://mobile/firebase/"
-const IOS_FRAMEWORKS: Array[String] = ["FirebaseCore", "FirebaseCoreInternal", "GoogleUtilities", "FBLPromises"]
+const IOS_FRAMEWORKS: Array[String] = ["FirebaseCore", "FirebaseCoreInternal", "GoogleUtilities", "FBLPromises",
+	"FirebaseInstallations", "nanopb", "GoogleDataTransport", "FirebaseMessaging", "FirebaseCrashlytics",
+	"FirebaseCoreExtension", "FirebaseRemoteConfigInterop", "FirebaseSessions", "Promises"]
 const IOS_INITIALIZER: String = """
 #include <dispatch/dispatch.h>
 #include <objc/message.h>
@@ -110,7 +112,11 @@ func _configure_ios() -> void:
 			add_apple_embedded_platform_bundle_file(privacy_bundle)
 	add_apple_embedded_platform_bundle_file(plist)
 	add_apple_embedded_platform_linker_flags("-ObjC -L$(DEVELOPER_DIR)/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/$(PLATFORM_NAME)")
-	add_apple_embedded_platform_plist_content("<key>FirebaseDataCollectionDefaultEnabled</key><false/>")
+	# Crash reports are on; FCM stays off until the player opts in. The bridge passes the APNs token itself (no swizzling).
+	add_apple_embedded_platform_plist_content("<key>FirebaseDataCollectionDefaultEnabled</key><false/>"
+		+ "<key>FirebaseCrashlyticsCollectionEnabled</key><true/>"
+		+ "<key>FirebaseMessagingAutoInitEnabled</key><false/>"
+		+ "<key>FirebaseAppDelegateProxyEnabled</key><false/>")
 	add_apple_embedded_platform_cpp_code(IOS_INITIALIZER)
 
 

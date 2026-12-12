@@ -1,7 +1,7 @@
 class_name AndroidNotificationProvider
 extends NotificationProvider
 
-## Wraps the OneSecondNotifications Android plugin (FCM, POST_NOTIFICATIONS, channels, local reminders).
+## Wraps the OneSecondNotifications bridge (Android plugin or iOS GDExtension): FCM, permission, local reminders.
 
 const SINGLETON: String = "OneSecondNotifications"
 
@@ -19,7 +19,7 @@ func _init() -> void:
 
 
 static func available() -> bool:
-	return OS.has_feature("android") and Engine.has_singleton(SINGLETON)
+	return (OS.has_feature("android") or OS.has_feature("ios")) and Engine.has_singleton(SINGLETON)
 
 
 func supported() -> bool:
@@ -27,7 +27,7 @@ func supported() -> bool:
 
 
 func platform() -> String:
-	return "android"
+	return "ios" if OS.has_feature("ios") else "android"
 
 
 func initialize() -> void:

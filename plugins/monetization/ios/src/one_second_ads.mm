@@ -9,6 +9,8 @@
 #include <godot_cpp/core/class_db.hpp>
 #include <godot_cpp/godot.hpp>
 
+#include "one_second_notifications.h"
+
 using namespace godot;
 
 extern "C" {
@@ -337,10 +339,12 @@ static void initialize_module(ModuleInitializationLevel level) {
 	g_ads = memnew(OneSecondAds);
 	os_store_set_callback(&OneSecondAds::on_store_event);
 	Engine::get_singleton()->register_singleton("OneSecondMonetization", g_ads);
+	register_notifications();
 }
 
 static void uninitialize_module(ModuleInitializationLevel level) {
 	if (level != MODULE_INITIALIZATION_LEVEL_SCENE || !g_ads) return;
+	unregister_notifications();
 	Engine::get_singleton()->unregister_singleton("OneSecondMonetization");
 	memdelete(g_ads);
 	g_ads = nullptr;

@@ -8,3 +8,6 @@ Build: download the GMA iOS SDK zip into `vendor/`, clone and build godot-cpp (s
 `./build_plugin.sh`. Output: `addons/onesecond_ads/ios/OneSecondAds.xcframework` (committed; `vendor/` is not).
 
 StoreKit 2 lives in `src/one_second_store.swift`; `purchase_token` is the signed transaction JWS that MZG verifies.
+
+Push lives in `src/one_second_notifications.mm` (`OneSecondNotifications` singleton, same surface as Android). Firebase is
+linked into the app by `addons/mobile_firebase`, so the bridge reaches FirebaseMessaging through the ObjC runtime only.

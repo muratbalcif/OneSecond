@@ -15,21 +15,23 @@ BUILD=build
 FW=$BUILD/OneSecondAds.framework
 rm -rf "$BUILD" && mkdir -p "$FW"
 
-xcrun --sdk iphoneos clang++ -c src/one_second_ads.mm -o $BUILD/one_second_ads.o \
+for source in one_second_ads one_second_notifications; do
+xcrun --sdk iphoneos clang++ -c src/$source.mm -o $BUILD/$source.o \
 	-arch arm64 -miphoneos-version-min=15.0 -isysroot "$SDK" -std=c++17 -fobjc-arc -O2 -g -fvisibility=hidden \
 	-I$V/godot-cpp/include -I$V/godot-cpp/gen/include -I$V/godot-cpp/gdextension \
 	-F$GMA -F$UMP
+done
 
 xcrun --sdk iphoneos swiftc -c src/one_second_store.swift -o $BUILD/one_second_store.o \
 	-target arm64-apple-ios15.0 -sdk "$SDK" -O -g -parse-as-library -module-name OneSecondStore
 
-xcrun --sdk iphoneos clang++ -dynamiclib -o $FW/OneSecondAds $BUILD/one_second_ads.o $BUILD/one_second_store.o \
+xcrun --sdk iphoneos clang++ -dynamiclib -o $FW/OneSecondAds $BUILD/one_second_ads.o $BUILD/one_second_notifications.o $BUILD/one_second_store.o \
 	-arch arm64 -miphoneos-version-min=15.0 -isysroot "$SDK" \
 	-install_name @rpath/OneSecondAds.framework/OneSecondAds -ObjC \
 	$V/godot-cpp/bin/libgodot-cpp.ios.template_release.arm64.a \
 	-F$GMA -F$UMP -framework GoogleMobileAds -framework UserMessagingPlatform \
 	-L"$SDK/usr/lib/swift" -L"$SWIFT_LIB" -Wl,-rpath,/usr/lib/swift \
-	-framework UIKit -framework Foundation -framework WebKit -framework JavaScriptCore -framework AVFoundation \
+	-framework UIKit -framework Foundation -framework UserNotifications -framework WebKit -framework JavaScriptCore -framework AVFoundation \
 	-framework AudioToolbox -framework CoreTelephony -framework StoreKit -framework SystemConfiguration \
 	-framework MessageUI -framework CoreMedia -framework MediaPlayer -framework SafariServices -framework AppTrackingTransparency \
 	-lsqlite3 -lz
