@@ -1,6 +1,6 @@
 extends RefCounted
 
-## OS-39 production ads completion: interstitial cadence (first 2 runs free, every 3rd, 120 s), competitive
+## OS-39 production ads completion: interstitial cadence (every 5th eligible run, 120 s), competitive
 ## exclusions, combined currency cap (5/day), daily bonus once, signed-in rewarded profile (regression), online
 ## SSV-pending → server grant, late reward after dismiss, analytics funnel, banner height, EN/TR strings.
 
@@ -57,18 +57,18 @@ func _interstitial_cadence() -> void:
 	var policy := AdFrequencyPolicy.new(_config())
 	var shown: Array[int] = []
 	var clock: int = 1_000_000
-	for run: int in range(1, 10):
+	for run: int in range(1, 16):
 		policy.record_completed_run(DAY, "classic", true)
 		clock += 200_000
 		if policy.can_show_interstitial(_context(), DAY, clock):
 			shown.append(run)
 			policy.record_interstitial_shown(DAY, clock)
-	_check.call(shown == [3, 6, 9], "interstitial after every 3rd eligible game, first 2 ad-free (shown on %s)" % [shown])
+	_check.call(shown == [5, 10, 15], "interstitial after every 5th eligible game (shown on %s)" % [shown])
 	var tight := AdFrequencyPolicy.new(_config())
-	for _i: int in 6:
+	for _i: int in 5:
 		tight.record_completed_run(DAY, "classic", true)
 	tight.record_interstitial_shown(DAY, 5_000_000)
-	for _i: int in 3:
+	for _i: int in 5:
 		tight.record_completed_run(DAY, "classic", true)
 	_check.call(not tight.can_show_interstitial(_context(), DAY, 5_000_000 + 119_000) \
 		and tight.can_show_interstitial(_context(), DAY, 5_000_000 + 121_000), "120 s interstitial cooldown")

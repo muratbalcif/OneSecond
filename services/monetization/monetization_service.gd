@@ -604,7 +604,10 @@ func record_run(game_mode: String, eligible: bool) -> void:
 		if banner_ads != null:
 			banner_ads.on_entitlements_changed()
 	if frequency != null:
+		var runs: int = frequency.completed_runs()
 		frequency.record_completed_run(_utc_day(), game_mode, eligible)
+		if frequency.completed_runs() != runs:
+			CosmeticService.persist_ad_frequency(frequency.export_data())
 	if interstitial_ads != null and _live_interstitial_allowed() and forced_ads_allowed():
 		interstitial_ads.ensure_loaded(PLACEMENT_GAME_OVER)
 

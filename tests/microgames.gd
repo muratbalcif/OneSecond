@@ -290,8 +290,23 @@ func _test_recognition() -> void:
 	_check.call(swipe.accept(_touch(center + Vector2(300, 0), false, 11), _host) == Vector2i.ZERO,
 		"gesture reset discards a previous contact release")
 	swipe.accept(_touch(center, true, 1), _host)
-	_check.call(swipe.accept(_touch(Vector2(450, 1300), false, 1), _host) == Vector2i.ZERO,
-		"releasing over UI outside the arena cancels the swipe")
+	_check.call(swipe.accept(_touch(Vector2(450, 1300), false, 1), _host) == Vector2i.DOWN,
+		"a swipe released outside the arena still counts")
+	swipe.accept(_touch(center, true, 1), _host, 1000)
+	_check.call(swipe.accept(_drag(center + Vector2(20, 0), 1), _host) == Vector2i.ZERO
+		and swipe.accept(_drag(center + Vector2(200, 0), 2), _host) == Vector2i.ZERO
+		and swipe.accept(_drag(center + Vector2(200, 0), 1), _host) == Vector2i.RIGHT
+		and swipe.accepted_start_usec == 1000
+		and swipe.accept(_drag(center + Vector2(400, 0), 1), _host) == Vector2i.ZERO
+		and swipe.accept(_touch(center + Vector2(400, 0), false, 1), _host) == Vector2i.ZERO,
+		"a swipe resolves once while the finger is still moving")
+
+
+func _drag(point: Vector2, index: int) -> InputEventScreenDrag:
+	var event := InputEventScreenDrag.new()
+	event.index = index
+	event.position = point
+	return event
 
 
 func _test_numbers(definition: MiniGameDefinition) -> void:

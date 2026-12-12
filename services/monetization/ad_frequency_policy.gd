@@ -5,8 +5,7 @@ const SCHEMA_VERSION: int = 1
 
 var _config: Resource
 var _live_policy: Dictionary = {}
-var _last_interstitial_run: int = -1
-var _live_cadence_used: bool = false
+var _last_interstitial_run: int
 var _day: String = ""
 var _daily_interstitials: int
 var _daily_rewarded: int
@@ -23,7 +22,6 @@ func _init(config: Resource, payload: Dictionary = {}) -> void:
 
 func apply_live_policy(policy: Dictionary) -> void:
 	_live_policy = policy.duplicate()
-	_live_cadence_used = _live_cadence_used or policy.has("interstitial_every_n_completed_runs")
 
 
 func _minimum(key: String) -> int:
@@ -59,9 +57,8 @@ func can_show_interstitial(context: AdRequestContext, utc_day: String, monotonic
 	var minimum_runs: int = maxi(_minimum("interstitial_min_completed_runs"), grace + 1 if grace > 0 else 0)
 	if _completed_runs < minimum_runs:
 		return false
-	var every_n: int = _minimum("interstitial_every_n_completed_runs")
-	if every_n > 0 and (_completed_runs % every_n != 0 or (_live_cadence_used and _last_interstitial_run >= 0 \
-			and _completed_runs - _last_interstitial_run < every_n)):
+	# A missed slot stays due, so the next eligible game over can still show it.
+	if _completed_runs - _last_interstitial_run < _minimum("interstitial_every_n_completed_runs"):
 		return false
 	if _session_interstitials >= _maximum("interstitial_max_per_session"):
 		return false
@@ -103,7 +100,7 @@ func record_rewarded_shown(utc_day: String, monotonic_msec: int) -> void:
 
 func export_data() -> Dictionary:
 	return {"schema_version": SCHEMA_VERSION, "utc_day": _day, "daily_interstitials": _daily_interstitials,
-		"daily_rewarded": _daily_rewarded}
+		"daily_rewarded": _daily_rewarded, "runs_since_interstitial": _completed_runs - _last_interstitial_run}
 
 
 func daily_rewarded_remaining(utc_day: String) -> int:
@@ -133,6 +130,8 @@ func _restore(payload: Dictionary) -> void:
 	_day = str(payload["utc_day"])
 	_daily_interstitials = clampi(int(payload.get("daily_interstitials", 0)), 0, 100)
 	_daily_rewarded = clampi(int(payload.get("daily_rewarded", 0)), 0, 100)
+	# Absent in saves from before the counter was kept.
+	_completed_runs = clampi(int(payload.get("runs_since_interstitial", 0)), 0, 1000)
 
 
 func _within_cooldown(last_msec: int, now_msec: int, seconds: int) -> bool:

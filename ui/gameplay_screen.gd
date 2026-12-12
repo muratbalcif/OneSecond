@@ -244,11 +244,11 @@ func _input(event: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 	elif event is InputEventScreenDrag or event is InputEventMouseMotion:
 		var input_type: MiniGameDefinition.InputType = controller.round.mini_game.context.definition.input_type
-		if input_type == MiniGameDefinition.InputType.DRAG or (
+		if input_type in [MiniGameDefinition.InputType.DRAG, MiniGameDefinition.InputType.SWIPE] or (
 				input_type == MiniGameDefinition.InputType.MULTITOUCH and event is InputEventScreenDrag):
 			_submit_game_input(event)
 	elif event is InputEventScreenTouch or event is InputEventMouseButton:
-		# Releases reach the recognizer even over UI so an owned gesture is discarded.
+		# Releases reach the recognizer even over UI so an owned gesture always ends.
 		var inside: bool = Rect2(Vector2.ZERO, _host.size).has_point(TouchTarget.local_point(_host, event.position))
 		if inside or not event.pressed:
 			_submit_game_input(event)

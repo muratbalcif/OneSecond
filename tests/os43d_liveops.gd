@@ -155,9 +155,9 @@ func _ad_policy() -> void:
 	context.ad_ready = true
 	context.consent_permits_ads = true
 	var day: String = "2026-12-07"
-	policy.apply_live_policy({"interstitial_every_n_completed_runs":4, "first_session_grace_runs":3,
+	policy.apply_live_policy({"interstitial_every_n_completed_runs":6, "first_session_grace_runs":3,
 		"interstitial_max_per_session":1, "rewarded_max_per_day":2, "rewarded_cooldown_seconds":90})
-	for _run: int in range(3):
+	for _run: int in range(5):
 		policy.record_completed_run(day, "classic", true)
 	_check(not policy.can_show_interstitial(context, day, 100000), "remote cadence and first-games exemption apply")
 	policy.record_completed_run(day, "classic", true)
@@ -169,7 +169,7 @@ func _ad_policy() -> void:
 	_check(not policy.can_show_interstitial(context, day, 100000), "competitive interstitials stay blocked")
 	context.game_mode = "classic"
 	policy.record_interstitial_shown(day, 100000)
-	for _run: int in range(4):
+	for _run: int in range(6):
 		policy.record_completed_run(day, "classic", true)
 	_check(not policy.can_show_interstitial(context, day, 700000), "remote session cap keeps existing counters")
 	policy.record_rewarded_shown(day, 100000)
