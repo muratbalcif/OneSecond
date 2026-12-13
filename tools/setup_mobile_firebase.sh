@@ -21,14 +21,15 @@ if [ "$platform" != android ]; then
     trap 'rm -rf "$staging"' EXIT
     curl -fLsS "https://github.com/godot-x/firebase/releases/download/$version/godotx_firebase.zip" -o "$staging/sdk.zip"
     printf '%s  %s\n' "$digest" "$staging/sdk.zip" | shasum -a 256 -c -
-    prefix='godotx_firebase/ios/plugins/firebase_core'
+    plugins="$staging/godotx_firebase/ios/plugins"
     mkdir -p mobile/firebase/ios-sdk
-    unzip -q "$staging/sdk.zip" \
-        "$prefix/FirebaseCore.xcframework/*" "$prefix/FirebaseCoreInternal.xcframework/*" \
-        "$prefix/GoogleUtilities.xcframework/*" "$prefix/FBLPromises.xcframework/*" \
-        'godotx_firebase/LICENSE' -d "$staging"
-    for framework in FirebaseCore FirebaseCoreInternal GoogleUtilities FBLPromises; do
-        ditto "$staging/$prefix/$framework.xcframework" "mobile/firebase/ios-sdk/$framework.xcframework"
+    unzip -q "$staging/sdk.zip" 'godotx_firebase/ios/plugins/*' 'godotx_firebase/LICENSE' -d "$staging"
+    for framework in firebase_core/FirebaseCore firebase_core/FirebaseCoreInternal firebase_core/GoogleUtilities \
+        firebase_core/FBLPromises firebase_core/FirebaseInstallations firebase_core/nanopb \
+        firebase_messaging/GoogleDataTransport firebase_messaging/FirebaseMessaging \
+        firebase_crashlytics/FirebaseCrashlytics firebase_crashlytics/FirebaseCoreExtension \
+        firebase_crashlytics/FirebaseRemoteConfigInterop firebase_crashlytics/FirebaseSessions firebase_crashlytics/Promises; do
+        ditto "$plugins/$framework.xcframework" "mobile/firebase/ios-sdk/${framework##*/}.xcframework"
     done
     cp "$staging/godotx_firebase/LICENSE" mobile/firebase/ios-sdk/LICENSE
 fi

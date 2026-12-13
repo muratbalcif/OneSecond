@@ -2701,9 +2701,6 @@ msgstr "Herkese açık ad"
 msgid "OS10_PUBLIC_PROFILE"
 msgstr "Herkese açık profil"
 
-msgid "OS10_PLAYER_CODE"
-msgstr "Oyuncu kodu: %s"
-
 msgid "OS20_RANKED_TITLE"
 msgstr "Dereceli Oyun"
 
@@ -2917,9 +2914,6 @@ msgstr "Süresi doldu"
 msgid "OS22_FRIENDS_TITLE"
 msgstr "Arkadaşlar"
 
-msgid "OS22_YOUR_CODE"
-msgstr "Oyuncu kodun"
-
 msgid "OS22_COPY_CODE"
 msgstr "Kopyala"
 
@@ -2928,9 +2922,6 @@ msgstr "Paylaş"
 
 msgid "OS22_SHARE_TEXT"
 msgstr "Reflex Rush'ta beni ekle: %s"
-
-msgid "OS22_CODE_COPIED"
-msgstr "Kod kopyalandı"
 
 msgid "OS22_ADD_FRIEND"
 msgstr "Arkadaş ekle"
@@ -2963,7 +2954,7 @@ msgid "OS22_FRIEND_COUNT"
 msgstr "%d arkadaş"
 
 msgid "OS22_EMPTY_FRIENDS"
-msgstr "Henüz arkadaş yok. Kodunu paylaş!"
+msgstr "Henüz arkadaş yok. Kullanıcı adını paylaş!"
 
 msgid "OS22_LEVEL"
 msgstr "Sv. %d"
@@ -2981,7 +2972,7 @@ msgid "OS22_PRESENCE_UNKNOWN"
 msgstr "Bilinmiyor"
 
 msgid "OS22_SEARCH_PLACEHOLDER"
-msgstr "Kullanıcı adı veya arkadaş kodu"
+msgstr "Kullanıcı adıyla ara"
 
 msgid "OS22_SEARCH_TOO_SHORT"
 msgstr "En az 3 karakter gir"
@@ -3287,7 +3278,7 @@ msgid "OS25_SHARE_FRIEND"
 msgstr "Reflex Rush'ta beni ekle: %s"
 
 msgid "OS25_SHARE_SUBJECT_FRIEND"
-msgstr "Reflex Rush arkadaş kodu"
+msgstr "Reflex Rush kullanıcı adı"
 
 msgid "OS25_SHARE_RECORD"
 msgstr "Reflex Rush'ta %d skor yaptım (%s)!"
@@ -3558,12 +3549,6 @@ msgstr "İlerlemeyi cihazlar arasında korumak için kullanıcı adı oluştur."
 
 msgid "OS28_UPGRADE"
 msgstr "Hesap oluştur"
-
-msgid "OS28_FORGOT_TITLE"
-msgstr "Hesap kurtarma"
-
-msgid "OS28_FORGOT_HINT"
-msgstr "Sıfırlama için kullanıcı adı ve kurtarma kodu gerekir. Yalnızca e-posta yeterli değildir."
 
 msgid "OS28_RESET_TITLE"
 msgstr "Şifreyi sıfırla"
@@ -4054,21 +4039,6 @@ msgstr "Ayarlanmadı"
 
 msgid "OS32_SECURITY"
 msgstr "Güvenlik"
-
-msgid "OS32_DISPLAY_NAME"
-msgstr "Görünen Ad"
-
-msgid "OS32_DISPLAY_NAME_HINT"
-msgstr "Sıralamalarda görünen adın. 1–24 harf, rakam, boşluk veya . _ ' -"
-
-msgid "OS32_DISPLAY_NAME_LENGTH"
-msgstr "1 ile 24 karakter kullan."
-
-msgid "OS32_DISPLAY_NAME_INVALID"
-msgstr "Bu adda izin verilmeyen karakterler var."
-
-msgid "OS32_SAVE"
-msgstr "Kaydet"
 
 msgid "OS32_EMAIL"
 msgstr "E-posta"
@@ -5368,10 +5338,10 @@ msgid "OS44_YOUR_USERNAME"
 msgstr "Kullanıcı adı: %s"
 
 msgid "OS44_SEARCH_HINT"
-msgstr "Tam kullanıcı adını ya da OS-ABC234 gibi bir arkadaş kodunu yaz."
+msgstr "Oyuncunun kullanıcı adını tam olarak yaz."
 
 msgid "OS44_SEARCH_SELF"
-msgstr "Bu sensin! Kodunu arkadaşlarınla paylaş."
+msgstr "Bu sensin! Kullanıcı adını arkadaşlarınla paylaş."
 
 msgid "OS44_ALREADY_FRIENDS"
 msgstr "Zaten arkadaşsınız."
@@ -5449,7 +5419,7 @@ msgid "OS45_LAST_SEEN"
 msgstr "%s önce görüldü"
 
 msgid "OS45_EMPTY_FRIENDS_HINT"
-msgstr "İlk arkadaşını eklemek için yukarıdan kullanıcı adı veya arkadaş kodu ara."
+msgstr "İlk arkadaşını eklemek için yukarıdan kullanıcı adı ara."
 
 msgid "OS45_EMPTY_INCOMING"
 msgstr "Gelen istek yok"
@@ -5465,12 +5435,6 @@ msgstr "Arkadaş sıralaması"
 
 msgid "OS45_FRIENDS_SUBTITLE"
 msgstr "Arkadaş ekle, istekleri yönet ve meydan oku."
-
-msgid "OS45_FRIEND_CODE"
-msgstr "Arkadaş Kodu"
-
-msgid "OS45_FRIEND_CODE_INFO"
-msgstr "Bu kodu veya kullanıcı adını paylaş. Arkadaşların seni eklemek için bunlardan birini aramaya yapıştırabilir."
 
 msgid "OS45_FULL_LEADERBOARD"
 msgstr "Tüm sıralamalar"
@@ -5525,9 +5489,6 @@ msgstr "Dereceli maç"
 
 msgid "OS45_TAB_RANKING"
 msgstr "Sıralama"
-
-msgid "OS45_YOUR_PROFILE"
-msgstr "Profilin"
 
 msgid "CHOOSE_BIGGEST_NUMBER"
 msgstr "En büyük sayıya dokun"
@@ -6438,7 +6399,7 @@ msgid "OS45_DATA_2_TITLE"
 msgstr "Çevrimiçi hesabın"
 
 msgid "OS45_DATA_2_BODY"
-msgstr "Giriş yaptığında kullanıcı adın, oyun tercihlerin, genel istatistiklerin, rekabet sonuçların, arkadaşların ve cüzdanın cihazlar arasında çalışsın diye saklanır."
+msgstr "Giriş yaptığında kullanıcı adın, oyun tercihlerin, genel istatistiklerin, rekabet sonuçların, arkadaşların ve cüzdanın cihazlar arasında çalışsın diye saklanır. Kurtarma e-postası yalnızca eklersen saklanır ve sadece hesap kurtarma için kullanılır."
 
 msgid "OS45_DATA_3_TITLE"
 msgstr "Analitik, reklamlar ve satın almalar"
@@ -6549,7 +6510,7 @@ msgid "OS45_FAQ_COMPETITION_3_Q"
 msgstr "Arkadaşlarımla nasıl oynarım?"
 
 msgid "OS45_FAQ_COMPETITION_3_A"
-msgstr "Arkadaşlarını arkadaş kodu veya kullanıcı adıyla ekle, ardından profillerinden düello daveti gönder."
+msgstr "Arkadaşlarını kullanıcı adıyla ekle, ardından profillerinden düello daveti gönder."
 
 msgid "OS45_FAQ_ACCOUNT_1_Q"
 msgstr "İlerlemem çevrimiçi kaydediliyor mu?"
@@ -6639,7 +6600,7 @@ msgid "OS51_INVITE_FRIEND"
 msgstr "Arkadaşını Davet Et"
 
 msgid "OS51_EXPLAIN"
-msgstr "Bağlantını paylaş. Arkadaşın Reflex Rush'ı bu bağlantıyla yüklediğinde sen %d SC, o %d SC kazanır."
+msgstr "Davetini paylaş. Arkadaşın oyunu yükleyip 7 gün içinde kodunu bu sayfaya girdiğinde sen %d SC, o %d SC kazanır."
 
 msgid "OS51_SHARE"
 msgstr "Daveti Paylaş"
@@ -6666,7 +6627,7 @@ msgid "OS51_SHARE_SUBJECT"
 msgstr "Reflex Rush'ı benimle oyna!"
 
 msgid "OS51_SHARE_TEXT"
-msgstr "Reflex Rush'ı benimle oyna! %s davet koduyla 300 SC kazan: %s"
+msgstr "Reflex Rush'ı benimle oyna! Oyunu indir, Ayarlar > Arkadaşını Davet Et bölümünde %s kodunu gir ve 300 SC kazan.\niPhone: %s\nAndroid: %s"
 
 msgid "OS51_ERR_INVALID_CODE"
 msgstr "Bu kod geçerli görünmüyor."
@@ -6685,3 +6646,78 @@ msgstr "Davet ettiğin arkadaşının kodunu kullanamazsın."
 
 msgid "OS51_ERR_ALREADY_REDEEMED"
 msgstr "Zaten bir davet kodu kullandın."
+
+msgid "OS52_RECOVERY_EMAIL"
+msgstr "Kurtarma E-postası"
+
+msgid "OS52_EMAIL_NOT_SET"
+msgstr "Eklenmedi"
+
+msgid "OS52_EMAIL_ADDRESS"
+msgstr "E-posta adresi"
+
+msgid "OS52_SENDING"
+msgstr "Lütfen bekle…"
+
+msgid "OS52_CHANGE_EMAIL"
+msgstr "Adresi Değiştir veya Tekrar Gönder"
+
+msgid "OS52_REMOVE_EMAIL"
+msgstr "E-postayı Kaldır"
+
+msgid "OS52_REMOVE_CONFIRM"
+msgstr "Şifreni unutursan sıfırlamak için kurtarma kodun gerekecek."
+
+msgid "OS52_ERR_EMAIL"
+msgstr "Geçerli bir e-posta adresi gir"
+
+msgid "OS52_ERR_SEND"
+msgstr "E-posta gönderilemedi. Daha sonra tekrar dene."
+
+msgid "OS52_ERR_RATE_LIMITED"
+msgstr "Çok fazla deneme yapıldı. Daha sonra tekrar dene."
+
+msgid "OS52_EMAIL_PENDING"
+msgstr "Doğrulama bekliyor"
+
+msgid "OS52_EMAIL_EXPLAIN"
+msgstr "İsteğe bağlı. Şifreni unutursan yenisini belirlemen için bu adrese bağlantı göndeririz. Yalnızca hesap kurtarma için kullanırız."
+
+msgid "OS52_SEND_LINK"
+msgstr "Doğrulama Bağlantısı Gönder"
+
+msgid "OS52_LINK_SENT"
+msgstr "%s adresine bağlantı gönderdik. Bağlantıyı aç, sonra buraya dönüp aşağıdaki düğmeye bas. Spam klasörüne de bak."
+
+msgid "OS52_VERIFIED"
+msgstr "Bağlantıyı Açtım"
+
+msgid "OS52_EMAIL_ME_LINK"
+msgstr "Kodum yok, e-postama bağlantı gönder"
+
+msgid "OS52_RESET_SENT"
+msgstr "Bu hesapta doğrulanmış e-posta varsa bağlantı gönderdik. Yeni şifreni orada belirle, sonra buradan giriş yap."
+
+msgid "OS52_ERR_NOT_VERIFIED"
+msgstr "Henüz doğrulanmadı. Önce e-postadaki bağlantıyı aç."
+
+msgid "OS52_ERR_IN_USE"
+msgstr "Bu e-posta başka bir hesapta kullanılıyor"
+
+msgid "OS52_EMAIL_OPTIONAL"
+msgstr "E-posta (isteğe bağlı)"
+
+msgid "OS52_SIGNUP_LINK_SENT"
+msgstr "Kurtarma e-postanı doğrulamak için bağlantı gönderdik. Tamamlamak için bağlantıyı aç."
+
+msgid "OS52_SIGNUP_EMAIL_FAILED"
+msgstr "Hesabın hazır ama e-posta eklenemedi. Ayarlar'dan tekrar dene."
+
+msgid "OS53_SHARE_USERNAME_HINT"
+msgstr "Arkadaş eklemek için kullanıcı adını paylaş"
+
+msgid "OS53_NEED_USERNAME"
+msgstr "Arkadaşların seni kullanıcı adınla bulsun diye hesap oluştur."
+
+msgid "OS53_USERNAME_COPIED"
+msgstr "Kullanıcı adı kopyalandı"

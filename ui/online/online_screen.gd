@@ -57,7 +57,7 @@ func _open(section: StringName) -> void:
 	if OnlineService.enabled("FEATURE_GLOBAL_LEADERBOARDS"):
 		ProgressionWidgets.action(nav, "OS10_LEADERBOARDS", _open.bind(&"leaderboards"))
 	if OnlineService.enabled("FEATURE_FRIENDS"):
-		ProgressionWidgets.action(nav, "OS10_FRIENDS", _open.bind(&"friends"))
+		ProgressionWidgets.action(nav, "OS10_FRIENDS", SceneRouter.friends_dashboard)
 	if OnlineService.enabled("FEATURE_DUELS"):
 		ProgressionWidgets.action(nav, "OS10_DUELS", _open.bind(&"duels"))
 	ProgressionWidgets.action(nav, "OS10_ACCOUNT", _open.bind(&"account"))
@@ -86,7 +86,6 @@ func _account() -> void:
 		else:
 			ProgressionWidgets.action(_body, "OS10_SIGN_IN", _sign_in, true)
 		return
-	ProgressionWidgets.text(_body, tr("OS10_PLAYER_CODE") % str(OnlineService.player.get("publicCode", "")))
 	var login_name: String = OnlineService.account_name()
 	if not login_name.is_empty():
 		ProgressionWidgets.text(_body, tr("OS28_USERNAME_VALUE") % login_name, DesignTokens.CAPTION, DesignTokens.TEXT_SECONDARY)
@@ -99,8 +98,11 @@ func _account() -> void:
 	for provider: String in ["google.com", "apple.com"]:
 		if OnlineService.provider_available(provider):
 			ProgressionWidgets.action(_body, "OS10_LINK_GOOGLE" if provider == "google.com" else "OS10_LINK_APPLE", _link.bind(provider))
-	var handle: LineEdit = _field("OS10_PUBLIC_NAME", 24)
-	handle.text = str(OnlineService.player.get("displayName", ""))
+	# Accounts are shown by username; only guests pick a public name.
+	var handle: LineEdit = null
+	if login_name.is_empty():
+		handle = _field("OS10_PUBLIC_NAME", 24)
+		handle.text = PlayerIdentity.clean(OnlineService.player.get("displayName"))
 	var region: LineEdit = _field("OS10_COUNTRY_CODE", 2)
 	region.text = str(OnlineService.player.get("country", "")) if OnlineService.player.get("country") is String else ""
 	var public_profile: CheckButton = _preference("OS10_PUBLIC_PROFILE", "publicProfile")
@@ -108,11 +110,14 @@ func _account() -> void:
 	var duel_invites: CheckButton = _preference("OS10_ALLOW_DUELS", "duelInvites")
 	ProgressionWidgets.action(_body, "PROG_SAVE_NAME", func() -> void:
 		var country: String = region.text.strip_edges().to_upper()
-		_mutate("/players/me", HTTPClient.METHOD_PATCH, {
-			"displayName": handle.text.strip_edges(), "country": country if not country.is_empty() else null,
+		var changes: Dictionary = {
+			"country": country if not country.is_empty() else null,
 			"publicProfile": public_profile.button_pressed, "friendRequests": friend_requests.button_pressed,
 			"duelInvites": duel_invites.button_pressed,
-		}, true))
+		}
+		if handle != null:
+			changes["displayName"] = handle.text.strip_edges()
+		_mutate("/players/me", HTTPClient.METHOD_PATCH, changes, true))
 	if OnlineService.enabled("FEATURE_CLOUD_SYNC"):
 		ProgressionWidgets.action(_body, "OS10_CLOUD_SYNC", _sync_cloud)
 		ProgressionWidgets.action(_body, "OS10_APPLY_CLOUD", _apply_cloud)
@@ -259,8 +264,6 @@ func _selector() -> void:
 func _friends() -> void:
 	if not _require_account():
 		return
-	var field: LineEdit = _field("OS10_PLAYER_CODE_FIELD", 32)
-	ProgressionWidgets.action(_body, "OS10_SEARCH", _search.bind(field))
 	ProgressionWidgets.action(_body, "OS10_FRIEND_REQUESTS", _open.bind(&"requests"))
 	ProgressionWidgets.action(_body, "OS10_BLOCKED", _open.bind(&"blocked"))
 	_list("/friends", _friend_row)
@@ -282,12 +285,6 @@ func _friend_row(row: VBoxContainer, item: Dictionary) -> void:
 		ProgressionWidgets.action(row, "OS10_BLOCK", _mutate.bind("/players/" + id.uri_encode() + "/block", HTTPClient.METHOD_POST, {}))
 
 
-func _search(field: LineEdit) -> void:
-	var code: String = field.text.strip_edges()
-	if not code.is_empty():
-		_inspect(code)
-
-
 func _inspect(code: String) -> void:
 	_profile_code = code
 	_open(&"public_profile")
@@ -306,7 +303,6 @@ func _public_profile() -> void:
 	var card: VBoxContainer = ProgressionWidgets.card(_body)
 	ProgressionWidgets.avatar(card, str(profile.get("avatarId", "avatar_default")))
 	ProgressionWidgets.text(card, _display(profile.get("displayName")))
-	ProgressionWidgets.text(card, tr("OS10_PLAYER_CODE") % _profile_code)
 	if not OnlineService.player.is_empty() and OnlineService.enabled("FEATURE_FRIENDS"):
 		ProgressionWidgets.action(card, "OS10_ADD_FRIEND",
 			_mutate.bind("/friends/requests", HTTPClient.METHOD_POST, {"publicCode": _profile_code}))

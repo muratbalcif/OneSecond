@@ -291,10 +291,10 @@ func _identity(parent: Container) -> void:
 	var lines := VBoxContainer.new()
 	lines.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(lines)
-	var display_name: String = profile["display_name"]
+	# The username names signed-in accounts; only guests and offline profiles use the local name.
+	var display_name: String = OnlineService.account_name()
 	if display_name.is_empty():
-		# Signed-in accounts are named by the server; only a true offline profile is a "local player".
-		display_name = OnlineService.account_name()
+		display_name = profile["display_name"]
 	ProgressionWidgets.text(lines, display_name if not display_name.is_empty() else tr("PROG_LOCAL_PLAYER"),
 		DesignTokens.HEADING).auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	var level: Dictionary = domain.level_progress()
@@ -873,10 +873,22 @@ func _inspect_badge(definition: Dictionary) -> void:
 	dialog.button("OS33_CLOSE", false, dialog.close)
 
 
-## Display name and avatar choice, moved off the main profile (OS-31 §16).
+## Guest display name and avatar choice, moved off the main profile (OS-31 §16).
 func _edit_profile() -> void:
 	var data: Dictionary = ProgressionService.progression.data
 	var profile: Dictionary = data["profile"]
+	if OnlineService.account_name().is_empty():
+		_edit_local_name(profile)
+	var avatars: VBoxContainer = _profile_section("PROG_AVATAR")
+	var choices := HBoxContainer.new()
+	choices.add_theme_constant_override("separation", 16)
+	avatars.add_child(choices)
+	for id: String in AVATARS:
+		if id == "avatar_default" or data["cosmetic_entitlements"].has(id):
+			_avatar_choice(choices, id, id == profile["avatar_id"])
+
+
+func _edit_local_name(profile: Dictionary) -> void:
 	var identity: VBoxContainer = _profile_section("PROG_DISPLAY_NAME")
 	var name_row := HBoxContainer.new()
 	name_row.add_theme_constant_override("separation", 16)
@@ -897,18 +909,6 @@ func _edit_profile() -> void:
 	edit.text_submitted.connect(func(value: String) -> void:
 		if value != profile["display_name"]:
 			_save_name(edit))
-
-	var avatars: VBoxContainer = _profile_section("PROG_AVATAR")
-	var choices := HBoxContainer.new()
-	choices.add_theme_constant_override("separation", 16)
-	avatars.add_child(choices)
-	for id: String in AVATARS:
-		if id == "avatar_default" or data["cosmetic_entitlements"].has(id):
-			_avatar_choice(choices, id, id == profile["avatar_id"])
-
-
-
-
 
 
 func _profile_section(key: String) -> VBoxContainer:

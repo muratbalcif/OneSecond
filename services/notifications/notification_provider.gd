@@ -1,8 +1,7 @@
 class_name NotificationProvider
 extends RefCounted
 
-## Platform push bridge. This base class is the disabled provider used on desktop, headless runs and iOS (until the
-## APNs bridge ships, see OS40_IOS_APNS_SETUP.md): every call is a safe no-op and nothing is requested from the OS.
+## Platform push bridge. This base class is the disabled provider used on desktop and headless runs: every call is a safe no-op and nothing is requested from the OS.
 
 signal token_received(token: String)
 signal token_failed(code: String)

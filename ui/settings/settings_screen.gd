@@ -12,10 +12,10 @@ const TERMS_URL: String = "application/config/terms_url"
 const COMMUNITY_URL: String = "application/config/community_guidelines_url"
 const DELETION_URL: String = "application/config/account_deletion_url"
 const WEBSITE_URL: String = "application/config/website_url"
-const NAME_PATTERN: String = "^[\\p{L}\\p{M}\\p{N} ._'’-]+$"
 const TITLES: Dictionary = {
 	&"hub": "ACTION_SETTINGS", &"game": "OS31_GAME_SETTINGS", &"account": "OS32_ACCOUNT_SECURITY",
 	&"change_password": "OS32_CHANGE_PASSWORD", &"recovery_code": "OS32_RECOVERY_CODE",
+	&"recovery_email": "OS52_RECOVERY_EMAIL",
 	&"sessions": "OS32_SESSION_MANAGEMENT", &"cloud_sync": "OS10_CLOUD_SYNC",
 	&"download_data": "OS32_DOWNLOAD_DATA", &"delete_account": "OS10_DELETE_ACCOUNT",
 	&"notifications": "OS32_NOTIFICATIONS", &"help": "OS31_HELP_FAQ", &"about": "OS31_ABOUT",
@@ -25,7 +25,7 @@ const TITLES: Dictionary = {
 }
 ## Set by the SUPPORT_TICKET notification deep link before routing to the ticket page.
 static var pending_ticket_id: String = ""
-const ACCOUNT_PAGES: Array[StringName] = [&"change_password", &"recovery_code", &"sessions", &"cloud_sync",
+const ACCOUNT_PAGES: Array[StringName] = [&"change_password", &"recovery_code", &"recovery_email", &"sessions", &"cloud_sync",
 	&"download_data", &"delete_account"]
 
 @export var page: StringName = &"hub"
@@ -40,6 +40,8 @@ var _dialog: SettingsDialog
 var _generation: int
 var _busy: bool
 var _pending_code: String = ""
+## Shows the address form again while one waits for its link.
+var _edit_email: bool
 var _restore_state: StringName = &""
 ## OS-45 Support Center state kept across page rebuilds (language change, failed send).
 var support_draft: Dictionary = {}
@@ -105,6 +107,7 @@ func _open(next: StringName) -> void:
 		&"account": _account()
 		&"change_password": _change_password()
 		&"recovery_code": _recovery_code()
+		&"recovery_email": _recovery_email()
 		&"sessions": _sessions()
 		&"cloud_sync": _cloud_sync()
 		&"download_data": _download_data()
@@ -372,14 +375,9 @@ func _account() -> void:
 		var login := _row(account, "player", "OS28_USERNAME", SettingsRow.Kind.ACTION).with_subtitle(username, false)
 		login.name = "Row_username"
 		_static(login)
-	var public_name: String = str(player.get("displayName", "")) if player.get("displayName") is String else ""
-	var display := _row(account, "name_tag", "OS32_DISPLAY_NAME") \
-		.with_subtitle(public_name if not public_name.is_empty() else "OS10_ANONYMOUS", public_name.is_empty())
-	display.name = "Row_display_name"
-	display.pressed.connect(_edit_display_name)
-	if bool(player.get("recovery_email_verified", false)) and str(player.get("recovery_email", "")).contains("@"):
+	if not OnlineService.recovery_email_enabled() and OnlineService.recovery_email_verified():
 		var email := _row(account, "envelope", "OS32_EMAIL", SettingsRow.Kind.ACTION) \
-			.with_subtitle(str(player["recovery_email"]), false)
+			.with_subtitle(OnlineService.recovery_email(), false)
 		email.name = "Row_email"
 		_static(email)
 
@@ -389,6 +387,12 @@ func _account() -> void:
 		if OnlineService.enabled("FEATURE_ACCOUNT_RECOVERY"):
 			_row(security, "key", "OS32_RECOVERY_CODE").with_subtitle("OS32_RECOVERY_HINT") \
 				.pressed.connect(_open.bind(&"recovery_code"))
+		if OnlineService.recovery_email_enabled():
+			var email: String = OnlineService.recovery_email()
+			_row(security, "envelope", "OS52_RECOVERY_EMAIL") \
+				.with_subtitle(email if OnlineService.recovery_email_verified() else \
+					("OS52_EMAIL_NOT_SET" if email.is_empty() else "OS52_EMAIL_PENDING"), not OnlineService.recovery_email_verified()) \
+				.pressed.connect(_open.bind(&"recovery_email"))
 		_row(security, "devices", "OS32_SESSION_MANAGEMENT").with_subtitle("OS32_SESSIONS_HINT") \
 			.pressed.connect(_open.bind(&"sessions"))
 
@@ -458,51 +462,6 @@ func _guest_state() -> void:
 		var note := T.label(self, "OS32_ONLINE_UNAVAILABLE", 12.5, T.TEXT_MUTED)
 		note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		column.add_child(note)
-
-
-func _edit_display_name() -> void:
-	var dialog := _show_dialog("OS32_DISPLAY_NAME")
-	dialog.message("OS32_DISPLAY_NAME_HINT")
-	var field := LineEdit.new()
-	field.name = "NameField"
-	field.max_length = 24
-	field.text = str(OnlineService.player.get("displayName", "")) if OnlineService.player.get("displayName") is String else ""
-	field.custom_minimum_size.y = T.px(T.TOUCH_MIN)
-	field.add_theme_font_size_override("font_size", T.px(15))
-	dialog.body.add_child(field)
-	var feedback := dialog.message("", T.DANGER)
-	var save := dialog.button("OS32_SAVE", true, func() -> void: pass)
-	save.pressed.connect(func() -> void:
-		var error: String = display_name_error(field.text)
-		if not error.is_empty():
-			feedback.text = error
-			return
-		save.disabled = true
-		var generation: int = _generation
-		var reply: OnlineHttp.Reply = await OnlineService.call_api("/players/me", HTTPClient.METHOD_PATCH,
-			{"displayName": field.text.strip_edges()})
-		if generation != _generation or not is_instance_valid(dialog):
-			return
-		save.disabled = false
-		if not reply.ok():
-			feedback.text = "OS32_DISPLAY_NAME_INVALID" if reply.code == "INVALID_DISPLAY_NAME" else _error_key(reply.code)
-			return
-		if reply.data is Dictionary:
-			OnlineService.player.merge(reply.data, true)
-		dialog.close()
-		_open(&"account"))
-	dialog.button("OS10_CANCEL", false, dialog.close)
-	field.grab_focus.call_deferred()
-
-
-## Mirrors the server rule (1–24 letters, digits, spaces, . _ ' -) so most mistakes never leave the device.
-static func display_name_error(value: String) -> String:
-	var clean: String = value.strip_edges()
-	if clean.is_empty() or clean.length() > 24:
-		return "OS32_DISPLAY_NAME_LENGTH"
-	var pattern := RegEx.new()
-	pattern.compile(NAME_PATTERN)
-	return "" if pattern.search(clean) != null else "OS32_DISPLAY_NAME_INVALID"
 
 
 func _confirm_sign_out() -> void:
@@ -672,6 +631,85 @@ func _show_new_code() -> void:
 		_status.text = "OS28_RECOVERY_COPIED")
 	copy.icon = T.texture("copy")
 	_secondary("OS28_RECOVERY_SAVED", _open.bind(&"account"))
+
+
+## Optional second way back in: add, replace or remove the address that receives reset links.
+func _recovery_email() -> void:
+	if not _require_password_account():
+		return
+	var current: String = OnlineService.recovery_email()
+	if not current.is_empty() and not OnlineService.recovery_email_verified() and not _edit_email:
+		_recovery_email_pending(current)
+		return
+	_edit_email = false
+	_info("OS52_EMAIL_EXPLAIN")
+	if not current.is_empty():
+		var shown := _info("", T.MINT)
+		shown.name = "CurrentEmail"
+		shown.text = current
+		shown.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	var email: LineEdit = AuthWidgets.labeled_field(_body, "OS52_EMAIL_ADDRESS", "OS52_EMAIL_ADDRESS", 254, &"envelope")["field"]
+	email.virtual_keyboard_type = LineEdit.KEYBOARD_TYPE_EMAIL_ADDRESS
+	var password := SecurePasswordField.new("OS28_CURRENT_PASSWORD")
+	_body.add_child(password)
+	_status = _status_label()
+	var send := _primary("OS52_SEND_LINK", func() -> void: pass)
+	send.pressed.connect(func() -> void:
+		var address: String = email.text.strip_edges()
+		if not AuthWidgets.email_ok(address):
+			_status.text = "OS52_ERR_EMAIL"
+		elif password.text().is_empty():
+			_status.text = "OS32_CURRENT_PASSWORD_REQUIRED"
+		else:
+			await _run_email_step(send, OnlineService.add_recovery_email.bind(address, password.text()),
+				_open.bind(&"recovery_email")))
+	if current.is_empty():
+		return
+	var remove := _secondary("OS52_REMOVE_EMAIL", func() -> void: pass)
+	remove.pressed.connect(func() -> void:
+		if password.text().is_empty():
+			_status.text = "OS32_CURRENT_PASSWORD_REQUIRED"
+			return
+		var dialog := _show_dialog("OS52_REMOVE_EMAIL")
+		dialog.message("OS52_REMOVE_CONFIRM")
+		dialog.button("OS52_REMOVE_EMAIL", false, func() -> void:
+			dialog.close()
+			await _run_email_step(remove, OnlineService.remove_recovery_email.bind(password.text()),
+				_open.bind(&"account")), true)
+		dialog.button("OS10_CANCEL", false, dialog.close))
+
+
+func _recovery_email_pending(address: String) -> void:
+	var sent := _info("", T.TEXT_SECONDARY)
+	sent.name = "PendingEmail"
+	sent.text = tr("OS52_LINK_SENT") % address
+	sent.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	_status = _status_label()
+	var verify := _primary("OS52_VERIFIED", func() -> void: pass)
+	verify.pressed.connect(func() -> void:
+		await _run_email_step(verify, OnlineService.verify_recovery_email, _open.bind(&"account")))
+	_secondary("OS52_CHANGE_EMAIL", func() -> void:
+		_edit_email = true
+		_open(&"recovery_email"))
+
+
+## Runs one request that answers "" or an error code; blocks repeat taps meanwhile.
+func _run_email_step(button: Button, request: Callable, done: Callable) -> void:
+	if _busy:
+		return
+	_busy = true
+	button.disabled = true
+	_status.text = "OS52_SENDING"
+	var generation: int = _generation
+	var code: String = await request.call()
+	if generation != _generation:
+		return
+	_busy = false
+	button.disabled = false
+	if code.is_empty():
+		done.call()
+	else:
+		_status.text = _auth_error(code)
 
 
 func _sessions() -> void:
@@ -1131,6 +1169,11 @@ static func _auth_error(code: String) -> String:
 		"OFFLINE", "NETWORK_ERROR": return "OS28_NETWORK_UNAVAILABLE"
 		"SESSION_REVOKED": return "OS10_SESSION_EXPIRED"
 		"PLAYER_SUSPENDED": return "OS43_ERR_ACCOUNT_SUSPENDED"
+		"EMAIL_NOT_VERIFIED": return "OS52_ERR_NOT_VERIFIED"
+		"EMAIL_IN_USE": return "OS52_ERR_IN_USE"
+		"INVALID_REQUEST": return "OS52_ERR_EMAIL"
+		"EMAIL_UNAVAILABLE": return "OS52_ERR_SEND"
+		"RATE_LIMITED": return "OS52_ERR_RATE_LIMITED"
 	return "OS10_REQUEST_FAILED"
 
 

@@ -10,8 +10,9 @@ import type { AuthenticatedPlayer } from './auth.guard';
 import { FirebaseService } from './firebase.service';
 import {
   formatRecoveryCode, generateRecoveryCode, hashPassword, hashRecoveryCode,
-  verifyPassword, verifyRecoveryCode,
+  verifyRecoveryCode,
 } from './password';
+import { RecoveryEmailService } from './recovery-email.service';
 import { assertPassword, normalizeUsername } from './username';
 
 const ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -37,6 +38,7 @@ export class UsernameAuthService {
     private readonly firebase: FirebaseService,
     private readonly redis: RedisService,
     private readonly config: Config,
+    private readonly recoveryEmail: RecoveryEmailService,
   ) {}
 
   async register(input: { username: string; password: string }, authorization?: string, ip = 'unknown') {
@@ -134,7 +136,8 @@ export class UsernameAuthService {
       },
     });
     if (!credential?.player.identity || credential.player.deletingAt) invalidCredentials();
-    if (!await verifyPassword(credential.passwordHash, password)) invalidCredentials();
+    const current = await this.recoveryEmail.checkPassword(credential, password);
+    if (!current) invalidCredentials();
     // Checked after the password so suspension status is not disclosed to someone without the credentials.
     const suspension = credential.player.suspensions[0];
     if (suspension) throw suspendedError(suspension.endsAt);
@@ -143,7 +146,7 @@ export class UsernameAuthService {
       data: { lastLoginAt: new Date() },
     });
     const customToken = await this.firebase.createCustomToken(credential.player.identity.firebaseUid, {
-      tv: credential.tokenVersion,
+      tv: current.tokenVersion,
       username: credential.normalizedUsername,
     });
     await this.audit(credential.playerId, 'USERNAME_LOGIN', {});
@@ -194,10 +197,12 @@ export class UsernameAuthService {
   async changePassword(player: AuthenticatedPlayer, input: { current_password: string; new_password: string }) {
     this.config.require('FEATURE_USERNAME_AUTH');
     const credential = await this.requireCredential(player.id);
-    if (!await verifyPassword(credential.passwordHash, assertPassword(input.current_password))) {
+    if (!await this.recoveryEmail.checkPassword(credential, assertPassword(input.current_password))) {
       invalidCredentials();
     }
-    const passwordHash = await hashPassword(assertPassword(input.new_password));
+    const newPassword = assertPassword(input.new_password);
+    const passwordHash = await hashPassword(newPassword);
+    await this.recoveryEmail.syncPassword(credential, newPassword);
     const updated = await this.db.playerCredential.update({
       where: { playerId: player.id },
       data: {
@@ -226,7 +231,9 @@ export class UsernameAuthService {
     });
     if (!credential?.player.identity || credential.player.deletingAt) invalidCredentials();
     if (!await verifyRecoveryCode(credential.recoveryCodeHash, input.recovery_code)) invalidCredentials();
-    const passwordHash = await hashPassword(assertPassword(input.new_password));
+    const newPassword = assertPassword(input.new_password);
+    const passwordHash = await hashPassword(newPassword);
+    await this.recoveryEmail.syncPassword(credential, newPassword);
     const recoveryPlain = generateRecoveryCode();
     const recoveryCodeHash = await hashRecoveryCode(recoveryPlain);
     const updated = await this.db.playerCredential.update({
@@ -256,7 +263,7 @@ export class UsernameAuthService {
     this.config.require('FEATURE_USERNAME_AUTH');
     this.config.require('FEATURE_ACCOUNT_RECOVERY');
     const credential = await this.requireCredential(player.id);
-    if (!await verifyPassword(credential.passwordHash, assertPassword(input.password))) {
+    if (!await this.recoveryEmail.checkPassword(credential, assertPassword(input.password))) {
       invalidCredentials();
     }
     const recoveryPlain = generateRecoveryCode();
@@ -271,7 +278,7 @@ export class UsernameAuthService {
   async logoutAll(player: AuthenticatedPlayer, input: { password: string }) {
     this.config.require('FEATURE_USERNAME_AUTH');
     const credential = await this.requireCredential(player.id);
-    if (!await verifyPassword(credential.passwordHash, assertPassword(input.password))) {
+    if (!await this.recoveryEmail.checkPassword(credential, assertPassword(input.password))) {
       invalidCredentials();
     }
     await this.db.playerCredential.update({

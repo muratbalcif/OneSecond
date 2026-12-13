@@ -2701,9 +2701,6 @@ msgstr "Public name"
 msgid "OS10_PUBLIC_PROFILE"
 msgstr "Public profile"
 
-msgid "OS10_PLAYER_CODE"
-msgstr "Player code: %s"
-
 msgid "OS20_RANKED_TITLE"
 msgstr "Ranked Play"
 
@@ -2917,9 +2914,6 @@ msgstr "Expired"
 msgid "OS22_FRIENDS_TITLE"
 msgstr "Friends"
 
-msgid "OS22_YOUR_CODE"
-msgstr "Your player code"
-
 msgid "OS22_COPY_CODE"
 msgstr "Copy"
 
@@ -2928,9 +2922,6 @@ msgstr "Share"
 
 msgid "OS22_SHARE_TEXT"
 msgstr "Add me on Reflex Rush: %s"
-
-msgid "OS22_CODE_COPIED"
-msgstr "Code copied"
 
 msgid "OS22_ADD_FRIEND"
 msgstr "Add friend"
@@ -2963,7 +2954,7 @@ msgid "OS22_FRIEND_COUNT"
 msgstr "%d friends"
 
 msgid "OS22_EMPTY_FRIENDS"
-msgstr "No friends yet. Share your code!"
+msgstr "No friends yet. Share your username!"
 
 msgid "OS22_LEVEL"
 msgstr "Lv. %d"
@@ -2981,7 +2972,7 @@ msgid "OS22_PRESENCE_UNKNOWN"
 msgstr "Unknown"
 
 msgid "OS22_SEARCH_PLACEHOLDER"
-msgstr "Username or friend code"
+msgstr "Search by username"
 
 msgid "OS22_SEARCH_TOO_SHORT"
 msgstr "Enter at least 3 characters"
@@ -3287,7 +3278,7 @@ msgid "OS25_SHARE_FRIEND"
 msgstr "Add me on Reflex Rush: %s"
 
 msgid "OS25_SHARE_SUBJECT_FRIEND"
-msgstr "Reflex Rush friend code"
+msgstr "Reflex Rush username"
 
 msgid "OS25_SHARE_RECORD"
 msgstr "I scored %d in %s on Reflex Rush!"
@@ -3558,12 +3549,6 @@ msgstr "Create a username to keep progress across devices."
 
 msgid "OS28_UPGRADE"
 msgstr "Create account"
-
-msgid "OS28_FORGOT_TITLE"
-msgstr "Account recovery"
-
-msgid "OS28_FORGOT_HINT"
-msgstr "Reset requires your username and recovery code. Email alone is not enough."
 
 msgid "OS28_RESET_TITLE"
 msgstr "Reset password"
@@ -4054,21 +4039,6 @@ msgstr "Not configured"
 
 msgid "OS32_SECURITY"
 msgstr "Security"
-
-msgid "OS32_DISPLAY_NAME"
-msgstr "Display Name"
-
-msgid "OS32_DISPLAY_NAME_HINT"
-msgstr "Your public name on leaderboards. 1–24 letters, numbers, spaces or . _ ' -"
-
-msgid "OS32_DISPLAY_NAME_LENGTH"
-msgstr "Use 1 to 24 characters."
-
-msgid "OS32_DISPLAY_NAME_INVALID"
-msgstr "This name has characters that are not allowed."
-
-msgid "OS32_SAVE"
-msgstr "Save"
 
 msgid "OS32_EMAIL"
 msgstr "Email"
@@ -5368,10 +5338,10 @@ msgid "OS44_YOUR_USERNAME"
 msgstr "Username: %s"
 
 msgid "OS44_SEARCH_HINT"
-msgstr "Enter an exact username or a friend code like OS-ABC234."
+msgstr "Enter the player's exact username."
 
 msgid "OS44_SEARCH_SELF"
-msgstr "That's you! Share your code with friends instead."
+msgstr "That's you! Share your username with friends instead."
 
 msgid "OS44_ALREADY_FRIENDS"
 msgstr "You're already friends."
@@ -5449,7 +5419,7 @@ msgid "OS45_LAST_SEEN"
 msgstr "Last seen %s ago"
 
 msgid "OS45_EMPTY_FRIENDS_HINT"
-msgstr "Search a username or friend code above to add your first friend."
+msgstr "Search a username above to add your first friend."
 
 msgid "OS45_EMPTY_INCOMING"
 msgstr "No incoming requests"
@@ -5465,12 +5435,6 @@ msgstr "Friends ranking"
 
 msgid "OS45_FRIENDS_SUBTITLE"
 msgstr "Add friends, manage requests and challenge them."
-
-msgid "OS45_FRIEND_CODE"
-msgstr "Friend Code"
-
-msgid "OS45_FRIEND_CODE_INFO"
-msgstr "Share this code or your username. Friends can paste either into search to add you."
 
 msgid "OS45_FULL_LEADERBOARD"
 msgstr "Full leaderboards"
@@ -5525,9 +5489,6 @@ msgstr "Ranked games"
 
 msgid "OS45_TAB_RANKING"
 msgstr "Ranking"
-
-msgid "OS45_YOUR_PROFILE"
-msgstr "Your Profile"
 
 msgid "CHOOSE_BIGGEST_NUMBER"
 msgstr "Tap the biggest number"
@@ -6438,7 +6399,7 @@ msgid "OS45_DATA_2_TITLE"
 msgstr "Your online account"
 
 msgid "OS45_DATA_2_BODY"
-msgstr "When you sign in we store your username, game preferences, lifetime statistics, competitive results, friends and wallet so they work across devices."
+msgstr "When you sign in we store your username, game preferences, lifetime statistics, competitive results, friends and wallet so they work across devices. A recovery email is stored only if you add one, and is used only for account recovery."
 
 msgid "OS45_DATA_3_TITLE"
 msgstr "Analytics, ads and purchases"
@@ -6549,7 +6510,7 @@ msgid "OS45_FAQ_COMPETITION_3_Q"
 msgstr "How do I play against friends?"
 
 msgid "OS45_FAQ_COMPETITION_3_A"
-msgstr "Add friends with their friend code or username, then send a duel invitation from their profile."
+msgstr "Add friends with their username, then send a duel invitation from their profile."
 
 msgid "OS45_FAQ_ACCOUNT_1_Q"
 msgstr "Is my progress saved online?"
@@ -6639,7 +6600,7 @@ msgid "OS51_INVITE_FRIEND"
 msgstr "Invite a Friend"
 
 msgid "OS51_EXPLAIN"
-msgstr "Share your link. When a friend installs Reflex Rush with it, you get %d SC and they get %d SC."
+msgstr "Share your invite. When a friend installs the game and enters your code on this page within 7 days, you get %d SC and they get %d SC."
 
 msgid "OS51_SHARE"
 msgstr "Share Invite"
@@ -6666,7 +6627,7 @@ msgid "OS51_SHARE_SUBJECT"
 msgstr "Play Reflex Rush with me!"
 
 msgid "OS51_SHARE_TEXT"
-msgstr "Play Reflex Rush with me! Use my invite code %s and get 300 SC: %s"
+msgstr "Play Reflex Rush with me! Download the game, enter code %s in Settings > Invite a Friend and get 300 SC.\niPhone: %s\nAndroid: %s"
 
 msgid "OS51_ERR_INVALID_CODE"
 msgstr "That code doesn't look right."
@@ -6685,3 +6646,78 @@ msgstr "You can't use the code of a friend you invited."
 
 msgid "OS51_ERR_ALREADY_REDEEMED"
 msgstr "You've already used an invite code."
+
+msgid "OS52_RECOVERY_EMAIL"
+msgstr "Recovery Email"
+
+msgid "OS52_EMAIL_NOT_SET"
+msgstr "Not added"
+
+msgid "OS52_EMAIL_ADDRESS"
+msgstr "Email address"
+
+msgid "OS52_SENDING"
+msgstr "Please wait…"
+
+msgid "OS52_CHANGE_EMAIL"
+msgstr "Change Address or Resend"
+
+msgid "OS52_REMOVE_EMAIL"
+msgstr "Remove Email"
+
+msgid "OS52_REMOVE_CONFIRM"
+msgstr "You will need your recovery code to reset a forgotten password."
+
+msgid "OS52_ERR_EMAIL"
+msgstr "Enter a valid email address"
+
+msgid "OS52_ERR_SEND"
+msgstr "The email could not be sent. Try again later."
+
+msgid "OS52_ERR_RATE_LIMITED"
+msgstr "Too many attempts. Try again later."
+
+msgid "OS52_EMAIL_PENDING"
+msgstr "Waiting for verification"
+
+msgid "OS52_EMAIL_EXPLAIN"
+msgstr "Optional. If you forget your password we email you a link to set a new one. We use this address only for account recovery."
+
+msgid "OS52_SEND_LINK"
+msgstr "Send Verification Link"
+
+msgid "OS52_LINK_SENT"
+msgstr "We emailed a link to %s. Open it, then come back and tap the button below. Check your spam folder too."
+
+msgid "OS52_VERIFIED"
+msgstr "I Opened the Link"
+
+msgid "OS52_EMAIL_ME_LINK"
+msgstr "No recovery code? Email me a link"
+
+msgid "OS52_RESET_SENT"
+msgstr "If this account has a verified email, we sent a link. Set your new password there, then sign in here."
+
+msgid "OS52_ERR_NOT_VERIFIED"
+msgstr "Not verified yet. Open the link in the email first."
+
+msgid "OS52_ERR_IN_USE"
+msgstr "This email is used by another account"
+
+msgid "OS52_EMAIL_OPTIONAL"
+msgstr "Email (optional)"
+
+msgid "OS52_SIGNUP_LINK_SENT"
+msgstr "We sent a link to verify your recovery email. Open it to finish."
+
+msgid "OS52_SIGNUP_EMAIL_FAILED"
+msgstr "Your account is ready, but the email was not added. Try again in Settings."
+
+msgid "OS53_SHARE_USERNAME_HINT"
+msgstr "Share your username to add friends"
+
+msgid "OS53_NEED_USERNAME"
+msgstr "Create an account so friends can find you by username."
+
+msgid "OS53_USERNAME_COPIED"
+msgstr "Username copied"

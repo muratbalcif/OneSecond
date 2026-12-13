@@ -35,6 +35,8 @@ static func art(id: String) -> Texture2D:
 
 
 static func glyph(icon: StringName) -> Texture2D:
+	if icon == &"envelope":
+		return T.texture("envelope")
 	var id: String = GLYPHS.get(icon, "")
 	return art(id) if not id.is_empty() else ArcadeIcons.texture(icon)
 
@@ -212,12 +214,21 @@ static func labeled_field(parent: Container, label_key: String, placeholder_key:
 		card.add_theme_stylebox_override("panel", _field_face(false))
 		mark.modulate = PURPLE_LIGHT)
 	row.add_child(field)
+	# The whole pill opens the keyboard, not just the text area.
+	card.gui_input.connect(func(event: InputEvent) -> void:
+		if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
+			field.edit())
 	var trailing := Control.new()
 	trailing.name = "Trailing"
 	trailing.custom_minimum_size = Vector2.ONE * T.px(40)
 	trailing.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	row.add_child(trailing)
 	return {"wrap": wrap, "field": field, "trailing": trailing, "card": card}
+
+
+## Catches typing slips only; the server checks the address and the emailed link proves it.
+static func email_ok(address: String) -> bool:
+	return address.contains("@") and not address.contains(" ")
 
 
 static func attach_valid_mark(trailing: Control) -> TextureRect:
