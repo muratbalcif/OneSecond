@@ -6600,7 +6600,7 @@ msgid "OS51_INVITE_FRIEND"
 msgstr "Invite a Friend"
 
 msgid "OS51_EXPLAIN"
-msgstr "Share your link. When a friend installs Reflex Rush with it, you get %d SC and they get %d SC."
+msgstr "Share your invite. When a friend installs the game and enters your code on this page within 7 days, you get %d SC and they get %d SC."
 
 msgid "OS51_SHARE"
 msgstr "Share Invite"
@@ -6627,7 +6627,7 @@ msgid "OS51_SHARE_SUBJECT"
 msgstr "Play Reflex Rush with me!"
 
 msgid "OS51_SHARE_TEXT"
-msgstr "Play Reflex Rush with me! Use my invite code %s and get 300 SC: %s"
+msgstr "Play Reflex Rush with me! Download the game, enter code %s in Settings > Invite a Friend and get 300 SC.\niPhone: %s\nAndroid: %s"
 
 msgid "OS51_ERR_INVALID_CODE"
 msgstr "That code doesn't look right."

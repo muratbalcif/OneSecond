@@ -91,6 +91,20 @@ public:
 		g_ads->callv("emit_signal", args);
 	}
 
+	void shareText(const String &text, const String &subject) {
+		UIViewController *presenter = root_controller();
+		while (presenter.presentedViewController) presenter = presenter.presentedViewController;
+		if (!presenter) return;
+		UIActivityViewController *sheet = [[UIActivityViewController alloc] initWithActivityItems:@[ N(text) ] applicationActivities:nil];
+		[sheet setValue:N(subject) forKey:@"subject"];
+		// iPad shows the sheet as a popover and crashes without an anchor.
+		UIPopoverPresentationController *popover = sheet.popoverPresentationController;
+		popover.sourceView = presenter.view;
+		popover.sourceRect = CGRectMake(CGRectGetMidX(presenter.view.bounds), CGRectGetMidY(presenter.view.bounds), 0, 0);
+		popover.permittedArrowDirections = 0;
+		[presenter presentViewController:sheet animated:YES completion:nil];
+	}
+
 	void emit_consent(NSError *error) {
 		UMPConsentInformation *info = UMPConsentInformation.sharedInstance;
 		const char *status = "UNKNOWN";
@@ -267,6 +281,7 @@ protected:
 	static void _bind_methods() {
 		ClassDB::bind_method(D_METHOD("supportsAds"), &OneSecondAds::supportsAds);
 		ClassDB::bind_method(D_METHOD("supportsStore"), &OneSecondAds::supportsStore);
+		ClassDB::bind_method(D_METHOD("shareText", "text", "subject"), &OneSecondAds::shareText);
 		ClassDB::bind_method(D_METHOD("startBillingConnection"), &OneSecondAds::startBillingConnection);
 		ClassDB::bind_method(D_METHOD("isBillingConnected"), &OneSecondAds::isBillingConnected);
 		ClassDB::bind_method(D_METHOD("queryStoreProducts", "csv"), &OneSecondAds::queryStoreProducts);

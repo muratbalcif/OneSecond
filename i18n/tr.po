@@ -6600,7 +6600,7 @@ msgid "OS51_INVITE_FRIEND"
 msgstr "Arkadaşını Davet Et"
 
 msgid "OS51_EXPLAIN"
-msgstr "Bağlantını paylaş. Arkadaşın Reflex Rush'ı bu bağlantıyla yüklediğinde sen %d SC, o %d SC kazanır."
+msgstr "Davetini paylaş. Arkadaşın oyunu yükleyip 7 gün içinde kodunu bu sayfaya girdiğinde sen %d SC, o %d SC kazanır."
 
 msgid "OS51_SHARE"
 msgstr "Daveti Paylaş"
@@ -6627,7 +6627,7 @@ msgid "OS51_SHARE_SUBJECT"
 msgstr "Reflex Rush'ı benimle oyna!"
 
 msgid "OS51_SHARE_TEXT"
-msgstr "Reflex Rush'ı benimle oyna! %s davet koduyla 300 SC kazan: %s"
+msgstr "Reflex Rush'ı benimle oyna! Oyunu indir, Ayarlar > Arkadaşını Davet Et bölümünde %s kodunu gir ve 300 SC kazan.\niPhone: %s\nAndroid: %s"
 
 msgid "OS51_ERR_INVALID_CODE"
 msgstr "Bu kod geçerli görünmüyor."
