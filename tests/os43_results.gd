@@ -35,6 +35,7 @@ func run(runner: Node, check: Callable, directory: String) -> void:
 	_view.size = Vector2i(1080, 2337)
 	runner.add_child(_view)
 	await _classic()
+	await _interstitial_on_leave()
 	await _ranked()
 	_fallback(directory)
 	_keys()
@@ -84,6 +85,55 @@ func _classic() -> void:
 	ResultSessionService.active = null
 	finished.queue_free()
 	await _runner.get_tree().process_frame
+
+
+## Regression: with continue/double on offer the run is not final yet, so no interstitial was ever requested.
+func _interstitial_on_leave() -> void:
+	var hub: Node = MonetizationService
+	var saved: Dictionary = {}
+	for key: String in ["ad_provider", "frequency", "interstitial_ads", "ads_enabled", "consent"]:
+		saved[key] = hub.get(key)
+	var config := load("res://data/monetization/ad_config.tres") as AdConfig
+	var provider := MockAdProvider.new()
+	provider.initialize(config)
+	hub.ad_provider = provider
+	hub.frequency = AdFrequencyPolicy.new(config)
+	hub.interstitial_ads = InterstitialController.new(provider, hub.frequency, config, hub.fullscreen)
+	hub.ads_enabled = true
+	hub.consent = ConsentService.new()
+	hub.consent.set_audience_classification("child", true, true)
+	hub.consent.apply_refresh("NOT_REQUIRED", true, false)
+	provider.load_interstitial("interstitial_natural_game_over")
+	_check.call(hub.can_request_ads(), "test ads may be requested")
+	var left: Array[int] = [0]
+	for run: int in range(1, 4):
+		var screen: Control = await _mount(Capture.GAME_OVER, func(s: Node) -> void:
+			Capture.classic(s, false)
+			s.set("result_token", 4600 + run)
+			var session := ResultSession.new()
+			session.raw_score = 26
+			session.rewarded_score = 26
+			session.result_token = 4600 + run
+			session.configuration = s.get("run_configuration")
+			ResultSessionService.active = session)
+		_check.call(screen.find_child("Rewarded_OS27_WATCH_CONTINUE", true, false) != null, "run %d still offers continue" % run)
+		screen.call("_leave_result", func() -> void: left[0] += 1)
+		await _runner.get_tree().process_frame
+		if run < 3:
+			_check.call(left[0] == run and not hub.fullscreen.is_active(), "run %d leaves without an ad" % run)
+		else:
+			_check.call(left[0] == 2 and hub.fullscreen.active_kind == "interstitial",
+				"the third run shows the interstitial and holds the next screen")
+			screen.call("_leave_result", func() -> void: left[0] += 10)
+			provider.finish_interstitial(hub.fullscreen.active_request_id, "interstitial_natural_game_over")
+			await _runner.get_tree().process_frame
+			_check.call(left[0] == 3 and not hub.fullscreen.is_active(), "closing the ad opens the next screen once")
+		screen.queue_free()
+		await _runner.get_tree().process_frame
+	hub.interstitial_ads.dispose()
+	for key: String in saved:
+		hub.set(key, saved[key])
+	ResultSessionService.active = null
 
 
 func _ranked() -> void:
