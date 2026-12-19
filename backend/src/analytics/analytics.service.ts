@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { createHash } from 'node:crypto';
+import { MINIGAME_CATALOG } from '../admin/live-config';
 import { ApiError } from '../common/http';
 import { PrismaService } from '../common/prisma.service';
 import { RedisService } from '../common/redis.service';
@@ -23,6 +24,9 @@ const unavailable = (source: string) => metric(null,source);
 const countRate = (n: number, total: number) => total > 0 ? n/total : null;
 
 const CASUAL = ['classic','survival','extreme','zen','focus','marathon','practice'];
+/** Modes whose games the client's rotation picks. Practice repeats one chosen game; competitive pools are fixed. */
+const ROTATED = CASUAL.filter(mode=>mode!=='practice');
+const catalogRows = Prisma.join(Object.entries(MINIGAME_CATALOG).map(([id,row])=>Prisma.sql`(${id},${row.family},${row.mechanic})`));
 
 @Injectable()
 export class AnalyticsService {
@@ -47,7 +51,7 @@ export class AnalyticsService {
     if (from >= to || to > now || from.valueOf()<now.valueOf()-RETENTION_DAYS*DAY || to.valueOf()-from.valueOf()>31*DAY) {
       throw new ApiError(400,'ANALYTICS_RANGE','Use a range of at most 31 days inside the retention window.');
     }
-    const key = 'os:analytics:v1:' + createHash('sha256').update(JSON.stringify([
+    const key = 'os:analytics:v2:' + createHash('sha256').update(JSON.stringify([
       kind, query.from ?? 'rolling-7d', query.to ?? 'now', query.platform, query.locale, query.app_version, query.mode, query.difficulty,
     ])).digest('hex');
     try {
@@ -247,9 +251,11 @@ export class AnalyticsService {
       SELECT e.game,e.difficulty,e.outcome,count(*)::int plays FROM "AnalyticsEvent" e JOIN "Player" p ON p.id=e."playerId"
       WHERE e.type='minigame_outcome' AND e."occurredAt">=${utc(from)} AND e."occurredAt"<${utc(to)} ${where}
       GROUP BY e.game,e.difficulty,e.outcome ORDER BY e.game,e.difficulty,e.outcome`;
+    const diversity = await this.diversity(tx,from,to,where);
     const selected = rows.reduce((sum,row)=>sum+row.selected,0);
     return {source:collected,status:rows.length ? 'measured' : 'unavailable',items:rows.map(row=>({
-      ...row,success_rate:countRate(row.successes,row.plays),
+      ...row,family:MINIGAME_CATALOG[row.game as keyof typeof MINIGAME_CATALOG]?.family ?? null,
+      mechanic:MINIGAME_CATALOG[row.game as keyof typeof MINIGAME_CATALOG]?.mechanic ?? null,success_rate:countRate(row.successes,row.plays),
       casual_success_rate:countRate(row.casual_successes,row.casual_plays),casual_abandonment_rate:countRate(row.casual_abandoned,row.casual_plays),failure_rate:countRate(row.failures,row.plays),
       timeout_rate:countRate(row.timeouts,row.plays),abandonment_rate:countRate(row.abandoned,row.plays),
       selection_frequency:countRate(row.selected,selected),repetition_rate:countRate(row.repeated,row.sequence_samples),
@@ -258,6 +264,50 @@ export class AnalyticsService {
         ...(row.sequence_samples>=100 && row.repeated/row.sequence_samples>=0.30
           ? [{action:'REVIEW_CASUAL_SELECTION_WEIGHTS',based_on:{samples:row.sequence_samples,repeated:row.repeated}}] : []),
       ],
-    })),difficulty};
+    })),difficulty,diversity};
+  }
+
+  /** OS-46 Game Diversity Analytics: what the rotation did on real devices. Every rate is null until it has samples. */
+  private async diversity(tx: Prisma.TransactionClient,from:Date,to:Date,where:Prisma.Sql) {
+    type Totals = {selections:number;players:number;sessions:number;unique_games:number;repeated_10:number;repeated_mechanic:number;
+      family_streaks:number;fingerprints:number;repeated_fingerprints:number;reporting:number;rejected:number;
+      unique_games_per_session:number|null};
+    const picks = Prisma.sql`
+      WITH catalog(game,family,mechanic) AS (VALUES ${catalogRows}), picks AS (
+        SELECT e."playerId",e."sessionId",e.game,c.family,c.mechanic,e.fingerprint,e.relaxed,e.rejected,
+          lag(c.mechanic) OVER w previous_mechanic,lag(c.family) OVER w family_1,lag(c.family,2) OVER w family_2,
+          array_agg(e.game::text) OVER (w ROWS BETWEEN 10 PRECEDING AND 1 PRECEDING) recent,
+          CASE WHEN e.fingerprint IS NULL THEN NULL ELSE row_number() OVER
+            (PARTITION BY e."playerId",e."sessionId",e.game,e.fingerprint ORDER BY e."occurredAt",e.id) END question_shown
+        FROM "AnalyticsEvent" e JOIN "Player" p ON p.id=e."playerId" JOIN catalog c ON c.game=e.game
+        WHERE e.type='minigame_selected' AND e.mode IN (${Prisma.join(ROTATED)})
+          AND e."occurredAt">=${utc(from)} AND e."occurredAt"<${utc(to)} ${where}
+        WINDOW w AS (PARTITION BY e."playerId" ORDER BY e."occurredAt",e.id))`;
+    const [totals] = await tx.$queryRaw<Totals[]>`${picks}
+      SELECT count(*)::int selections,count(DISTINCT "playerId")::int players,count(DISTINCT ("playerId","sessionId"))::int sessions,
+        count(DISTINCT game)::int unique_games,count(*) FILTER (WHERE game=ANY(recent))::int repeated_10,
+        count(*) FILTER (WHERE mechanic=previous_mechanic)::int repeated_mechanic,
+        count(*) FILTER (WHERE family=family_1 AND family=family_2)::int family_streaks,
+        count(fingerprint)::int fingerprints,count(*) FILTER (WHERE question_shown>1)::int repeated_fingerprints,
+        count(rejected)::int reporting,coalesce(sum(rejected),0)::int rejected,
+        (SELECT avg(games)::float FROM (SELECT count(DISTINCT game) games FROM picks GROUP BY "playerId","sessionId") s) unique_games_per_session
+      FROM picks`;
+    const categories = await tx.$queryRaw<Array<{family:string;selections:number;games:number}>>`${picks}
+      SELECT family,count(*)::int selections,count(DISTINCT game)::int games FROM picks GROUP BY family ORDER BY selections DESC,family`;
+    const relaxed = await tx.$queryRaw<Array<{reason:string;selections:number}>>`${picks}
+      SELECT relaxed reason,count(*)::int selections FROM picks WHERE relaxed IS NOT NULL GROUP BY relaxed ORDER BY selections DESC,relaxed`;
+    const [outcomes] = await tx.$queryRaw<Array<{plays:number;abandoned:number;average_reaction_ms:number|null}>>`
+      SELECT count(*)::int plays,count(*) FILTER (WHERE e.outcome='abandoned')::int abandoned,avg(e."reactionMs")::float average_reaction_ms
+      FROM "AnalyticsEvent" e JOIN "Player" p ON p.id=e."playerId"
+      WHERE e.type='minigame_outcome' AND e.mode IN (${Prisma.join(ROTATED)})
+        AND e."occurredAt">=${utc(from)} AND e."occurredAt"<${utc(to)} ${where}`;
+    const t = totals!, o = outcomes!;
+    return {source:collected,status:t.selections ? 'measured' : 'unavailable',catalog_games:Object.keys(MINIGAME_CATALOG).length,
+      ...t,...o,repetition_rate:countRate(t.repeated_10,t.selections),mechanic_repetition_rate:countRate(t.repeated_mechanic,t.selections),
+      category_streak_rate:countRate(t.family_streaks,t.selections),
+      challenge_variation_rate:countRate(t.fingerprints-t.repeated_fingerprints,t.fingerprints),
+      failed_generation_rate:countRate(t.rejected,t.rejected+t.reporting),completion_rate:countRate(o.plays-o.abandoned,o.plays),
+      categories:categories.map(row=>({...row,share:countRate(row.selections,t.selections)})),
+      relaxed:relaxed.map(row=>({...row,share:countRate(row.selections,t.reporting)}))};
   }
 }

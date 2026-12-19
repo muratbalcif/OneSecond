@@ -71,6 +71,8 @@ func _run() -> void:
 		await preload("res://tests/os37_ai_battle.gd").new().run(self, check, directory)
 	elif arguments[0] == "os45_library":
 		await preload("res://tests/os45_library.gd").new().run(self, check, directory)
+	elif arguments[0] in ["os46_games", "os46_rotation"]:
+		await load("res://tests/%s.gd" % arguments[0]).new().run(self, check, directory)
 	elif arguments[0] == "os45_games":
 		await preload("res://tests/os45_games.gd").new().run(self, check, directory)
 	elif arguments[0] == "os45":

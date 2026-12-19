@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="GameRules" load_steps=97 format=3]
+[gd_resource type="Resource" script_class="GameRules" load_steps=127 format=3]
 
 [ext_resource type="Script" path="res://core/game_rules.gd" id="1"]
 [ext_resource type="Script" path="res://core/mini_game_registry.gd" id="2"]
@@ -40,17 +40,28 @@
 [ext_resource type="PackedScene" path="res://minigames/advanced_choice.tscn" id="34"]
 [ext_resource type="PackedScene" path="res://minigames/memory_sequence.tscn" id="35"]
 [ext_resource type="PackedScene" path="res://minigames/advanced_motion.tscn" id="36"]
+[ext_resource type="PackedScene" path="res://minigames/attention_choice.tscn" id="37"]
+[ext_resource type="PackedScene" path="res://minigames/coordination_round.tscn" id="38"]
+[ext_resource type="PackedScene" path="res://minigames/multi_select.tscn" id="39"]
+[ext_resource type="PackedScene" path="res://minigames/reasoning_choice.tscn" id="40"]
+[ext_resource type="PackedScene" path="res://minigames/word_choice.tscn" id="41"]
 
 [sub_resource type="Resource" id="Tap"]
 script = ExtResource("3")
 id = &"tap_target"
 category = &"reaction"
+family = &"reflex"
+mechanic = &"single_tap"
+recommended_for = Array[StringName]([&"kids"])
 scene = ExtResource("5")
 
 [sub_resource type="Resource" id="Color"]
 script = ExtResource("3")
 id = &"color_choice"
 category = &"color"
+family = &"attention"
+mechanic = &"pick_attribute"
+recommended_for = Array[StringName]([&"kids", &"seniors"])
 minimum_difficulty = 1
 scene = ExtResource("6")
 
@@ -58,12 +69,18 @@ scene = ExtResource("6")
 script = ExtResource("3")
 id = &"largest_shape"
 category = &"shape"
+family = &"attention"
+mechanic = &"compare_size"
+recommended_for = Array[StringName]([&"kids", &"seniors"])
 scene = ExtResource("6")
 
 [sub_resource type="Resource" id="Odd"]
 script = ExtResource("3")
 id = &"odd_shape"
 category = &"shape"
+family = &"attention"
+mechanic = &"odd_one_out"
+recommended_for = Array[StringName]([&"kids", &"seniors"])
 minimum_difficulty = 1
 scene = ExtResource("6")
 
@@ -71,12 +88,18 @@ scene = ExtResource("6")
 script = ExtResource("3")
 id = &"smallest_shape"
 category = &"shape"
+family = &"attention"
+mechanic = &"compare_size"
+recommended_for = Array[StringName]([&"kids", &"seniors"])
 scene = ExtResource("6")
 
 [sub_resource type="Resource" id="Swipe"]
 script = ExtResource("3")
 id = &"swipe_direction"
 category = &"direction"
+family = &"reflex"
+mechanic = &"swipe_shown"
+recommended_for = Array[StringName]([&"kids"])
 input_type = 1
 scene = ExtResource("7")
 
@@ -84,6 +107,9 @@ scene = ExtResource("7")
 script = ExtResource("3")
 id = &"reverse_swipe"
 category = &"direction"
+family = &"reflex"
+mechanic = &"swipe_opposite"
+recommended_for = Array[StringName]([&"teens"])
 minimum_difficulty = 4
 input_type = 1
 scene = ExtResource("7")
@@ -92,6 +118,9 @@ scene = ExtResource("7")
 script = ExtResource("3")
 id = &"moving_target"
 category = &"reflex"
+family = &"reflex"
+mechanic = &"catch_moving"
+recommended_for = Array[StringName]([&"teens"])
 minimum_difficulty = 3
 scene = ExtResource("8")
 
@@ -99,6 +128,9 @@ scene = ExtResource("8")
 script = ExtResource("3")
 id = &"perfect_timing"
 category = &"reflex"
+family = &"reflex"
+mechanic = &"stop_in_zone"
+recommended_for = Array[StringName]([&"teens"])
 minimum_difficulty = 3
 scene = ExtResource("9")
 
@@ -106,6 +138,9 @@ scene = ExtResource("9")
 script = ExtResource("3")
 id = &"missing_number"
 category = &"logic"
+family = &"math"
+mechanic = &"number_sequence"
+recommended_for = Array[StringName]([&"seniors"])
 minimum_difficulty = 3
 scene = ExtResource("10")
 
@@ -113,6 +148,9 @@ scene = ExtResource("10")
 script = ExtResource("3")
 id = &"color_memory"
 category = &"memory"
+family = &"memory"
+mechanic = &"recall_one"
+recommended_for = Array[StringName]([&"seniors"])
 minimum_difficulty = 3
 minimum_preview_ms = 1100
 scene = ExtResource("11")
@@ -121,6 +159,9 @@ scene = ExtResource("11")
 script = ExtResource("3")
 id = &"number_memory"
 category = &"memory"
+family = &"memory"
+mechanic = &"recall_one"
+recommended_for = Array[StringName]([&"seniors"])
 minimum_difficulty = 3
 minimum_preview_ms = 1100
 scene = ExtResource("11")
@@ -129,18 +170,26 @@ scene = ExtResource("11")
 script = ExtResource("3")
 id = &"dont_tap"
 category = &"attention"
+family = &"reflex"
+mechanic = &"hold_back"
 scene = ExtResource("12")
 
 [sub_resource type="Resource" id="DoubleTap"]
 script = ExtResource("3")
 id = &"double_tap"
 category = &"reflex"
+family = &"reflex"
+mechanic = &"repeat_tap"
+recommended_for = Array[StringName]([&"kids"])
 scene = ExtResource("13")
 
 [sub_resource type="Resource" id="Conflict"]
 script = ExtResource("3")
 id = &"color_conflict"
 category = &"attention"
+family = &"attention"
+mechanic = &"word_color_conflict"
+recommended_for = Array[StringName]([&"adults"])
 minimum_difficulty = 4
 scene = ExtResource("14")
 
@@ -148,6 +197,9 @@ scene = ExtResource("14")
 script = ExtResource("3")
 id = &"quick_math"
 category = &"logic"
+family = &"math"
+mechanic = &"calculate"
+recommended_for = Array[StringName]([&"adults"])
 minimum_difficulty = 3
 scene = ExtResource("15")
 
@@ -155,6 +207,9 @@ scene = ExtResource("15")
 script = ExtResource("3")
 id = &"count_objects"
 category = &"attention"
+family = &"math"
+mechanic = &"count_objects"
+recommended_for = Array[StringName]([&"kids", &"seniors"])
 minimum_difficulty = 2
 scene = ExtResource("15")
 
@@ -162,6 +217,9 @@ scene = ExtResource("15")
 script = ExtResource("3")
 id = &"find_pair"
 category = &"memory"
+family = &"memory"
+mechanic = &"find_same"
+recommended_for = Array[StringName]([&"kids", &"seniors"])
 minimum_difficulty = 3
 scene = ExtResource("16")
 
@@ -169,6 +227,9 @@ scene = ExtResource("16")
 script = ExtResource("3")
 id = &"arrow_hunt"
 category = &"attention"
+family = &"attention"
+mechanic = &"odd_one_out"
+recommended_for = Array[StringName]([&"teens"])
 minimum_difficulty = 3
 scene = ExtResource("17")
 
@@ -176,6 +237,8 @@ scene = ExtResource("17")
 script = ExtResource("3")
 id = &"escape_gap"
 category = &"reflex"
+family = &"reflex"
+mechanic = &"avoid_obstacle"
 minimum_difficulty = 3
 scene = ExtResource("18")
 
@@ -183,6 +246,9 @@ scene = ExtResource("18")
 script = ExtResource("3")
 id = &"hold_release"
 category = &"reflex"
+family = &"reflex"
+mechanic = &"hold_and_release"
+recommended_for = Array[StringName]([&"teens"])
 minimum_difficulty = 3
 input_type = 4
 scene = ExtResource("19")
@@ -191,6 +257,9 @@ scene = ExtResource("19")
 script = ExtResource("3")
 id = &"drag_to_target"
 category = &"direction"
+family = &"coordination"
+mechanic = &"drag_to_place"
+recommended_for = Array[StringName]([&"kids"])
 minimum_difficulty = 2
 input_type = 2
 scene = ExtResource("20")
@@ -199,6 +268,9 @@ scene = ExtResource("20")
 script = ExtResource("3")
 id = &"dodge_obstacle"
 category = &"reflex"
+family = &"reflex"
+mechanic = &"avoid_obstacle"
+recommended_for = Array[StringName]([&"teens"])
 minimum_difficulty = 3
 input_type = 1
 scene = ExtResource("21")
@@ -207,6 +279,8 @@ scene = ExtResource("21")
 script = ExtResource("3")
 id = &"multi_touch"
 category = &"reflex"
+family = &"coordination"
+mechanic = &"two_finger_touch"
 minimum_difficulty = 3
 input_type = 3
 scene = ExtResource("22")
@@ -215,6 +289,9 @@ scene = ExtResource("22")
 script = ExtResource("3")
 id = &"sequence_tap"
 category = &"memory"
+family = &"coordination"
+mechanic = &"ordered_tap"
+recommended_for = Array[StringName]([&"kids"])
 minimum_difficulty = 3
 scene = ExtResource("23")
 
@@ -222,6 +299,9 @@ scene = ExtResource("23")
 script = ExtResource("3")
 id = &"mirror_match"
 category = &"logic"
+family = &"spatial"
+mechanic = &"mental_rotation"
+recommended_for = Array[StringName]([&"adults"])
 minimum_difficulty = 3
 scene = ExtResource("24")
 
@@ -229,6 +309,9 @@ scene = ExtResource("24")
 script = ExtResource("3")
 id = &"missing_piece"
 category = &"logic"
+family = &"spatial"
+mechanic = &"complete_shape"
+recommended_for = Array[StringName]([&"adults"])
 minimum_difficulty = 3
 scene = ExtResource("25")
 
@@ -236,6 +319,9 @@ scene = ExtResource("25")
 script = ExtResource("3")
 id = &"gravity_switch"
 category = &"direction"
+family = &"coordination"
+mechanic = &"steer_object"
+recommended_for = Array[StringName]([&"teens"])
 minimum_difficulty = 4
 scene = ExtResource("26")
 
@@ -243,6 +329,8 @@ scene = ExtResource("26")
 script = ExtResource("3")
 id = &"flash_target"
 category = &"attention"
+family = &"reflex"
+mechanic = &"wait_for_signal"
 minimum_difficulty = 2
 scene = ExtResource("27")
 
@@ -250,6 +338,9 @@ scene = ExtResource("27")
 script = ExtResource("3")
 id = &"rule_switch"
 category = &"attention"
+family = &"logic"
+mechanic = &"switch_rule"
+recommended_for = Array[StringName]([&"teens", &"adults"])
 minimum_difficulty = 5
 scene = ExtResource("28")
 
@@ -257,6 +348,9 @@ scene = ExtResource("28")
 script = ExtResource("3")
 id = &"biggest_number"
 category = &"logic"
+family = &"math"
+mechanic = &"compare_numbers"
+recommended_for = Array[StringName]([&"seniors"])
 minimum_difficulty = 2
 scene = ExtResource("29")
 
@@ -264,6 +358,9 @@ scene = ExtResource("29")
 script = ExtResource("3")
 id = &"even_odd"
 category = &"logic"
+family = &"math"
+mechanic = &"parity"
+recommended_for = Array[StringName]([&"seniors"])
 minimum_difficulty = 2
 scene = ExtResource("29")
 
@@ -271,6 +368,8 @@ scene = ExtResource("29")
 script = ExtResource("3")
 id = &"true_false"
 category = &"logic"
+family = &"math"
+mechanic = &"judge_statement"
 minimum_difficulty = 3
 scene = ExtResource("29")
 
@@ -278,6 +377,9 @@ scene = ExtResource("29")
 script = ExtResource("3")
 id = &"shadow_match"
 category = &"shape"
+family = &"attention"
+mechanic = &"match_outline"
+recommended_for = Array[StringName]([&"kids", &"seniors"])
 minimum_difficulty = 2
 scene = ExtResource("29")
 
@@ -285,6 +387,8 @@ scene = ExtResource("29")
 script = ExtResource("3")
 id = &"which_changed"
 category = &"memory"
+family = &"memory"
+mechanic = &"detect_change"
 minimum_difficulty = 3
 minimum_preview_ms = 1100
 scene = ExtResource("29")
@@ -293,6 +397,8 @@ scene = ExtResource("29")
 script = ExtResource("3")
 id = &"count_flashes"
 category = &"memory"
+family = &"memory"
+mechanic = &"count_events"
 minimum_difficulty = 3
 minimum_preview_ms = 1300
 scene = ExtResource("29")
@@ -301,6 +407,9 @@ scene = ExtResource("29")
 script = ExtResource("3")
 id = &"follow_the_eyes"
 category = &"direction"
+family = &"spatial"
+mechanic = &"read_direction"
+recommended_for = Array[StringName]([&"kids"])
 minimum_difficulty = 2
 input_type = 1
 scene = ExtResource("30")
@@ -309,6 +418,8 @@ scene = ExtResource("30")
 script = ExtResource("3")
 id = &"sort_left_right"
 category = &"attention"
+family = &"attention"
+mechanic = &"sort_by_swipe"
 minimum_difficulty = 3
 input_type = 1
 scene = ExtResource("30")
@@ -317,6 +428,8 @@ scene = ExtResource("30")
 script = ExtResource("3")
 id = &"opposite_color_side"
 category = &"color"
+family = &"attention"
+mechanic = &"sort_by_swipe"
 minimum_difficulty = 3
 input_type = 1
 scene = ExtResource("30")
@@ -325,6 +438,8 @@ scene = ExtResource("30")
 script = ExtResource("3")
 id = &"stop_the_bar"
 category = &"reflex"
+family = &"reflex"
+mechanic = &"stop_in_zone"
 minimum_difficulty = 3
 scene = ExtResource("31")
 
@@ -332,6 +447,9 @@ scene = ExtResource("31")
 script = ExtResource("3")
 id = &"catch_falling"
 category = &"reflex"
+family = &"reflex"
+mechanic = &"catch_moving"
+recommended_for = Array[StringName]([&"kids"])
 minimum_difficulty = 2
 scene = ExtResource("32")
 
@@ -339,6 +457,8 @@ scene = ExtResource("32")
 script = ExtResource("3")
 id = &"word_color_match"
 category = &"attention"
+family = &"attention"
+mechanic = &"word_color_conflict"
 minimum_difficulty = 3
 scene = ExtResource("33")
 
@@ -346,6 +466,9 @@ scene = ExtResource("33")
 script = ExtResource("3")
 id = &"math_chain"
 category = &"logic"
+family = &"math"
+mechanic = &"calculate"
+recommended_for = Array[StringName]([&"adults"])
 minimum_difficulty = 4
 minimum_duration_ms = 3000
 recommended_duration_ms = 3000
@@ -356,6 +479,9 @@ scene = ExtResource("34")
 script = ExtResource("3")
 id = &"symbol_decoder"
 category = &"logic"
+family = &"logic"
+mechanic = &"decode_symbols"
+recommended_for = Array[StringName]([&"adults"])
 minimum_difficulty = 4
 minimum_duration_ms = 3000
 recommended_duration_ms = 3000
@@ -366,6 +492,9 @@ scene = ExtResource("34")
 script = ExtResource("3")
 id = &"missing_pattern"
 category = &"shape"
+family = &"logic"
+mechanic = &"continue_pattern"
+recommended_for = Array[StringName]([&"seniors"])
 minimum_difficulty = 3
 minimum_duration_ms = 2000
 recommended_duration_ms = 3000
@@ -376,6 +505,9 @@ scene = ExtResource("34")
 script = ExtResource("3")
 id = &"double_rule"
 category = &"attention"
+family = &"logic"
+mechanic = &"match_conditions"
+recommended_for = Array[StringName]([&"adults"])
 minimum_difficulty = 3
 minimum_duration_ms = 2000
 recommended_duration_ms = 3000
@@ -386,6 +518,9 @@ scene = ExtResource("34")
 script = ExtResource("3")
 id = &"logic_grid"
 category = &"logic"
+family = &"logic"
+mechanic = &"match_conditions"
+recommended_for = Array[StringName]([&"adults"])
 minimum_difficulty = 5
 minimum_duration_ms = 3000
 recommended_duration_ms = 3000
@@ -396,6 +531,8 @@ scene = ExtResource("34")
 script = ExtResource("3")
 id = &"visual_trap"
 category = &"attention"
+family = &"attention"
+mechanic = &"compare_size"
 minimum_difficulty = 3
 minimum_duration_ms = 1000
 recommended_duration_ms = 3000
@@ -406,6 +543,9 @@ scene = ExtResource("34")
 script = ExtResource("3")
 id = &"memory_grid"
 category = &"memory"
+family = &"memory"
+mechanic = &"recall_cells"
+recommended_for = Array[StringName]([&"seniors"])
 minimum_difficulty = 3
 minimum_preview_ms = 1300
 minimum_duration_ms = 2000
@@ -417,6 +557,9 @@ scene = ExtResource("35")
 script = ExtResource("3")
 id = &"path_memory"
 category = &"memory"
+family = &"memory"
+mechanic = &"recall_order"
+recommended_for = Array[StringName]([&"teens"])
 minimum_difficulty = 4
 minimum_preview_ms = 1800
 minimum_duration_ms = 3000
@@ -428,6 +571,9 @@ scene = ExtResource("35")
 script = ExtResource("3")
 id = &"reverse_memory"
 category = &"memory"
+family = &"memory"
+mechanic = &"recall_order"
+recommended_for = Array[StringName]([&"adults"])
 minimum_difficulty = 4
 minimum_preview_ms = 1800
 minimum_duration_ms = 3000
@@ -439,6 +585,8 @@ scene = ExtResource("35")
 script = ExtResource("3")
 id = &"number_hunt"
 category = &"attention"
+family = &"attention"
+mechanic = &"ordered_tap"
 minimum_difficulty = 3
 minimum_duration_ms = 3000
 recommended_duration_ms = 3000
@@ -449,6 +597,8 @@ scene = ExtResource("35")
 script = ExtResource("3")
 id = &"color_conflict_pro"
 category = &"attention"
+family = &"attention"
+mechanic = &"word_color_conflict"
 minimum_difficulty = 4
 minimum_duration_ms = 2000
 recommended_duration_ms = 3000
@@ -460,6 +610,9 @@ scene = ExtResource("34")
 script = ExtResource("3")
 id = &"rotating_shapes"
 category = &"shape"
+family = &"spatial"
+mechanic = &"mental_rotation"
+recommended_for = Array[StringName]([&"adults"])
 minimum_difficulty = 4
 minimum_duration_ms = 2000
 recommended_duration_ms = 3000
@@ -470,6 +623,9 @@ scene = ExtResource("34")
 script = ExtResource("3")
 id = &"fake_target"
 category = &"attention"
+family = &"attention"
+mechanic = &"moving_decoy"
+recommended_for = Array[StringName]([&"teens"])
 minimum_difficulty = 4
 minimum_duration_ms = 1000
 recommended_duration_ms = 3000
@@ -480,6 +636,9 @@ scene = ExtResource("36")
 script = ExtResource("3")
 id = &"target_sequence"
 category = &"reflex"
+family = &"coordination"
+mechanic = &"ordered_tap"
+recommended_for = Array[StringName]([&"teens"])
 minimum_difficulty = 5
 minimum_duration_ms = 2000
 recommended_duration_ms = 3000
@@ -490,6 +649,9 @@ scene = ExtResource("36")
 script = ExtResource("3")
 id = &"dual_focus"
 category = &"attention"
+family = &"coordination"
+mechanic = &"watch_two"
+recommended_for = Array[StringName]([&"adults"])
 minimum_difficulty = 5
 minimum_duration_ms = 3000
 recommended_duration_ms = 3000
@@ -500,15 +662,370 @@ scene = ExtResource("36")
 script = ExtResource("3")
 id = &"precision_stop"
 category = &"reflex"
+family = &"reflex"
+mechanic = &"stop_in_zone"
+recommended_for = Array[StringName]([&"teens"])
 minimum_difficulty = 5
 minimum_duration_ms = 2000
 recommended_duration_ms = 3000
 interaction_steps = 1
 scene = ExtResource("36")
 
+[sub_resource type="Resource" id="O46MoreDots"]
+script = ExtResource("3")
+id = &"more_dots"
+category = &"attention"
+family = &"attention"
+mechanic = &"compare_quantity"
+recommended_for = Array[StringName]([&"kids", &"seniors"])
+minimum_difficulty = 1
+minimum_duration_ms = 1000
+recommended_duration_ms = 3000
+interaction_steps = 1
+scene = ExtResource("37")
+
+[sub_resource type="Resource" id="O46SpotDifference"]
+script = ExtResource("3")
+id = &"spot_difference"
+category = &"attention"
+family = &"attention"
+mechanic = &"compare_scenes"
+recommended_for = Array[StringName]([&"kids", &"adults", &"seniors"])
+minimum_difficulty = 1
+minimum_duration_ms = 1000
+hard_minimum_duration_ms = 2000
+recommended_duration_ms = 3000
+interaction_steps = 1
+scene = ExtResource("37")
+
+[sub_resource type="Resource" id="O46HiddenObjects"]
+script = ExtResource("3")
+id = &"hidden_objects"
+category = &"attention"
+family = &"attention"
+mechanic = &"multi_search"
+recommended_for = Array[StringName]([&"kids", &"seniors"])
+minimum_difficulty = 2
+minimum_duration_ms = 2000
+hard_minimum_duration_ms = 3000
+recommended_duration_ms = 3000
+interaction_steps = 5
+scene = ExtResource("39")
+
+[sub_resource type="Resource" id="O46TangledLines"]
+script = ExtResource("3")
+id = &"tangled_lines"
+category = &"attention"
+family = &"attention"
+mechanic = &"trace_line"
+recommended_for = Array[StringName]([&"kids", &"adults"])
+minimum_difficulty = 2
+minimum_duration_ms = 1000
+hard_minimum_duration_ms = 2000
+recommended_duration_ms = 3000
+interaction_steps = 1
+scene = ExtResource("37")
+
+[sub_resource type="Resource" id="O46MultiTracker"]
+script = ExtResource("3")
+id = &"multi_tracker"
+category = &"attention"
+family = &"attention"
+mechanic = &"track_objects"
+recommended_for = Array[StringName]([&"teens", &"adults"])
+minimum_difficulty = 4
+minimum_preview_ms = 1200
+minimum_duration_ms = 3000
+recommended_duration_ms = 3000
+interaction_steps = 2
+scene = ExtResource("38")
+
+[sub_resource type="Resource" id="O46PopAll"]
+script = ExtResource("3")
+id = &"pop_all"
+category = &"reflex"
+family = &"reflex"
+mechanic = &"clear_targets"
+recommended_for = Array[StringName]([&"kids", &"teens"])
+minimum_difficulty = 1
+minimum_duration_ms = 1000
+hard_minimum_duration_ms = 2000
+recommended_duration_ms = 3000
+interaction_steps = 5
+scene = ExtResource("39")
+
+[sub_resource type="Resource" id="O46AlternatingTargets"]
+script = ExtResource("3")
+id = &"alternating_targets"
+category = &"reflex"
+family = &"coordination"
+mechanic = &"alternate_tap"
+recommended_for = Array[StringName]([&"kids", &"teens"])
+minimum_difficulty = 1
+minimum_duration_ms = 1000
+hard_minimum_duration_ms = 3000
+recommended_duration_ms = 3000
+interaction_steps = 8
+scene = ExtResource("39")
+
+[sub_resource type="Resource" id="O46RhythmTap"]
+script = ExtResource("3")
+id = &"rhythm_tap"
+category = &"reflex"
+family = &"coordination"
+mechanic = &"keep_rhythm"
+recommended_for = Array[StringName]([&"teens", &"adults"])
+minimum_difficulty = 3
+minimum_duration_ms = 3000
+recommended_duration_ms = 3000
+interaction_steps = 6
+scene = ExtResource("38")
+
+[sub_resource type="Resource" id="O46SwipeCombo"]
+script = ExtResource("3")
+id = &"swipe_combo"
+category = &"direction"
+family = &"coordination"
+mechanic = &"swipe_chain"
+recommended_for = Array[StringName]([&"kids", &"teens"])
+minimum_difficulty = 1
+input_type = 1
+minimum_duration_ms = 2000
+hard_minimum_duration_ms = 3000
+recommended_duration_ms = 3000
+interaction_steps = 5
+scene = ExtResource("38")
+
+[sub_resource type="Resource" id="O46TracePath"]
+script = ExtResource("3")
+id = &"trace_path"
+category = &"direction"
+family = &"coordination"
+mechanic = &"trace_path"
+recommended_for = Array[StringName]([&"kids", &"adults", &"seniors"])
+minimum_difficulty = 1
+input_type = 2
+minimum_duration_ms = 2000
+hard_minimum_duration_ms = 3000
+recommended_duration_ms = 3000
+interaction_steps = 6
+scene = ExtResource("38")
+
+[sub_resource type="Resource" id="O46DiceTotal"]
+script = ExtResource("3")
+id = &"dice_total"
+category = &"logic"
+family = &"math"
+mechanic = &"add_visually"
+recommended_for = Array[StringName]([&"kids", &"seniors"])
+minimum_difficulty = 1
+minimum_duration_ms = 1000
+hard_minimum_duration_ms = 2000
+recommended_duration_ms = 3000
+interaction_steps = 1
+scene = ExtResource("40")
+
+[sub_resource type="Resource" id="O46ClosestNumber"]
+script = ExtResource("3")
+id = &"closest_number"
+category = &"logic"
+family = &"math"
+mechanic = &"estimate"
+recommended_for = Array[StringName]([&"teens", &"adults", &"seniors"])
+minimum_difficulty = 1
+minimum_duration_ms = 1000
+recommended_duration_ms = 3000
+interaction_steps = 1
+scene = ExtResource("40")
+
+[sub_resource type="Resource" id="O46MakeSum"]
+script = ExtResource("3")
+id = &"make_sum"
+category = &"logic"
+family = &"math"
+mechanic = &"find_pair_sum"
+recommended_for = Array[StringName]([&"teens", &"adults", &"seniors"])
+minimum_difficulty = 2
+minimum_duration_ms = 2000
+hard_minimum_duration_ms = 3000
+recommended_duration_ms = 3000
+interaction_steps = 2
+scene = ExtResource("39")
+
+[sub_resource type="Resource" id="O46BalanceScale"]
+script = ExtResource("3")
+id = &"balance_scale"
+category = &"logic"
+family = &"logic"
+mechanic = &"order_by_weight"
+recommended_for = Array[StringName]([&"teens", &"adults"])
+minimum_difficulty = 1
+minimum_duration_ms = 1000
+hard_minimum_duration_ms = 3000
+recommended_duration_ms = 3000
+interaction_steps = 1
+scene = ExtResource("40")
+
+[sub_resource type="Resource" id="O46GearTrain"]
+script = ExtResource("3")
+id = &"gear_train"
+category = &"logic"
+family = &"logic"
+mechanic = &"follow_chain"
+recommended_for = Array[StringName]([&"teens", &"adults"])
+minimum_difficulty = 2
+minimum_duration_ms = 1000
+hard_minimum_duration_ms = 2000
+recommended_duration_ms = 3000
+interaction_steps = 1
+scene = ExtResource("40")
+
+[sub_resource type="Resource" id="O46TurnCompass"]
+script = ExtResource("3")
+id = &"turn_compass"
+category = &"direction"
+family = &"spatial"
+mechanic = &"rotate_heading"
+recommended_for = Array[StringName]([&"teens", &"adults"])
+minimum_difficulty = 2
+minimum_duration_ms = 1000
+hard_minimum_duration_ms = 2000
+recommended_duration_ms = 3000
+interaction_steps = 1
+scene = ExtResource("40")
+
+[sub_resource type="Resource" id="O46MapRoute"]
+script = ExtResource("3")
+id = &"map_route"
+category = &"direction"
+family = &"spatial"
+mechanic = &"follow_route"
+recommended_for = Array[StringName]([&"kids", &"teens", &"adults"])
+minimum_difficulty = 1
+minimum_duration_ms = 1000
+hard_minimum_duration_ms = 3000
+recommended_duration_ms = 3000
+interaction_steps = 1
+scene = ExtResource("40")
+
+[sub_resource type="Resource" id="O46BlockCount"]
+script = ExtResource("3")
+id = &"block_count"
+category = &"shape"
+family = &"spatial"
+mechanic = &"count_volume"
+recommended_for = Array[StringName]([&"teens", &"adults"])
+minimum_difficulty = 2
+minimum_duration_ms = 1000
+hard_minimum_duration_ms = 2000
+recommended_duration_ms = 3000
+interaction_steps = 1
+scene = ExtResource("40")
+
+[sub_resource type="Resource" id="O46MissingObject"]
+script = ExtResource("3")
+id = &"missing_object"
+category = &"memory"
+family = &"memory"
+mechanic = &"recall_absent"
+recommended_for = Array[StringName]([&"kids", &"seniors"])
+minimum_difficulty = 1
+minimum_preview_ms = 1600
+minimum_duration_ms = 1000
+recommended_duration_ms = 3000
+interaction_steps = 1
+scene = ExtResource("37")
+
+[sub_resource type="Resource" id="O46LinkedMemory"]
+script = ExtResource("3")
+id = &"linked_memory"
+category = &"memory"
+family = &"memory"
+mechanic = &"recall_pairs"
+recommended_for = Array[StringName]([&"adults", &"seniors"])
+minimum_difficulty = 2
+minimum_preview_ms = 1700
+minimum_duration_ms = 1000
+recommended_duration_ms = 3000
+interaction_steps = 1
+scene = ExtResource("37")
+
+[sub_resource type="Resource" id="O46MissingLetter"]
+script = ExtResource("3")
+id = &"missing_letter"
+category = &"attention"
+family = &"language"
+mechanic = &"complete_word"
+recommended_for = Array[StringName]([&"kids", &"seniors"])
+minimum_difficulty = 1
+minimum_preview_ms = 1000
+minimum_duration_ms = 1000
+recommended_duration_ms = 3000
+interaction_steps = 1
+scene = ExtResource("41")
+
+[sub_resource type="Resource" id="O46RealWord"]
+script = ExtResource("3")
+id = &"real_word"
+category = &"attention"
+family = &"language"
+mechanic = &"recognize_word"
+recommended_for = Array[StringName]([&"teens", &"adults", &"seniors"])
+minimum_difficulty = 1
+minimum_preview_ms = 1000
+minimum_duration_ms = 1000
+recommended_duration_ms = 3000
+interaction_steps = 1
+scene = ExtResource("41")
+
+[sub_resource type="Resource" id="O46OddWord"]
+script = ExtResource("3")
+id = &"odd_word"
+category = &"logic"
+family = &"language"
+mechanic = &"group_words"
+recommended_for = Array[StringName]([&"teens", &"adults", &"seniors"])
+minimum_difficulty = 1
+minimum_preview_ms = 1200
+minimum_duration_ms = 1000
+hard_minimum_duration_ms = 2000
+recommended_duration_ms = 3000
+interaction_steps = 1
+scene = ExtResource("41")
+
+[sub_resource type="Resource" id="O46WordOpposites"]
+script = ExtResource("3")
+id = &"word_opposites"
+category = &"logic"
+family = &"language"
+mechanic = &"opposite_word"
+recommended_for = Array[StringName]([&"teens", &"adults", &"seniors"])
+minimum_difficulty = 2
+minimum_preview_ms = 1000
+minimum_duration_ms = 1000
+hard_minimum_duration_ms = 2000
+recommended_duration_ms = 3000
+interaction_steps = 1
+scene = ExtResource("41")
+
+[sub_resource type="Resource" id="O46WordScramble"]
+script = ExtResource("3")
+id = &"word_scramble"
+category = &"logic"
+family = &"language"
+mechanic = &"spell_word"
+recommended_for = Array[StringName]([&"teens", &"adults"])
+minimum_difficulty = 3
+minimum_preview_ms = 1000
+minimum_duration_ms = 4000
+hard_minimum_duration_ms = 5000
+recommended_duration_ms = 4000
+interaction_steps = 5
+scene = ExtResource("39")
+
 [sub_resource type="Resource" id="Registry"]
 script = ExtResource("2")
-definitions = Array[ExtResource("3")]([SubResource("Tap"), SubResource("Color"), SubResource("Largest"), SubResource("Odd"), SubResource("Smallest"), SubResource("Swipe"), SubResource("Reverse"), SubResource("Moving"), SubResource("Timing"), SubResource("Missing"), SubResource("ColorMemory"), SubResource("NumberMemory"), SubResource("DontTap"), SubResource("DoubleTap"), SubResource("Conflict"), SubResource("QuickMath"), SubResource("Count"), SubResource("Pair"), SubResource("Arrows"), SubResource("Escape"), SubResource("HoldRelease"), SubResource("DragToTarget"), SubResource("DodgeObstacle"), SubResource("MultiTouch"), SubResource("SequenceTap"), SubResource("MirrorMatch"), SubResource("MissingPiece"), SubResource("GravitySwitch"), SubResource("FlashTarget"), SubResource("RuleSwitch"), SubResource("BiggestNumber"), SubResource("EvenOdd"), SubResource("TrueFalse"), SubResource("ShadowMatch"), SubResource("WhichChanged"), SubResource("CountFlashes"), SubResource("FollowEyes"), SubResource("SortFood"), SubResource("ColorSide"), SubResource("StopBar"), SubResource("CatchFalling"), SubResource("WordMatch"), SubResource("MathChain"), SubResource("SymbolDecoder"), SubResource("MissingPattern"), SubResource("DoubleRule"), SubResource("LogicGrid"), SubResource("VisualTrap"), SubResource("MemoryGrid"), SubResource("PathMemory"), SubResource("ReverseMemory"), SubResource("NumberHunt"), SubResource("ColorConflictPro"), SubResource("RotatingShapes"), SubResource("FakeTarget"), SubResource("TargetSequence"), SubResource("DualFocus"), SubResource("PrecisionStop")])
+definitions = Array[ExtResource("3")]([SubResource("Tap"), SubResource("Color"), SubResource("Largest"), SubResource("Odd"), SubResource("Smallest"), SubResource("Swipe"), SubResource("Reverse"), SubResource("Moving"), SubResource("Timing"), SubResource("Missing"), SubResource("ColorMemory"), SubResource("NumberMemory"), SubResource("DontTap"), SubResource("DoubleTap"), SubResource("Conflict"), SubResource("QuickMath"), SubResource("Count"), SubResource("Pair"), SubResource("Arrows"), SubResource("Escape"), SubResource("HoldRelease"), SubResource("DragToTarget"), SubResource("DodgeObstacle"), SubResource("MultiTouch"), SubResource("SequenceTap"), SubResource("MirrorMatch"), SubResource("MissingPiece"), SubResource("GravitySwitch"), SubResource("FlashTarget"), SubResource("RuleSwitch"), SubResource("BiggestNumber"), SubResource("EvenOdd"), SubResource("TrueFalse"), SubResource("ShadowMatch"), SubResource("WhichChanged"), SubResource("CountFlashes"), SubResource("FollowEyes"), SubResource("SortFood"), SubResource("ColorSide"), SubResource("StopBar"), SubResource("CatchFalling"), SubResource("WordMatch"), SubResource("MathChain"), SubResource("SymbolDecoder"), SubResource("MissingPattern"), SubResource("DoubleRule"), SubResource("LogicGrid"), SubResource("VisualTrap"), SubResource("MemoryGrid"), SubResource("PathMemory"), SubResource("ReverseMemory"), SubResource("NumberHunt"), SubResource("ColorConflictPro"), SubResource("RotatingShapes"), SubResource("FakeTarget"), SubResource("TargetSequence"), SubResource("DualFocus"), SubResource("PrecisionStop"), SubResource("O46MoreDots"), SubResource("O46SpotDifference"), SubResource("O46HiddenObjects"), SubResource("O46TangledLines"), SubResource("O46MultiTracker"), SubResource("O46PopAll"), SubResource("O46AlternatingTargets"), SubResource("O46RhythmTap"), SubResource("O46SwipeCombo"), SubResource("O46TracePath"), SubResource("O46DiceTotal"), SubResource("O46ClosestNumber"), SubResource("O46MakeSum"), SubResource("O46BalanceScale"), SubResource("O46GearTrain"), SubResource("O46TurnCompass"), SubResource("O46MapRoute"), SubResource("O46BlockCount"), SubResource("O46MissingObject"), SubResource("O46LinkedMemory"), SubResource("O46MissingLetter"), SubResource("O46RealWord"), SubResource("O46OddWord"), SubResource("O46WordOpposites"), SubResource("O46WordScramble")])
 
 [sub_resource type="Resource" id="Difficulty"]
 script = ExtResource("4")

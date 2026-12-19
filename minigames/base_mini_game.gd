@@ -3,6 +3,8 @@ extends Control
 
 enum DeadlineOutcomePolicy { FAILURE, SUCCESS_IF_UNTOUCHED }
 
+const NOT_THE_QUESTION: Array[String] = ["reduced_motion", "context", "evidence", "cells", "observed_reaction_usec"]
+
 signal progressed
 signal completed(result: Dictionary)
 signal failed(reason: StringName)
@@ -28,6 +30,19 @@ func prepare() -> bool:
 
 func is_challenge_valid() -> bool:
 	return true
+
+
+## Identifies the generated question: every plain value the game's own scripts hold after prepare(). Layout, timing
+## and nodes are left out, so the same question on another screen size keeps its fingerprint.
+func fingerprint() -> int:
+	var parts: Array = [context.definition.id, context.modifier.kind if context.modifier != null else -1]
+	for property: Dictionary in get_property_list():
+		if property["usage"] & PROPERTY_USAGE_SCRIPT_VARIABLE and property["name"] not in NOT_THE_QUESTION \
+				and not String(property["name"]).begins_with("_shown"):
+			var value: Variant = get(property["name"])
+			if typeof(value) not in [TYPE_OBJECT, TYPE_CALLABLE, TYPE_RECT2, TYPE_NIL]:
+				parts.append(value)
+	return hash(var_to_str(parts)) & 0x7FFFFFFF
 
 
 ## Return the first actionable cue in active microseconds, or -1 for forced waiting.

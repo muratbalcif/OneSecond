@@ -1,13 +1,24 @@
 extends SafeScreen
 
-## OS45 Game Library: every registered, enabled mini-game as a compact card with search and category filters.
+## OS46 Game Library: every registered, enabled mini-game as a compact card with search, category, difficulty,
+## favourite and recently played filters. Long lists open one page at a time.
 ## A card opens a detail sheet (objective, example, difficulty, common mistake) with a tier picker and Practice.
 ## Counts are read from the registry; nothing is hardcoded.
 
 const T = preload("res://ui/design_system/arena_premium_theme.gd")
 const TIER_KEYS: Array[String] = ["MATCH_DIFFICULTY_EASY", "MATCH_DIFFICULTY_NORMAL", "MATCH_DIFFICULTY_HARD", "MATCH_DIFFICULTY_EXPERT"]
 
+const PAGE: int = 24
+const FAMILY_MARKS: Dictionary = {&"reflex": 0, &"memory": 6, &"attention": 3, &"logic": 7, &"math": 5, &"spatial": 1, &"language": 9, &"coordination": 4}
+const FAMILY_COLORS: Dictionary = {&"reflex": Color("#36DDE8"), &"memory": Color("#AE83FF"), &"attention": Color("#25E8B5"),
+	&"logic": Color("#6C9DFF"), &"math": Color("#FCD34D"), &"spatial": Color("#F28BD8"), &"language": Color("#FF9F6B"), &"coordination": Color("#8BE36B")}
+
 var registry: MiniGameRegistry
+var _shown: int = PAGE
+var _more: Button
+var _recent: Array[StringName] = []
+var _favorites: Array[StringName] = []
+var _recommended: Array[StringName] = []
 var filter: StringName = &"all"
 var query: String = ""
 var tier: int = 1
@@ -22,6 +33,9 @@ var _detail_game: MiniGameDefinition
 func _ready() -> void:
 	super()
 	registry = (load("res://data/game_rules.tres") as GameRules).registry
+	_recent = RotationHistory.new(SaveService.store.rotation_payload()).recent_games(PAGE)
+	_favorites = SaveService.store.favorite_games()
+	_recommended = PlayerExperience.recommended(registry, SaveService.store.experience())
 	GameModesKit.neon_background(self)
 	var page := MarginContainer.new()
 	page.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -40,14 +54,22 @@ func _ready() -> void:
 	search.custom_minimum_size.y = T.px(48)
 	search.text_changed.connect(func(text: String) -> void:
 		query = text
+		_shown = PAGE
 		_rebuild())
 	column.add_child(search)
-	var chips := HFlowContainer.new()
+	var strip := ScrollContainer.new()
+	strip.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	strip.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
+	strip.follow_focus = true
+	strip.custom_minimum_size.y = T.px(44)
+	var chips := HBoxContainer.new()
 	chips.name = "Filters"
-	chips.add_theme_constant_override("h_separation", T.px(6))
-	chips.add_theme_constant_override("v_separation", T.px(6))
+	chips.add_theme_constant_override("separation", T.px(6))
+	strip.add_child(chips)
 	var group := ButtonGroup.new()
 	for key: StringName in GameCatalog.FILTERS:
+		if key == &"recommended" and _recommended.is_empty():
+			continue # Shown once the player has picked a play experience in Settings.
 		var chip := Button.new()
 		chip.name = String(key)
 		chip.text = "LIBRARY_" + String(key).to_upper()
@@ -60,10 +82,11 @@ func _ready() -> void:
 		chip.add_theme_stylebox_override("hover", _style(T.GM_ELEVATED, T.GM_BORDER, 22))
 		chip.pressed.connect(func() -> void:
 			filter = key
+			_shown = PAGE
 			_rebuild())
 		_chips[key] = chip
 		chips.add_child(chip)
-	column.add_child(chips)
+	column.add_child(strip)
 	var scroll := ScrollContainer.new()
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -74,7 +97,20 @@ func _ready() -> void:
 	_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_grid.add_theme_constant_override("h_separation", T.px(10))
 	_grid.add_theme_constant_override("v_separation", T.px(10))
-	scroll.add_child(_grid)
+	var list := VBoxContainer.new()
+	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	list.add_theme_constant_override("separation", T.px(10))
+	scroll.add_child(list)
+	list.add_child(_grid)
+	_more = Button.new()
+	_more.name = "More"
+	_more.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	_more.custom_minimum_size.y = T.px(48)
+	_more.add_theme_stylebox_override("normal", _style(T.GM_SURFACE, T.GM_BORDER, 18))
+	_more.pressed.connect(func() -> void:
+		_shown += PAGE
+		_rebuild())
+	list.add_child(_more)
 	_empty = GameModesKit.text(self, "LIBRARY_EMPTY", "description", T.GM_TEXT_SECONDARY)
 	_empty.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	column.add_child(_empty)
@@ -105,27 +141,40 @@ func _header() -> HBoxContainer:
 
 func visible_games() -> Array[MiniGameDefinition]:
 	var games: Array[MiniGameDefinition] = []
+	var chosen: Dictionary = {&"recommended": _recommended, &"favorites": _favorites, &"recent": _recent}
 	for definition: MiniGameDefinition in registry.definitions:
-		if definition != null and definition.is_valid() and GameCatalog.matches(definition, filter, query):
+		if definition == null or not definition.is_valid():
+			continue
+		if filter in chosen:
+			if definition.enabled and definition.id in chosen[filter] and GameCatalog.matches_query(definition, query):
+				games.append(definition)
+		elif GameCatalog.matches(definition, filter, query):
 			games.append(definition)
+	if filter in [&"favorites", &"recent"]:
+		var order: Array = chosen[filter]
+		games.sort_custom(func(a: MiniGameDefinition, b: MiniGameDefinition) -> bool: return order.find(a.id) < order.find(b.id))
 	return games
 
 
 func _rebuild() -> void:
 	for child: Node in _grid.get_children():
+		_grid.remove_child(child)
 		child.queue_free()
 	var games: Array[MiniGameDefinition] = visible_games()
-	for definition: MiniGameDefinition in games:
+	for definition: MiniGameDefinition in games.slice(0, _shown):
 		_grid.add_child(_card(definition))
 	_count.text = tr("LIBRARY_COUNT") % games.size()
+	_more.visible = games.size() > _shown
+	_more.text = tr("LIBRARY_MORE") % mini(PAGE, games.size() - _shown)
 	_empty.visible = games.is_empty()
+	_empty.text = "LIBRARY_EMPTY_" + String(filter).to_upper() if filter in [&"favorites", &"recent"] and query.is_empty() else "LIBRARY_EMPTY"
 
 
 func _card(definition: MiniGameDefinition) -> Button:
 	var card := Button.new()
 	card.name = String(definition.id)
 	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	card.custom_minimum_size.y = T.px(92)
+	card.custom_minimum_size.y = T.px(76)
 	card.clip_text = true
 	card.accessibility_name = GameCatalog.title_key(definition.id)
 	card.add_theme_stylebox_override("normal", _style(T.GM_SURFACE, T.GM_BORDER, 18))
@@ -138,11 +187,29 @@ func _card(definition: MiniGameDefinition) -> Button:
 	card.add_child(body)
 	var name_label: Label = GameModesKit.text(self, GameCatalog.title_key(definition.id), "description", T.GM_TEXT, 0.7)
 	name_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	name_label.autowrap_mode = TextServer.AUTOWRAP_OFF # A wrapping label that also trims asks for no height.
 	name_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	body.add_child(name_label)
-	body.add_child(_meter(definition.minimum_difficulty))
+	var footer := HBoxContainer.new()
+	footer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	footer.add_theme_constant_override("separation", T.px(8))
+	footer.add_child(_family_icon(definition.family_id()))
+	var meter: HBoxContainer = _meter(definition.minimum_difficulty)
+	meter.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	footer.add_child(meter)
+	body.add_child(footer)
 	card.pressed.connect(open_detail.bind(definition))
 	return card
+
+
+func _family_icon(family: StringName) -> Control:
+	var icon := Control.new()
+	icon.name = "Family"
+	icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	icon.custom_minimum_size = Vector2.ONE * T.px(16)
+	icon.draw.connect(func() -> void:
+		ProceduralShapeRenderer.draw_mark(icon, FAMILY_MARKS[family], icon.size * 0.5, T.px(7), FAMILY_COLORS[family]))
+	return icon
 
 
 ## Unlock level shown as five bars: advanced games light more of them.
@@ -194,6 +261,19 @@ func open_detail(definition: MiniGameDefinition) -> void:
 	picture.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	picture.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	body.add_child(picture)
+	var facts: Array[String] = ["LIBRARY_" + String(definition.family_id()).to_upper()]
+	facts.append_array(GameCatalog.accessibility_notes(definition))
+	facts.assign(facts.map(func(key: String) -> String: return tr(key)))
+	@warning_ignore("integer_division")
+	var from: int = definition.minimum_duration_ms / 1000
+	@warning_ignore("integer_division")
+	var hard: int = definition.hard_minimum_duration_ms / 1000
+	facts.append(tr("LIBRARY_DURATION_HARD") % [from, hard] if hard > from else tr("LIBRARY_DURATION") % from)
+	var about: Label = GameModesKit.text(self, "  ·  ".join(facts), "secondary", T.GM_TEXT)
+	about.name = "About"
+	about.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	about.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	body.add_child(about)
 	for key: String in ["LIBRARY_TIERS", "LIBRARY_MISTAKE"]:
 		var line: Label = GameModesKit.text(self, key, "secondary", T.GM_TEXT_SECONDARY)
 		line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -224,6 +304,19 @@ func open_detail(definition: MiniGameDefinition) -> void:
 	practice.name = "Practice"
 	practice.pressed.connect(func() -> void: SceneRouter.practice(definition.id, tier))
 	body.add_child(practice)
+	var favorite := Button.new()
+	favorite.name = "Favorite"
+	favorite.custom_minimum_size.y = T.px(48)
+	favorite.text = "LIBRARY_FAVORITE_REMOVE" if definition.id in _favorites else "LIBRARY_FAVORITE_ADD"
+	favorite.add_theme_stylebox_override("normal", _style(T.GM_SURFACE, T.GM_BORDER, 14))
+	favorite.pressed.connect(func() -> void:
+		SaveService.store.set_favorite_game(definition.id, definition.id not in _favorites)
+		SaveService.persist()
+		_favorites = SaveService.store.favorite_games()
+		favorite.text = "LIBRARY_FAVORITE_REMOVE" if definition.id in _favorites else "LIBRARY_FAVORITE_ADD"
+		if filter == &"favorites":
+			_rebuild())
+	body.add_child(favorite)
 	var close := Button.new()
 	close.name = "Close"
 	close.text = "OS33_CLOSE"

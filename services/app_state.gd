@@ -12,6 +12,11 @@ const BACK_DEBOUNCE_MS: int = 250
 
 func _ready() -> void:
 	get_tree().quit_on_go_back = false
+	# First autoload: the debug phone bot has to leave the player's profile and server before they are opened.
+	if OS.is_debug_build() and ResourceLoader.exists("res://bot/phone_bot_plan.gd"):
+		var bot: Script = load("res://bot/phone_bot_plan.gd")
+		if bot.enabled():
+			bot.isolate()
 
 
 func _notification(what: int) -> void:

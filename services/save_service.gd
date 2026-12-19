@@ -32,6 +32,12 @@ func record_competitive_round(configuration: RunConfigurationSnapshot, score: in
 		_dirty = true
 
 
+## Kept in memory per round and written with the next profile save or when the app leaves the foreground.
+func remember_rotation(exposure: RotationHistory) -> void:
+	store.set_rotation_payload(exposure.export_data())
+	_dirty = true
+
+
 func _on_foreground_changed(active: bool) -> void:
 	if not active and _dirty:
 		_persist_if_needed.call_deferred()

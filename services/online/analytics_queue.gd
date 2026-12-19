@@ -15,6 +15,9 @@ const FIELDS: Dictionary = {
 	"matchmaking": ["mode", "stage"], "challenge": ["mode", "stage"], "season": ["stage"],
 	"economy": ["stage"], "purchase": ["stage"], "ad_reward": ["stage"], "notification": ["stage"],
 }
+## OS46 rotation telemetry, optional on minigame_selected.
+const ROTATION_FIELDS: Array[String] = ["fingerprint", "relaxed", "rejected"]
+const RELAXED: Array[String] = ["none", "small_pool", "family", "mechanic"]
 const STAGES: Dictionary = {
 	"onboarding": ["started", "tutorial_started", "tutorial_completed", "first_game_completed", "completed"],
 	"minigame_help": ["tutorial", "hint"], "matchmaking": ["queued", "matched", "ai_fallback", "cancelled", "expired"],
@@ -200,7 +203,7 @@ func _load() -> void:
 		if not event is Dictionary or not _valid_event(event, now) or seen.has(event["id"]):
 			continue
 		seen[event["id"]] = true
-		for field: String in ["difficulty", "duration_ms", "reaction_ms"]:
+		for field: String in ["difficulty", "duration_ms", "reaction_ms", "fingerprint", "rejected"]:
 			if event.has(field):
 				event[field] = int(event[field])
 		_events.append(event)
@@ -235,7 +238,8 @@ func _valid_fields(type: String, fields: Dictionary) -> bool:
 			return false
 	for key: Variant in fields:
 		if key not in required and not (key == "reaction_ms" and type == "minigame_outcome" and fields.get("outcome") == "success") \
-				and not (key == "config_version" and type == "game_start"):
+				and not (key == "config_version" and type == "game_start") \
+				and not (key in ROTATION_FIELDS and type == "minigame_selected"):
 			return false
 		var value: Variant = fields[key]
 		match key:
@@ -251,8 +255,12 @@ func _valid_fields(type: String, fields: Dictionary) -> bool:
 				if not _integer(value, 0, MAX_DURATION_MS): return false
 			"reaction_ms":
 				if not _integer(value, 1, 60000): return false
-			"config_version":
+			"config_version", "fingerprint":
 				if not _integer(value, 0, 2147483647): return false
+			"rejected":
+				if not _integer(value, 0, 99): return false
+			"relaxed":
+				if value not in RELAXED: return false
 			"stage":
 				if value not in STAGES.get(type, []): return false
 			"outcome":

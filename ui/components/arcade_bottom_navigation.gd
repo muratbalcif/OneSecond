@@ -9,6 +9,8 @@ const DESTINATIONS: Array[Dictionary] = [
 ]
 
 var active_destination: int = -1
+## Lets the screen finish its own work before the tab opens; receives the navigation as a Callable.
+var leave: Callable
 
 
 func _ready() -> void:
@@ -44,6 +46,13 @@ func _make_item(index: int) -> Button:
 
 
 func _navigate(destination: int) -> void:
+	if leave.is_valid():
+		leave.call(_open.bind(destination))
+	else:
+		_open(destination)
+
+
+func _open(destination: int) -> void:
 	match destination:
 		0: SceneRouter.menu()
 		1: SceneRouter.competition()

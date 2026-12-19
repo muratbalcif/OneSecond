@@ -7,6 +7,9 @@ export const MODES = ['classic','survival','extreme','zen','focus','marathon','p
 export const PLATFORMS = ['android','ios','desktop'] as const;
 export const LOCALES = ['en','tr'] as const;
 export const VERSION = /^\d{1,3}\.\d{1,3}\.\d{1,3}$/;
+/** OS-46: which rotation rule the client had to give up for a selection. */
+export const RELAXED = ['none','small_pool','family','mechanic'] as const;
+const ROTATION = ['fingerprint','relaxed','rejected'];
 const uuid = /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i;
 const events: Record<string, readonly string[]> = {
   session_start:['session_id'], session_end:['session_id','duration_ms'], activity:[],
@@ -52,7 +55,8 @@ export function validateBatch(value:unknown, now = new Date()) {
     const common = ['id','type','at','platform','locale','app_version',...required];
     const withReaction = type==='minigame_outcome' && entry.outcome==='success';
     // game_start may carry the minigames publication version the client applied to that run (OS-43 mini-game sync).
-    const optional = (key:string) => withReaction && key==='reaction_ms' || type==='game_start' && key==='config_version';
+    const optional = (key:string) => withReaction && key==='reaction_ms' || type==='game_start' && key==='config_version'
+      || type==='minigame_selected' && ROTATION.includes(key);
     if (Object.keys(entry).some(key=>!common.includes(key) && !optional(key))) return invalid();
     const occurredAt = utcDate(entry.at);
     if (occurredAt.valueOf()<now.valueOf()-30*DAY || occurredAt.valueOf()>now.valueOf()+5*60_000) return invalid();
@@ -67,6 +71,8 @@ export function validateBatch(value:unknown, now = new Date()) {
       difficulty:maybeNumber(entry.difficulty,1,10), reactionMs:maybeNumber(entry.reaction_ms,1,60000),
       durationMs:maybeNumber(entry.duration_ms,0,12*60*60_000),
       configVersion:maybeNumber(entry.config_version,0,2147483647),
+      fingerprint:maybeNumber(entry.fingerprint,0,2147483647), rejected:maybeNumber(entry.rejected,0,99),
+      relaxed:entry.relaxed===undefined ? undefined : member(entry.relaxed,RELAXED),
       outcome:entry.outcome===undefined ? undefined : member(entry.outcome,type==='game_end'
         ? ['completed','failed','abandoned'] : ['success','failed','timeout','abandoned']),
       stage:entry.stage===undefined ? undefined : member(entry.stage,stages[type] ?? []),

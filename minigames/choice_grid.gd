@@ -286,7 +286,13 @@ func layout_answer_buttons(top: float, count: int = 4) -> void:
 
 func draw_answer(text: String, cell: Rect2) -> void:
 	draw_card(cell)
-	draw_label(text, cell.get_center(), ArenaPremiumTheme.game_font("answer"))
+	draw_label(text, cell.get_center(), answer_font())
+
+
+## Answer text at the player's size, never taller than a short card allows.
+func answer_font() -> int:
+	var tallest: float = cells[0].size.y * 0.5 if not cells.is_empty() else INF
+	return roundi(minf(ArenaPremiumTheme.game_font("answer") * ArenaPremiumTheme.game_scale, tallest))
 
 
 func draw_color_choice(color_index: int, cell: Rect2) -> void:

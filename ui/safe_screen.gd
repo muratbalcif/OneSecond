@@ -36,6 +36,7 @@ func _ready() -> void:
 	_shell.add_child(content)
 	if _shows_bottom_navigation():
 		_navigation = ArcadeBottomNavigation.new()
+		_navigation.leave = leave_by_navigation
 		_navigation.active_destination = _active_destination()
 		_shell.add_child(_navigation)
 		# Once this screen has settled, load the other tabs' scenes on a worker thread.
@@ -149,6 +150,10 @@ func _unhandled_input(event: InputEvent) -> void:
 static func is_back_input(event: InputEvent) -> bool:
 	return event.is_action_pressed("ui_cancel") or (
 		event is InputEventJoypadButton and event.button_index == JOY_BUTTON_B and event.pressed)
+
+
+func leave_by_navigation(next: Callable) -> void:
+	next.call()
 
 
 func handle_back() -> void:

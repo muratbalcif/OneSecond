@@ -46,7 +46,7 @@ func run(_runner: Node, check: Callable, _directory: String) -> void:
 		var last_five: Array = history.slice(maxi(0, history.size() - 5)).map(func(item: MiniGameDefinition) -> StringName: return item.id)
 		if game.id in last_five:
 			repeats += 1
-		if history.size() >= 2 and history[-1].category == game.category and history[-2].category == game.category:
+		if history.size() >= 2 and history[-1].family_id() == game.family_id() and history[-2].family_id() == game.family_id():
 			category_runs += 1
 		history.append(game)
 	check.call(repeats == 0 and category_runs == 0, "2000 picks: no game repeats within five, no category three in a row (%d, %d)" % [repeats, category_runs])

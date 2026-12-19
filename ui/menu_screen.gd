@@ -21,6 +21,7 @@ var _stat_grid: GridContainer
 var _reward_row: HBoxContainer
 var _result_session: ResultSession
 var _reward_busy: bool = false
+var _leaving: bool = false
 var _rewarded_box: VBoxContainer
 var _home: HomeView
 var _home_scroll: ScrollContainer
@@ -436,8 +437,7 @@ func _build_game_over() -> void:
 	if first_presentation and run_configuration != null and (_result_session == null or _result_session.finalized):
 		get_tree().create_timer(1.2).timeout.connect(func() -> void:
 			if is_inside_tree():
-				MonetizationService.show_game_over_interstitial("daily" if run_configuration.daily_challenge != null \
-					else String(run_configuration.mode_id), not failure_reason.is_empty()))
+				_show_interstitial())
 	if first_presentation and record:
 		var celebration := FeedbackPlayer.new()
 		add_child(celebration)
@@ -519,14 +519,47 @@ func _on_double_ad() -> void:
 		_reward_busy = false
 
 
+func handle_back() -> void:
+	if page == Page.GAME_OVER:
+		_leave_to_menu()
+	else:
+		super()
+
+
+func leave_by_navigation(next: Callable) -> void:
+	if page == Page.GAME_OVER:
+		_leave_result(next)
+	else:
+		super(next)
+
+
 func _leave_to_modes() -> void:
-	ResultSessionService.finalize_if_needed(_result_session)
-	SceneRouter.modes()
+	_leave_result(SceneRouter.modes)
 
 
 func _leave_to_menu() -> void:
+	_leave_result(SceneRouter.menu)
+
+
+## The interstitial waits for this point while continue/double is on offer: the run only counts once it is final.
+func _leave_result(next: Callable) -> void:
+	if _leaving:
+		return
+	_leaving = true
 	ResultSessionService.finalize_if_needed(_result_session)
-	SceneRouter.menu()
+	_show_interstitial()
+	if MonetizationService.fullscreen != null and MonetizationService.fullscreen.is_active():
+		await MonetizationService.fullscreen.presentation_finished
+		if not is_inside_tree():
+			return
+	_leaving = false
+	next.call()
+
+
+func _show_interstitial() -> void:
+	if run_configuration != null:
+		MonetizationService.show_game_over_interstitial("daily" if run_configuration.daily_challenge != null \
+			else String(run_configuration.mode_id), not failure_reason.is_empty())
 
 
 
@@ -647,8 +680,7 @@ func _mode_stats(mode: StringName) -> Array[Array]:
 
 
 func _restart() -> void:
-	ResultSessionService.finalize_if_needed(_result_session)
-	SceneRouter.play(run_configuration)
+	_leave_result(SceneRouter.play.bind(run_configuration))
 
 
 

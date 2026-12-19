@@ -6111,12 +6111,6 @@ msgstr "Dikkat"
 msgid "LIBRARY_LOGIC"
 msgstr "Mantık"
 
-msgid "LIBRARY_PRECISION"
-msgstr "Hassasiyet"
-
-msgid "LIBRARY_CALCULATION"
-msgstr "Hesaplama"
-
 msgid "LIBRARY_HARD"
 msgstr "Zor"
 
@@ -6721,3 +6715,249 @@ msgstr "Arkadaşların seni kullanıcı adınla bulsun diye hesap oluştur."
 
 msgid "OS53_USERNAME_COPIED"
 msgstr "Kullanıcı adı kopyalandı"
+
+msgid "GAME_MORE_DOTS"
+msgstr "Hangisi Çok?"
+
+msgid "MORE_DOTS"
+msgstr "Daha çok nokta olan tarafı seç"
+
+msgid "GAME_SPOT_DIFFERENCE"
+msgstr "Farkı Bul"
+
+msgid "SPOT_DIFFERENCE"
+msgstr "İki resim arasındaki farkı bul"
+
+msgid "GAME_HIDDEN_OBJECTS"
+msgstr "Gizli Nesneler"
+
+msgid "HIDDEN_OBJECTS"
+msgstr "Bu nesnenin hepsini bul"
+
+msgid "GAME_TANGLED_LINES"
+msgstr "Karışık Çizgiler"
+
+msgid "TANGLED_LINES"
+msgstr "Sarı noktanın çizgisini sonuna kadar izle"
+
+msgid "GAME_MULTI_TRACKER"
+msgstr "Çoklu Takip"
+
+msgid "MULTI_TRACKER"
+msgstr "İşaretli diskleri izle, durunca dokun"
+
+msgid "GAME_POP_ALL"
+msgstr "Hepsini Patlat"
+
+msgid "POP_ALL"
+msgstr "Tüm balonları patlat, dikenlere dokunma"
+
+msgid "GAME_ALTERNATING_TARGETS"
+msgstr "Sağ Sol"
+
+msgid "ALTERNATING_TARGETS"
+msgstr "İki tarafa sırayla dokun"
+
+msgid "GAME_RHYTHM_TAP"
+msgstr "Ritmi Yakala"
+
+msgid "RHYTHM_TAP"
+msgstr "Top halkaya gelince dokun"
+
+msgid "GAME_SWIPE_COMBO"
+msgstr "Kaydırma Kombosu"
+
+msgid "SWIPE_COMBO"
+msgstr "Okların yönüne sırayla kaydır"
+
+msgid "GAME_TRACE_PATH"
+msgstr "Yolu Çiz"
+
+msgid "TRACE_PATH"
+msgstr "Yol boyunca halkaya kadar sürükle"
+
+msgid "GAME_DICE_TOTAL"
+msgstr "Zar Toplamı"
+
+msgid "DICE_TOTAL"
+msgstr "Zarların toplamını bul"
+
+msgid "GAME_CLOSEST_NUMBER"
+msgstr "En Yakın Sayı"
+
+msgid "CLOSEST_NUMBER"
+msgstr "%d sayısına en yakın olanı seç"
+
+msgid "CLOSEST_NUMBER_HELP"
+msgstr "En yakın sayıyı seç"
+
+msgid "GAME_MAKE_SUM"
+msgstr "Toplamı Bul"
+
+msgid "MAKE_SUM"
+msgstr "Toplamı %d olan iki sayıya dokun"
+
+msgid "MAKE_SUM_HELP"
+msgstr "Toplamı veren iki sayıya dokun"
+
+msgid "GAME_BALANCE_SCALE"
+msgstr "Terazi"
+
+msgid "GAME_GEAR_TRAIN"
+msgstr "Dişliler"
+
+msgid "GEAR_TRAIN"
+msgstr "Son dişli hangi yöne döner?"
+
+msgid "GAME_TURN_COMPASS"
+msgstr "Yön Bul"
+
+msgid "TURN_COMPASS"
+msgstr "Dönüşleri izle: hangi yöne bakıyorsun?"
+
+msgid "GAME_MAP_ROUTE"
+msgstr "Rota"
+
+msgid "MAP_ROUTE"
+msgstr "Sarı noktadan başla, okları izle"
+
+msgid "GAME_BLOCK_COUNT"
+msgstr "Küpleri Say"
+
+msgid "BLOCK_COUNT"
+msgstr "Gizli olanlarla birlikte küpleri say"
+
+msgid "GAME_MISSING_OBJECT"
+msgstr "Ne Eksik?"
+
+msgid "MISSING_OBJECT"
+msgstr "Şekilleri hatırla, eksik olanı bul"
+
+msgid "GAME_LINKED_MEMORY"
+msgstr "Eşli Hafıza"
+
+msgid "LINKED_MEMORY"
+msgstr "Her şeklin sayısını hatırla"
+
+msgid "GAME_MISSING_LETTER"
+msgstr "Eksik Harf"
+
+msgid "MISSING_LETTER"
+msgstr "Eksik harfi bul"
+
+msgid "GAME_REAL_WORD"
+msgstr "Doğru Kelime"
+
+msgid "REAL_WORD"
+msgstr "Doğru yazılmış kelimeyi seç"
+
+msgid "GAME_ODD_WORD"
+msgstr "Farklı Kelime"
+
+msgid "ODD_WORD"
+msgstr "Gruba uymayan kelimeyi seç"
+
+msgid "GAME_WORD_OPPOSITES"
+msgstr "Zıt Anlam"
+
+msgid "WORD_OPPOSITES"
+msgstr "Zıt anlamlı kelimeyi seç"
+
+msgid "GAME_WORD_SCRAMBLE"
+msgstr "Harf Karmaşası"
+
+msgid "WORD_SCRAMBLE"
+msgstr "Harflere sırayla dokun, kelimeyi yaz"
+
+msgid "BALANCE_HEAVIEST"
+msgstr "En ağır şekli seç"
+
+msgid "BALANCE_LIGHTEST"
+msgstr "En hafif şekli seç"
+
+msgid "ROUND_MISSED_BEAT"
+msgstr "Ritim kaçtı"
+
+msgid "ROUND_LEFT_PATH"
+msgstr "Yoldan çıktın"
+
+msgid "LIBRARY_RECOMMENDED"
+msgstr "Sana uygun"
+
+msgid "LIBRARY_FAVORITES"
+msgstr "Favoriler"
+
+msgid "LIBRARY_RECENT"
+msgstr "Son oynanan"
+
+msgid "LIBRARY_MATH"
+msgstr "Matematik"
+
+msgid "LIBRARY_SPATIAL"
+msgstr "Uzamsal"
+
+msgid "LIBRARY_LANGUAGE"
+msgstr "Kelime"
+
+msgid "LIBRARY_COORDINATION"
+msgstr "Koordinasyon"
+
+msgid "LIBRARY_FAVORITE_ADD"
+msgstr "Favorilere ekle"
+
+msgid "LIBRARY_FAVORITE_REMOVE"
+msgstr "Favorilerden çıkar"
+
+msgid "LIBRARY_EMPTY_FAVORITES"
+msgstr "Bir oyunu aç ve favorilerine ekle"
+
+msgid "LIBRARY_EMPTY_RECENT"
+msgstr "Oynadığın oyunlar burada görünür"
+
+msgid "LIBRARY_DURATION"
+msgstr "En az %d sn"
+
+msgid "LIBRARY_DURATION_HARD"
+msgstr "En az %d sn, zorda %d sn"
+
+msgid "LIBRARY_HAS_MOTION"
+msgstr "Hareketli nesneler"
+
+msgid "LIBRARY_NEEDS_COLOR"
+msgstr "Renk ayırt etmek gerekir"
+
+msgid "EXPERIENCE_TITLE"
+msgstr "Oyun deneyimi"
+
+msgid "EXPERIENCE_HINT"
+msgstr "Bu bir öneridir, kısıtlama değil: tur süresini, yazı boyutunu ve daha sık çıkan oyunları ayarlar. Hepsini sonra değiştirebilirsin."
+
+msgid "EXPERIENCE_NONE"
+msgstr "Seçilmedi"
+
+msgid "EXPERIENCE_KIDS"
+msgstr "Çocuk · 6–9"
+
+msgid "EXPERIENCE_TEENS"
+msgstr "Genç · 10–17"
+
+msgid "EXPERIENCE_ADULTS"
+msgstr "Yetişkin · 18–49"
+
+msgid "EXPERIENCE_SENIORS"
+msgstr "50 yaş ve üzeri"
+
+msgid "TEXT_SIZE"
+msgstr "Oyun içi yazı ve düğmeler"
+
+msgid "TEXT_SIZE_NORMAL"
+msgstr "Standart"
+
+msgid "TEXT_SIZE_LARGE"
+msgstr "Büyük"
+
+msgid "TEXT_SIZE_LARGEST"
+msgstr "En büyük"
+
+msgid "LIBRARY_MORE"
+msgstr "%d oyun daha göster"

@@ -150,7 +150,7 @@ func _layout() -> void:
 	var count: int = labels.size() if not labels.is_empty() else shapes.size()
 	@warning_ignore("integer_division")
 	var rows: int = (count + 1) / 2
-	var answer_height: float = ArenaPremiumTheme.px(ArenaPremiumTheme.ANSWER_HEIGHT)
+	var answer_height: float = ArenaPremiumTheme.px(ArenaPremiumTheme.ANSWER_HEIGHT * ArenaPremiumTheme.game_scale)
 	var block: float = prompt_height + reference_height + (answer_height + gap) * rows + gap * 2.0
 	# Short arenas (16:9 phones under the HUD) shrink the whole block instead of clipping the answers.
 	var fit: float = minf(1.0, size.y / block) if block > 0.0 else 1.0

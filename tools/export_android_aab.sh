@@ -83,6 +83,10 @@ updated = updated.replace('export_path="export/reflex-rush.apk"', f'export_path=
 # Also handle export_path living in [preset.0] before options.
 head = text[:idx]
 head = head.replace('export_path="export/reflex-rush.apk"', f'export_path="{out.as_posix()}"', 1)
+# The debug phone bot never ships: its export plugin cannot skip compiled scripts.
+head = head.replace('exclude_filter="', 'exclude_filter="bot/*,addons/phone_bot/*,plugins/phonebot/*,', 1)
+if "bot/*" not in head:
+    raise SystemExit("Failed to exclude the phone bot")
 if "gradle_build/export_format=1" not in updated:
     raise SystemExit("Failed to switch export_format to AAB (1)")
 path.write_text(head + updated + (text[end:] if end >= 0 else ""))

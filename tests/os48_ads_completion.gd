@@ -59,16 +59,18 @@ func _interstitial_cadence() -> void:
 	var clock: int = 1_000_000
 	for run: int in range(1, 16):
 		policy.record_completed_run(DAY, "classic", true)
-		clock += 200_000
+		clock += 10_000
 		if policy.can_show_interstitial(_context(), DAY, clock):
 			shown.append(run)
 			policy.record_interstitial_shown(DAY, clock)
-	_check.call(shown == [5, 10, 15], "interstitial after every 5th eligible game (shown on %s)" % [shown])
-	var tight := AdFrequencyPolicy.new(_config())
-	for _i: int in 5:
+	_check.call(shown == [3, 6, 9, 12, 15], "interstitial after every 3rd eligible game, even ten-second ones (shown on %s)" % [shown])
+	var slow := _config().duplicate() as AdConfig
+	slow.interstitial_min_interval_seconds = 120
+	var tight := AdFrequencyPolicy.new(slow)
+	for _i: int in 3:
 		tight.record_completed_run(DAY, "classic", true)
 	tight.record_interstitial_shown(DAY, 5_000_000)
-	for _i: int in 5:
+	for _i: int in 3:
 		tight.record_completed_run(DAY, "classic", true)
 	_check.call(not tight.can_show_interstitial(_context(), DAY, 5_000_000 + 119_000) \
 		and tight.can_show_interstitial(_context(), DAY, 5_000_000 + 121_000), "120 s interstitial cooldown")

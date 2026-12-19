@@ -518,6 +518,58 @@ func preferred_practice_difficulty() -> int:
 ## OS45 first-encounter tutorials, stored per game id with the tutorial version inside the existing preferences map,
 ## so older profiles load unchanged and a version bump shows the tutorial again.
 const TUTORIAL_VERSION: int = 1
+const MAX_FAVORITES: int = 200
+
+
+## OS46 rotation memory: its own block with its own version inside the profile (see RotationHistory).
+func rotation_payload() -> Dictionary:
+	var payload: Variant = _profile_fields.get("game_rotation")
+	return payload.duplicate(true) if payload is Dictionary else {}
+
+
+func set_rotation_payload(payload: Dictionary) -> void:
+	_profile_fields["game_rotation"] = payload
+
+
+## Optional play experience; empty until the player picks one.
+func experience() -> StringName:
+	var value: Variant = _preference_fields.get("experience")
+	return StringName(value) if value is String and StringName(value) in PlayerExperience.IDS else &""
+
+
+func set_experience(id: StringName) -> void:
+	_preference_fields["experience"] = String(id) if id in PlayerExperience.IDS else ""
+
+
+func game_text_size() -> int:
+	var value: Variant = _preference_fields.get("game_text_size", 0)
+	return clampi(int(value), 0, PlayerExperience.TEXT_SCALES.size() - 1) if value is int or value is float else 0
+
+
+func set_game_text_size(size: int) -> void:
+	_preference_fields["game_text_size"] = clampi(size, 0, PlayerExperience.TEXT_SCALES.size() - 1)
+
+
+func set_preferred_practice_difficulty(level: int) -> void:
+	_preference_fields["practice_difficulty"] = clampi(level, 0, 10)
+
+
+func favorite_games() -> Array[StringName]:
+	var games: Array[StringName] = []
+	var saved: Variant = _preference_fields.get("favorite_games")
+	if saved is Array:
+		for id: Variant in saved.slice(0, MAX_FAVORITES):
+			if id is String and StringName(id) not in games:
+				games.append(StringName(id))
+	return games
+
+
+func set_favorite_game(id: StringName, favorite: bool) -> void:
+	var games: Array[StringName] = favorite_games()
+	games.erase(id)
+	if favorite:
+		games.push_front(id)
+	_preference_fields["favorite_games"] = games.map(func(item: StringName) -> String: return String(item))
 
 
 func tutorial_seen(game_id: StringName) -> bool:

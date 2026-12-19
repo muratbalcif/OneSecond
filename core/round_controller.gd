@@ -11,6 +11,7 @@ var reaction_usec: int = -1
 var reaction_window_usec: int
 var settled_elapsed_usec: int
 var settled_by_input: bool
+var fingerprint: int
 var _handling_input: bool
 var _event_elapsed_usec: int
 var _latest_press_reaction_usec: int = -1
@@ -38,6 +39,7 @@ func prepare(context: MiniGameContext, host: Control) -> bool:
 	host.add_child(mini_game)
 	if not mini_game.prepare() or not ChallengeSolvabilityValidator.validate(mini_game):
 		return false
+	fingerprint = mini_game.fingerprint()
 	mini_game.begin_preview()
 	return true
 
