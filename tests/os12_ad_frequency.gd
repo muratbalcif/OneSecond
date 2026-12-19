@@ -20,16 +20,16 @@ func _run() -> void:
 	var context_script: Script = load("res://core/monetization/ad_request_context.gd")
 	var context: Object = _eligible_context(context_script)
 	var day := "2026-11-30"
-	# Interstitials show on every 5th eligible run (5, 10, 15…).
-	for _i: int in 4:
+	# Interstitials show on every 3rd eligible run (3, 6, 9…).
+	for _i: int in 2:
 		policy.record_completed_run(day, "classic", true)
-	_check(not policy.can_show_interstitial(context, day, 500000), "first four runs stay ad-free")
+	_check(not policy.can_show_interstitial(context, day, 500000), "first two runs stay ad-free")
 	policy.record_completed_run(day, "classic", true)
-	_check(policy.can_show_interstitial(context, day, 500000), "fifth completed run may show interstitial")
+	_check(policy.can_show_interstitial(context, day, 500000), "third completed run may show interstitial")
 	policy.record_interstitial_shown(day, 500000)
 	_check(not policy.can_show_interstitial(context, day, 619999), "120 second cooldown blocks a second interstitial")
 	var late: Object = policy_script.new(config)
-	for _i: int in 3:
+	for _i: int in 1:
 		late.record_completed_run(day, "classic", true)
 	late = policy_script.new(config, JSON.parse_string(JSON.stringify(late.export_data())))
 	late.record_completed_run(day, "classic", true)
@@ -40,14 +40,14 @@ func _run() -> void:
 	_check(late.can_show_interstitial(context, day, 1000), "a missed interstitial stays due on the next run")
 	late.record_interstitial_shown(day, 1000)
 	late = policy_script.new(config, late.export_data())
-	for _i: int in 4:
+	for _i: int in 2:
 		late.record_completed_run(day, "classic", true)
 	_check(not late.can_show_interstitial(context, day, 900000), "showing a late interstitial restarts the count")
-	for _i: int in 4:
+	for _i: int in 2:
 		policy.record_completed_run(day, "classic", true)
-	_check(not policy.can_show_interstitial(context, day, 620000), "fewer than five runs since the last one stay blocked")
+	_check(not policy.can_show_interstitial(context, day, 620000), "fewer than three runs since the last one stay blocked")
 	policy.record_completed_run(day, "classic", true)
-	_check(policy.can_show_interstitial(context, day, 620000), "tenth completed run matches every_n cadence")
+	_check(policy.can_show_interstitial(context, day, 620000), "sixth completed run matches every_n cadence")
 	for blocked: Dictionary in [
 		{"game_mode": "zen"}, {"game_mode": "ranked_duel"}, {"game_mode": "practice"}, {"foreground": false},
 		{"result_presented": false}, {"natural_game_over": false}, {"round_active": true},
