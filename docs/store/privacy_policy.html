@@ -1,0 +1,456 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Reflex Rush Gizlilik Politikası</title>
+<style>
+:root{color-scheme:light dark;--bg:#fff;--fg:#1a1a2e;--line:#d5d5df;--accent:#4338ca;--on:#fff}
+@media (prefers-color-scheme:dark){:root{--bg:#14141d;--fg:#ececf4;--line:#3a3a4a;--accent:#a5b4fc;--on:#14141d}}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.6 system-ui,sans-serif}
+header{position:sticky;top:0;background:var(--bg);border-bottom:1px solid var(--line)}
+header div{max-width:760px;margin:auto;padding:12px 20px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+button,input{font:inherit;min-height:44px;padding:0 16px;border:1px solid var(--line);border-radius:8px;background:transparent;color:inherit}
+button{cursor:pointer}button:disabled{opacity:.5;cursor:default}
+button[aria-pressed=true],#copy{background:var(--accent);color:var(--on);border-color:var(--accent)}
+input{flex:1 1 200px;min-width:0}
+main{max-width:720px;margin:auto;padding:8px 20px 64px}
+h2{font-size:1.25rem;margin:2em 0 .5em}a{color:var(--accent);overflow-wrap:anywhere}
+</style>
+</head>
+<body>
+<header><div>
+<button data-lang="tr">Türkçe</button><button data-lang="en">English</button>
+<input id="mail" type="email" aria-label="Destek e-postası / Support email" placeholder="Destek e-postası / Support email">
+<button id="copy" disabled></button><span id="status" role="status"></span>
+</div></header>
+<main id="view"></main>
+
+<script type="text/plain" id="tr">
+## Reflex Rush – Gizlilik Politikası
+
+Yürürlük Tarihi: 13 Aralık 2026
+
+Geliştirici: MZG Studio
+
+## 1. Giriş
+
+MZG Studio olarak gizliliğinize önem veriyoruz. Bu Gizlilik Politikası; Reflex Rush mobil oyununun hangi bilgileri topladığını, bu bilgileri neden kullandığımızı, kimlerle paylaştığımızı ve sahip olduğunuz seçenekleri açıklar.
+
+Hesap oluşturmadan oynayabilirsiniz. Sunucularımızı kullanan özelliklerin çoğu çevrim içi oturum gerektirir. Bu oturum misafir oturumu veya kullanıcı adıyla açılmış bir hesap olabilir.
+
+## 2. Topladığımız Bilgiler
+
+Kullandığınız özelliklere bağlı olarak şu bilgileri toplayabiliriz:
+
+- Oyuncu tanımlayıcıları: oyuncu kimliği, oyuncu kodu ve uygulama kurulumunuz için oluşturulan bir tanımlayıcı.
+- Hesap bilgileri: kullanıcı adınız, şifrenizin ve kurtarma kodunuzun özetlenmiş (hash) hali ve giriş tarihleri.
+- Kurtarma e-posta adresi: yalnızca eklemeyi tercih ederseniz. Ayrıntılar 3. bölümdedir.
+- Profil bilgileri: avatarınız, gizlilik tercihleriniz ve girerseniz ülkeniz.
+- Oyun bilgileri: skorlar, seviyeler, başarılar, istatistikler, görevler, karşılaşma sonuçları, ödüller ve sanal para bakiyesi.
+- Sosyal bilgiler: arkadaşlar, arkadaşlık istekleri, engellenen oyuncular, düellolar ve oyuncu şikâyetleri.
+- Cihaz bilgileri: cihaz platformu, uygulama sürümü, dil ve saat dilimi.
+- Bildirim anahtarı: bildirimlere izin verirseniz cihazınıza bildirim göndermek için gereken anahtar.
+- Satın alma bilgileri: ürün, mağaza işlem referansları ve satın alma durumu.
+- Destek bilgileri: gönderdiğiniz mesajlar, eklerseniz ekran görüntüsü ve paylaşmayı seçerseniz cihaz ayrıntıları.
+- Analiz verileri: yalnızca analizi açarsanız oyun ve uygulama kullanım olayları.
+- Çökme raporları: cihaz modeli, işletim sistemi sürümü ve uygulamanın durumu gibi çökmeye ilişkin teknik bilgiler.
+- Ağ bilgileri: hizmetlerimizi sunmak ve kötüye kullanımı sınırlamak için kullanılan IP adresiniz.
+
+Reflex Rush; rehberinize, kameranıza, mikrofonunuza veya hassas konumunuza erişim istemez.
+
+## 3. Kurtarma E-postası
+
+Kurtarma e-posta adresi eklemek isteğe bağlıdır. E-posta adresi vermeden de hesap oluşturabilir ve oynayabilirsiniz.
+
+Bu adresi yalnızca doğrulama e-postası göndermek, talep edildiğinde şifre sıfırlama bağlantısı göndermek ve hesabınızı korumak için kullanırız. Pazarlama amacıyla kullanmayız ve diğer oyunculara göstermeyiz.
+
+E-postalar Google Firebase Authentication üzerinden gönderilir. Google bu kapsamda, girişinizi doğrulamak ve şifrenizi sıfırlamak için e-posta adresinizi ve hesap şifrenizi bizim adımıza işler.
+
+Kurtarma e-postanızı istediğiniz zaman Ayarlar > Hesap ve Güvenlik bölümünden kaldırabilirsiniz. Adresi kaldırdığınızda veya hesabınızı sildiğinizde bu bilgi aktif sistemlerimizden ve Firebase Authentication'dan silinir.
+
+## 4. Bilgileri Kullanım Amaçlarımız
+
+Bilgileri şu amaçlarla kullanırız:
+
+- Oyunu çalıştırmak, ilerlemenizi ve tercihlerinizi kaydetmek.
+- Hesabınızı oluşturmak, korumak ve kurtarmak.
+- Liderlik tablolarını, arkadaşları, düelloları ve görevleri sunmak.
+- İlerlemenizi cihazlar arasında eşitlemek.
+- İzin verdiğiniz bildirimleri göndermek.
+- Reklam göstermek ve reklam izleme ödüllerini vermek.
+- Satın almaları doğrulamak ve geri yüklemek.
+- Dolandırıcılığı, hileyi ve yetkisiz erişimi önlemek.
+- Çökmeleri bulup düzeltmek ve oyunu geliştirmek.
+- Destek taleplerinizi yanıtlamak.
+
+## 5. Reklamlar
+
+Reflex Rush, reklamları Google AdMob üzerinden gösterir. Oyunda şu anda başka bir reklam ağı bulunmamaktadır.
+
+Reklam isteklerimiz çocuklara yönelik olarak işaretlenir ve genel izleyici kitlesine uygun reklamlarla sınırlandırılır. Kişiselleştirilmiş reklam istemeyiz.
+
+Google; reklamları sunmak, ölçmek ve dolandırıcılığı önlemek için IP adresiniz, cihaz bilgileriniz ve reklam etkileşimleriniz gibi teknik bilgileri işleyebilir.
+
+Reflex Rush sizi diğer şirketlerin uygulamalarında ve web sitelerinde takip etmez. Bu nedenle Apple'ın uygulama takibi izin penceresini göstermez.
+
+Gerekli olduğu durumlarda reklam tercihlerinizi oyunun ayarlarındaki Gizlilik Seçenekleri bölümünden inceleyebilirsiniz.
+
+## 6. Hizmet Sağlayıcılar
+
+Oyunu sunmak için şu hizmetleri kullanırız:
+
+- Google AdMob: reklamlar.
+- Google Firebase Authentication: çevrim içi oturumlar, kurtarma e-postası doğrulaması ve şifre sıfırlama e-postaları.
+- Google Firebase Cloud Messaging: bildirimlerin iletilmesi.
+- Google Firebase Crashlytics: iOS sürümünde çökme raporları.
+- Google Play Games: Android sürümünde Play Games oturumu.
+- Apple App Store ve Google Play: ödemeler ve satın alma doğrulaması.
+- Apple Push Notification hizmeti: iOS'ta bildirimlerin iletilmesi.
+- Barındırma ve altyapı sağlayıcıları: sunucularımızın çalıştırılması ve verilerin saklanması.
+
+Gizlilik politikaları:
+
+- Google: https://policies.google.com/privacy
+- Firebase: https://firebase.google.com/support/privacy
+- Apple: https://www.apple.com/legal/privacy/
+
+## 7. Bildirimler
+
+Bildirimler isteğe bağlıdır. İzin verirseniz cihazınızın bildirim anahtarını, dilinizi ve saat diliminizi saklarız.
+
+Bildirimleri oyunun ayarlarından veya cihaz ayarlarınızdan kapatabilirsiniz.
+
+## 8. Analiz ve Çökme Raporları
+
+Analiz varsayılan olarak kapalıdır. Oyun ve uygulama kullanım olayları yalnızca analizi açarsanız gönderilir. Analizi istediğiniz zaman oyunun gizlilik ayarlarından kapatabilirsiniz.
+
+iOS sürümünde, teknik sorunları bulup düzeltebilmemiz için çökme raporları otomatik olarak gönderilir.
+
+## 9. Uygulama İçi Satın Almalar
+
+Ödemeler Apple App Store veya Google Play tarafından işlenir. Kart numaranızı veya banka bilgilerinizi almayız ve saklamayız.
+
+İşlem referanslarını satın almaları doğrulamak, satın alınan ürünleri teslim etmek ve geri yüklemek ve dolandırıcılığı önlemek için işleriz.
+
+Sanal paranın gerçek dünyada parasal değeri yoktur ve nakde çevrilemez.
+
+## 10. Diğer Oyuncuların Görebileceği Bilgiler
+
+Çevrim içi özellikler kullanıcı adınızı, avatarınızı, seviyenizi, skorlarınızı, başarılarınızı ve sıralamanızı diğer oyunculara gösterebilir. Ülke girdiyseniz bu bilgi de gösterilebilir.
+
+Bu bilgilerin bir kısmını oyunun gizlilik ayarlarından sınırlayabilirsiniz. E-posta adresiniz diğer oyunculara hiçbir zaman gösterilmez.
+
+Lütfen kullanıcı adınızda hassas kişisel bilgilere yer vermeyin.
+
+## 11. Cihazınızda ve Sunucularımızda Saklama
+
+İlerlemeniz, ayarlarınız ve kozmetik ürünleriniz cihazınızda saklanır. Çevrim içi özellikleri kullanırsanız hesabınızı kurtarabilmeniz ve başka bir cihazda oynayabilmeniz için ilgili bilgiler sunucularımızda da saklanır.
+
+## 12. Bilgilerin Paylaşılması
+
+Bilgileri yalnızca gerekli olduğu ölçüde yukarıdaki hizmet sağlayıcılarla paylaşırız. Ayrıca satın almaları doğrulamak, oyunu ve oyuncuları korumak veya yasal yükümlülükleri yerine getirmek için de paylaşabiliriz.
+
+Kişisel bilgilerinizi satmayız.
+
+## 13. Saklama Süreleri
+
+- Hesap, profil ve oyun bilgileri: hesabınızı silene kadar.
+- Kurtarma e-posta adresi: adresi kaldırana veya hesabınızı silene kadar.
+- Destek talepleri: hesabınızı silene kadar.
+- Analiz olayları: en fazla 120 gün.
+- İşlem ve güvenlik kayıtları: dolandırıcılığı önlemek, uyuşmazlıkları çözmek ve yasal yükümlülükleri yerine getirmek için gerekli olduğu sürece.
+
+Silinen bilgiler, yedeklerimizin süresi dolana kadar sınırlı bir süre yedeklerde kalabilir.
+
+## 14. Güvenlik
+
+Bilgilerinizi korumak için makul teknik ve idari önlemler uygularız. Sunucularımızla kurulan bağlantılar şifrelenir. Şifreler veritabanımızda yalnızca özetlenmiş (hash) halde saklanır.
+
+Hiçbir saklama veya iletim yöntemi tamamen güvenli değildir.
+
+## 15. Çocukların Gizliliği
+
+Reflex Rush genel kitleye yöneliktir ve çocuklar tarafından da oynanabilir. Bu nedenle reklam isteklerimiz tüm oyuncular için çocuklara yönelik olarak işaretlenir.
+
+Çocukların kişisel bilgilerini yürürlükteki mevzuata aykırı şekilde bilerek toplamayız. Çocuklar e-posta adresi eklemeden veya satın alma yapmadan önce bir ebeveyninden ya da vasisinden izin almalıdır.
+
+Bir çocuğun bize uygunsuz şekilde kişisel bilgi verdiğini düşünüyorsanız silebilmemiz için bizimle iletişime geçin.
+
+## 16. Haklarınız
+
+Yaşadığınız yere bağlı olarak, 6698 sayılı Kişisel Verilerin Korunması Kanunu (KVKK) ve Avrupa Birliği Genel Veri Koruma Tüzüğü (GDPR) dahil olmak üzere geçerli mevzuat kapsamında şu haklara sahip olabilirsiniz:
+
+- Kişisel bilgilerinizin işlenip işlenmediğini öğrenme ve bu bilgilere erişme.
+- İşlenme amacını ve kimlerle paylaşıldığını öğrenme.
+- Eksik veya yanlış bilgilerin düzeltilmesini isteme.
+- Bilgilerinizin silinmesini isteme.
+- Belirli işlemeleri sınırlama veya bunlara itiraz etme.
+- Onayınızı geri çekme.
+- Bilgilerinizi taşınabilir bir biçimde alma.
+- Hukuka aykırı işleme nedeniyle uğradığınız zararın giderilmesini isteme.
+- Yetkili veri koruma kurumuna şikâyette bulunma.
+
+Bu haklarınızı kullanmak için 20. bölümdeki adresten bize ulaşabilirsiniz.
+
+## 17. Hesabınızı ve Verilerinizi Silme
+
+Çevrim içi hesabınızı oyunda Ayarlar > Hesap ve Güvenlik bölümünden silebilir veya silinmesini e-postayla bizden isteyebilirsiniz.
+
+Silme işlemi; profilinizi, kurtarma e-postanızı, arkadaşlarınızı, çevrim içi ilerlemenizi ve destek taleplerinizi aktif sistemlerimizden kaldırır. Yasal yükümlülükler veya dolandırıcılığın önlenmesi için gerekli olan bazı işlem ve güvenlik kayıtları saklanabilir.
+
+Oyunu kaldırmak cihazınızdaki verileri siler, ancak çevrim içi hesabınızı silmez.
+
+## 18. Uluslararası Aktarım
+
+Google ve Apple dahil hizmet sağlayıcılarımız, bilgileri yaşadığınız ülke dışında işleyebilir. Mevzuatın gerektirdiği durumlarda bu aktarımlar için uygun koruma önlemleri uygulanır.
+
+## 19. Bu Politikadaki Değişiklikler
+
+Oyun, hizmet sağlayıcılarımız veya yasal gereklilikler değiştiğinde bu politikayı güncelleyebiliriz. Güncel metin, yeni yürürlük tarihiyle bu sayfada yayımlanır.
+
+## 20. İletişim
+
+Geliştirici: MZG Studio
+
+Uygulama: Reflex Rush
+
+Web sitesi: https://mzgstudio.com
+
+E-posta: {{EMAIL}}
+
+Ülke: Türkiye
+
+© 2026 MZG Studio. Tüm hakları saklıdır.
+</script>
+
+<script type="text/plain" id="en">
+## Privacy Policy – Reflex Rush
+
+Effective Date: December 13, 2026
+
+Developer: MZG Studio
+
+## 1. Introduction
+
+MZG Studio respects your privacy. This Privacy Policy explains what information the Reflex Rush mobile game collects, why we use it, who we share it with, and the choices you have.
+
+You can play without creating an account. Most features that use our servers need an online session, which can be a guest session or a username account.
+
+## 2. Information We Collect
+
+Depending on the features you use, we may collect:
+
+- Player identifiers: a player ID, a player code, and an identifier created for your app installation.
+- Account information: your username, a hashed form of your password and recovery code, and sign-in dates.
+- Recovery email address: only if you choose to add one. See section 3.
+- Profile information: your avatar, your privacy choices, and your country if you enter one.
+- Gameplay information: scores, levels, achievements, statistics, challenges, match results, rewards, and virtual currency balance.
+- Social information: friends, friend requests, blocked players, duels, and player reports.
+- Device information: device platform, app version, language, and time zone.
+- Notification token: if you allow notifications, the token needed to send them to your device.
+- Purchase information: product, store transaction references, and purchase status.
+- Support information: the messages you send, a screenshot if you attach one, and device details if you choose to share them.
+- Analytics: gameplay and app usage events, only if you turn on analytics.
+- Crash reports: technical information about a crash, such as device model, operating system version, and app state.
+- Network information: your IP address, which is used to deliver our services and limit abuse.
+
+Reflex Rush does not ask for access to your contacts, camera, microphone, or precise location.
+
+## 3. Recovery Email
+
+Adding a recovery email address is optional. You can create an account and play without one.
+
+We use this address only to send a verification email, to send a password reset link when one is requested, and to protect your account. We do not use it for marketing, and we do not show it to other players.
+
+Emails are sent through Google Firebase Authentication. For this purpose, Google processes your email address and account password on our behalf to verify your sign-in and reset your password.
+
+You can remove your recovery email at any time under Settings > Account & Security. When you remove it or delete your account, it is deleted from our active systems and from Firebase Authentication.
+
+## 4. How We Use Information
+
+We use information to:
+
+- Run the game and save your progress and preferences.
+- Create, secure, and recover your account.
+- Provide leaderboards, friends, duels, and challenges.
+- Synchronize your progress across devices.
+- Send the notifications you have allowed.
+- Show advertisements and deliver rewards for watching them.
+- Verify and restore purchases.
+- Prevent fraud, cheating, and unauthorized access.
+- Find and fix crashes and improve the game.
+- Answer your support requests.
+
+## 5. Advertising
+
+Reflex Rush shows advertisements through Google AdMob. No other advertising network is currently included in the game.
+
+Our ad requests are marked as child-directed and are limited to ads rated for general audiences. We do not request personalized ads.
+
+Google may process technical information such as your IP address, device information, and ad interactions to deliver and measure ads and to prevent fraud.
+
+Reflex Rush does not track you across other companies' apps and websites. For this reason, it does not show Apple's app tracking permission request.
+
+Where required, you can review your advertising choices under Privacy Choices in the game's settings.
+
+## 6. Service Providers
+
+We use the following services to operate the game:
+
+- Google AdMob: advertisements.
+- Google Firebase Authentication: online sessions, recovery email verification, and password reset emails.
+- Google Firebase Cloud Messaging: delivery of notifications.
+- Google Firebase Crashlytics: crash reports in the iOS version.
+- Google Play Games: Play Games sign-in in the Android version.
+- Apple App Store and Google Play: payments and purchase verification.
+- Apple Push Notification service: delivery of notifications on iOS.
+- Hosting and infrastructure providers: running our servers and storing data.
+
+Their privacy policies:
+
+- Google: https://policies.google.com/privacy
+- Firebase: https://firebase.google.com/support/privacy
+- Apple: https://www.apple.com/legal/privacy/
+
+## 7. Notifications
+
+Notifications are optional. If you allow them, we store your device's notification token, your language, and your time zone.
+
+You can turn notifications off in the game's settings or in your device settings.
+
+## 8. Analytics and Crash Reports
+
+Analytics is off by default. Gameplay and app usage events are sent only if you turn analytics on. You can turn it off at any time in the game's privacy settings.
+
+In the iOS version, crash reports are sent automatically so that we can find and fix technical problems.
+
+## 9. In-App Purchases
+
+Payments are processed by Apple's App Store or Google Play. We do not receive or store your card number or bank details.
+
+We process transaction references to verify purchases, deliver and restore purchased items, and prevent fraud.
+
+Virtual currency has no real-world monetary value and cannot be exchanged for cash.
+
+## 10. Information Other Players Can See
+
+Online features may show your username, avatar, level, scores, achievements, and ranking to other players. If you have entered a country, it may be shown as well.
+
+You can limit some of this information in the game's privacy settings. Your email address is never shown to other players.
+
+Please do not include sensitive personal information in your username.
+
+## 11. Storage on Your Device and Our Servers
+
+Your progress, settings, and cosmetic items are saved on your device. If you use online features, related information is also stored on our servers so that you can recover your account and play on another device.
+
+## 12. Sharing Information
+
+We share information with the service providers listed above only where necessary. We may also share it to verify purchases, to protect the game and its players, or to comply with legal obligations.
+
+We do not sell your personal information.
+
+## 13. How Long We Keep Information
+
+- Account, profile, and gameplay information: until you delete your account.
+- Recovery email address: until you remove it or delete your account.
+- Support requests: until you delete your account.
+- Analytics events: up to 120 days.
+- Transaction and security records: as long as needed to prevent fraud, resolve disputes, and meet legal obligations.
+
+Deleted information may remain in our backups for a limited time until those backups expire.
+
+## 14. Security
+
+We use reasonable technical and organizational measures to protect your information. Connections to our servers are encrypted, and passwords are stored in our database only in hashed form.
+
+No method of storage or transmission is completely secure.
+
+## 15. Children's Privacy
+
+Reflex Rush is intended for a general audience and may also be played by children. For this reason, our ad requests are marked as child-directed for all players.
+
+We do not knowingly collect personal information from children in violation of applicable laws. Children should ask a parent or guardian before adding an email address or making a purchase.
+
+If you believe a child has given us personal information improperly, please contact us so that we can delete it.
+
+## 16. Your Rights
+
+Depending on where you live, you may have the following rights under applicable laws, including the GDPR and Türkiye's Personal Data Protection Law (KVKK):
+
+- Learn whether we process your personal information and access it.
+- Learn why it is processed and with whom it is shared.
+- Correct inaccurate or incomplete information.
+- Request deletion of your information.
+- Restrict or object to certain processing.
+- Withdraw your consent.
+- Receive your information in a portable format.
+- Request compensation for damage caused by unlawful processing.
+- File a complaint with the relevant data protection authority.
+
+To use these rights, contact us at the address in section 20.
+
+## 17. Deleting Your Account and Data
+
+You can delete your online account in the game under Settings > Account & Security, or ask us to delete it by email.
+
+Deletion removes your profile, recovery email, friends, online progress, and support requests from our active systems. Some transaction and security records may be kept where necessary to meet legal obligations or prevent fraud.
+
+Uninstalling the game removes the data on your device but does not delete your online account.
+
+## 18. International Transfers
+
+Our service providers, including Google and Apple, may process information in countries other than your own. Where required by law, appropriate safeguards are used for these transfers.
+
+## 19. Changes to This Policy
+
+We may update this policy when the game, our service providers, or legal requirements change. The updated version is published on this page with a new effective date.
+
+## 20. Contact Us
+
+Developer: MZG Studio
+
+Application: Reflex Rush
+
+Website: https://mzgstudio.com
+
+Email: {{EMAIL}}
+
+Country: Türkiye
+
+© 2026 MZG Studio. All rights reserved.
+</script>
+
+<script>
+const $=id=>document.getElementById(id),mail=$("mail"),copy=$("copy"),status=$("status"),view=$("view");
+let lang="tr";
+const ready=()=>mail.value.trim()!==""&&mail.validity.valid;
+const body=()=>$(lang).textContent.trim().replace("{{EMAIL}}",()=>ready()?mail.value.trim():"[…]");
+function linked(tag,text){
+  const el=document.createElement(tag);
+  text.split(/(https:\/\/\S+)/).forEach((part,i)=>{
+    if(i%2){const a=document.createElement("a");a.href=a.textContent=part;el.append(a);}else el.append(part);
+  });
+  return el;
+}
+function render(){
+  document.documentElement.lang=lang;
+  document.querySelectorAll("[data-lang]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.lang===lang));
+  copy.textContent=lang==="tr"?"Türkçe metni kopyala":"Copy English text";
+  copy.disabled=!ready();status.textContent="";
+  view.replaceChildren(...body().split(/\n\n+/).map(block=>{
+    if(block.startsWith("## "))return linked("h2",block.slice(3));
+    if(!block.startsWith("- "))return linked("p",block);
+    const ul=document.createElement("ul");ul.append(...block.split("\n").map(l=>linked("li",l.slice(2))));return ul;
+  }));
+}
+document.querySelectorAll("[data-lang]").forEach(b=>b.onclick=()=>{lang=b.dataset.lang;render();});
+mail.oninput=render;
+copy.onclick=()=>navigator.clipboard.writeText(body()).then(
+  ()=>status.textContent=lang==="tr"?"Kopyalandı":"Copied",
+  ()=>status.textContent=lang==="tr"?"Kopyalanamadı":"Copy failed");
+render();
+</script>
+</body>
+</html>

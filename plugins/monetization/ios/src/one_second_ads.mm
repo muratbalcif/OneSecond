@@ -9,6 +9,8 @@
 #include <godot_cpp/core/class_db.hpp>
 #include <godot_cpp/godot.hpp>
 
+#include "one_second_notifications.h"
+
 using namespace godot;
 
 extern "C" {
@@ -87,6 +89,20 @@ public:
 		if (String(signal) == "billing_connected") g_ads->billing_connected = true;
 		args.push_front(StringName(signal));
 		g_ads->callv("emit_signal", args);
+	}
+
+	void shareText(const String &text, const String &subject) {
+		UIViewController *presenter = root_controller();
+		while (presenter.presentedViewController) presenter = presenter.presentedViewController;
+		if (!presenter) return;
+		UIActivityViewController *sheet = [[UIActivityViewController alloc] initWithActivityItems:@[ N(text) ] applicationActivities:nil];
+		[sheet setValue:N(subject) forKey:@"subject"];
+		// iPad shows the sheet as a popover and crashes without an anchor.
+		UIPopoverPresentationController *popover = sheet.popoverPresentationController;
+		popover.sourceView = presenter.view;
+		popover.sourceRect = CGRectMake(CGRectGetMidX(presenter.view.bounds), CGRectGetMidY(presenter.view.bounds), 0, 0);
+		popover.permittedArrowDirections = 0;
+		[presenter presentViewController:sheet animated:YES completion:nil];
 	}
 
 	void emit_consent(NSError *error) {
@@ -265,6 +281,7 @@ protected:
 	static void _bind_methods() {
 		ClassDB::bind_method(D_METHOD("supportsAds"), &OneSecondAds::supportsAds);
 		ClassDB::bind_method(D_METHOD("supportsStore"), &OneSecondAds::supportsStore);
+		ClassDB::bind_method(D_METHOD("shareText", "text", "subject"), &OneSecondAds::shareText);
 		ClassDB::bind_method(D_METHOD("startBillingConnection"), &OneSecondAds::startBillingConnection);
 		ClassDB::bind_method(D_METHOD("isBillingConnected"), &OneSecondAds::isBillingConnected);
 		ClassDB::bind_method(D_METHOD("queryStoreProducts", "csv"), &OneSecondAds::queryStoreProducts);
@@ -337,10 +354,12 @@ static void initialize_module(ModuleInitializationLevel level) {
 	g_ads = memnew(OneSecondAds);
 	os_store_set_callback(&OneSecondAds::on_store_event);
 	Engine::get_singleton()->register_singleton("OneSecondMonetization", g_ads);
+	register_notifications();
 }
 
 static void uninitialize_module(ModuleInitializationLevel level) {
 	if (level != MODULE_INITIALIZATION_LEVEL_SCENE || !g_ads) return;
+	unregister_notifications();
 	Engine::get_singleton()->unregister_singleton("OneSecondMonetization");
 	memdelete(g_ads);
 	g_ads = nullptr;

@@ -22,4 +22,9 @@ func run(_runner: Node, check: Callable, _directory: String) -> void:
 		TranslationServer.set_locale("en")
 		_check.call(tr_text != key and TranslationServer.translate(key) != key and tr_text != TranslationServer.translate(key),
 			"%s has EN and TR text" % key)
+	for locale: String in ["tr", "en"]:
+		TranslationServer.set_locale(locale)
+		var message: String = (_runner.get_node("/root/InviteService") as Node).call("share_message", "OS-AB12C")
+		_check.call("OS-AB12C" in message and "https://apps.apple.com/app/id" in message and "play.google.com" in message,
+			"invite text carries the code and both store links (%s)" % locale)
 	TranslationServer.set_locale(saved_locale)

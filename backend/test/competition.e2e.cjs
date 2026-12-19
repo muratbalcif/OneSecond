@@ -103,10 +103,12 @@ test('PostgreSQL persists accepted scores, ranks ties, isolates durations, and r
     await db.playerBlock.create({ data: { blockerId: blocked, blockedId: first } });
     const [lowId, highId] = [first, second].sort();
     await db.friendship.create({ data: { lowId, highId } });
+    await db.playerCredential.create({ data: { playerId: first, username: 'Cpt_E22', normalizedUsername: 'cpt_e22', passwordHash: 'x', recoveryCodeHash: 'x' } });
     const query = { mode_id: 'classic', duration_ms: '1000' };
     const global = await ranking.board(first, query);
     assert.deepEqual(global.entries.map((row) => [row.public_code, row.rank, row.score]),
       [['OS-CPTE22', 1, 1], ['OS-CPTE23', 1, 1]]);
+    assert.deepEqual(global.entries.map((row) => row.display_name), ['Cpt_E22', 'Competitive fixture']);
     assert.equal(global.entries[0].country, 'TR');
     assert.equal(global.entries[0].level, 3);
     assert.deepEqual((await ranking.board(first, { ...query, scope: 'friends' })).entries, global.entries);

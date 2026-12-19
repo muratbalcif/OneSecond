@@ -1,6 +1,6 @@
 extends Node
-## OS-51 invite a friend. The inviter shares a Play Store link carrying their code; after install, Play's
-## Install Referrer hands the code to the app, which redeems it once a session exists. A code can also be typed.
+## OS-51 invite a friend. The inviter shares both store links and their code. On Android, Play's Install Referrer
+## hands the code to the app, which redeems it once a session exists. The App Store has no equivalent, so it is typed.
 ## SC is granted only by the server (100 inviter / 300 invitee); the app just refreshes the wallet.
 
 signal redeemed(reward_sc: int)
@@ -48,7 +48,11 @@ static func invite_link(code: String) -> String:
 
 
 func share(code: String) -> bool:
-	return ShareService.share_text(tr("OS51_SHARE_TEXT") % [code, invite_link(code)], tr("OS51_SHARE_SUBJECT"))
+	return ShareService.share_text(share_message(code), tr("OS51_SHARE_SUBJECT"))
+
+
+func share_message(code: String) -> String:
+	return tr("OS51_SHARE_TEXT") % [code, str(ProjectSettings.get_setting("application/config/ios_store_url", "")), invite_link(code)]
 
 
 ## Returns the server reply; on success the wallet is refreshed and `redeemed` fires.

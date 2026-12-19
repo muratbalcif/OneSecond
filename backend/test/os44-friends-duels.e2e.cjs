@@ -100,6 +100,7 @@ test('OS-44 friends, username search and duel identity over HTTP', { skip: !dbUr
         assert.equal(hit.friendship_status, 'NONE');
         assert.ok('level' in hit && 'league' in hit && 'avatar_id' in hit);
       }
+      assert.equal((await api(A, 'GET', `/friends/search?q=${encodeURIComponent('@' + A.username)}`)).body.self, true);
       const partial = await api(A, 'GET', `/friends/search?q=${encodeURIComponent(B.username.slice(0, -1))}`);
       assert.equal(partial.body.items.length, 0, 'prefix must not match (exact search)');
       assert.equal(partial.body.not_found, true);

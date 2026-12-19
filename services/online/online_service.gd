@@ -353,6 +353,56 @@ func regenerate_recovery_code(password: String) -> Dictionary:
 	return {"ok": true, "recovery_code": str(reply.data.get("recovery_code", ""))}
 
 
+func recovery_email_enabled() -> bool:
+	return enabled("FEATURE_ACCOUNT_RECOVERY") and enabled("FEATURE_RECOVERY_EMAIL")
+
+
+## The account's recovery address, verified or still waiting for its link, or "".
+func recovery_email() -> String:
+	var email: Variant = player.get("recovery_email")
+	return email if email is String else ""
+
+
+func recovery_email_verified() -> bool:
+	return not recovery_email().is_empty() and bool(player.get("recovery_email_verified", false))
+
+
+## Firebase emails a verification link; the address works for resets only after it is opened.
+func add_recovery_email(email: String, password: String) -> String:
+	return await _store_recovery_email("/auth/recovery/email", {
+		"email": email, "password": password, "language": _mail_language(),
+	})
+
+
+func verify_recovery_email() -> String:
+	return await _store_recovery_email("/auth/recovery/email/verify", {})
+
+
+func remove_recovery_email(password: String) -> String:
+	return await _store_recovery_email("/auth/recovery/email/remove", {"password": password})
+
+
+## The server answers the same for every username, so success does not mean the account has an email.
+func request_password_reset(username: String) -> String:
+	var reply: OnlineHttp.Reply = await call_api("/auth/recovery/request-reset", HTTPClient.METHOD_POST, {
+		"username": username, "language": _mail_language(),
+	}, false)
+	return "" if reply.ok() else reply.code
+
+
+func _store_recovery_email(path: String, payload: Dictionary) -> String:
+	var reply: OnlineHttp.Reply = await call_api(path, HTTPClient.METHOD_POST, payload)
+	if not reply.ok() or not reply.data is Dictionary:
+		return reply.code if not reply.code.is_empty() else "NETWORK_ERROR"
+	player.merge(reply.data, true)
+	changed.emit()
+	return ""
+
+
+func _mail_language() -> String:
+	return "tr" if TranslationServer.get_locale().begins_with("tr") else "en"
+
+
 func logout_all_devices(password: String) -> Dictionary:
 	var reply: OnlineHttp.Reply = await call_api("/auth/logout-all", HTTPClient.METHOD_POST, {
 		"password": password,

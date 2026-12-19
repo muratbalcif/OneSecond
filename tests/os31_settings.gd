@@ -112,11 +112,6 @@ func _rules() -> void:
 	OnlineService.clear_local_account_cache()
 	_check.call(OnlineService.sync_status == "" and OnlineService.last_sync_unix == 0.0,
 		"account switch clears the previous player's sync status and time")
-	_check.call(SettingsScreen.display_name_error("Reflex Ace") == "" and SettingsScreen.display_name_error("Çağrı Öz") == ""
-		and SettingsScreen.display_name_error("  ") == "OS32_DISPLAY_NAME_LENGTH"
-		and SettingsScreen.display_name_error("x".repeat(25)) == "OS32_DISPLAY_NAME_LENGTH"
-		and SettingsScreen.display_name_error("bad<name>") == "OS32_DISPLAY_NAME_INVALID",
-		"display name validation mirrors the server rule, Turkish letters included")
 	_check.call(SettingsScreen.password_error("abc", "abc") == "OS28_ERR_PASSWORD_SHORT"
 		and SettingsScreen.password_error("secret1", "secret2") == "OS28_ERR_PASSWORD_MISMATCH"
 		and SettingsScreen.password_error("secret1", "secret1") == "", "password validation follows the OS-28 rule")
@@ -273,8 +268,7 @@ func _accounts() -> void:
 	var username := account.find_child("Row_username", true, false) as SettingsRow
 	_check.call(username != null and username.subtitle_label.text == "reflex_ace" and username.chevron == null
 		and username.mouse_filter == Control.MOUSE_FILTER_IGNORE, "the username is shown read-only")
-	var display := account.find_child("Row_display_name", true, false) as SettingsRow
-	_check.call(display != null and display.subtitle_label.text == "Reflex Ace", "the public display name is separate from the username")
+	_check.call(account.find_child("Row_display_name", true, false) == null, "accounts have no display name apart from the username")
 	_check.call(account.find_child("Row_email", true, false) == null, "no email row without a verified recovery email")
 	var sync := account.find_child("Row_os10_cloud_sync", true, false) as SettingsRow
 	_check.call(sync != null and (sync.status_pill.get_node("Text") as Label).text == "OS31_SYNCED"
@@ -301,6 +295,27 @@ func _accounts() -> void:
 	_check.call((account.find_child("RecoveryCode", true, false) as Label).text == "RR-TEST-CODE", "a new recovery code is shown")
 	account._open(&"recovery_code")
 	_check.call(account.find_child("RecoveryCode", true, false) == null, "the recovery code is shown only once")
+	_check.call(account.find_child("Row_os52_recovery_email", true, false) == null, "recovery email is hidden while its feature is off")
+	OnlineService.features["FEATURE_RECOVERY_EMAIL"] = true
+	account._open(&"account")
+	var email_row := account.find_child("Row_os52_recovery_email", true, false) as SettingsRow
+	_check.call(email_row != null and email_row.subtitle_label.text == "OS52_EMAIL_NOT_SET", "the recovery email row says none is added")
+	email_row.pressed.emit()
+	(account.find_child("Primary_os52_send_link", true, false) as Button).pressed.emit()
+	var email_error := (account.find_child("Status", true, false) as Label).text
+	_check.call(email_error == "OS52_ERR_EMAIL" and account.find_child("Secondary_os52_remove_email", true, false) == null,
+		"an empty address is refused and there is nothing to remove")
+	OnlineService.player.merge({"recovery_email": "ace@example.test", "recovery_email_verified": false}, true)
+	account._open(&"recovery_email")
+	_check.call((account.find_child("PendingEmail", true, false) as Label).text.contains("ace@example.test")
+		and account.find_child("Primary_os52_verified", true, false) != null, "an unverified address waits for its link")
+	(account.find_child("Secondary_os52_change_email", true, false) as Button).pressed.emit()
+	_check.call(account.find_child("Primary_os52_send_link", true, false) != null, "a waiting address can be changed or sent again")
+	OnlineService.player.merge({"recovery_email": "ace@example.test", "recovery_email_verified": true}, true)
+	account._open(&"recovery_email")
+	_check.call((account.find_child("CurrentEmail", true, false) as Label).text == "ace@example.test"
+		and account.find_child("Secondary_os52_remove_email", true, false) != null, "a verified address is shown and can be removed")
+	OnlineService.features["FEATURE_RECOVERY_EMAIL"] = false
 	account._open(&"change_password")
 	var fields: Array[Node] = account.find_children("Password_*", "", true, false)
 	_check.call(fields.size() == 3 and (fields[0] as SecurePasswordField).field.secret

@@ -2,9 +2,10 @@ import {
   Body, Controller, Get, Headers, HttpCode, Ip, Post, Req, UseGuards,
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
-import { IsString, MaxLength, MinLength } from 'class-validator';
+import { IsEmail, IsIn, IsString, MaxLength, MinLength } from 'class-validator';
 import type { Request } from 'express';
 import { AuthGuard, CurrentPlayer, type AuthenticatedPlayer } from './auth.guard';
+import { RecoveryEmailService, type MailLanguage } from './recovery-email.service';
 import { UsernameAuthService } from './username-auth.service';
 
 class UsernamePasswordDto {
@@ -27,10 +28,23 @@ class PasswordOnlyDto {
   @IsString() @MinLength(6) @MaxLength(128) password!: string;
 }
 
+class RecoveryEmailDto extends PasswordOnlyDto {
+  @IsEmail() @MaxLength(254) email!: string;
+  @IsIn(['en', 'tr']) language!: MailLanguage;
+}
+
+class RequestResetDto {
+  @IsString() @MinLength(3) @MaxLength(20) username!: string;
+  @IsIn(['en', 'tr']) language!: MailLanguage;
+}
+
 @ApiTags('auth')
 @Controller('auth')
 export class UsernameAuthController {
-  constructor(private readonly auth: UsernameAuthService) {}
+  constructor(
+    private readonly auth: UsernameAuthService,
+    private readonly recoveryEmail: RecoveryEmailService,
+  ) {}
 
   @Post('register')
   @HttpCode(200)
@@ -76,6 +90,36 @@ export class UsernameAuthController {
   @UseGuards(AuthGuard)
   regenerate(@CurrentPlayer() player: AuthenticatedPlayer, @Body() body: PasswordOnlyDto) {
     return this.auth.regenerateRecovery(player, body);
+  }
+
+  @Post('recovery/request-reset')
+  @HttpCode(200)
+  requestReset(@Body() body: RequestResetDto, @Ip() ip: string) {
+    return this.recoveryEmail.requestReset(body, ip || 'unknown');
+  }
+
+  @Post('recovery/email')
+  @HttpCode(200)
+  @ApiBearerAuth()
+  @UseGuards(AuthGuard)
+  startEmail(@CurrentPlayer() player: AuthenticatedPlayer, @Body() body: RecoveryEmailDto) {
+    return this.recoveryEmail.start(player, body);
+  }
+
+  @Post('recovery/email/verify')
+  @HttpCode(200)
+  @ApiBearerAuth()
+  @UseGuards(AuthGuard)
+  verifyEmail(@CurrentPlayer() player: AuthenticatedPlayer) {
+    return this.recoveryEmail.verify(player);
+  }
+
+  @Post('recovery/email/remove')
+  @HttpCode(200)
+  @ApiBearerAuth()
+  @UseGuards(AuthGuard)
+  removeEmail(@CurrentPlayer() player: AuthenticatedPlayer, @Body() body: PasswordOnlyDto) {
+    return this.recoveryEmail.remove(player, body);
   }
 
   @Post('logout-all')

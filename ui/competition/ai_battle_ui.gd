@@ -54,9 +54,9 @@ static func player_identity() -> Dictionary:
 	var profile: Dictionary = {}
 	if ProgressionService.progression != null:
 		profile = ProgressionService.progression.data.get("profile", {})
-	var display: String = str(profile.get("display_name", ""))
+	var display: String = OnlineService.account_name()
 	if display.is_empty():
-		display = OnlineService.account_name()
+		display = str(profile.get("display_name", ""))
 	return {"name": display if not display.is_empty() else TranslationServer.translate("OS30_LOCAL_PLAYER"),
 		"texture": ProgressionDashboardView.avatar_texture(str(profile.get("avatar_id", "")))}
 

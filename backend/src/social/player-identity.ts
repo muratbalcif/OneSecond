@@ -3,7 +3,7 @@ import { levelFor } from '../leaderboards/leaderboards.service';
 
 /**
  * OS-44: one public identity for every social surface (friends, requests, search, duels, quick match).
- * The internal player id is the relationship key; username (login handle), display name (optional nickname)
+ * The internal player id is the relationship key; username (login handle and public name), nickname (guests only)
  * and public code (friend code) are separate fields. Never exposes e-mail, Firebase UID or credentials.
  */
 export const PUBLIC_PLAYER_SELECT = {
@@ -31,10 +31,9 @@ function xpFrom(snapshot: unknown): number {
   return typeof profile?.total_xp === 'number' ? profile.total_xp : 0;
 }
 
-/** Display label: nickname, else username, else friend code. Always non-empty for a real player. */
+/** Display label: username, else a guest's nickname, else friend code. Always non-empty for a real player. */
 export function playerName(player: { publicCode: string; profile?: { displayName: string | null } | null; credential?: { username: string } | null }): string {
-  const nickname = player.profile?.displayName?.trim();
-  return nickname || player.credential?.username || player.publicCode;
+  return player.credential?.username || player.profile?.displayName?.trim() || player.publicCode;
 }
 
 /** Shared public profile DTO. `display_name` is the resolved label so pre-OS-44 clients stop showing "Anonymous". */
@@ -66,14 +65,16 @@ const CODE_BODY = /^[A-HJ-NP-Z2-9]{6}$/;
 /**
  * Normalizes what a player types or pastes into the single search field.
  * - Friend code: "OS-ABC234", "os abc234", "OSABC234", "ABC234", or a pasted share text containing OS-ABC234.
+ * - "@name": username only; the app sends this, codes stay for older releases.
  * - Username: 3–20 letters/digits/underscore, matched case-insensitively against the login handle.
  */
 export function parseSearchQuery(raw: string): { code: string | null; username: string | null; text: string } {
   const text = raw.normalize('NFC').replace(/\s+/g, ' ').trim().slice(0, 120);
-  const embedded = /\bOS[\s_-]*([A-Z0-9]{6})\b/i.exec(text);
+  const usernameOnly = text.startsWith('@');
+  const embedded = usernameOnly ? null : /\bOS[\s_-]*([A-Z0-9]{6})\b/i.exec(text);
   let code: string | null = null;
   if (embedded && CODE_BODY.test(embedded[1]!.toUpperCase())) code = `OS-${embedded[1]!.toUpperCase()}`;
-  else if (CODE_BODY.test(text.toUpperCase())) code = `OS-${text.toUpperCase()}`;
+  else if (!usernameOnly && CODE_BODY.test(text.toUpperCase())) code = `OS-${text.toUpperCase()}`;
   const handle = text.replace(/^@/, '');
   const username = /^[A-Za-z0-9_]{3,20}$/.test(handle) ? handle.toLowerCase() : null;
   return { code, username, text };

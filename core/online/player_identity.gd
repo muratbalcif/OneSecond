@@ -1,9 +1,9 @@
 class_name PlayerIdentity
 extends RefCounted
 ## OS-44: one formatter for every opponent/friend name. Never returns null, "<null>", "null" or "".
-## Order: resolved display name → nickname → username → friend code → localized fallback.
+## Order: username → resolved display name → nickname → friend code → localized fallback.
 
-const NAME_KEYS: Array[String] = ["display_name", "displayName", "nickname", "username", "public_code", "publicCode"]
+const NAME_KEYS: Array[String] = ["username", "display_name", "displayName", "nickname", "public_code", "publicCode"]
 
 
 static func display_name(item: Variant, fallback_key: String = "OS10_ANONYMOUS") -> String:

@@ -20,7 +20,7 @@ func _run() -> void:
 	for language: String in ["en", "tr"]:
 		TranslationServer.set_locale(language)
 		_check(tr("OS22_FRIENDS_TITLE") != "OS22_FRIENDS_TITLE", "%s translates friends title" % language)
-		_check(tr("OS22_YOUR_CODE") != "OS22_YOUR_CODE", "%s translates your code" % language)
+		_check(tr("OS53_NEED_USERNAME") != "OS53_NEED_USERNAME", "%s translates the username hint" % language)
 		_check(tr("OS22_TAB_REQUESTS") != "OS22_TAB_REQUESTS", "%s translates requests tab" % language)
 		_check(tr("OS22_ADD_FRIEND") != "OS22_ADD_FRIEND", "%s translates add friend" % language)
 		_check(tr("OS19_SCOPE_FRIENDS") != "OS19_SCOPE_FRIENDS", "%s translates friends scope" % language)

@@ -20,6 +20,9 @@ test('search query detects code, username and pasted share text', () => {
     { code: parseSearchQuery('@Murat_42').code, username: parseSearchQuery('@Murat_42').username },
     { code: null, username: 'murat_42' },
   );
+  // The app's "@" form never reads a code-shaped username as a friend code.
+  assert.deepEqual([parseSearchQuery('@OSABC234').code, parseSearchQuery('@abc234').code], [null, null]);
+  assert.equal(parseSearchQuery('@OSABC234').username, 'osabc234');
   assert.equal(parseSearchQuery('ab').username, null);
   assert.equal(parseSearchQuery('bad name!').username, null);
 });
@@ -32,9 +35,10 @@ const base = {
   rankedRating: null,
 };
 
-test('presented name is never null: nickname > username > code', () => {
+test('presented name is never null: username > guest nickname > code', () => {
   assert.equal(presentPlayer(base).display_name, 'Murat_42');
-  assert.equal(presentPlayer({ ...base, profile: { ...base.profile, displayName: '  Mu  ' } }).display_name, 'Mu');
+  assert.equal(presentPlayer({ ...base, profile: { ...base.profile, displayName: '  Mu  ' } }).display_name, 'Murat_42');
+  assert.equal(presentPlayer({ ...base, credential: null, profile: { ...base.profile, displayName: '  Mu  ' } }).display_name, 'Mu');
   assert.equal(presentPlayer({ ...base, credential: null }).display_name, 'OS-ABC234');
   assert.equal(playerName({ publicCode: 'OS-ABC234', profile: null, credential: null }), 'OS-ABC234');
 });
