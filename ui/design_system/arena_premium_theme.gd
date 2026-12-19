@@ -224,6 +224,11 @@ static func game_font(role: String) -> int:
 	return px(GAME_TYPE[role])
 
 
+## Player's in-game text and button size (1.0-1.3). Only round content uses it: instructions and answer buttons,
+## which shrink to their frame when a short screen has no room.
+static var game_scale: float = 1.0
+
+
 ## Premium answer surface used by every choice mini-game (never the default Godot button look).
 static func answer_style(border: Color = BORDER, fill: Color = GAME_SURFACE) -> StyleBoxFlat:
 	var box := StyleBoxFlat.new()

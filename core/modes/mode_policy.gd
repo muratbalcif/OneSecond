@@ -7,6 +7,9 @@ const ZEN_GAMES: Array[StringName] = [
 	&"tap_target", &"color_choice", &"largest_shape", &"odd_shape", &"smallest_shape",
 	&"missing_number", &"quick_math", &"count_objects", &"mirror_match", &"missing_piece",
 	&"hold_release", &"dodge_obstacle", &"gravity_switch", &"rule_switch",
+	&"more_dots", &"spot_difference", &"hidden_objects", &"tangled_lines", &"dice_total", &"closest_number", &"make_sum",
+	&"balance_scale", &"gear_train", &"turn_compass", &"map_route", &"block_count", &"missing_object", &"linked_memory",
+	&"missing_letter", &"real_word", &"odd_word", &"word_opposites", &"word_scramble", &"pop_all", &"trace_path", &"swipe_combo",
 ]
 const SHORT_MARATHON_GAMES: Array[StringName] = [
 	&"tap_target", &"color_choice", &"largest_shape", &"odd_shape", &"smallest_shape",
@@ -49,6 +52,8 @@ static func eligible_for(registry: MiniGameRegistry, snapshot: RunConfigurationS
 		if not snapshot.practice_game.is_empty():
 			if mode.untimed and game.id == snapshot.practice_game:
 				definitions.append(game)
+		elif not game.modes.is_empty() and snapshot.mode_id not in game.modes:
+			continue
 		elif not mode.untimed or game.id in ZEN_GAMES:
 			definitions.append(game)
 	return definitions

@@ -25,6 +25,26 @@ enum Tier { EASY, NORMAL, HARD, EXPERT }
 @export var competitive: bool = false
 @export_range(0, 1000) var selection_weight: int = 100
 @export var enabled: bool = true
+## OS46 catalog data. `category` stays the record and mission key; `family` is the player-facing group and
+## `mechanic` names what the player actually does, so near-identical games never follow each other.
+@export var family: StringName
+@export var mechanic: StringName
+## Shortest round at Hard and Expert, where the same game needs more steps. 0 keeps `minimum_duration_ms`.
+@export var hard_minimum_duration_ms: int = 0
+## Experience profiles this game is recommended for (PlayerExperience ids); empty recommends it to nobody in particular.
+@export var recommended_for: Array[StringName] = []
+
+
+func family_id() -> StringName:
+	return family if not family.is_empty() else category
+
+
+func mechanic_id() -> StringName:
+	return mechanic if not mechanic.is_empty() else id
+
+
+func minimum_duration_at(level: int) -> int:
+	return maxi(minimum_duration_ms, hard_minimum_duration_ms) if tier_for_difficulty(level) >= Tier.HARD else minimum_duration_ms
 
 
 func supports(tier: Tier, duration_ms: int, mode_id: StringName = &"") -> bool:
@@ -49,4 +69,5 @@ func is_valid() -> bool:
 		and minimum_difficulty > 0 and maximum_difficulty >= minimum_difficulty \
 		and minimum_duration_ms in RoundDuration.VALUES and maximum_duration_ms in RoundDuration.VALUES \
 		and minimum_duration_ms <= maximum_duration_ms and not supported_tiers.is_empty() \
-		and interaction_steps > 0 and selection_weight >= 0
+		and interaction_steps > 0 and selection_weight >= 0 \
+		and (hard_minimum_duration_ms == 0 or hard_minimum_duration_ms in RoundDuration.VALUES)

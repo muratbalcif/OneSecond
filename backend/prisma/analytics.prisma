@@ -19,6 +19,10 @@ model AnalyticsEvent {
   stage       String?  @db.VarChar(24)
   /// minigames live-config version applied to the run (game_start only); null for older clients.
   configVersion Int?
+  /// OS-46: rotation facts of minigame_selected (question hash, rule given up, questions thrown away).
+  fingerprint Int?
+  relaxed String? @db.VarChar(16)
+  rejected Int?
 
   @@id([playerId, id])
   @@index([occurredAt, playerId, id])

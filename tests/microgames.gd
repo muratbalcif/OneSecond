@@ -48,8 +48,8 @@ func run() -> void:
 	var ids: Array[StringName] = []
 	for definition: MiniGameDefinition in registry.definitions:
 		ids.append(definition.id)
-	_check.call(ids.size() == 58 and registry.is_valid() and (IDS + ADVANCED_IDS + CATALOG_IDS + QUICK_IDS + OS45_IDS).all(ids.has),
-		"exactly fifty-eight unique games are registered, including the original forty-two")
+	_check.call(ids.size() == 83 and registry.is_valid() and (IDS + ADVANCED_IDS + CATALOG_IDS + QUICK_IDS + OS45_IDS + GameCatalog.OS46_GAMES).all(ids.has),
+		"exactly eighty-three unique games are registered, including the original forty-two")
 	_test_difficulty(registry, rules.difficulty.maximum_level)
 
 	_host = Control.new()
@@ -93,6 +93,8 @@ func _test_difficulty(registry: MiniGameRegistry, maximum_level: int) -> void:
 			previous = left.id
 	_check.call(valid, "all levels preserve seeded selection and avoid eligible back-to-back repeats")
 	for definition: MiniGameDefinition in registry.definitions:
+		if definition.id in GameCatalog.OS46_GAMES:
+			continue # tests/os46_games.gd plays these at their own durations.
 		var index: int = (IDS + ADVANCED_IDS + CATALOG_IDS + QUICK_IDS + OS45_IDS).find(definition.id)
 		var expected: MiniGameDefinition.InputType = MiniGameDefinition.InputType.TAP
 		match definition.id:
@@ -345,11 +347,13 @@ func _test_layouts(registry: MiniGameRegistry, rules: GameRules) -> void:
 		for locale: String in ["en", "tr"]:
 			TranslationServer.set_locale(locale)
 			var valid: bool = true
+			var broken: String = ""
 			for definition: MiniGameDefinition in registry.definitions:
 				var entry := definition.duplicate() as MiniGameDefinition
 				entry.minimum_difficulty = 1
 				# Layout only: let OS45 games with longer minimum durations mount at the screen's 1 s rounds.
 				entry.minimum_duration_ms = 1000
+				entry.hard_minimum_duration_ms = 0
 				entry.requires_color_discrimination = false
 				var single := MiniGameRegistry.new()
 				single.definitions.append(entry)
@@ -383,9 +387,11 @@ func _test_layouts(registry: MiniGameRegistry, rules: GameRules) -> void:
 				if game is ChoiceGrid:
 					for cell: Rect2 in game.cells:
 						valid = valid and bounds.encloses(cell) and cell.size.x >= 180
+				if not valid and broken.is_empty():
+					broken = "%s %s" % [definition.id, game.get("cells")]
 				screen.queue_free()
 				await _runner.get_tree().process_frame
-			_check.call(valid, "all %s layouts fit %s under SafeScreen" % [locale, physical])
+			_check.call(valid, "all %s layouts fit %s under SafeScreen %s" % [locale, physical, broken])
 	TranslationServer.set_locale(original_locale)
 	SettingsService.one_handed = original_one_handed
 	viewport.queue_free()

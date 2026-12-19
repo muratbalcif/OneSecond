@@ -186,9 +186,13 @@ func _ready() -> void:
 		_progression_at_start = resume.progression_baseline.duplicate(true)
 		ResultSessionService.active = resume
 	_analytics_mode = "daily" if run_configuration.daily_challenge != null else String(run_configuration.mode_id)
+	if not run_configuration.practice_game.is_empty():
+		_analytics_mode = "practice" # One chosen game on repeat must not look like a rotation fault.
 	_analytics_run_seen = resume != null
 	# Read together with the snapshot: the version reported is the one this run actually applies.
 	_analytics_config_version = OnlineService.live_games_version()
+	controller.exposure = RotationHistory.new(SaveService.store.rotation_payload())
+	controller.preferred_games = PlayerExperience.recommended(rules.registry, SaveService.store.experience())
 	controller.begin(rules, _host, randi(), run_configuration.allow_multitouch, run_configuration, resume,
 		OnlineService.live_games_snapshot())
 
@@ -317,7 +321,7 @@ func _first_encounter_tutorial(phase: GameState.Phase) -> void:
 	if not is_instance_valid(game) or game.competitive() or game.context == null:
 		return
 	var id: StringName = game.context.definition.id
-	if id not in GameCatalog.OS45_GAMES or SaveService.store.tutorial_seen(id):
+	if not GameCatalog.has_tutorial(id) or SaveService.store.tutorial_seen(id):
 		return
 	SaveService.store.mark_tutorial_seen(id)
 	_show_help.call_deferred()
@@ -529,8 +533,8 @@ func _combo_strength() -> int:
 func _failure_variant(reason: StringName) -> int:
 	match reason:
 		&"ROUND_WRONG_DIRECTION", &"ROUND_WRONG_DROP", &"ROUND_WRONG_TOUCH", &"ROUND_WRONG_SEQUENCE": return 2
-		&"ROUND_MISSED_TARGET", &"ROUND_WRONG_LANE": return 3
-		&"ROUND_BAD_TIMING", &"ROUND_EARLY_RELEASE", &"ROUND_LATE_RELEASE", &"ROUND_EARLY_TAP": return 4
+		&"ROUND_MISSED_TARGET", &"ROUND_WRONG_LANE", &"ROUND_LEFT_PATH": return 3
+		&"ROUND_BAD_TIMING", &"ROUND_EARLY_RELEASE", &"ROUND_LATE_RELEASE", &"ROUND_EARLY_TAP", &"ROUND_MISSED_BEAT": return 4
 		&"ROUND_COLLISION": return 5
 		&"ROUND_FORBIDDEN_TAP": return 6
 	return 1
@@ -557,8 +561,13 @@ func _analytics_round_began(id: StringName, difficulty: int) -> void:
 		_analytics_run_seen = true
 	_analytics_game = String(id)
 	_analytics_difficulty = clampi(difficulty, 1, 10)
-	OnlineService.track_analytics("minigame_selected",
-		{"mode":_analytics_mode,"game":_analytics_game,"difficulty":_analytics_difficulty})
+	var selected: Dictionary = {"mode":_analytics_mode,"game":_analytics_game,"difficulty":_analytics_difficulty}
+	if not controller.selection.is_empty():
+		if run_configuration.practice_game.is_empty():
+			SaveService.remember_rotation(controller.exposure)
+		selected.merge({"fingerprint":controller.selection["fingerprint"],"relaxed":String(controller.selection["relaxed"]),
+			"rejected":mini(controller.selection["rejected"], 99)})
+	OnlineService.track_analytics("minigame_selected", selected)
 
 
 func _analytics_round_observed(sample: RoundPerformance) -> void:

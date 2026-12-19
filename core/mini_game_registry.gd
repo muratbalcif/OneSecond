@@ -28,7 +28,7 @@ func eligible(level: int, allow_multitouch: bool = false, duration_ms: int = 100
 			continue
 		if definition.requires_color_discrimination and not allow_color_only:
 			continue
-		if effective_duration < definition.minimum_duration_ms or effective_duration > definition.maximum_duration_ms:
+		if effective_duration < definition.minimum_duration_at(level) or effective_duration > definition.maximum_duration_ms:
 			continue
 		if level >= definition.minimum_difficulty and level <= definition.maximum_difficulty:
 			matches.append(definition)

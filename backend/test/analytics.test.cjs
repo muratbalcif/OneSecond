@@ -27,3 +27,15 @@ test('game_start may report the applied minigames config version; other events m
   assert.throws(()=>validateBatch({version:1,events:[{...start,config_version:-1}]},at));
   assert.throws(()=>validateBatch({version:1,events:[{...event,config_version:7}]},at));
 });
+
+test('minigame_selected may report rotation facts; other events and other values may not', () => {
+  const selected = {id:randomUUID(), type:'minigame_selected', at:at.toISOString(), platform:'ios', locale:'tr', app_version:'2.1.0',
+    session_id:randomUUID(), mode:'classic', game:'odd_word', difficulty:1};
+  const facts = {fingerprint:2147483647, relaxed:'small_pool', rejected:2};
+  const [row] = validateBatch({version:1,events:[{...selected,...facts}]},at);
+  assert.deepEqual([row.fingerprint,row.relaxed,row.rejected],[2147483647,'small_pool',2]);
+  assert.equal(validateBatch({version:1,events:[selected]},at)[0].relaxed,undefined);
+  for (const bad of [{...selected,fingerprint:-1},{...selected,relaxed:'other'},{...selected,rejected:100},{...event,fingerprint:1}]) {
+    assert.throws(()=>validateBatch({version:1,events:[bad]},at));
+  }
+});

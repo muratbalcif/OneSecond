@@ -14,6 +14,36 @@ var reduced_motion: bool:
 var adaptive_practice: bool = false
 
 
+func _ready() -> void:
+	_apply_text_size()
+
+
+func set_game_text_size(size: int) -> void:
+	SaveService.store.set_game_text_size(size)
+	_apply_text_size()
+	_save()
+
+
+func _apply_text_size() -> void:
+	ArenaPremiumTheme.game_scale = PlayerExperience.TEXT_SCALES[SaveService.store.game_text_size()]
+
+
+## Copies the profile's suggested settings once; every one of them stays editable afterwards.
+func set_experience(id: StringName) -> void:
+	var store: SaveStore = SaveService.store
+	store.set_experience(id)
+	if id in PlayerExperience.PRESETS:
+		var preset: Dictionary = PlayerExperience.PRESETS[id]
+		store.round_duration_ms = preset["duration_ms"]
+		# A profile may switch an accessibility aid on, never off.
+		store.reduced_motion = store.reduced_motion or preset["reduced_motion"]
+		store.high_contrast = store.high_contrast or preset["high_contrast"]
+		store.set_game_text_size(preset["text_size"])
+		store.set_preferred_practice_difficulty(preset["practice_level"])
+		_apply_text_size()
+	_save()
+
+
 func set_round_duration(duration_ms: int) -> void:
 	var validated: int = RoundDuration.normalize(duration_ms)
 	if SaveService.store.round_duration_ms == validated:

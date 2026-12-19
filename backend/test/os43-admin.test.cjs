@@ -86,6 +86,8 @@ test('MINIGAME_IDS match data/game_rules.tres', () => {
     const id = block.match(/^id = &"([a-z0-9_]+)"/m)?.[1];
     if (!id) continue;
     assert.equal(MINIGAME_CATALOG[id].category, block.match(/^category = &"([a-z]+)"/m)[1], id);
+    assert.equal(MINIGAME_CATALOG[id].family, block.match(/^family = &"([a-z]+)"/m)[1], id);
+    assert.equal(MINIGAME_CATALOG[id].mechanic, block.match(/^mechanic = &"([a-z_]+)"/m)[1], id);
     assert.equal(MINIGAME_CATALOG[id].min_difficulty, Number(block.match(/^minimum_difficulty = (\d+)/m)?.[1] ?? 1), id);
     assert.ok(MINIGAME_CATALOG[id].name.en && MINIGAME_CATALOG[id].name.tr, id);
     assert.equal(MINIGAME_MIN_DURATION_MS[id] ?? 1000, Number(block.match(/^minimum_duration_ms = (\d+)/m)?.[1] ?? 1000), id);

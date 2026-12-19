@@ -6111,12 +6111,6 @@ msgstr "Attention"
 msgid "LIBRARY_LOGIC"
 msgstr "Logic"
 
-msgid "LIBRARY_PRECISION"
-msgstr "Precision"
-
-msgid "LIBRARY_CALCULATION"
-msgstr "Calculation"
-
 msgid "LIBRARY_HARD"
 msgstr "Hard"
 
@@ -6721,3 +6715,249 @@ msgstr "Create an account so friends can find you by username."
 
 msgid "OS53_USERNAME_COPIED"
 msgstr "Username copied"
+
+msgid "GAME_MORE_DOTS"
+msgstr "More Dots"
+
+msgid "MORE_DOTS"
+msgstr "Choose the side with more dots"
+
+msgid "GAME_SPOT_DIFFERENCE"
+msgstr "Spot the Difference"
+
+msgid "SPOT_DIFFERENCE"
+msgstr "Find the part that is different"
+
+msgid "GAME_HIDDEN_OBJECTS"
+msgstr "Hidden Objects"
+
+msgid "HIDDEN_OBJECTS"
+msgstr "Find every one of these"
+
+msgid "GAME_TANGLED_LINES"
+msgstr "Tangled Lines"
+
+msgid "TANGLED_LINES"
+msgstr "Follow the yellow dot's line to its end"
+
+msgid "GAME_MULTI_TRACKER"
+msgstr "Multi Tracker"
+
+msgid "MULTI_TRACKER"
+msgstr "Follow the marked discs, then tap them"
+
+msgid "GAME_POP_ALL"
+msgstr "Pop Them All"
+
+msgid "POP_ALL"
+msgstr "Pop every bubble, avoid the spikes"
+
+msgid "GAME_ALTERNATING_TARGETS"
+msgstr "Alternating Targets"
+
+msgid "ALTERNATING_TARGETS"
+msgstr "Tap the two sides in turn"
+
+msgid "GAME_RHYTHM_TAP"
+msgstr "Follow the Rhythm"
+
+msgid "RHYTHM_TAP"
+msgstr "Tap as each ball reaches the ring"
+
+msgid "GAME_SWIPE_COMBO"
+msgstr "Swipe Combo"
+
+msgid "SWIPE_COMBO"
+msgstr "Swipe every arrow in order"
+
+msgid "GAME_TRACE_PATH"
+msgstr "Moving Path"
+
+msgid "TRACE_PATH"
+msgstr "Drag along the path to the ring"
+
+msgid "GAME_DICE_TOTAL"
+msgstr "Dice Total"
+
+msgid "DICE_TOTAL"
+msgstr "Add up the dice"
+
+msgid "GAME_CLOSEST_NUMBER"
+msgstr "Closest Number"
+
+msgid "CLOSEST_NUMBER"
+msgstr "Choose the number closest to %d"
+
+msgid "CLOSEST_NUMBER_HELP"
+msgstr "Choose the closest number"
+
+msgid "GAME_MAKE_SUM"
+msgstr "Make the Sum"
+
+msgid "MAKE_SUM"
+msgstr "Tap two numbers that add up to %d"
+
+msgid "MAKE_SUM_HELP"
+msgstr "Tap two numbers that make the sum"
+
+msgid "GAME_BALANCE_SCALE"
+msgstr "Balance Scale"
+
+msgid "GAME_GEAR_TRAIN"
+msgstr "Gear Train"
+
+msgid "GEAR_TRAIN"
+msgstr "Which way does the last gear turn?"
+
+msgid "GAME_TURN_COMPASS"
+msgstr "Direction Challenge"
+
+msgid "TURN_COMPASS"
+msgstr "Follow the turns: which way do you face?"
+
+msgid "GAME_MAP_ROUTE"
+msgstr "Map Route"
+
+msgid "MAP_ROUTE"
+msgstr "Follow the arrows from the yellow dot"
+
+msgid "GAME_BLOCK_COUNT"
+msgstr "Count the Blocks"
+
+msgid "BLOCK_COUNT"
+msgstr "Count the blocks, hidden ones too"
+
+msgid "GAME_MISSING_OBJECT"
+msgstr "What Is Missing?"
+
+msgid "MISSING_OBJECT"
+msgstr "Remember the shapes, then find the missing one"
+
+msgid "GAME_LINKED_MEMORY"
+msgstr "Linked Memory"
+
+msgid "LINKED_MEMORY"
+msgstr "Remember each shape's number"
+
+msgid "GAME_MISSING_LETTER"
+msgstr "Missing Letter"
+
+msgid "MISSING_LETTER"
+msgstr "Find the missing letter"
+
+msgid "GAME_REAL_WORD"
+msgstr "Fast Vocabulary"
+
+msgid "REAL_WORD"
+msgstr "Choose the word spelled correctly"
+
+msgid "GAME_ODD_WORD"
+msgstr "Odd Word Out"
+
+msgid "ODD_WORD"
+msgstr "Choose the word that does not belong"
+
+msgid "GAME_WORD_OPPOSITES"
+msgstr "Word Opposites"
+
+msgid "WORD_OPPOSITES"
+msgstr "Choose the opposite word"
+
+msgid "GAME_WORD_SCRAMBLE"
+msgstr "Word Scramble"
+
+msgid "WORD_SCRAMBLE"
+msgstr "Tap the letters to spell the word"
+
+msgid "BALANCE_HEAVIEST"
+msgstr "Choose the heaviest shape"
+
+msgid "BALANCE_LIGHTEST"
+msgstr "Choose the lightest shape"
+
+msgid "ROUND_MISSED_BEAT"
+msgstr "Missed the beat"
+
+msgid "ROUND_LEFT_PATH"
+msgstr "Left the path"
+
+msgid "LIBRARY_RECOMMENDED"
+msgstr "For you"
+
+msgid "LIBRARY_FAVORITES"
+msgstr "Favorites"
+
+msgid "LIBRARY_RECENT"
+msgstr "Recent"
+
+msgid "LIBRARY_MATH"
+msgstr "Math"
+
+msgid "LIBRARY_SPATIAL"
+msgstr "Spatial"
+
+msgid "LIBRARY_LANGUAGE"
+msgstr "Words"
+
+msgid "LIBRARY_COORDINATION"
+msgstr "Coordination"
+
+msgid "LIBRARY_FAVORITE_ADD"
+msgstr "Add to favorites"
+
+msgid "LIBRARY_FAVORITE_REMOVE"
+msgstr "Remove from favorites"
+
+msgid "LIBRARY_EMPTY_FAVORITES"
+msgstr "Open a game and add it to your favorites"
+
+msgid "LIBRARY_EMPTY_RECENT"
+msgstr "Games you play will appear here"
+
+msgid "LIBRARY_DURATION"
+msgstr "From %d s"
+
+msgid "LIBRARY_DURATION_HARD"
+msgstr "From %d s, hard from %d s"
+
+msgid "LIBRARY_HAS_MOTION"
+msgstr "Moving objects"
+
+msgid "LIBRARY_NEEDS_COLOR"
+msgstr "Uses colors"
+
+msgid "EXPERIENCE_TITLE"
+msgstr "Play experience"
+
+msgid "EXPERIENCE_HINT"
+msgstr "A suggestion, not a limit: it sets round time, text size and which games appear more often. You can change each one afterwards."
+
+msgid "EXPERIENCE_NONE"
+msgstr "Not chosen"
+
+msgid "EXPERIENCE_KIDS"
+msgstr "Kids · 6–9"
+
+msgid "EXPERIENCE_TEENS"
+msgstr "Teens · 10–17"
+
+msgid "EXPERIENCE_ADULTS"
+msgstr "Adults · 18–49"
+
+msgid "EXPERIENCE_SENIORS"
+msgstr "Seniors · 50+"
+
+msgid "TEXT_SIZE"
+msgstr "In-game text and buttons"
+
+msgid "TEXT_SIZE_NORMAL"
+msgstr "Standard"
+
+msgid "TEXT_SIZE_LARGE"
+msgstr "Large"
+
+msgid "TEXT_SIZE_LARGEST"
+msgstr "Largest"
+
+msgid "LIBRARY_MORE"
+msgstr "Show %d more"

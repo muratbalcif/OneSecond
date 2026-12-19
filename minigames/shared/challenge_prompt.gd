@@ -30,7 +30,7 @@ func configure() -> void:
 	scroll_active = false
 	auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	add_theme_font_size_override("normal_font_size", ArenaPremiumTheme.px(31))
+	add_theme_font_size_override("normal_font_size", ArenaPremiumTheme.px(31 * ArenaPremiumTheme.game_scale))
 	add_theme_color_override("default_color", DesignTokens.TEXT_PRIMARY)
 	resized.connect(_fit_font)
 
@@ -43,7 +43,7 @@ func show_instruction(source: String, translate: bool = true) -> void:
 
 ## Long translations shrink to fit the fixed prompt box instead of being clipped.
 func _fit_font() -> void:
-	var font_size: int = ArenaPremiumTheme.px(31)
+	var font_size: int = ArenaPremiumTheme.px(31 * ArenaPremiumTheme.game_scale)
 	var smallest: int = ArenaPremiumTheme.px(18)
 	add_theme_font_size_override("normal_font_size", font_size)
 	if size.y <= 0.0:

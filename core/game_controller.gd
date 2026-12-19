@@ -40,6 +40,14 @@ var configuration: RunConfigurationSnapshot:
 
 const CasualLiveOps = preload("res://core/modes/casual_live_ops.gd")
 const GENERATION_ATTEMPTS: int = 3
+## Extra tries for a question not seen lately; games with few variants then repeat rather than stall.
+const FRESH_ATTEMPTS: int = 4
+## OS46 exposure memory and profile preference, set before begin(). Local rounds only; Daily has a fixed sequence.
+var exposure: RotationHistory = RotationHistory.new()
+var preferred_games: Array[StringName] = []
+## What the last selection did, for telemetry: relaxed rule, diversity score and rejected questions.
+var selection: Dictionary = {}
+var _rejected: int
 var _foreground: bool = true
 var _adaptive: AdaptiveDifficultyController = AdaptiveDifficultyController.new()
 var _previous_category: StringName
@@ -69,7 +77,11 @@ func begin(config: GameRules, host: Control, run_seed: int, allow_multitouch: bo
 		_game_over()
 		return
 	_live_games = CasualLiveOps.for_run(rules.registry, configuration, live_games if resume == null else resume.live_games)
-	_selector = MiniGameSelector.new(configuration.seed, CasualLiveOps.weights(_live_games))
+	if not configuration.practice_game.is_empty():
+		# Repeating one chosen game must not count as exposure.
+		exposure = RotationHistory.new()
+	_selector = MiniGameSelector.new(configuration.seed, CasualLiveOps.weights(_live_games), exposure)
+	_selector.preferred = preferred_games
 	_policy = ModePolicy.new(_mode)
 	round.untimed = _mode.untimed
 	lives = configuration.initial_lives
@@ -91,6 +103,8 @@ func _advance_round() -> void:
 func _prepare_round() -> void:
 	session.advance(GameState.Phase.PREPARING)
 	round.dispose()
+	selection = {}
+	_rejected = 0
 	if configuration.daily_challenge != null:
 		current_difficulty = DailyChallenge.DIFFICULTY
 		var spec: DailyChallenge.RoundSpec = _daily_rounds[session.round_id - 1]
@@ -122,6 +136,9 @@ func _prepare_round() -> void:
 					break
 		var definition: MiniGameDefinition = _selector.pick_candidates(pool, profile)
 		if definition != null and _prepare_candidate(definition, pool):
+			exposure.remember_fingerprint(round.fingerprint)
+			selection = {"fingerprint": round.fingerprint, "relaxed": _selector.relaxed,
+				"diversity": _selector.diversity_score, "rejected": _rejected}
 			return
 	round.dispose()
 	reason = &"SESSION_COMPLETE" if _session_started else &"ROUND_UNAVAILABLE"
@@ -166,10 +183,13 @@ func _prepare_candidate(definition: MiniGameDefinition, eligible: Array[MiniGame
 	var modifier: ChallengeModifierDefinition
 	if not round.untimed:
 		modifier = ChallengeModifierRegistry.pick(definition, current_difficulty, configuration.duration_ms, seed_value)
-	for attempt: int in range(GENERATION_ATTEMPTS):
+	var rejected_before: int = _rejected
+	for attempt: int in range(FRESH_ATTEMPTS + 1):
 		var derived_seed: int = seed_value + attempt * 104729
-		if _mount_round(definition, derived_seed, modifier):
+		if _mount_round(definition, derived_seed, modifier, attempt < FRESH_ATTEMPTS):
 			return true
+		if _rejected - rejected_before == GENERATION_ATTEMPTS:
+			break
 
 	if OS.is_debug_build() and not _session_started:
 		push_warning("Challenge rejected after bounded retries: %s" % definition.id)
@@ -189,7 +209,8 @@ func _prepare_candidate(definition: MiniGameDefinition, eligible: Array[MiniGame
 	return false
 
 
-func _mount_round(definition: MiniGameDefinition, seed_value: int, modifier: ChallengeModifierDefinition) -> bool:
+func _mount_round(definition: MiniGameDefinition, seed_value: int, modifier: ChallengeModifierDefinition,
+		fresh_only: bool = false) -> bool:
 	var preview_ms: int = maxi(rules.countdown_ms, definition.minimum_preview_ms)
 	if modifier != null:
 		preview_ms = maxi(preview_ms, modifier.minimum_preview_ms)
@@ -199,6 +220,10 @@ func _mount_round(definition: MiniGameDefinition, seed_value: int, modifier: Cha
 	var context := MiniGameContext.new(definition, session.round_id, current_difficulty, seed_value,
 		configuration.duration_ms, modifier)
 	if not round.prepare(context, _host):
+		_rejected += 1
+		round.dispose()
+		return false
+	if fresh_only and round.fingerprint in exposure.fingerprints:
 		round.dispose()
 		return false
 	if _session_started and session_clock.remaining_usec() < (preview_ms + _minimum_active_ms) * 1000:

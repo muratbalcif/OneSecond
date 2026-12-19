@@ -337,7 +337,8 @@ test('OS-43A admin API over HTTP against PostgreSQL', { skip: !dbUrl, timeout: 1
     await t.test('mini-games: admin publish reaches the public config, merged catalog and client sync', async () => {
       const before = await su('GET', '/config/minigames');
       assert.equal(before.status, 200);
-      assert.equal(before.body.catalog.length, 42);
+      assert.equal(before.body.catalog.length, require('../dist/admin/live-config').MINIGAME_IDS.length);
+      assert.deepEqual(before.body.catalog.filter((g) => g.id === 'odd_word').map((g) => [g.family, g.mechanic]), [['language', 'group_words']]);
       assert.equal(before.body.catalog.find((g) => g.id === 'tap_target').name.tr, 'Hedefe Dokun');
       const payload = { games: { quick_math: { enabled: false }, tap_target: { weight: 60, min_difficulty: 2, round_durations_ms: [1000, 2000] } } };
       const draft = await call(SUPER, 'GAME_ADMIN', 'POST', '/config/minigames/drafts', { payload, note: 'e2e mini-game flow' });
@@ -705,6 +706,24 @@ test('OS-43A admin API over HTTP against PostgreSQL', { skip: !dbUrl, timeout: 1
       assert.equal(mini.body.items[0].p50,300);
       assert.equal(mini.body.items[0].p95,390);
       assert.equal(mini.body.items[0].repetition_rate,1);
+      assert.equal(mini.body.items[0].family,'reflex');
+      const rotation = await player();
+      const chosen = [['tap_target','none'],['odd_word','none'],['real_word','none'],['missing_letter','family'],['tap_target','small_pool']];
+      await analytics.ingest(rotation,{version:1,events:[
+        ...chosen.map(([game,relaxed],index)=>event('minigame_selected',5+index/100,{session_id,game,mode:'survival',difficulty:1,
+          fingerprint:game==='tap_target' ? 7 : 100+index,relaxed,rejected:index===4 ? 5 : 0})),
+        event('minigame_selected',6,{session_id,game:'tap_target',mode:'practice',difficulty:1}),
+        event('minigame_outcome',6,{game:'odd_word',mode:'survival',difficulty:1,outcome:'success',reaction_ms:500}),
+        event('minigame_outcome',6,{game:'odd_word',mode:'survival',difficulty:1,outcome:'abandoned'})]});
+      const diversity = (await su('GET','/analytics/minigames?mode=survival'+q)).body.diversity;
+      assert.deepEqual([diversity.status,diversity.selections,diversity.sessions,diversity.unique_games_per_session],['measured',5,1,4]);
+      assert.deepEqual([diversity.repeated_10,diversity.family_streaks,diversity.repeated_mechanic],[1,1,0]);
+      assert.deepEqual([diversity.challenge_variation_rate,diversity.failed_generation_rate,diversity.completion_rate],[0.8,0.5,0.5]);
+      assert.equal(diversity.average_reaction_ms,500);
+      assert.deepEqual(diversity.categories.map(row=>[row.family,row.selections]),[['language',3],['reflex',2]]);
+      assert.equal(diversity.relaxed.find(row=>row.reason==='none').share,0.6);
+      const empty = (await su('GET','/analytics/minigames?mode=extreme'+q)).body.diversity;
+      assert.deepEqual([empty.status,empty.repetition_rate,empty.completion_rate],['unavailable',null,null]);
       assert.equal((await call(SUPPORT,'PLAYER_SUPPORT','GET','/analytics/overview')).status,403);
       await db.analyticsEvent.update({where:{playerId_id:{playerId:human,id:events[0].id}},
         data:{occurredAt:new Date(Date.now()-121*24*hours(1))}});

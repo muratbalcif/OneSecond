@@ -62,6 +62,8 @@ run_suite res://tests/smoke.tscn -- match_setup "$test_directory"
 run_suite res://tests/smoke.tscn -- os45 "$test_directory"
 run_suite res://tests/smoke.tscn -- os45_games "$test_directory"
 run_suite res://tests/smoke.tscn -- os45_library "$test_directory"
+run_suite res://tests/smoke.tscn -- os46_games "$test_directory"
+run_suite res://tests/smoke.tscn -- os46_rotation "$test_directory"
 run_suite res://tests/smoke.tscn -- os38 "$test_directory"
 run_suite res://tests/smoke.tscn -- os39 "$test_directory"
 run_suite res://tests/smoke.tscn -- os40 "$test_directory"
@@ -119,5 +121,12 @@ run_suite --script res://tests/os25_ads_placement.gd
 run_suite --script res://tests/os27_result_session.gd
 run_suite --script res://tests/os28_auth.gd
 run_suite res://tests/smoke.tscn -- os29 "$test_directory"
+run_suite res://tests/phone_bot_play.tscn
+if sh tools/daily_short.sh self-test; then
+    printf 'SHORT_SUITE PASS daily_short\n'
+else
+    printf 'SHORT_SUITE FAIL daily_short\n'
+    suite_status=1
+fi
 
 exit "$suite_status"

@@ -310,6 +310,8 @@ func _game() -> void:
 	var duration := _row(gameplay, "bars_up", "OS31_ROUND_DURATION") \
 		.with_value(RoundDuration.label_key(store.round_duration_ms))
 	duration.pressed.connect(_choose_duration.bind(duration))
+	var experience := _row(gameplay, "player", "EXPERIENCE_TITLE").with_value(PlayerExperience.label_key(store.experience()))
+	experience.pressed.connect(_choose_experience.bind(experience))
 	_toggle(gameplay, "warning_sound", "TIME_WARNINGS", store.time_warnings, SettingsService.set_time_warnings)
 	_toggle(gameplay, "practice", "SETTINGS_ADAPTIVE_PRACTICE", SettingsService.adaptive_practice,
 		func(on: bool) -> void: SettingsService.adaptive_practice = on)
@@ -328,6 +330,32 @@ func _game() -> void:
 	var accessibility := _section("contrast", "SETTINGS_ACCESSIBILITY", T.PURPLE_LIGHT)
 	_toggle(accessibility, "motion", "REDUCED_MOTION", SettingsService.reduced_motion, SettingsService.set_reduced_motion)
 	_toggle(accessibility, "contrast", "HIGH_CONTRAST", SettingsService.high_contrast, SettingsService.set_high_contrast)
+	var text_size := _row(accessibility, "eye", "TEXT_SIZE").with_value(TEXT_SIZE_KEYS[store.game_text_size()])
+	text_size.pressed.connect(_choose_text_size.bind(text_size))
+
+
+const TEXT_SIZE_KEYS: Array[String] = ["TEXT_SIZE_NORMAL", "TEXT_SIZE_LARGE", "TEXT_SIZE_LARGEST"]
+
+
+func _choose_text_size(row: SettingsRow) -> void:
+	var options: Array = []
+	for size: int in TEXT_SIZE_KEYS.size():
+		options.append([TEXT_SIZE_KEYS[size], size])
+	_show_dialog("TEXT_SIZE").options(options, SaveService.store.game_text_size(), func(size: int) -> void:
+		SettingsService.set_game_text_size(size)
+		row.with_value(TEXT_SIZE_KEYS[size]))
+
+
+func _choose_experience(_row_pressed: SettingsRow) -> void:
+	var dialog := _show_dialog("EXPERIENCE_TITLE")
+	dialog.message("EXPERIENCE_HINT")
+	var options: Array = [["EXPERIENCE_NONE", &""]]
+	for id: StringName in PlayerExperience.IDS:
+		options.append([PlayerExperience.label_key(id), id])
+	dialog.options(options, SaveService.store.experience(), func(id: StringName) -> void:
+		SettingsService.set_experience(id)
+		# The preset also moved round time, contrast, motion and text size, so every row is drawn again.
+		_open.call_deferred(&"game"))
 
 
 static func effect_key(intensity: int) -> String:

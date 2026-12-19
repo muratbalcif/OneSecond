@@ -13,7 +13,7 @@ static func validate(game: BaseMiniGame) -> bool:
 		return RankedCatalog.supports(str(definition.id), context.duration_ms) and game.is_challenge_valid()
 	if context.duration_ms not in RoundDuration.VALUES:
 		return false
-	if context.duration_ms < definition.minimum_duration_ms or context.duration_ms > definition.maximum_duration_ms:
+	if context.duration_ms < definition.minimum_duration_at(context.difficulty) or context.duration_ms > definition.maximum_duration_ms:
 		return false
 	if context.difficulty < definition.minimum_difficulty or context.difficulty > definition.maximum_difficulty:
 		return false
