@@ -38,8 +38,8 @@ func _run() -> void:
 		_check(int(ad_config.get("interstitial_min_interval_seconds")) == 120, "interstitial cooldown is 120 seconds")
 		_check(int(ad_config.get("first_session_grace_runs")) == 2, "first two runs skip interstitials")
 		_check(bool(ad_config.get("banner_enabled")), "adaptive banners are enabled")
-		_check(int(ad_config.get("banner_reserved_height")) == 100, "banner reserves a stable layout height")
-		_check(int(ad_config.get("rewarded_max_per_day")) == 8, "rewarded daily cap is eight")
+		_check(int(ad_config.get("banner_reserved_height")) == 128, "banner reserves a stable layout height")
+		_check(int(ad_config.get("rewarded_max_per_day")) == 24, "rewarded daily cap is 24")
 	if rewards != null:
 		_check(int(rewards.get("daily_bonus_sc")) == 50, "daily rewarded bonus is 50 SC")
 		_check(int(rewards.get("shop_bonus_sc")) == 25, "shop rewarded bonus is 25 SC")

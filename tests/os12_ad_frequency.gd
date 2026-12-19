@@ -59,11 +59,11 @@ func _run() -> void:
 			context.set(property_name, blocked[property_name])
 		_check(not policy.can_show_interstitial(context, day, 620000), "ineligible context never shows an interstitial")
 	_check(policy.can_show_rewarded(day, 500000), "rewarded is eligible with available allowance")
-	for index: int in range(8):
+	for index: int in range(24):
 		policy.record_rewarded_shown(day, 500000 + index * 60000)
-	_check(not policy.can_show_rewarded(day, 1000000), "rewarded daily cap is eight")
+	_check(not policy.can_show_rewarded(day, 2000000), "rewarded daily cap is 24")
 	var restored: Object = policy_script.new(config, policy.export_data())
-	_check(not restored.can_show_rewarded(day, 1200000), "rewarded daily cap survives save restore")
+	_check(not restored.can_show_rewarded(day, 2200000), "rewarded daily cap survives save restore")
 	_check(not restored.can_show_rewarded("2026-11-29", 1200000), "clock rollback does not reset daily cap")
 	_check(restored.can_show_rewarded("2026-12-01", 1200000), "new UTC day resets rewarded allowance")
 	var enabled_config: Resource = config.duplicate()
