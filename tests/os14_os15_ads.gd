@@ -24,7 +24,8 @@ func _run() -> void:
 func _test_frequency_and_cooldown() -> void:
 	var config: AdConfig = (load("res://data/monetization/ad_config.tres") as AdConfig).duplicate()
 	_check(config.interstitial_every_n_completed_runs == 3, "config every_n is 3")
-	_check(config.interstitial_min_interval_seconds == 120, "config cooldown is 120 seconds")
+	_check(config.interstitial_min_interval_seconds == 0, "no cooldown between interstitials")
+	config.interstitial_min_interval_seconds = 120
 	_check(config.first_session_grace_runs == 2, "config grace is 2 runs")
 	var policy := AdFrequencyPolicy.new(config)
 	var context := _context()

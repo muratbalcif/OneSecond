@@ -106,7 +106,7 @@ func _interstitial_on_leave() -> void:
 	provider.load_interstitial("interstitial_natural_game_over")
 	_check.call(hub.can_request_ads(), "test ads may be requested")
 	var left: Array[int] = [0]
-	for run: int in range(1, 4):
+	for run: int in range(1, 7):
 		var screen: Control = await _mount(Capture.GAME_OVER, func(s: Node) -> void:
 			Capture.classic(s, false)
 			s.set("result_token", 4600 + run)
@@ -117,17 +117,24 @@ func _interstitial_on_leave() -> void:
 			session.configuration = s.get("run_configuration")
 			ResultSessionService.active = session)
 		_check.call(screen.find_child("Rewarded_OS27_WATCH_CONTINUE", true, false) != null, "run %d still offers continue" % run)
-		screen.call("_leave_result", func() -> void: left[0] += 1)
+		var next := func() -> void: left[0] += 1
+		if run == 6:
+			var navigation := screen.find_child("BottomNavigation", true, false) as ArcadeBottomNavigation
+			_check.call(navigation.leave.is_valid(), "the bottom menu leaves through the result screen")
+			navigation.leave.call(next)
+		else:
+			screen.call("_leave_result", next)
 		await _runner.get_tree().process_frame
-		if run < 3:
+		if run % 3 != 0:
 			_check.call(left[0] == run and not hub.fullscreen.is_active(), "run %d leaves without an ad" % run)
 		else:
-			_check.call(left[0] == 2 and hub.fullscreen.active_kind == "interstitial",
-				"the third run shows the interstitial and holds the next screen")
+			_check.call(left[0] == run - 1 and hub.fullscreen.active_kind == "interstitial",
+				"run %d shows the interstitial and holds the next screen" % run)
 			screen.call("_leave_result", func() -> void: left[0] += 10)
 			provider.finish_interstitial(hub.fullscreen.active_request_id, "interstitial_natural_game_over")
 			await _runner.get_tree().process_frame
-			_check.call(left[0] == 3 and not hub.fullscreen.is_active(), "closing the ad opens the next screen once")
+			_check.call(left[0] == run and not hub.fullscreen.is_active(), "closing the ad opens the next screen once")
+			provider.load_interstitial("interstitial_natural_game_over")
 		screen.queue_free()
 		await _runner.get_tree().process_frame
 	hub.interstitial_ads.dispose()

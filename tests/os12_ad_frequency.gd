@@ -16,6 +16,8 @@ func _run() -> void:
 		quit(1)
 		return
 	var config: Resource = load("res://data/monetization/ad_config.tres")
+	config = config.duplicate()
+	config.set("interstitial_min_interval_seconds", 120)
 	var policy: Object = policy_script.new(config)
 	var context_script: Script = load("res://core/monetization/ad_request_context.gd")
 	var context: Object = _eligible_context(context_script)

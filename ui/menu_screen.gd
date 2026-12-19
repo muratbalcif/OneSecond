@@ -526,6 +526,13 @@ func handle_back() -> void:
 		super()
 
 
+func leave_by_navigation(next: Callable) -> void:
+	if page == Page.GAME_OVER:
+		_leave_result(next)
+	else:
+		super(next)
+
+
 func _leave_to_modes() -> void:
 	_leave_result(SceneRouter.modes)
 
