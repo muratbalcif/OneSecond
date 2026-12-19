@@ -93,7 +93,8 @@ func _interstitial_on_leave() -> void:
 	var saved: Dictionary = {}
 	for key: String in ["ad_provider", "frequency", "interstitial_ads", "ads_enabled", "consent"]:
 		saved[key] = hub.get(key)
-	var config := load("res://data/monetization/ad_config.tres") as AdConfig
+	var config := (load("res://data/monetization/ad_config.tres") as AdConfig).duplicate() as AdConfig
+	config.interstitial_min_interval_seconds = 0
 	var provider := MockAdProvider.new()
 	provider.initialize(config)
 	hub.ad_provider = provider

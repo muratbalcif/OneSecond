@@ -35,7 +35,7 @@ func _run() -> void:
 			_check(String(ad_config.get(key)).begins_with("ca-app-pub-9057596586284356"), key + " is the Reflex Rush AdMob id")
 		_check(int(ad_config.get("interstitial_min_completed_runs")) == 3, "interstitial wait requires three completed runs")
 		_check(int(ad_config.get("interstitial_every_n_completed_runs")) == 3, "interstitial shows every three eligible runs")
-		_check(int(ad_config.get("interstitial_min_interval_seconds")) == 0, "every third game shows an interstitial however short the games are")
+		_check(int(ad_config.get("interstitial_min_interval_seconds")) == 20, "interstitial cooldown is 20 seconds")
 		_check(int(ad_config.get("first_session_grace_runs")) == 2, "first two runs skip interstitials")
 		_check(bool(ad_config.get("banner_enabled")), "adaptive banners are enabled")
 		_check(int(ad_config.get("banner_reserved_height")) == 128, "banner reserves a stable layout height")
