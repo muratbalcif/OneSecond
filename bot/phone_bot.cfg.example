@@ -1,0 +1,13 @@
+; Debug APK only. A release APK or Play AAB does not contain this bot.
+; tools/phone_bot.sh fills this in from export/shorts/ and copies it to the phone.
+; Never write the client secret or the refresh token into this file: it is in the repository.
+
+[bot]
+enabled=true
+; public, unlisted or private
+privacy="public"
+; Videos per day, spread evenly. YouTube's API accepts at most 100.
+per_day=6
+client_id=""
+client_secret=""
+refresh_token=""

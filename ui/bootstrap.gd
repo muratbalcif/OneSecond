@@ -19,6 +19,12 @@ func _ready() -> void:
 	spacer()
 	if not route_when_ready:
 		return
+	# Debug APK only. Release and AAB exports omit res://bot, and this branch does not run there.
+	if OS.is_debug_build() and ResourceLoader.exists("res://bot/phone_bot_plan.gd"):
+		var bot: Script = load("res://bot/phone_bot_plan.gd")
+		if bot.enabled():
+			get_tree().change_scene_to_file.call_deferred("res://bot/phone_bot.tscn")
+			return
 	if not ResourceLoader.exists(MENU):
 		label("STARTUP_UNAVAILABLE", DesignTokens.BODY, DesignTokens.ERROR)
 		return

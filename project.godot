@@ -60,7 +60,7 @@ window/handheld/orientation=1
 
 [editor_plugins]
 
-enabled=PackedStringArray("res://addons/mobile_firebase/plugin.cfg", "res://addons/onesecond_ads/plugin.cfg")
+enabled=PackedStringArray("res://addons/mobile_firebase/plugin.cfg", "res://addons/onesecond_ads/plugin.cfg", "res://addons/phone_bot/plugin.cfg")
 
 [internationalization]
 

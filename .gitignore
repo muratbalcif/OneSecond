@@ -14,7 +14,12 @@ export/
 /infra/production/secrets/
 /infra/production/backups/
 /plugins/monetization/android/build/
+/plugins/phonebot/android/build/
+/plugins/phonebot/android/.gradle/
+/plugins/phonebot/android/.kotlin/
+/addons/phone_bot/bin/
 /plugins/monetization/android/.gradle/
 /plugins/monetization/android/.kotlin/
 /plugins/monetization/ios/vendor/
 /plugins/monetization/ios/build/
+__pycache__/

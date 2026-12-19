@@ -1,0 +1,32 @@
+plugins {
+    id 'com.android.library' version '8.6.1'
+    id 'org.jetbrains.kotlin.android' version '2.1.21'
+}
+
+// Debug phone install only. addons/phone_bot/export.gd refuses this AAR for release and AAB.
+android {
+    namespace 'com.mzglabs.onesecond.phonebot'
+    compileSdk 36
+    defaultConfig {
+        minSdk 24
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+    kotlinOptions {
+        jvmTarget = '17'
+    }
+}
+
+dependencies {
+    compileOnly 'org.godotengine:godot:4.7.2.stable'
+    testImplementation 'junit:junit:4.13.2'
+    testImplementation 'org.json:json:20240303'
+}
+
+tasks.register('installPlugin', Copy) {
+    dependsOn 'testReleaseUnitTest', 'assembleRelease'
+    from layout.buildDirectory.file('outputs/aar/phonebot-release.aar')
+    into '../../../addons/phone_bot/bin'
+}
