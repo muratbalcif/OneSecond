@@ -6585,7 +6585,10 @@ msgid "OS51_HAVE_CODE"
 msgstr "Arkadaşının kodu var mı?"
 
 msgid "OS51_CODE_HINT"
-msgstr "Davet kodunu gir"
+msgstr "6 haneli kodu gir"
+
+msgid "OS51_REDEEMED"
+msgstr "Kod kabul edildi! %d SC kazandın."
 
 msgid "OS51_REDEEM"
 msgstr "Kodu Kullan"
@@ -6595,6 +6598,15 @@ msgstr "Reflex Rush'ı benimle oyna!"
 
 msgid "OS51_SHARE_TEXT"
 msgstr "Reflex Rush'ı benimle oyna! Oyunu indir, Ayarlar > Arkadaşını Davet Et bölümünde %s kodunu gir ve 300 SC kazan.\niPhone: %s\nAndroid: %s"
+
+msgid "OS51_SHARE_TEXT_NO_CODE"
+msgstr "Reflex Rush'ı benimle oyna!\niPhone: %s\nAndroid: %s"
+
+msgid "OS51_NO_CODE_SIGNED_OUT"
+msgstr "Giriş yapmadan da arkadaşını davet edebilirsin. Giriş yaparsan davetine 6 haneli kodun eklenir ve SC kazanırsın."
+
+msgid "OS51_NO_CODE_RETRY"
+msgstr "Kodun şu anda alınamadı. Oyunu yine de paylaşabilirsin."
 
 msgid "OS51_ERR_INVALID_CODE"
 msgstr "Bu kod geçerli görünmüyor."

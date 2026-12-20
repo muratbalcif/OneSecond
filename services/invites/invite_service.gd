@@ -37,9 +37,14 @@ static func code_from_referrer(referrer: String) -> String:
 	return ""
 
 
+## The server stores "OS-K7M2QX"; players only see and type the 6 characters. Either spelling becomes the stored one.
 static func normalize(raw: String) -> String:
-	var code: String = raw.strip_edges().to_upper()
-	return code if RegEx.create_from_string("^[A-Z0-9-]{4,16}$").search(code) != null else ""
+	var found: RegExMatch = RegEx.create_from_string("^(?:OS[\\s-]?)?([A-HJ-NP-Z2-9]{6})$").search(raw.strip_edges().to_upper())
+	return "OS-" + found.get_string(1) if found != null else ""
+
+
+static func short_code(code: String) -> String:
+	return code.trim_prefix("OS-")
 
 
 static func invite_link(code: String) -> String:
@@ -51,8 +56,12 @@ func share(code: String) -> bool:
 	return ShareService.share_text(share_message(code), tr("OS51_SHARE_SUBJECT"))
 
 
+## Without a code (no session) the message still carries both store links.
 func share_message(code: String) -> String:
-	return tr("OS51_SHARE_TEXT") % [code, str(ProjectSettings.get_setting("application/config/ios_store_url", "")), invite_link(code)]
+	var ios: String = str(ProjectSettings.get_setting("application/config/ios_store_url", ""))
+	if code.is_empty():
+		return tr("OS51_SHARE_TEXT_NO_CODE") % [ios, str(ProjectSettings.get_setting("application/config/android_store_url", ""))]
+	return tr("OS51_SHARE_TEXT") % [short_code(code), ios, invite_link(code)]
 
 
 ## Returns the server reply; on success the wallet is refreshed and `redeemed` fires.

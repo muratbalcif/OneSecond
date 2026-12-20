@@ -1,3 +1,5 @@
+import { normalizeFriendCode } from '../social/player-identity';
+
 /** OS-51 invite rewards. The server is the only place SC is granted. */
 export const INVITER_REWARD_SC = 100;
 export const INVITEE_REWARD_SC = 300;
@@ -6,9 +8,9 @@ export const MAX_REWARDED_INVITES = 20;
 /** Only new players can redeem, so existing players cannot trade codes for SC. */
 export const REDEEM_WINDOW_DAYS = 7;
 
+/** Accepts "K7M2QX" as well as the stored "OS-K7M2QX". */
 export function normalizeCode(raw: unknown): string {
-  const code = typeof raw === 'string' ? raw.trim().toUpperCase() : '';
-  return /^[A-Z0-9-]{4,16}$/.test(code) ? code : '';
+  return normalizeFriendCode(raw) ?? '';
 }
 
 export function withinRedeemWindow(createdAt: Date, now: Date): boolean {

@@ -3,7 +3,8 @@ const assert = require('node:assert/strict');
 const rules = require('../dist/referrals/referral.rules');
 
 test('OS-51 invite codes are normalized and validated', () => {
-  assert.equal(rules.normalizeCode(' os-ab12c '), 'OS-AB12C');
+  assert.equal(rules.normalizeCode(' os-k7m2qx '), 'OS-K7M2QX');
+  assert.equal(rules.normalizeCode('k7m2qx'), 'OS-K7M2QX');
   assert.equal(rules.normalizeCode('x'), '');
   assert.equal(rules.normalizeCode('AB_12'), '');
   assert.equal(rules.normalizeCode(42), '');

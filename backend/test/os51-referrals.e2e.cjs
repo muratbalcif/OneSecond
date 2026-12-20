@@ -35,8 +35,8 @@ test('OS-51 invite a friend: 100 SC inviter / 300 SC invitee, once, server-side'
     const [a0, b0] = [await balance(A), await balance(B)];
 
     assert.equal((await api(A, 'POST', '/referrals/redeem', { code: inviter.code })).body.error.code, 'OWN_CODE');
-    assert.equal((await api(B, 'POST', '/referrals/redeem', { code: 'ZZZZ9999' })).body.error.code, 'CODE_NOT_FOUND');
-    const ok = await api(B, 'POST', '/referrals/redeem', { code: inviter.code.toLowerCase() });
+    assert.equal((await api(B, 'POST', '/referrals/redeem', { code: 'ZZZZ99' })).body.error.code, 'CODE_NOT_FOUND');
+    const ok = await api(B, 'POST', '/referrals/redeem', { code: inviter.code.slice(3).toLowerCase() });
     assert.equal(ok.status, 200);
     assert.equal(ok.body.reward_sc, 300);
     assert.equal(await balance(B), b0 + 300);

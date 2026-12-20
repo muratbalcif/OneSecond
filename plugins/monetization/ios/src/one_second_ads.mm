@@ -36,7 +36,9 @@ static UIViewController *root_controller() {
 			if (window.isKeyWindow && window.rootViewController) return window.rootViewController;
 		}
 	}
-	return nil;
+	// No key window (e.g. right after a keyboard or full-screen ad): use the controller Godot draws into.
+	Class service = NSClassFromString(@"GDTAppDelegateService");
+	return [service respondsToSelector:@selector(viewController)] ? [service performSelector:@selector(viewController)] : nil;
 }
 
 @interface OSAdsDelegate : NSObject <GADFullScreenContentDelegate, GADBannerViewDelegate>
@@ -92,17 +94,27 @@ public:
 	}
 
 	void shareText(const String &text, const String &subject) {
+		NSString *body = N(text);
+		NSString *title = N(subject);
+		dispatch_async(dispatch_get_main_queue(), ^{ present_share(body, title); });
+	}
+
+	static void present_share(NSString *body, NSString *title) {
 		UIViewController *presenter = root_controller();
-		while (presenter.presentedViewController) presenter = presenter.presentedViewController;
-		if (!presenter) return;
-		UIActivityViewController *sheet = [[UIActivityViewController alloc] initWithActivityItems:@[ N(text) ] applicationActivities:nil];
-		[sheet setValue:N(subject) forKey:@"subject"];
+		while (presenter.presentedViewController && !presenter.presentedViewController.isBeingDismissed) presenter = presenter.presentedViewController;
+		if (!presenter) {
+			NSLog(@"[SHARE] no view controller; text copied instead");
+			UIPasteboard.generalPasteboard.string = body;
+			return;
+		}
+		UIActivityViewController *sheet = [[UIActivityViewController alloc] initWithActivityItems:@[ body ] applicationActivities:nil];
+		[sheet setValue:title forKey:@"subject"];
 		// iPad shows the sheet as a popover and crashes without an anchor.
 		UIPopoverPresentationController *popover = sheet.popoverPresentationController;
 		popover.sourceView = presenter.view;
 		popover.sourceRect = CGRectMake(CGRectGetMidX(presenter.view.bounds), CGRectGetMidY(presenter.view.bounds), 0, 0);
 		popover.permittedArrowDirections = 0;
-		[presenter presentViewController:sheet animated:YES completion:nil];
+		[presenter presentViewController:sheet animated:YES completion:^{ NSLog(@"[SHARE] sheet shown"); }];
 	}
 
 	void emit_consent(NSError *error) {
