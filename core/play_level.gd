@@ -1,27 +1,38 @@
-class_name PlayerExperience
+class_name PlayLevel
 extends RefCounted
 
-## OS46 optional experience profiles. A profile is a one-time suggestion of ordinary settings plus a mild preference
-## for some games. It is picked by hand, never asks for an age, stays on the device and never restricts anything.
-## Round time already has its own record per duration, so a relaxed profile cannot beat a faster player's record.
-const IDS: Array[StringName] = [&"kids", &"teens", &"adults", &"seniors"]
-const TEXT_SCALES: Array[float] = [1.0, 1.15, 1.3]
-const PRESETS: Dictionary = {
-	&"kids": {"duration_ms": 4000, "text_size": 1, "practice_level": 2, "reduced_motion": false, "high_contrast": false},
-	&"teens": {"duration_ms": 2000, "text_size": 0, "practice_level": 5, "reduced_motion": false, "high_contrast": false},
-	&"adults": {"duration_ms": 1000, "text_size": 0, "practice_level": 5, "reduced_motion": false, "high_contrast": false},
-	&"seniors": {"duration_ms": 5000, "text_size": 2, "practice_level": 2, "reduced_motion": true, "high_contrast": true},
-}
+## Four difficulty levels over the round time. The level is always read from the saved round time, so the two can
+## never disagree; the 4 s round has no level. Every round time keeps its own records, and competitive rules ignore it.
+const IDS: Array[StringName] = [&"easy", &"medium", &"hard", &"expert"]
+const DURATIONS: Array[int] = [5000, 3000, 2000, 1000]
+
+
+static func for_duration(duration_ms: int) -> StringName:
+	var index: int = DURATIONS.find(duration_ms)
+	return IDS[index] if index >= 0 else &""
 
 
 static func label_key(id: StringName) -> String:
-	return "EXPERIENCE_" + String(id).to_upper() if id in IDS else "EXPERIENCE_NONE"
+	return "PLAY_LEVEL_" + String(id).to_upper() if id in IDS else "PLAY_LEVEL_CUSTOM"
 
 
+## Games that appear a little more often at a level; a preference, never a restriction. Medium keeps the even mix.
 static func recommended(registry: MiniGameRegistry, id: StringName) -> Array[StringName]:
 	var games: Array[StringName] = []
-	if id in IDS and registry != null:
+	if registry != null:
 		for game: MiniGameDefinition in registry.definitions:
-			if game != null and id in game.recommended_for:
+			if game != null and _suits(game, id):
 				games.append(game.id)
 	return games
+
+
+static func _suits(game: MiniGameDefinition, id: StringName) -> bool:
+	match id:
+		&"easy":
+			return game.minimum_difficulty <= 2 and game.interaction_steps == 1 and game.mechanic_id() not in GameCatalog.MOVING
+		&"hard":
+			return game.minimum_difficulty >= 2 and game.minimum_duration_ms <= 2000 \
+				and game.family_id() in [&"memory", &"logic", &"math", &"attention"]
+		&"expert":
+			return game.minimum_difficulty >= 3 and game.minimum_duration_ms <= 1000
+	return false

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Onboarding art (OS-30 onboarding redesign): welcome stage (lightning streaks, floating mini-game symbols,
-particles), neon gamepad, golden treasure chest, confetti, and the three speed icons.
+particles), neon gamepad, golden treasure chest, confetti, and the four difficulty icons.
 
 The logo itself is the real brand art (assets/branding/android_adaptive_foreground.svg + assets/home/logo.svg);
 nothing here redraws it. ThorVG-safe: no filters, gradients only on untransformed shapes.
@@ -133,6 +133,10 @@ def speed_icons():
             + gm.glow_stroke(f'<polygon points="{gm.bolt_points(64, 64, 104)}"/>', CYAN, 5)
             + f'<polygon points="{gm.bolt_points(64, 64, 104)}" fill="url(#bolt)"/>')
     gm.write("speed_balanced", bolt, (128, 128), 1.5)
+    marks = '<polygon points="64,14 110,58 110,80 64,38 18,80 18,58"/><polygon points="64,60 110,104 110,120 64,84 18,120 18,104"/>'
+    hard = ("<defs>" + gm.linear("hard", "#FFF3C4", GOLD) + "</defs>" + gm.glow_stroke(marks, GOLD, 4)
+            + marks.replace("/>", ' fill="url(#hard)"/>'))
+    gm.write("speed_hard", hard, (128, 128), 1.5)
     outer = ("M64 120 C34 120 18 98 22 72 C26 50 42 42 44 18 C60 30 66 46 64 60 C72 54 78 44 78 34 "
              "C98 52 108 76 104 94 C100 110 84 120 64 120 Z")
     inner = "M64 116 C48 116 40 104 42 92 C44 80 54 74 58 62 C68 72 72 80 72 88 C76 84 80 80 80 74 C90 86 90 98 86 106 C82 112 74 116 64 116 Z"

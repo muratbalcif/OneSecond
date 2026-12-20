@@ -2,14 +2,15 @@ extends RefCounted
 
 ## Onboarding redesign: dynamic mini-game count, the engine's instruction ("Tap GREEN") stays visible with a
 ## target preview, timer starts only after the reveal, success/error feedback with unlimited retries, the three
-## mechanics in order, Balanced by default, persisted speed, starter reward card only on a first run, animated
+## mechanics in order, Medium by default, persisted level, starter reward card only on a first run, animated
 ## step dots, Skip kept, EN/TR keys, and 360x640..tablet layouts. Uses a throwaway save.
 
 const TUTORIAL: String = "res://scenes/tutorial.tscn"
 const SIZES: Array[Vector2i] = [Vector2i(360, 640), Vector2i(390, 844), Vector2i(768, 1024)]
 const KEYS: Array[String] = ["ONBOARD_WELCOME_COUNT", "ONBOARD_TUTORIAL_STEP", "ONBOARD_MECHANIC_COLOR",
 	"ONBOARD_MECHANIC_SHAPE", "ONBOARD_MECHANIC_REACTION", "ONBOARD_CORRECT", "ONBOARD_TRY_AGAIN",
-	"ONBOARD_RECOMMENDED", "ONBOARD_SPEED_RELAXED_DESC", "ONBOARD_SPEED_BALANCED_DESC", "ONBOARD_SPEED_EXTREME_DESC",
+	"ONBOARD_RECOMMENDED", "ONBOARD_LEVEL_EASY_DESC", "ONBOARD_LEVEL_MEDIUM_DESC", "ONBOARD_LEVEL_HARD_DESC",
+	"ONBOARD_LEVEL_EXPERT_DESC", "PLAY_LEVEL_EASY", "PLAY_LEVEL_MEDIUM", "PLAY_LEVEL_HARD", "PLAY_LEVEL_EXPERT",
 	"ONBOARD_REPLAY_DONE", "ONBOARD_START", "ONBOARD_PLAY_FIRST", "ONBOARD_READY_TITLE"]
 
 var _check: Callable
@@ -96,13 +97,15 @@ func _tutorial() -> void:
 func _speed() -> void:
 	var screen: Control = await _mount(2, func() -> void: SaveService.store.round_duration_ms = 1000)
 	_check.call(bool(screen.find_child("Speed_3000", true, false).get_meta("selected"))
-		and screen.find_child("Recommended", true, false) != null, "first run defaults to Balanced (Recommended)")
+		and screen.find_child("Recommended", true, false) != null, "first run defaults to Medium (Recommended)")
 	(screen.find_child("Speed_5000", true, false) as GradientCard).pressed.emit()
 	await _runner.get_tree().process_frame
-	_check.call(bool(screen.find_child("Speed_5000", true, false).get_meta("selected")), "tapping Relaxed selects it")
+	_check.call(bool(screen.find_child("Speed_5000", true, false).get_meta("selected")), "tapping Easy selects it")
+	_check.call(screen.find_child("SpeedCards", true, false).get_child_count() == 4, "four difficulty levels are offered")
+	_check.call((screen.find_child("Speed_2000", true, false).find_child("Icon", true, false) as Control).size.x > 0.0, "level icons are visible")
 	(screen.find_child("PrimaryButton", true, false) as Button).pressed.emit()
 	await _runner.get_tree().process_frame
-	_check.call(SaveService.store.round_duration_ms == 5000 and int(screen.get("_step")) == 3, "chosen speed persists")
+	_check.call(SaveService.store.round_duration_ms == 5000 and int(screen.get("_step")) == 3, "chosen level persists as the round time")
 	screen.queue_free()
 	await _runner.get_tree().process_frame
 

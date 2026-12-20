@@ -25,22 +25,16 @@ func set_game_text_size(size: int) -> void:
 
 
 func _apply_text_size() -> void:
-	ArenaPremiumTheme.game_scale = PlayerExperience.TEXT_SCALES[SaveService.store.game_text_size()]
+	ArenaPremiumTheme.game_scale = SaveStore.TEXT_SCALES[SaveService.store.game_text_size()]
 
 
-## Copies the profile's suggested settings once; every one of them stays editable afterwards.
-func set_experience(id: StringName) -> void:
-	var store: SaveStore = SaveService.store
-	store.set_experience(id)
-	if id in PlayerExperience.PRESETS:
-		var preset: Dictionary = PlayerExperience.PRESETS[id]
-		store.round_duration_ms = preset["duration_ms"]
-		# A profile may switch an accessibility aid on, never off.
-		store.reduced_motion = store.reduced_motion or preset["reduced_motion"]
-		store.high_contrast = store.high_contrast or preset["high_contrast"]
-		store.set_game_text_size(preset["text_size"])
-		store.set_preferred_practice_difficulty(preset["practice_level"])
-		_apply_text_size()
+## Difficulty is the round time plus a matching practice level; text size, contrast and motion stay the player's own.
+func set_play_level(id: StringName) -> void:
+	var index: int = PlayLevel.IDS.find(id)
+	if index < 0:
+		return
+	SaveService.store.round_duration_ms = PlayLevel.DURATIONS[index]
+	SaveService.store.set_preferred_practice_difficulty(GameCatalog.TIER_LEVELS[index])
 	_save()
 
 

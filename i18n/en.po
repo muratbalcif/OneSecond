@@ -2459,28 +2459,10 @@ msgid "ONBOARD_TAP_BEFORE_TIME"
 msgstr "Choose before time runs out!"
 
 msgid "ONBOARD_SPEED_TITLE"
-msgstr "Pick Your Speed"
+msgstr "Pick Your Difficulty"
 
 msgid "ONBOARD_SPEED_BODY"
-msgstr "How much time do you want each round?"
-
-msgid "ONBOARD_SPEED_RELAXED"
-msgstr "Relaxed"
-
-msgid "ONBOARD_SPEED_RELAXED_BODY"
-msgstr "5 seconds"
-
-msgid "ONBOARD_SPEED_BALANCED"
-msgstr "Balanced"
-
-msgid "ONBOARD_SPEED_BALANCED_BODY"
-msgstr "3 seconds"
-
-msgid "ONBOARD_SPEED_EXTREME"
-msgstr "Extreme"
-
-msgid "ONBOARD_SPEED_EXTREME_BODY"
-msgstr "1 second"
+msgstr "Harder levels give you less time. You can change this later."
 
 msgid "CONTINUE"
 msgstr "Continue"
@@ -5078,15 +5060,6 @@ msgstr "Not quite. Try again!"
 msgid "ONBOARD_RECOMMENDED"
 msgstr "Recommended"
 
-msgid "ONBOARD_SPEED_RELAXED_DESC"
-msgstr "Learn and get comfortable."
-
-msgid "ONBOARD_SPEED_BALANCED_DESC"
-msgstr "The best experience for most players."
-
-msgid "ONBOARD_SPEED_EXTREME_DESC"
-msgstr "Test your limits!"
-
 msgid "ONBOARD_REPLAY_DONE"
 msgstr "You know the basics. Have fun!"
 
@@ -6926,27 +6899,6 @@ msgstr "Moving objects"
 msgid "LIBRARY_NEEDS_COLOR"
 msgstr "Uses colors"
 
-msgid "EXPERIENCE_TITLE"
-msgstr "Play experience"
-
-msgid "EXPERIENCE_HINT"
-msgstr "A suggestion, not a limit: it sets round time, text size and which games appear more often. You can change each one afterwards."
-
-msgid "EXPERIENCE_NONE"
-msgstr "Not chosen"
-
-msgid "EXPERIENCE_KIDS"
-msgstr "Kids · 6–9"
-
-msgid "EXPERIENCE_TEENS"
-msgstr "Teens · 10–17"
-
-msgid "EXPERIENCE_ADULTS"
-msgstr "Adults · 18–49"
-
-msgid "EXPERIENCE_SENIORS"
-msgstr "Seniors · 50+"
-
 msgid "TEXT_SIZE"
 msgstr "In-game text and buttons"
 
@@ -6961,3 +6913,42 @@ msgstr "Largest"
 
 msgid "LIBRARY_MORE"
 msgstr "Show %d more"
+
+msgid "PLAY_LEVEL_TITLE"
+msgstr "Difficulty"
+
+msgid "PLAY_LEVEL_HINT"
+msgstr "Harder levels give you less time each round and bring a different mix of games. You can change it at any time."
+
+msgid "PLAY_LEVEL_EASY"
+msgstr "Easy"
+
+msgid "PLAY_LEVEL_MEDIUM"
+msgstr "Medium"
+
+msgid "PLAY_LEVEL_HARD"
+msgstr "Hard"
+
+msgid "PLAY_LEVEL_EXPERT"
+msgstr "Expert"
+
+msgid "PLAY_LEVEL_CUSTOM"
+msgstr "Custom"
+
+msgid "ONBOARD_LEVEL_EASY_DESC"
+msgstr "Learn and get comfortable."
+
+msgid "ONBOARD_LEVEL_MEDIUM_DESC"
+msgstr "The best start for most players."
+
+msgid "ONBOARD_LEVEL_HARD_DESC"
+msgstr "Think fast, with less time."
+
+msgid "ONBOARD_LEVEL_EXPERT_DESC"
+msgstr "Test your limits!"
+
+msgid "BOT_SECTION"
+msgstr "Debug"
+
+msgid "BOT_START"
+msgstr "Play and record with the bot"

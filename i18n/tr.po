@@ -2459,28 +2459,10 @@ msgid "ONBOARD_TAP_BEFORE_TIME"
 msgstr "Süre dolmadan seç!"
 
 msgid "ONBOARD_SPEED_TITLE"
-msgstr "Hızını Seç"
+msgstr "Zorluğunu Seç"
 
 msgid "ONBOARD_SPEED_BODY"
-msgstr "Her tur için ne kadar süre istersin?"
-
-msgid "ONBOARD_SPEED_RELAXED"
-msgstr "Rahat"
-
-msgid "ONBOARD_SPEED_RELAXED_BODY"
-msgstr "5 saniye"
-
-msgid "ONBOARD_SPEED_BALANCED"
-msgstr "Dengeli"
-
-msgid "ONBOARD_SPEED_BALANCED_BODY"
-msgstr "3 saniye"
-
-msgid "ONBOARD_SPEED_EXTREME"
-msgstr "Ekstrem"
-
-msgid "ONBOARD_SPEED_EXTREME_BODY"
-msgstr "1 saniye"
+msgstr "Seviye zorlaştıkça süre kısalır. Sonra değiştirebilirsin."
 
 msgid "CONTINUE"
 msgstr "Devam et"
@@ -5078,15 +5060,6 @@ msgstr "Olmadı. Tekrar dene!"
 msgid "ONBOARD_RECOMMENDED"
 msgstr "Önerilen"
 
-msgid "ONBOARD_SPEED_RELAXED_DESC"
-msgstr "Öğren ve alış."
-
-msgid "ONBOARD_SPEED_BALANCED_DESC"
-msgstr "Çoğu oyuncu için en iyi deneyim."
-
-msgid "ONBOARD_SPEED_EXTREME_DESC"
-msgstr "Sınırlarını zorla!"
-
 msgid "ONBOARD_REPLAY_DONE"
 msgstr "Temelleri öğrendin. İyi eğlenceler!"
 
@@ -6926,27 +6899,6 @@ msgstr "Hareketli nesneler"
 msgid "LIBRARY_NEEDS_COLOR"
 msgstr "Renk ayırt etmek gerekir"
 
-msgid "EXPERIENCE_TITLE"
-msgstr "Oyun deneyimi"
-
-msgid "EXPERIENCE_HINT"
-msgstr "Bu bir öneridir, kısıtlama değil: tur süresini, yazı boyutunu ve daha sık çıkan oyunları ayarlar. Hepsini sonra değiştirebilirsin."
-
-msgid "EXPERIENCE_NONE"
-msgstr "Seçilmedi"
-
-msgid "EXPERIENCE_KIDS"
-msgstr "Çocuk · 6–9"
-
-msgid "EXPERIENCE_TEENS"
-msgstr "Genç · 10–17"
-
-msgid "EXPERIENCE_ADULTS"
-msgstr "Yetişkin · 18–49"
-
-msgid "EXPERIENCE_SENIORS"
-msgstr "50 yaş ve üzeri"
-
 msgid "TEXT_SIZE"
 msgstr "Oyun içi yazı ve düğmeler"
 
@@ -6961,3 +6913,42 @@ msgstr "En büyük"
 
 msgid "LIBRARY_MORE"
 msgstr "%d oyun daha göster"
+
+msgid "PLAY_LEVEL_TITLE"
+msgstr "Zorluk"
+
+msgid "PLAY_LEVEL_HINT"
+msgstr "Seviye zorlaştıkça tur süresi kısalır ve farklı oyunlar daha sık çıkar. İstediğin zaman değiştirebilirsin."
+
+msgid "PLAY_LEVEL_EASY"
+msgstr "Kolay"
+
+msgid "PLAY_LEVEL_MEDIUM"
+msgstr "Orta"
+
+msgid "PLAY_LEVEL_HARD"
+msgstr "Zor"
+
+msgid "PLAY_LEVEL_EXPERT"
+msgstr "Uzman"
+
+msgid "PLAY_LEVEL_CUSTOM"
+msgstr "Özel"
+
+msgid "ONBOARD_LEVEL_EASY_DESC"
+msgstr "Öğren ve alış."
+
+msgid "ONBOARD_LEVEL_MEDIUM_DESC"
+msgstr "Çoğu oyuncu için en iyi başlangıç."
+
+msgid "ONBOARD_LEVEL_HARD_DESC"
+msgstr "Daha az sürede hızlı düşün."
+
+msgid "ONBOARD_LEVEL_EXPERT_DESC"
+msgstr "Sınırlarını zorla!"
+
+msgid "BOT_SECTION"
+msgstr "Geliştirici"
+
+msgid "BOT_START"
+msgstr "Botla sürekli oyna ve kaydet"

@@ -1,7 +1,7 @@
 extends SafeScreen
 
 ## Onboarding (OS-16 flow, premium redesign): Welcome → live tutorial (color, shape, reaction on the real
-## mini-game engine) → speed → starter reward. Skip, resume (persisted step) and replay from Settings are kept;
+## mini-game engine) → difficulty → starter reward. Skip, resume (persisted step) and replay from Settings are kept;
 ## the starter reward is granted once (wallet transaction id) and only on a first run.
 
 enum Step { WELCOME, TUTORIAL, SPEED, COMPLETE }
@@ -14,13 +14,11 @@ const CHALLENGES: Array[Dictionary] = [
 	{"id": &"odd_shape", "seed": 42, "title": "ONBOARD_MECHANIC_SHAPE"},
 	{"id": &"tap_target", "seed": 3, "title": "ONBOARD_MECHANIC_REACTION"},
 ]
-const SPEEDS: Array[Dictionary] = [
-	{"ms": 5000, "title": "ONBOARD_SPEED_RELAXED", "duration": "ONBOARD_SPEED_RELAXED_BODY",
-		"body": "ONBOARD_SPEED_RELAXED_DESC", "icon": "speed_relaxed", "tone": W.RELAXED},
-	{"ms": 3000, "title": "ONBOARD_SPEED_BALANCED", "duration": "ONBOARD_SPEED_BALANCED_BODY",
-		"body": "ONBOARD_SPEED_BALANCED_DESC", "icon": "speed_balanced", "tone": W.CYAN},
-	{"ms": 1000, "title": "ONBOARD_SPEED_EXTREME", "duration": "ONBOARD_SPEED_EXTREME_BODY",
-		"body": "ONBOARD_SPEED_EXTREME_DESC", "icon": "speed_extreme", "tone": W.EXTREME},
+const LEVELS: Array[Dictionary] = [
+	{"id": &"easy", "ms": 5000, "body": "ONBOARD_LEVEL_EASY_DESC", "icon": "speed_relaxed", "tone": W.RELAXED},
+	{"id": &"medium", "ms": 3000, "body": "ONBOARD_LEVEL_MEDIUM_DESC", "icon": "speed_balanced", "tone": W.CYAN},
+	{"id": &"hard", "ms": 2000, "body": "ONBOARD_LEVEL_HARD_DESC", "icon": "speed_hard", "tone": W.GOLD},
+	{"id": &"expert", "ms": 1000, "body": "ONBOARD_LEVEL_EXPERT_DESC", "icon": "speed_extreme", "tone": W.EXTREME},
 ]
 
 var _step: int = Step.WELCOME
@@ -34,7 +32,7 @@ var _cta_slot: VBoxContainer
 var _dots: HBoxContainer
 var _primary: NeonButton
 var _runner: TutorialChallengeRunner
-var _speed_row: HBoxContainer
+var _speed_row: GridContainer
 
 
 func _ready() -> void:
@@ -42,9 +40,9 @@ func _ready() -> void:
 	GameModesKit.neon_background(self)
 	_replay = SaveService.store.onboarding_complete
 	_step = clampi(SaveService.store.onboarding_step, 0, STEPS - 1) if not _replay else Step.WELCOME
-	# First run defaults to Balanced; a replay starts from the player's saved speed.
+	# First run defaults to Medium; a replay starts from the player's saved speed.
 	_selected_ms = RoundDuration.normalize(SaveService.store.round_duration_ms) if _replay else 3000
-	if _selected_ms not in [1000, 3000, 5000]:
+	if PlayLevel.for_duration(_selected_ms) == &"":
 		_selected_ms = 3000
 	content.add_theme_constant_override("separation", T.px(10))
 	var header := HBoxContainer.new()
@@ -251,9 +249,11 @@ func _build_speed() -> void:
 	title.name = "SpeedTitle"
 	W.label(_body, "ONBOARD_SPEED_BODY", 16.0, W.TEXT_SECONDARY)
 	W.spring(_body, 0.25)
-	_speed_row = HBoxContainer.new()
+	_speed_row = GridContainer.new()
+	_speed_row.columns = 2
 	_speed_row.name = "SpeedCards"
-	_speed_row.add_theme_constant_override("separation", T.px(8))
+	_speed_row.add_theme_constant_override("h_separation", T.px(10))
+	_speed_row.add_theme_constant_override("v_separation", T.px(2))
 	_body.add_child(_speed_row)
 	_fill_speed_cards()
 	W.spring(_body, 0.5)
@@ -264,7 +264,7 @@ func _fill_speed_cards() -> void:
 	for child: Node in _speed_row.get_children():
 		_speed_row.remove_child(child)
 		child.queue_free()
-	for option: Dictionary in SPEEDS:
+	for option: Dictionary in LEVELS:
 		var slot := VBoxContainer.new()
 		slot.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		slot.add_theme_constant_override("separation", T.px(-12))
@@ -281,7 +281,7 @@ func _fill_speed_cards() -> void:
 			badge_room.add_child(badge)
 		var card: GradientCard = W.speed_card(option, int(option["ms"]) == _selected_ms, _select_speed)
 		card.size_flags_vertical = Control.SIZE_EXPAND_FILL
-		card.custom_minimum_size.y = T.px(236)
+		card.custom_minimum_size.y = T.px(132)
 		slot.add_child(card)
 
 
@@ -336,7 +336,7 @@ func _on_primary() -> void:
 				OnlineService.track_analytics("onboarding", {"stage":"tutorial_started"})
 			_goto(Step.TUTORIAL)
 		Step.SPEED:
-			SettingsService.set_round_duration(_selected_ms)
+			SettingsService.set_play_level(PlayLevel.for_duration(_selected_ms))
 			_goto(Step.COMPLETE)
 		Step.COMPLETE:
 			_finish(true)

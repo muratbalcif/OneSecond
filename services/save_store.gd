@@ -531,23 +531,16 @@ func set_rotation_payload(payload: Dictionary) -> void:
 	_profile_fields["game_rotation"] = payload
 
 
-## Optional play experience; empty until the player picks one.
-func experience() -> StringName:
-	var value: Variant = _preference_fields.get("experience")
-	return StringName(value) if value is String and StringName(value) in PlayerExperience.IDS else &""
-
-
-func set_experience(id: StringName) -> void:
-	_preference_fields["experience"] = String(id) if id in PlayerExperience.IDS else ""
+const TEXT_SCALES: Array[float] = [1.0, 1.15, 1.3]
 
 
 func game_text_size() -> int:
 	var value: Variant = _preference_fields.get("game_text_size", 0)
-	return clampi(int(value), 0, PlayerExperience.TEXT_SCALES.size() - 1) if value is int or value is float else 0
+	return clampi(int(value), 0, TEXT_SCALES.size() - 1) if value is int or value is float else 0
 
 
 func set_game_text_size(size: int) -> void:
-	_preference_fields["game_text_size"] = clampi(size, 0, PlayerExperience.TEXT_SCALES.size() - 1)
+	_preference_fields["game_text_size"] = clampi(size, 0, TEXT_SCALES.size() - 1)
 
 
 func set_preferred_practice_difficulty(level: int) -> void:

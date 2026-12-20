@@ -11,7 +11,7 @@ Source of truth: `data/game_rules.tres`. The backend catalog (`backend/src/admin
 
 ## What the normalized entry holds
 
-`MiniGameDefinition`: permanent id, player category (`family`), core mechanic, unlock level, shortest duration (and a longer one for Hard/Expert), modes, recommended experience profiles, colour and input requirements, scene (generator and validator). Titles, objectives and failure reasons are EN/TR messages. The old `category` field is unchanged because records, missions and Category Master use it as a key.
+`MiniGameDefinition`: permanent id, player category (`family`), core mechanic, unlock level, shortest duration (and a longer one for Hard/Expert), modes, colour and input requirements, scene (generator and validator). Titles, objectives and failure reasons are EN/TR messages. The old `category` field is unchanged because records, missions and Category Master use it as a key.
 
 ## Category distribution
 

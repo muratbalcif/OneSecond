@@ -1,21 +1,21 @@
 # OS46 Age and Accessibility Report
 
-## Play experience
+## Difficulty levels (replaced the age profiles before release)
 
-Settings > Game settings > Play experience. Optional, chosen by hand, stored on the device. The app never asks for a birth date and makes no health or cognitive claims.
+Offered once on the first run and later in Settings > Game settings > Difficulty. The app asks for no age and makes no health or cognitive claims.
 
-| Experience | Round time | In-game text | Practice level | Also turns on | Recommended games |
-|---|---|---|---|---|---|
-| Kids 6-9 | 4 s | Large | 2 (Easy) | - | 1.5x weight |
-| Teens 10-17 | 2 s | Standard | 5 (Normal) | - | 1.5x weight |
-| Adults 18-49 | 1 s | Standard | 5 (Normal) | - | 1.5x weight |
-| Seniors 50+ | 5 s | Largest | 2 (Easy) | High contrast, reduced motion | 1.5x weight |
+| Level | Round time | Practice level | Games that appear more often (1.5x weight) |
+|---|---|---|---|
+| Easy | 5 s | 2 | 31: one step, unlock early, nothing moves |
+| Medium (default) | 3 s | 5 | None: even mix |
+| Hard | 2 s | 7 | 29: memory, logic, math and attention |
+| Expert | 1 s | 9 | 28: advanced games that fit one second |
 
-- Choosing one copies these settings once. Each can be changed afterwards.
-- It never switches an accessibility aid off and never hides a game.
-- Records are kept per round time, so slower rounds do not compete with faster ones. Competitive rules are unaffected.
+- The level is read from the round time, so the two cannot disagree. A 4 s round shows as Custom.
+- It never changes text size, contrast or motion and never hides a game.
+- Records are kept per round time. Competitive rules are unaffected.
 
-In 1,000 picks the recommended games rose from 319 to 335 (kids), 353 to 397 (teens), 388 to 424 (adults) and 342 to 369 (seniors).
+In 1,000 picks at level 6 the suited games rose from 380 to 427 (Easy), 399 to 445 (Hard) and 437 to 479 (Expert).
 
 ## Accessibility
 
@@ -31,7 +31,7 @@ At the largest text size every answer of all 83 games stays on screen without ov
 
 ## Not done
 
-- Ads are not changed by the Kids experience. Child-directed ad treatment, and any store listing aimed at children, needs a separate policy decision.
+- Ads do not depend on the level. Child-directed ad treatment, and any store listing aimed at children, needs a separate policy decision.
 - Menu text does not follow the new size setting; only round content does.
 - The answer size at the hardest level of `spot_difference` and `hidden_objects` is just under the 48 dp Android guideline.
 - Screen-reader play of the mini-games was not tested.

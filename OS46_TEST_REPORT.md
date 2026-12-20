@@ -20,7 +20,7 @@ Run on macOS, 20 December 2026, uncommitted working tree.
 |---|---|
 | `tests/os46_games.gd` | 1,000 seeds per new game, all levels and durations, EN and TR; real touches win and lose correctly on 120 seeds; touch size; same seed gives the same question for all 83 games; largest text; word lists; competitive catalogs contain no new game |
 | `tests/os46_rotation.gd` | 1,000 picks in each of 70 level, duration and mode configurations; pools of 1-13 games; fairness; profiles; save, restart, newer and damaged data; 40 controller sessions |
-| `tests/os45_library.gd` (extended) | Categories, paging, favourites, visible names, play experience |
+| `tests/os45_library.gd` (extended) | Categories, paging, favourites, visible names, difficulty levels |
 | Backend tests (extended) | Telemetry validation, diversity calculation, catalog match with the game |
 | MZG Studio browser test | Diversity tab on desktop and mobile, with and without data |
 

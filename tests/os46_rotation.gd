@@ -129,16 +129,22 @@ func _fairness(check: Callable, registry: MiniGameRegistry) -> void:
 		families[game.family_id()] = families.get(game.family_id(), 0) + counts[game.id]
 	check.call(families.size() == 8 and families.values().min() >= PICKS / 16, "all eight categories appear %s" % [families])
 	print("OS46_SIM fairness ", counts.values().min(), " ", counts.values().max(), " ", families)
-	for id: StringName in PlayerExperience.IDS:
-		var preferred: Array[StringName] = PlayerExperience.recommended(registry, id)
+	check.call(PlayLevel.recommended(registry, &"medium").is_empty(), "medium keeps the even mix")
+	for id: StringName in [&"easy", &"hard", &"expert"]:
+		var duration_ms: int = PlayLevel.DURATIONS[PlayLevel.IDS.find(id)]
+		var playable: Array[MiniGameDefinition] = registry.eligible(6, false, duration_ms, false)
+		var preferred: Array[StringName] = PlayLevel.recommended(registry, id)
+		var base: Dictionary = _simulate(playable, 99)["counts"]
+		var result: Dictionary = _simulate(playable, 99, preferred)
 		var plain: int = 0
 		var liked: int = 0
-		var result: Dictionary = _simulate(pool, 99, preferred)
 		for game: StringName in preferred:
-			plain += counts.get(game, 0)
+			plain += base.get(game, 0)
 			liked += result["counts"].get(game, 0)
-		check.call(preferred.size() >= 12 and liked > plain and _clean(result),
-			"%s profile: recommended games %d -> %d of 1000, nothing is hidden" % [id, plain, liked])
+		print("OS46_SIM level %s: %d games suit it, %d of %d playable, %d -> %d of 1000" % [id, preferred.size(),
+			playable.filter(func(game: MiniGameDefinition) -> bool: return game.id in preferred).size(), playable.size(), plain, liked])
+		check.call(preferred.size() >= 12 and liked > plain and _clean(result) and result["unique"] == playable.size(),
+			"%s: suited games %d -> %d of 1000, nothing is hidden" % [id, plain, liked])
 
 
 func _persistence(check: Callable, registry: MiniGameRegistry, directory: String) -> void:
@@ -153,7 +159,6 @@ func _persistence(check: Callable, registry: MiniGameRegistry, directory: String
 	store.set_favorite_game(&"odd_word", true)
 	store.set_favorite_game(&"rhythm_tap", true)
 	store.set_favorite_game(&"odd_word", false)
-	store.set_experience(&"seniors")
 	store.set_game_text_size(9)
 	check.call(store.persist() == OK, "the profile with rotation data is saved")
 	var loaded := SaveStore.new(path)
@@ -161,8 +166,8 @@ func _persistence(check: Callable, registry: MiniGameRegistry, directory: String
 	var restored := RotationHistory.new(loaded.rotation_payload())
 	check.call(restored.ids == history.ids and restored.mechanics == history.mechanics and restored.total == 10
 		and restored.fingerprints == history.fingerprints, "recent games, mechanics and questions survive a restart")
-	check.call(loaded.favorite_games() == [&"rhythm_tap"] and loaded.experience() == &"seniors" and loaded.game_text_size() == 2,
-		"favourites, play experience and text size survive a restart")
+	check.call(loaded.favorite_games() == [&"rhythm_tap"] and loaded.game_text_size() == 2,
+		"favourites and text size survive a restart")
 	var newer: Dictionary = {"schema_version": 99, "secret": [1, 2]}
 	var kept := RotationHistory.new(newer)
 	kept.remember(registry.definitions[0], "2026-12-20")

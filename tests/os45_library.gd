@@ -84,7 +84,7 @@ func run(runner: Node, check: Callable, _directory: String) -> void:
 	screen.queue_free()
 	view.queue_free()
 	SaveService.persist()
-	_experience(check)
+	_levels(check)
 	var run: RunConfiguration = ModePresentation.configured_run(&"zen", GameCatalog.practice_duration(game), &"",
 		GameCatalog.practice_level(game, 3))
 	run.practice_game = game.id
@@ -105,24 +105,23 @@ func run(runner: Node, check: Callable, _directory: String) -> void:
 	TranslationServer.set_locale(saved_locale)
 
 
-## OS46: a play experience copies ordinary settings once, keeps aids that are already on and leaves all of it editable.
-func _experience(check: Callable) -> void:
+## Four levels name the round time; text size, contrast and motion are never touched by them.
+func _levels(check: Callable) -> void:
 	var store: SaveStore = SaveService.store
-	var before: Array = [store.experience(), store.round_duration_ms, store.reduced_motion, store.high_contrast, store.game_text_size(),
+	var before: Array = [store.round_duration_ms, store.reduced_motion, store.high_contrast, store.game_text_size(),
 		store.preferred_practice_difficulty()]
-	SettingsService.set_experience(&"seniors")
-	check.call(store.round_duration_ms == 5000 and store.reduced_motion and store.high_contrast and ArenaPremiumTheme.game_scale == 1.3,
-		"the 50+ experience sets slower rounds, larger text, high contrast and reduced motion")
-	SettingsService.set_experience(&"kids")
-	check.call(store.round_duration_ms == 4000 and store.reduced_motion and store.high_contrast and store.experience() == &"kids",
-		"another experience never switches an accessibility aid off")
-	SettingsService.set_game_text_size(0)
-	SettingsService.set_round_duration(1000)
-	check.call(ArenaPremiumTheme.game_scale == 1.0 and store.round_duration_ms == 1000 and store.experience() == &"kids",
-		"every suggested setting can be changed afterwards")
-	store.set_experience(before[0])
-	store.round_duration_ms = before[1]
-	store.reduced_motion = before[2]
-	store.high_contrast = before[3]
-	store.set_preferred_practice_difficulty(before[5])
-	SettingsService.set_game_text_size(before[4])
+	var aids: Array = [store.reduced_motion, store.high_contrast, store.game_text_size()]
+	var seen: Array = []
+	for id: StringName in PlayLevel.IDS:
+		SettingsService.set_play_level(id)
+		seen.append([store.round_duration_ms, store.preferred_practice_difficulty()])
+		check.call(PlayLevel.for_duration(store.round_duration_ms) == id, "%s is read back from the round time" % id)
+	check.call(seen == [[5000, 2], [3000, 5], [2000, 7], [1000, 9]], "levels set 5, 3, 2 and 1 second rounds %s" % [seen])
+	check.call(aids == [store.reduced_motion, store.high_contrast, store.game_text_size()], "a level never changes an accessibility setting")
+	SettingsService.set_round_duration(4000)
+	check.call(PlayLevel.label_key(PlayLevel.for_duration(store.round_duration_ms)) == "PLAY_LEVEL_CUSTOM", "four seconds is a custom level")
+	SettingsService.set_play_level(&"kids")
+	check.call(store.round_duration_ms == 4000, "an unknown level changes nothing")
+	store.round_duration_ms = before[0]
+	store.set_preferred_practice_difficulty(before[4])
+	SettingsService.set_game_text_size(before[3])

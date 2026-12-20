@@ -144,7 +144,7 @@ func _layout() -> void:
 		var width: float = (size.x - gap) * 0.5
 		var side: float = minf(size.y * 0.46, width)
 		for index: int in 2:
-			var top_y: float = lerpf(size.y * 0.28, size.y - side, data["lift"][index] / 5.0)
+			var top_y: float = lerpf(size.y * 0.34, size.y - side, data["lift"][index] / 5.0)
 			cells.append(Rect2(Vector2(index * (width + gap), top_y), Vector2(width, side)))
 		queue_redraw()
 	else:
@@ -185,7 +185,8 @@ func draw_choice(index: int, cell: Rect2) -> void:
 			draw_card(cell, COLORS[2] if lit else ArenaPremiumTheme.BORDER)
 			draw_circle(center, minf(cell.size.x, cell.size.y) * 0.34, COLORS[2] if lit else SURFACE.lightened(0.15), true, -1.0, true)
 			if index == 0:
-				draw_label("%d/%d" % [done.size(), required.size()], Vector2(size.x * 0.5, size.y * 0.23), ArenaPremiumTheme.game_font("answer"))
+				draw_label("%d/%d" % [done.size(), required.size()], Vector2(size.x * 0.5, size.y * 0.28),
+					mini(ArenaPremiumTheme.game_font("answer"), roundi(size.y * 0.09)))
 		_:
 			draw_card(cell, COLORS[1] if cleared else ArenaPremiumTheme.BORDER)
 			if _kind == &"hidden_objects":

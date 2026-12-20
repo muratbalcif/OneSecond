@@ -192,7 +192,8 @@ func _ready() -> void:
 	# Read together with the snapshot: the version reported is the one this run actually applies.
 	_analytics_config_version = OnlineService.live_games_version()
 	controller.exposure = RotationHistory.new(SaveService.store.rotation_payload())
-	controller.preferred_games = PlayerExperience.recommended(rules.registry, SaveService.store.experience())
+	controller.preferred_games = PlayLevel.recommended(rules.registry,
+		PlayLevel.for_duration(SaveService.store.round_duration_ms))
 	controller.begin(rules, _host, randi(), run_configuration.allow_multitouch, run_configuration, resume,
 		OnlineService.live_games_snapshot())
 

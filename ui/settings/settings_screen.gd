@@ -200,6 +200,19 @@ func _hub() -> void:
 	_row(support, "privacy", "OS32_PRIVACY_TERMS").pressed.connect(_open.bind(&"privacy"))
 	_privacy_choices_row(support)
 	_row(support, "info", "OS31_ABOUT").pressed.connect(_open.bind(&"about"))
+	_bot_row()
+
+
+## Debug builds with the phone bot only; release exports omit res://bot.
+func _bot_row() -> void:
+	if not OS.is_debug_build() or not ResourceLoader.exists("res://bot/phone_bot_plan.gd"):
+		return
+	var bot: Script = load("res://bot/phone_bot_plan.gd")
+	if not bot.call("available"):
+		return
+	var row := _row(_section("practice", "BOT_SECTION", T.CYAN), "gamepad", "BOT_START", SettingsRow.Kind.ACTION)
+	row.name = "Row_phone_bot"
+	row.pressed.connect(func() -> void: bot.call("switch", true))
 
 
 static func account_summary() -> String:
@@ -307,11 +320,12 @@ func _game() -> void:
 	effects.pressed.connect(_choose_effects.bind(effects))
 
 	var gameplay := _section("target", "OS31_GAMEPLAY", T.PURPLE_LIGHT)
+	var level := _row(gameplay, "player", "PLAY_LEVEL_TITLE") \
+		.with_value(PlayLevel.label_key(PlayLevel.for_duration(store.round_duration_ms)))
 	var duration := _row(gameplay, "bars_up", "OS31_ROUND_DURATION") \
 		.with_value(RoundDuration.label_key(store.round_duration_ms))
-	duration.pressed.connect(_choose_duration.bind(duration))
-	var experience := _row(gameplay, "player", "EXPERIENCE_TITLE").with_value(PlayerExperience.label_key(store.experience()))
-	experience.pressed.connect(_choose_experience.bind(experience))
+	level.pressed.connect(_choose_level.bind(level, duration))
+	duration.pressed.connect(_choose_duration.bind(level, duration))
 	_toggle(gameplay, "warning_sound", "TIME_WARNINGS", store.time_warnings, SettingsService.set_time_warnings)
 	_toggle(gameplay, "practice", "SETTINGS_ADAPTIVE_PRACTICE", SettingsService.adaptive_practice,
 		func(on: bool) -> void: SettingsService.adaptive_practice = on)
@@ -346,16 +360,22 @@ func _choose_text_size(row: SettingsRow) -> void:
 		row.with_value(TEXT_SIZE_KEYS[size]))
 
 
-func _choose_experience(_row_pressed: SettingsRow) -> void:
-	var dialog := _show_dialog("EXPERIENCE_TITLE")
-	dialog.message("EXPERIENCE_HINT")
-	var options: Array = [["EXPERIENCE_NONE", &""]]
-	for id: StringName in PlayerExperience.IDS:
-		options.append([PlayerExperience.label_key(id), id])
-	dialog.options(options, SaveService.store.experience(), func(id: StringName) -> void:
-		SettingsService.set_experience(id)
-		# The preset also moved round time, contrast, motion and text size, so every row is drawn again.
-		_open.call_deferred(&"game"))
+## The level and the round time are one setting shown twice.
+func _show_round_time(level: SettingsRow, duration: SettingsRow) -> void:
+	var duration_ms: int = SaveService.store.round_duration_ms
+	level.with_value(PlayLevel.label_key(PlayLevel.for_duration(duration_ms)))
+	duration.with_value(RoundDuration.label_key(duration_ms))
+
+
+func _choose_level(level: SettingsRow, duration: SettingsRow) -> void:
+	var dialog := _show_dialog("PLAY_LEVEL_TITLE")
+	dialog.message("PLAY_LEVEL_HINT")
+	var options: Array = []
+	for id: StringName in PlayLevel.IDS:
+		options.append([PlayLevel.label_key(id), id])
+	dialog.options(options, PlayLevel.for_duration(SaveService.store.round_duration_ms), func(id: StringName) -> void:
+		SettingsService.set_play_level(id)
+		_show_round_time(level, duration))
 
 
 static func effect_key(intensity: int) -> String:
@@ -376,8 +396,8 @@ func _choose_effects(row: SettingsRow) -> void:
 			row.with_value(effect_key(SaveService.store.effect_intensity)))
 
 
-## Reflex Rush difficulty is the round duration (1–5 s); there is no separate difficulty setting.
-func _choose_duration(row: SettingsRow) -> void:
+## Difficulty is the round duration (1–5 s); PlayLevel only names four of its steps.
+func _choose_duration(level: SettingsRow, duration: SettingsRow) -> void:
 	var dialog := _show_dialog("OS31_ROUND_DURATION")
 	dialog.message("OS31_COMPETITIVE_RULES")
 	var durations: Array = []
@@ -385,7 +405,7 @@ func _choose_duration(row: SettingsRow) -> void:
 		durations.append([RoundDuration.label_key(duration_ms), duration_ms])
 	dialog.options(durations, SaveService.store.round_duration_ms, func(duration_ms: int) -> void:
 		SettingsService.set_round_duration(duration_ms)
-		row.with_value(RoundDuration.label_key(SaveService.store.round_duration_ms)))
+		_show_round_time(level, duration))
 
 
 # --- Account & Security ------------------------------------------------------------------------------

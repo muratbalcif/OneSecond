@@ -139,10 +139,18 @@ static func speed_card(option: Dictionary, selected: bool, on_select: Callable) 
 	column.alignment = BoxContainer.ALIGNMENT_CENTER
 	column.add_theme_constant_override("separation", T.px(6))
 	card.content.add_child(column)
-	var icon: TextureRect = art(column, texture(String(option["icon"])), 44.0, "Icon")
+	var heading := HBoxContainer.new()
+	heading.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	heading.alignment = BoxContainer.ALIGNMENT_CENTER
+	heading.add_theme_constant_override("separation", T.px(6))
+	column.add_child(heading)
+	var icon: TextureRect = art(heading, texture(String(option["icon"])), 32.0, "Icon")
+	icon.custom_minimum_size = Vector2.ONE * T.px(32)
 	icon.modulate = Color.WHITE if selected else Color(1, 1, 1, 0.85)
-	var title: Label = label(column, String(option["title"]), 18.0, TEXT, 1.0)
+	var title_key: String = PlayLevel.label_key(option["id"])
+	var title: Label = T.label(card, title_key, 18.0, TEXT, 1.0)
 	title.name = "Title"
+	heading.add_child(title)
 	var chip := PanelContainer.new()
 	chip.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	chip.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
@@ -157,7 +165,7 @@ static func speed_card(option: Dictionary, selected: bool, on_select: Callable) 
 	face.content_margin_bottom = T.px(2)
 	chip.add_theme_stylebox_override("panel", face)
 	column.add_child(chip)
-	var duration: Label = T.label(card, String(option["duration"]), 13.5, TEXT, 0.8)
+	var duration: Label = T.label(card, String(RoundDuration.label_key(option["ms"])), 13.5, TEXT, 0.8)
 	duration.name = "Duration"
 	chip.add_child(duration)
 	var body: Label = label(column, String(option["body"]), 12.5, TEXT_SECONDARY)
@@ -165,14 +173,14 @@ static func speed_card(option: Dictionary, selected: bool, on_select: Callable) 
 	var mark := TextureRect.new()
 	mark.name = "Selected"
 	mark.texture = load("res://assets/achievements/ach_status_done.svg") as Texture2D
-	mark.custom_minimum_size = Vector2.ONE * T.px(24)
+	mark.custom_minimum_size = Vector2.ONE * T.px(20)
 	mark.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	mark.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	mark.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	mark.modulate = tone if selected else Color.TRANSPARENT
+	mark.modulate = tone
+	mark.visible = selected
 	mark.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	column.add_child(mark)
-	card.make_pressable(String(option["title"]), 20.0)
+	heading.add_child(mark)
+	card.make_pressable(title_key, 20.0)
 	card.hit.toggle_mode = true
 	card.hit.button_pressed = selected
 	card.hit.custom_minimum_size.y = T.px(T.TOUCH_MIN)

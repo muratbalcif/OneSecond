@@ -2,10 +2,12 @@ package com.mzglabs.onesecond.phonebot
 
 import android.Manifest
 import android.app.Activity
+import android.content.ContentValues
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.media.projection.MediaProjectionManager
 import android.os.Build
+import android.provider.MediaStore
 import org.godotengine.godot.Godot
 import org.godotengine.godot.plugin.GodotPlugin
 import org.godotengine.godot.plugin.SignalInfo
@@ -22,6 +24,8 @@ class OneSecondPhoneBotPlugin(godot: Godot) : GodotPlugin(godot) {
         SignalInfo("recording_started"),
         SignalInfo("recording_stopped", String::class.java),
         SignalInfo("recording_failed", String::class.java),
+        SignalInfo("gallery_saved"),
+        SignalInfo("gallery_failed", String::class.java),
         SignalInfo("upload_finished", String::class.java),
         SignalInfo("upload_failed", String::class.java),
     )
@@ -31,6 +35,14 @@ class OneSecondPhoneBotPlugin(godot: Godot) : GodotPlugin(godot) {
 
     @UsedByGodot
     fun clipDir(): String = activity?.let { File(it.getExternalFilesDir(null), "clips").apply { mkdirs() }.absolutePath } ?: ""
+
+    @UsedByGodot
+    fun restart() {
+        val host = activity ?: return
+        val launch = host.packageManager.getLaunchIntentForPackage(host.packageName)?.component ?: return
+        host.startActivity(Intent.makeRestartActivityTask(launch))
+        Runtime.getRuntime().exit(0)
+    }
 
     /** Asks for sound capture once (a refusal only makes the clips silent), then for the screen. */
     @UsedByGodot
@@ -90,6 +102,37 @@ class OneSecondPhoneBotPlugin(godot: Godot) : GodotPlugin(godot) {
 
     override fun onMainPause() {
         ScreenRecordService.instance?.dropClip("the game left the screen")
+    }
+
+    /** Moves a finished clip to the "Reflex Rush" gallery album. The app's own copy goes only once the album has it. */
+    @UsedByGodot
+    fun saveToGallery(path: String) {
+        val resolver = activity?.contentResolver ?: return
+        Thread {
+            try {
+                check(Build.VERSION.SDK_INT >= 29) { "needs Android 10" }
+                val clip = File(path)
+                val values = ContentValues().apply {
+                    put(MediaStore.Video.Media.DISPLAY_NAME, "reflex-rush-${clip.name}")
+                    put(MediaStore.Video.Media.MIME_TYPE, "video/mp4")
+                    put(MediaStore.Video.Media.RELATIVE_PATH, "Movies/Reflex Rush")
+                    put(MediaStore.Video.Media.IS_PENDING, 1)
+                }
+                val item = resolver.insert(MediaStore.Video.Media.EXTERNAL_CONTENT_URI, values) ?: error("no gallery entry")
+                try {
+                    resolver.openOutputStream(item)!!.use { output -> clip.inputStream().use { it.copyTo(output) } }
+                    check(resolver.update(item, ContentValues().apply { put(MediaStore.Video.Media.IS_PENDING, 0) }, null, null) == 1)
+                } catch (failure: Exception) {
+                    resolver.delete(item, null, null)
+                    throw failure
+                }
+                clip.delete()
+                File(clip.path.removeSuffix(".mp4") + ".json").delete()
+                emitSignal("gallery_saved")
+            } catch (error: Exception) {
+                emitSignal("gallery_failed", "gallery: ${error.message ?: error.javaClass.simpleName}")
+            }
+        }.start()
     }
 
     @UsedByGodot

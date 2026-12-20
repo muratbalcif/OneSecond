@@ -35,7 +35,7 @@ func _ready() -> void:
 	registry = (load("res://data/game_rules.tres") as GameRules).registry
 	_recent = RotationHistory.new(SaveService.store.rotation_payload()).recent_games(PAGE)
 	_favorites = SaveService.store.favorite_games()
-	_recommended = PlayerExperience.recommended(registry, SaveService.store.experience())
+	_recommended = PlayLevel.recommended(registry, PlayLevel.for_duration(SaveService.store.round_duration_ms))
 	GameModesKit.neon_background(self)
 	var page := MarginContainer.new()
 	page.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -69,7 +69,7 @@ func _ready() -> void:
 	var group := ButtonGroup.new()
 	for key: StringName in GameCatalog.FILTERS:
 		if key == &"recommended" and _recommended.is_empty():
-			continue # Shown once the player has picked a play experience in Settings.
+			continue # Medium plays the even mix and prefers no game.
 		var chip := Button.new()
 		chip.name = String(key)
 		chip.text = "LIBRARY_" + String(key).to_upper()

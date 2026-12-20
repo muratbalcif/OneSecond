@@ -16,7 +16,7 @@ var history: RotationHistory
 ## Result of the last pick: the first rule that had to give way and a 0-100 diversity score.
 var relaxed: StringName = KEPT
 var diversity_score: int = 0
-## Games recommended for the player's experience profile; a preference, never a restriction.
+## Games that suit the player's difficulty level; a preference, never a restriction.
 var preferred: Array[StringName] = []
 var day: String = ProgressionClock.day(int(Time.get_unix_time_from_system()))
 var _live_weights: Dictionary

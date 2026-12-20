@@ -31,8 +31,6 @@ enum Tier { EASY, NORMAL, HARD, EXPERT }
 @export var mechanic: StringName
 ## Shortest round at Hard and Expert, where the same game needs more steps. 0 keeps `minimum_duration_ms`.
 @export var hard_minimum_duration_ms: int = 0
-## Experience profiles this game is recommended for (PlayerExperience ids); empty recommends it to nobody in particular.
-@export var recommended_for: Array[StringName] = []
 
 
 func family_id() -> StringName:
