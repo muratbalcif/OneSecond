@@ -22,7 +22,7 @@ run/max_fps=60
 boot_splash/bg_color=Color(0.0431373, 0.0509804, 0.109804, 1)
 boot_splash/image="res://assets/branding/splash_wordmark.png"
 config/icon="res://assets/branding/app_icon.svg"
-config/build="25"
+config/build="26"
 config/website_url="https://mzgstudio.com"
 config/privacy_policy_url="https://mzgstudio.com/{lang}/legal/reflex-rush/privacy"
 config/android_store_url="https://play.google.com/store/apps/details?id=com.mzglabs.reflexrush"
