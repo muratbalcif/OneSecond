@@ -685,6 +685,24 @@ func show_game_over_continue_ad(session_id: String, game_mode: String) -> bool:
 		session_id, game_mode)
 
 
+## Lives this run may still get for an ad. 0 outside the solo continue modes, so Ranked, Duels, Quick Match, AI
+## Battle, Daily, Marathon and Zen never see the offer.
+func revives_left(game_mode: StringName, used: int) -> int:
+	if _ad_config == null or _ranked_session_active or game_mode not in ResultSession.CONTINUE_MODES:
+		return 0
+	return maxi(0, _ad_config.revives_per_run - used)
+
+
+func revive_wait_seconds() -> float:
+	return float(_ad_config.load_timeout_seconds) if _ad_config != null else 10.0
+
+
+## The ad never opened: the request is closed as failed, so a late callback cannot grant anything.
+func cancel_rewarded() -> void:
+	if rewarded_ads != null:
+		rewarded_ads.cancel_active()
+
+
 func show_game_over_double_score_ad(session_id: String, game_mode: String, _raw_score: int) -> bool:
 	return _show_game_over_rewarded(PLACEMENT_GAME_OVER_DOUBLE_SCORE, RewardedAdService.GAME_OVER_DOUBLE_SCORE,
 		session_id, game_mode)

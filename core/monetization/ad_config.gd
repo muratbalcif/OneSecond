@@ -15,6 +15,8 @@ enum AdEnvironment { DEVELOPMENT, STAGING, PRODUCTION }
 ## Local OS-27 gates; production online flags stay off until ops flip FEATURE_REWARDED_*.
 @export var feature_rewarded_continue: bool = true
 @export var feature_rewarded_double_score: bool = true
+## Rewarded extra lives per run, counting a continue taken on the result screen; 0 turns the in-run offer off.
+@export_range(0, 5, 1) var revives_per_run: int = 1
 @export_range(0, 1000, 1) var interstitial_min_completed_runs: int = 3
 ## Eligible completed runs needed since the last interstitial; a missed one stays due.
 @export_range(0, 100, 1) var interstitial_every_n_completed_runs: int = 5

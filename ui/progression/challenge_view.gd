@@ -344,6 +344,13 @@ static func _weekly_claim(stack: VBoxContainer, host: Control, claim: StringName
 			_text(row, host, "PROG_CLAIMED" if claim == &"claimed" else "PROG_COMPLETED", 13.0, T.MINT, 0.6)
 
 
+static func objective_text(objective: Dictionary) -> String:
+	var key: String = objective["description_key"]
+	var target: int = int(objective["target"])
+	return TranslationServer.translate(key) % [floori(float(objective.get("parameter", 3000)) / 1000.0), target] \
+		if key == "PROG_MISSION_DURATION" else TranslationServer.translate(key) % target
+
+
 static func objective_card(objective: Dictionary) -> GradientCard:
 	var key: String = objective["description_key"]
 	var target: int = int(objective["target"])
@@ -362,9 +369,7 @@ static func objective_card(objective: Dictionary) -> GradientCard:
 	art.name = "ObjectiveIcon"
 	row.add_child(art)
 	var column := _column(row, 7)
-	var text: String = TranslationServer.translate(key) % [floori(float(objective.get("parameter", 3000)) / 1000.0), target] \
-		if key == "PROG_MISSION_DURATION" else TranslationServer.translate(key) % target
-	var title := _text(column, card, text, 15.0, T.TEXT, 0.3)
+	var title := _text(column, card, objective_text(objective), 15.0, T.TEXT, 0.3)
 	title.name = "Title"
 	title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	var meter_row := _row(column, 10)

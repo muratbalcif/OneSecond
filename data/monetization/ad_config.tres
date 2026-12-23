@@ -15,6 +15,7 @@ mediation_enabled = true
 production_ads_enabled = true
 feature_rewarded_continue = true
 feature_rewarded_double_score = true
+revives_per_run = 1
 interstitial_min_completed_runs = 3
 interstitial_every_n_completed_runs = 3
 interstitial_min_interval_seconds = 20

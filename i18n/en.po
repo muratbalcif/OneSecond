@@ -2290,6 +2290,9 @@ msgstr "Challenges"
 msgid "NAV_COMPETITION"
 msgstr "Competition"
 
+msgid "NAV_GAMES"
+msgstr "Games"
+
 msgid "NAV_SHOP"
 msgstr "Shop"
 
@@ -2324,7 +2327,7 @@ msgid "HOME_DAILY"
 msgstr "Daily Challenge"
 
 msgid "HOME_DAILY_DESC"
-msgstr "Play today's challenge"
+msgstr "Ready today"
 
 msgid "MODE_PRACTICE_TAG"
 msgstr "Practice"
@@ -6964,3 +6967,132 @@ msgstr "Debug"
 
 msgid "BOT_START"
 msgstr "Play and record with the bot"
+
+msgid "HOME_ARENA"
+msgstr "Competition Arena"
+
+msgid "HOME_MODE_COUNT"
+msgstr "%d different modes"
+
+msgid "HOME_DUEL"
+msgstr "Duel"
+
+msgid "HOME_AI"
+msgstr "AI Battle"
+
+msgid "HOME_PRACTICE"
+msgstr "Practice"
+
+msgid "HOME_SEASON_ACTIVE"
+msgstr "In progress"
+
+msgid "HOME_TODAY_MISSIONS"
+msgstr "Today's Missions"
+
+msgid "HOME_SEASON_LEFT"
+msgstr "Time left"
+
+msgid "HOME_TIME_DAYS"
+msgstr "%dd %dh"
+
+msgid "HOME_TIME_HOURS"
+msgstr "%dh %dm"
+
+msgid "HOME_SEASON_SIGN_IN"
+msgstr "Sign in to join"
+
+msgid "MODES_SUBTITLE"
+msgstr "Pick the mode that suits you"
+
+msgid "MODE_SELECTED"
+msgstr "Selected"
+
+msgid "DUEL_WAIT_HEADER"
+msgstr "Duel"
+
+msgid "DUEL_WAIT_YOUR_SCORE"
+msgstr "Your score"
+
+msgid "DUEL_WAIT_STATUS"
+msgstr "Waiting…"
+
+msgid "DUEL_WAIT_TITLE"
+msgstr "Your opponent hasn't finished yet"
+
+msgid "DUEL_WAIT_BODY"
+msgstr "The result appears here automatically when your opponent finishes."
+
+msgid "DUEL_WAIT_INFO"
+msgstr "You can wait here or come back later."
+
+msgid "DUEL_WAIT_CONNECTION"
+msgstr "Can't connect right now, still trying. Your score is safe."
+
+msgid "DUEL_WAIT_CHECK"
+msgstr "Check now"
+
+msgid "DUEL_EXPIRED_TITLE"
+msgstr "This duel expired"
+
+msgid "DUEL_EXPIRED_BODY"
+msgstr "It wasn't completed in time, so there is no winner."
+
+msgid "DUEL_FORFEIT_WON"
+msgstr "Your opponent didn't finish in time."
+
+msgid "DUEL_FORFEIT_LOST"
+msgstr "You didn't finish in time."
+
+msgid "DUEL_REWARD"
+msgstr "Reward earned"
+
+msgid "NOTIF_ACTION_FAILED"
+msgstr "That didn't work. Check your connection and try again."
+
+msgid "NOTIF_OFFLINE_TITLE"
+msgstr "You're offline"
+
+msgid "NOTIF_LOAD_FAILED_BODY"
+msgstr "Something went wrong. Try again in a moment."
+
+msgid "NOTIF_EMPTY_BODY"
+msgstr "Duel, friend and reward updates will show up here."
+
+msgid "NOTIF_EMPTY_UNREAD"
+msgstr "You're all caught up"
+
+msgid "NOTIF_EMPTY_UNREAD_BODY"
+msgstr "You have no unread notifications."
+
+msgid "NOTIF_OFFLINE_BODY"
+msgstr "Connect to the internet to see your notifications."
+
+msgid "REVIVE_TITLE"
+msgstr "One More Chance!"
+
+msgid "REVIVE_BODY"
+msgstr "Watch an ad and continue playing."
+
+msgid "REVIVE_LIFE"
+msgstr "+1 Life"
+
+msgid "REVIVE_LEFT"
+msgstr "Extra lives left: %d"
+
+msgid "REVIVE_WATCH"
+msgstr "Watch Ad"
+
+msgid "REVIVE_END"
+msgstr "End Game"
+
+msgid "REVIVE_LOADING"
+msgstr "Opening ad…"
+
+msgid "REVIVE_FAILED"
+msgstr "The ad was not completed. No extra life was given."
+
+msgid "REVIVE_READY"
+msgstr "Your extra life is ready."
+
+msgid "REVIVE_CONTINUE"
+msgstr "Continue"

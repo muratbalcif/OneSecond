@@ -80,11 +80,24 @@ func _init(key: String = "", icon_id: StringName = &"", is_active: bool = false)
 
 func _ready() -> void:
 	_title.add_theme_font_override("font", ArenaPremiumTheme.font(self, 0.55 if active else 0.3))
+	_title.resized.connect(_fit_title)
+	_fit_title()
 	tooltip_text = tr(_title.text)
 	accessibility_name = tooltip_text
 	if active and not ArenaPremiumTheme.reduced_motion():
 		_pill.modulate.a = 0.0
 		create_tween().tween_property(_pill, "modulate:a", 1.0, 0.2)
+
+
+## Long names ("Competition") shrink a little instead of being cut on five-tab bars.
+func _fit_title() -> void:
+	# The active label also stays inside its pill.
+	var room: float = _title.size.x - (ArenaPremiumTheme.px(8) if active else 0)
+	var logical: float = ArenaPremiumTheme.FONT_NAV
+	while room > 0.0 and logical > 8.5 and _title.get_theme_font("font").get_string_size(tr(_title.text),
+			HORIZONTAL_ALIGNMENT_LEFT, -1, ArenaPremiumTheme.px(logical)).x > room:
+		logical -= 0.25
+	_title.add_theme_font_size_override("font_size", ArenaPremiumTheme.px(logical))
 
 
 func _paint() -> void:

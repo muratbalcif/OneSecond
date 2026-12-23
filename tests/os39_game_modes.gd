@@ -41,6 +41,7 @@ func run(runner: Node, check: Callable, directory: String) -> void:
 	await _responsive()
 	await _reduced_motion()
 	_view.queue_free()
+	await _routes()
 	await _play_and_pause()
 	SettingsService.set_reduced_motion(saved_motion)
 	TranslationServer.set_locale(saved_locale)
@@ -94,7 +95,7 @@ func _mode_list() -> void:
 	for card: PremiumGameModeCard in cards:
 		routed = routed and card.chosen.is_connected(SceneRouter.configure_mode) and card.hit != null \
 			and card.hit.text == String(GameModeRegistry.by_id(card.mode_id).name_key) \
-			and card.icon_texture == ArenaPremiumTheme.gm_texture("icon_" + String(card.mode_id))
+			and card.icon_texture == ArenaPremiumTheme.gm_texture(PremiumGameModeCard.ICONS.get(card.mode_id, "icon_" + String(card.mode_id)))
 	_check.call(routed, "each card opens its own mode detail and shows its own icon")
 	var classic: PremiumGameModeCard = cards[0]
 	var zen: PremiumGameModeCard = cards[3]
@@ -107,12 +108,15 @@ func _mode_list() -> void:
 		"cards show the real best score for the preferred duration (0 when never played)")
 	_check.call(zen.is_practice and not zen.supports_record and zen_note != null and zen_note.text == "MODE_PRACTICE_TAG",
 		"Zen shows a Practice footer instead of a best score")
-	_check.call(classic.accent == Color("#22E6EF") and cards[1].accent == Color("#F43F88")
-		and cards[2].accent == Color("#329DFF") and zen.accent == Color("#25E8B5") and extreme.accent == Color("#FCD34D")
+	_check.call(cards.filter(func(card: PremiumGameModeCard) -> bool: return card.selected).map(
+		func(card: PremiumGameModeCard) -> StringName: return card.mode_id) == [SaveService.store.preferred_mode()],
+		"only the mode Home plays is marked selected")
+	_check.call(classic.accent == Color("#FCD34D") and cards[1].accent == Color("#F43F6B")
+		and cards[2].accent == Color("#329DFF") and zen.accent == Color("#25E8B5") and extreme.accent == Color("#FF9F43")
 		and cards[5].accent == Color("#A855F7"), "per-mode accent colours follow the spec")
 	var navigation := screen.find_child("BottomNavigation", true, false) as ArcadeBottomNavigation
-	_check.call(navigation != null and navigation.active_destination == 0,
-		"Game Modes keeps the bottom navigation with Home active, not Competition")
+	_check.call(navigation != null and navigation.active_destination == 4,
+		"Game Modes keeps the bottom navigation with Games active")
 	_check.call(screen.find_child("BackButton", true, false) is Button, "Game Modes has a circular back button")
 	screen.queue_free()
 	await _runner.get_tree().process_frame
@@ -202,6 +206,8 @@ func _responsive() -> void:
 				var screen: SafeScreen = await _mount(route[0], route[1])
 				var spill: Array[String] = []
 				_overflow(screen, float(_view.size.x), spill)
+				if route[0] == MODES:
+					await _list_fits(screen, spill)
 				var play := _find_text(screen, "ACTION_PLAY") as Control
 				if play != null and play.get_global_rect().end.y > _view.size.y + 1:
 					spill.append("Play below the screen")
@@ -212,6 +218,40 @@ func _responsive() -> void:
 	_view.size = Vector2i(1080, 2337)
 	TranslationServer.set_locale("en")
 	_check.call(problems.is_empty(), "Game Modes and six details fit EN/TR at 360x640 to tablet %s" % [problems])
+
+
+## Equal cards, texts inside them, and everything reachable above the bottom navigation.
+func _list_fits(screen: SafeScreen, spill: Array[String]) -> void:
+	var grid := screen.find_child("ModeGrid", true, false) as GridContainer
+	for card: Node in grid.get_children():
+		if absf((card as Control).size.y - ArenaPremiumTheme.px(PremiumGameModeCard.HEIGHT)) > 1.0:
+			spill.append("%s height %d" % [card.get("mode_id"), (card as Control).size.y])
+		var title := card.find_child("Title", true, false) as Label
+		if title.get_theme_font("font").get_string_size(tr(title.text), HORIZONTAL_ALIGNMENT_LEFT, -1, title.get_theme_font_size("font_size")).x > title.size.x + 1.0:
+			spill.append("%s title cut" % card.get("mode_id"))
+	var nav: Rect2 = (screen.get("_navigation") as Control).get_global_rect()
+	for item: Node in screen.find_child("NavigationItems", true, false).get_children():
+		var caption := item.get("_title") as Label
+		if caption.get_theme_font("font").get_string_size(tr(caption.text), HORIZONTAL_ALIGNMENT_LEFT, -1, caption.get_theme_font_size("font_size")).x > caption.size.x + 1.0:
+			spill.append("navigation label %s cut" % caption.text)
+	var library := screen.find_child("Library", true, false) as Control
+	(grid.get_parent().get_parent() as ScrollContainer).scroll_vertical = 100000
+	await _runner.get_tree().process_frame
+	await _runner.get_tree().process_frame
+	if library.get_global_rect().end.y > nav.position.y:
+		spill.append("list end under the navigation")
+
+
+## Every card really opens its own configuration screen.
+func _routes() -> void:
+	for mode: StringName in ORDER:
+		SceneRouter.modes()
+		await _wait(MODES)
+		for card: Node in _runner.get_tree().current_scene.find_child("ModeGrid", true, false).get_children():
+			if card.get("mode_id") == mode:
+				(card as PremiumGameModeCard).hit.pressed.emit()
+				break
+		_check.call(await _wait(DETAIL) and _runner.get_tree().current_scene.get("mode_id") == mode, "%s card opens its settings" % mode)
 
 
 func _reduced_motion() -> void:

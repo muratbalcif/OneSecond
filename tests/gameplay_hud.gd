@@ -57,6 +57,18 @@ func run(runner: Node, check: Callable) -> void:
 	check.call(hud.score.text == "12" and hud.combo.get("_number").text == "×3", "HUD shows score and combo")
 	hud.display_score(12, 0)
 	check.call(hud.combo.get("_number").text == "×0", "HUD can reset combo independently of score")
+	var combo_label: Label = hud.combo.get("_number")
+	hud.display_score(13, 5)
+	await tree.create_timer(0.06).timeout
+	check.call(hud.score.scale.x > 1.0 and combo_label.scale.x > 1.0, "A gained point and combo bump their numbers")
+	await tree.create_timer(0.4).timeout
+	check.call(hud.score.scale.is_equal_approx(Vector2.ONE) and combo_label.scale.is_equal_approx(Vector2.ONE), "HUD numbers settle back")
+	var motion: bool = SaveService.store.reduced_motion
+	SaveService.store.reduced_motion = true
+	hud.display_score(14, 6)
+	await tree.create_timer(0.06).timeout
+	check.call(hud.score.scale == Vector2.ONE, "Reduced motion keeps the numbers still")
+	SaveService.store.reduced_motion = motion
 	gameplay.queue_free()
 	await tree.process_frame
 
@@ -73,7 +85,15 @@ func run(runner: Node, check: Callable) -> void:
 	for control: Node in survival_hud.stats.get_children():
 		if control is VBoxContainer:
 			headers.append(String(control.name))
-	check.call(headers == ["ScoreStat", "Combo", "LivesStat"], "Survival HUD matches the score, combo, lives order")
+	check.call(headers == ["ScoreStat", "Combo"] and survival_hud.timer.get_index() == 1,
+		"The timer ring sits between score and combo")
+	var hearts: Control = survival.get("_hearts")
+	check.call(hearts.get_parent() == survival.get("help_button").get_parent()
+		and not hearts.get_global_rect().intersects(survival.get("help_button").get_global_rect())
+		and not hearts.get_global_rect().intersects(survival.get("_level_badge").get_global_rect()),
+		"Survival lives share the control row without overlap")
+	var arena: Control = survival.get("_host")
+	check.call(arena.size.y >= portrait.size.y * 0.5, "The arena keeps at least half of a compact screen")
 	check.call(Rect2(Vector2.ZERO, Vector2(portrait.size)).encloses(survival_hud.get_global_rect()),
 		"Header, stats and larger timer fit a compact portrait viewport")
 	check.call(survival_hud.timer.size.y >= ArenaPremiumTheme.px(100)
@@ -138,10 +158,14 @@ func run(runner: Node, check: Callable) -> void:
 		check.call(prompt.instruction_text == TranslationServer.translate("TAP_TWICE"),
 			"Rich instruction resolves locale " + locale)
 		var explanations_valid: bool = true
+		var plain: Array[String] = []
 		for definition: MiniGameDefinition in rules.registry.definitions:
 			var example: Array = QuickHelpSheet.patterns(definition.category, definition.id)
 			var key: String = example[0]
 			var guide: String = TranslationServer.translate(key)
+			if not Array(guide.split(" ")).any(ChallengePrompt.is_keyword):
+				plain.append(key)
 			explanations_valid = explanations_valid and guide != key and not guide.contains("%") and not String(example[1]).is_empty()
 		check.call(explanations_valid, "Every registered game has localized, static help in " + locale)
+		check.call(plain.is_empty(), "Every instruction highlights a key word in %s %s" % [locale, plain])
 	prompt.queue_free()

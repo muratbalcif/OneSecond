@@ -3,6 +3,8 @@ extends Control
 
 signal continued
 
+const T = preload("res://ui/design_system/arena_premium_theme.gd")
+
 var _panel: PanelContainer
 var _instruction: ChallengePrompt
 var _example: Label
@@ -19,36 +21,33 @@ func _ready() -> void:
 	dim.mouse_filter = MOUSE_FILTER_IGNORE
 	add_child(dim)
 	dim.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
-	_panel = PanelContainer.new()
-	var surface := StyleBoxFlat.new()
-	surface.bg_color = CircularTimer.TRACK
-	surface.set_corner_radius_all(ArenaPremiumTheme.px(18))
-	surface.set_content_margin_all(ArenaPremiumTheme.px(14))
-	_panel.add_theme_stylebox_override("panel", surface)
+	var card := GradientCard.new({"radius": 22.0, "border_width": 1.4, "fill_a": Color("#151A33"),
+		"fill_b": Color("#0F1329"), "gradient_angle": 0.0, "border_a": T.GM_CYAN, "border_b": T.GM_NEON_PURPLE,
+		"glow_color": Color(T.GM_PURPLE, 0.45), "glow_size": 8.0}, Vector4(18, 14, 18, 18))
+	card.mouse_filter = MOUSE_FILTER_STOP
+	_panel = card
 	add_child(_panel)
 	_panel.set_anchors_and_offsets_preset(PRESET_BOTTOM_WIDE)
 	_panel.grow_vertical = GROW_DIRECTION_BEGIN
 	var body := VBoxContainer.new()
-	body.add_theme_constant_override("separation", ArenaPremiumTheme.px(7))
-	_panel.add_child(body)
+	body.mouse_filter = MOUSE_FILTER_IGNORE
+	body.add_theme_constant_override("separation", T.px(10))
+	card.content.add_child(body)
+	var title := T.label(self, "GAME_HELP", 13, T.GM_TEXT_SECONDARY, 0.4)
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	body.add_child(title)
 	_instruction = ChallengePrompt.new()
 	_instruction.configure()
 	_instruction.fit_content = true
-	_instruction.custom_minimum_size.y = ArenaPremiumTheme.px(32)
+	_instruction.custom_minimum_size.y = T.px(32)
 	body.add_child(_instruction)
 	_example = Label.new()
 	_example.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_example.add_theme_color_override("font_color", CircularTimer.CYAN)
-	_example.add_theme_font_size_override("font_size", ArenaPremiumTheme.px(25))
+	_example.add_theme_font_size_override("font_size", T.px(30))
 	_example.accessibility_name = tr("GAMEPLAY_EXAMPLE")
 	body.add_child(_example)
-	_continue = Button.new()
-	_continue.text = "GAMEPLAY_HELP_CONTINUE"
-	_continue.custom_minimum_size.y = DesignTokens.TOUCH
-	var action := StyleBoxFlat.new()
-	action.bg_color = Color("#793CE5")
-	action.set_corner_radius_all(ArenaPremiumTheme.px(11))
-	_continue.add_theme_stylebox_override("normal", action)
+	_continue = GameModesKit.primary_button("GAMEPLAY_HELP_CONTINUE", 54.0)
 	_continue.pressed.connect(continued.emit)
 	body.add_child(_continue)
 	hide()
@@ -67,6 +66,9 @@ func present(guide: String, category: StringName, game_id: StringName = &"") -> 
 	_example.text = example[1]
 	show()
 	_continue.grab_focus()
+	if not T.reduced_motion():
+		modulate.a = 0.0
+		create_tween().tween_property(self, "modulate:a", 1.0, 0.14)
 
 
 ## Examples are fixed illustrations. The sheet receives no seeded challenge or player answer.

@@ -308,13 +308,13 @@ func _routing() -> void:
 	(tree.current_scene.find_child("Back", true, false) as Button).pressed.emit()
 	await _frames(4)
 	_check.call(tree.current_scene.scene_file_path == "res://scenes/main_menu.tscn", "Progression back returns home")
-	for index: int in 4:
+	for index: int in 5:
 		SceneRouter.competition()
 		await _frames(4)
 		var items := tree.current_scene.find_child("NavigationItems", true, false)
 		(items.get_child(index) as Button).pressed.emit()
 		await _frames(4)
-		var expected: Array[String] = ["res://scenes/main_menu.tscn", ARENA, "res://scenes/cosmetic_shop.tscn", PROGRESSION]
+		var expected: Array[String] = ["res://scenes/main_menu.tscn", ARENA, "res://scenes/mode_selection.tscn", "res://scenes/cosmetic_shop.tscn", PROGRESSION]
 		_check.call(tree.current_scene.scene_file_path == expected[index], "bottom nav item %d routes" % index)
 	SceneRouter.menu()
 	await _frames(4)
@@ -354,11 +354,11 @@ func _frames(count: int) -> void:
 
 func _nav_active(screen: Node) -> int:
 	var items := screen.find_child("NavigationItems", true, false)
-	if items == null or items.get_child_count() != 4:
+	if items == null or items.get_child_count() != 5:
 		return -2
-	for index: int in 4:
+	for index: int in 5:
 		if (items.get_child(index) as PremiumNavigationItem).active:
-			return index
+			return int(ArcadeBottomNavigation.DESTINATIONS[index]["route"])
 	return -1
 
 

@@ -15,6 +15,12 @@ func award() -> void:
 	key = MILESTONES.get(streak, &"")
 
 
+## A revive carries the streak on; no milestone is announced twice.
+func restore(previous: int) -> void:
+	streak = previous
+	key = &""
+
+
 func reset() -> void:
 	streak = 0
 	key = &""

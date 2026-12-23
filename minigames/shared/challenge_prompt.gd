@@ -3,14 +3,19 @@ extends RichTextLabel
 
 const KEYWORDS := ["tap", "touch", "hold", "release", "swipe", "drag", "match", "choose", "wait",
 	"same", "different", "odd", "opposite", "target", "find", "stop", "follow", "remember", "green", "blue", "red", "yellow", "circle", "square",
+	"count", "many", "add", "dodge", "avoid", "changed", "watch", "read", "turn", "guide", "apply", "pop", "solve", "decode",
+	"true", "false", "fruit", "vegetable",
 	"dokun", "tut", "bırak", "kaydır", "sürükle", "eşleştir", "seç", "bekle", "aynı", "farklı", "şekle",
-	"ters", "hedefe", "bul", "durdur", "izle", "hatırla", "yeşil", "mavi", "kırmızı", "sarı", "daire", "kare"]
-const VIOLET_ACTIONS := ["tap", "touch", "match", "dokun", "eşleştir"]
+	"ters", "hedefe", "bul", "durdur", "izle", "hatırla", "yeşil", "mavi", "kırmızı", "sarı", "daire", "kare",
+	"say", "kaç", "yakala", "dokunma", "çift", "tek", "değişti", "kurala", "oku", "yöne", "yönlendir", "uygula", "patlat",
+	"çöz", "hesapla", "doğru", "yanlış", "meyve", "sebze"]
+const VIOLET_ACTIONS := ["tap", "touch", "match", "dokun", "dokunma", "eşleştir"]
 const TARGETS := ["green", "blue", "red", "yellow", "circle", "square", "yeşil", "mavi", "kırmızı", "sarı", "daire", "kare"]
 
 var instruction_text: String
 var _source: String
 var _translate: bool
+var _highlight: bool = true
 
 
 static func mount(host: Control, key: String) -> ChallengePrompt:
@@ -35,8 +40,10 @@ func configure() -> void:
 	resized.connect(_fit_font)
 
 
-func show_instruction(source: String, translate: bool = true) -> void:
+## Outcome messages pass `highlight` false and keep the one colour of their result.
+func show_instruction(source: String, translate: bool = true, highlight: bool = true) -> void:
 	_source = source
+	_highlight = highlight
 	_translate = translate
 	_rebuild()
 
@@ -58,6 +65,14 @@ func _notification(what: int) -> void:
 		_rebuild()
 
 
+static func is_keyword(word: String) -> bool:
+	return _bare(word) in KEYWORDS
+
+
+static func _bare(word: String) -> String:
+	return word.to_lower().strip_edges().strip_escapes().rstrip(".!,?:")
+
+
 func _rebuild() -> void:
 	instruction_text = TranslationServer.translate(_source) if _translate else _source
 	accessibility_name = instruction_text
@@ -67,9 +82,8 @@ func _rebuild() -> void:
 		if index > 0:
 			add_text(" ")
 		var word: String = words[index]
-		var key: String = word.to_lower().strip_edges().strip_escapes()
-		key = key.trim_suffix(".").trim_suffix("!").trim_suffix(",").trim_suffix("?")
-		if key in KEYWORDS:
+		var key: String = _bare(word)
+		if _highlight and is_keyword(word):
 			push_color(Color("#C69BFF") if key in TARGETS or key in VIOLET_ACTIONS else Color("#36DDE8"))
 			add_text(word)
 			pop()

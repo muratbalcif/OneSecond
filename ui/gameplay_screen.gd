@@ -27,6 +27,8 @@ var _feedback_player: FeedbackPlayer
 var _hud: GameplayHUD
 var _quick_help: QuickHelpSheet
 var _help_pausing: bool
+var _revive_popup: RevivePopup
+var _revive_offered: bool
 var _last_awarded_score: int
 var _feedback_round_id: int = 0
 var _feedback_token: int = FeedbackCoordinator.GLOBAL
@@ -76,6 +78,7 @@ func _ready() -> void:
 	help_button.pressed.connect(_show_help)
 	header.add_child(help_button)
 	_hud.mount_score(self)
+	_hud.mount_timer()
 	score_label = _hud.score
 
 	# Mode, round length and mode status share one quiet caption line.
@@ -90,7 +93,6 @@ func _ready() -> void:
 	_mode_status.hide()
 
 	meter = _hud.timer
-	_hud.add_child(meter)
 	status_label = ChallengePrompt.new()
 	status_label.configure()
 	status_label.add_theme_font_size_override("normal_font_size", ArenaPremiumTheme.px(14))
@@ -133,7 +135,13 @@ func _ready() -> void:
 	_quick_help.continued.connect(_close_help)
 
 
+	_revive_popup = RevivePopup.new()
+	add_child(_revive_popup)
+	_revive_popup.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_revive_popup.finished.connect(_revive_answered)
+
 	controller = GameController.new()
+	controller.revive_offer = _offer_revive
 	add_child(controller)
 	controller.changed.connect(_refresh)
 	controller.round_scored.connect(_record_score)
@@ -167,7 +175,9 @@ func _ready() -> void:
 	if run_configuration.mode_id == &"survival":
 		_hearts = LifeIndicators.new()
 		_hearts.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		_hud.mount_lives(_hearts)
+		var controls: Node = help_button.get_parent()
+		controls.add_child(_hearts)
+		controls.move_child(_hearts, help_button.get_index())
 	# Competitive daily runs get no mid-round guide.
 	help_button.visible = run_configuration.daily_challenge == null
 	_previous_best = SaveService.store.best_for_mode(run_configuration.mode_id, run_configuration.duration_ms, run_configuration.selected_category)
@@ -185,6 +195,10 @@ func _ready() -> void:
 		_result_token = resume.result_token
 		_progression_at_start = resume.progression_baseline.duplicate(true)
 		ResultSessionService.active = resume
+		controller.revives_used = int(resume.continue_used)
+	if MonetizationService.revives_left(run_configuration.mode_id, 0) > 0 \
+			and MonetizationService.rewarded_state(MonetizationService.PLACEMENT_GAME_OVER_CONTINUE) != "ready":
+		MonetizationService.preload_game_over_rewarded()
 	_analytics_mode = "daily" if run_configuration.daily_challenge != null else String(run_configuration.mode_id)
 	if not run_configuration.practice_game.is_empty():
 		_analytics_mode = "practice" # One chosen game on repeat must not look like a rotation fault.
@@ -269,6 +283,9 @@ func _submit_game_input(event: InputEvent) -> void:
 func handle_back() -> void:
 	if controller == null or not AppState.foreground:
 		return
+	if _revive_popup.visible:
+		_revive_popup.go_back()
+		return
 	if _quick_help.visible:
 		_close_help()
 		return
@@ -279,6 +296,27 @@ func handle_back() -> void:
 			pause_overlay.cancel_confirmation()
 	else:
 		controller.pause_round()
+
+
+## Runs that would end on this miss may continue for a watched ad. No ad ready means no offer: straight to the result.
+func _offer_revive() -> bool:
+	var left: int = 0 if run_configuration.daily_challenge != null \
+		else MonetizationService.revives_left(run_configuration.mode_id, controller.revives_used)
+	if left <= 0 or MonetizationService.rewarded_state(MonetizationService.PLACEMENT_GAME_OVER_CONTINUE) != "ready":
+		return false
+	_revive_offered = true
+	# Each life has its own reward id, so one watched ad can never pay twice.
+	var source: String = controller.run_id() if controller.revives_used == 0 \
+		else "%s:r%d" % [controller.run_id(), controller.revives_used]
+	_revive_popup.present(source, run_configuration.mode_id, left)
+	return true
+
+
+func _revive_answered(granted: bool) -> void:
+	if granted:
+		controller.revive()
+	else:
+		controller.decline_revive()
 
 
 func _toggle_pause() -> void:
@@ -356,9 +394,9 @@ func _hud_button(label: String, name_key: String) -> Button:
 	item.add_theme_font_size_override("font_size", DesignTokens.HEADING)
 	item.custom_minimum_size = Vector2.ONE * DesignTokens.HUD_BUTTON
 	item.size_flags_vertical = SIZE_SHRINK_CENTER
-	for state: String in ["normal", "hover", "pressed", "focus"]:
+	for state: String in ["normal", "hover", "pressed", "focus", "disabled"]:
 		var surface := StyleBoxFlat.new()
-		surface.bg_color = Color("#171B30") if state in ["normal", "focus"] else Color("#27224B")
+		surface.bg_color = Color("#171B30") if state in ["normal", "focus", "disabled"] else Color("#27224B")
 		surface.border_color = Color("#9D7FF2") if state == "focus" else Color("#7467B3")
 		surface.set_border_width_all(ArenaPremiumTheme.px(1))
 		surface.set_corner_radius_all(ArenaPremiumTheme.px(22 if label == "?" else 15))
@@ -415,11 +453,11 @@ func _refresh() -> void:
 			_update_timer(controller.round.timer.remaining_ms(), phase)
 		GameState.Phase.ROUND_SUCCESS:
 			var milestone: bool = not controller.combo.key.is_empty()
-			status_label.show_instruction(String(controller.combo.key) if milestone else "ROUND_SUCCESS")
+			status_label.show_instruction(String(controller.combo.key) if milestone else "ROUND_SUCCESS", true, false)
 			tone = DesignTokens.REWARD if milestone else DesignTokens.PRIMARY
 			_update_timer(_settled_remaining(duration), phase)
 		GameState.Phase.ROUND_FAILED:
-			status_label.show_instruction(controller.reason)
+			status_label.show_instruction(controller.reason, true, false)
 			tone = DesignTokens.ERROR
 			_update_timer(_settled_remaining(duration), phase)
 		GameState.Phase.PAUSED:
@@ -655,6 +693,8 @@ func _finish(score: int, reason: StringName) -> void:
 	ProgressionService.flush()
 	var session: ResultSession = ResultSessionService.capture_from_gameplay(
 		controller, _previous_best, _result_token, _progression_at_start)
+	# The offer was already made during the run; the result screen does not repeat it.
+	session.continue_used = session.continue_used or _revive_offered
 	session.failure_reason = reason
 	session.raw_score = score
 	session.rewarded_score = score if session.reward_multiplier <= 1 else session.rewarded_score

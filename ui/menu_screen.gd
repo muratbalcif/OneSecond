@@ -50,6 +50,13 @@ func _build_menu() -> void:
 	backdrop.visible = not SettingsService.high_contrast
 	_mode = SceneRouter.preferred_configuration().mode_id
 	content.add_theme_constant_override("separation", 0)
+	_home = HomeView.new(_play_mode)
+	# The player toolbar stays fixed; only the cards below it scroll.
+	var toolbar := MarginContainer.new()
+	toolbar.name = "HomeToolbar"
+	toolbar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	toolbar.add_child(_home.header)
+	content.add_child(toolbar)
 	_home_scroll = ScrollContainer.new()
 	_home_scroll.name = "HomeScroll"
 	_home_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -61,19 +68,20 @@ func _build_menu() -> void:
 	pad.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	pad.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_home_scroll.add_child(pad)
-	_home = HomeView.new(_play_mode)
 	pad.add_child(_home)
-	_home_scroll.resized.connect(_fit_home.bind(pad))
+	_home_scroll.resized.connect(_fit_home.bind(pad, toolbar))
 	# OS-40: permission explainer only after three completed games (never on first launch).
 	NotificationService.maybe_prompt.call_deferred(&"games", self)
 
 
 ## Content stays readable on tablets (max width) and keeps room for the cards' glow inside the scroll clip.
-func _fit_home(pad: MarginContainer) -> void:
+func _fit_home(pad: MarginContainer, toolbar: MarginContainer) -> void:
 	var glow: int = ArenaPremiumTheme.px(HOME_GLOW_ROOM)
 	var side: int = glow + int(maxf(0.0, _home_scroll.size.x - ArenaPremiumTheme.px(HOME_MAX_WIDTH)) * 0.5)
-	pad.add_theme_constant_override("margin_left", side)
-	pad.add_theme_constant_override("margin_right", side)
+	for host: MarginContainer in [pad, toolbar]:
+		host.add_theme_constant_override("margin_left", side)
+		host.add_theme_constant_override("margin_right", side)
+	toolbar.add_theme_constant_override("margin_bottom", glow)
 	pad.add_theme_constant_override("margin_top", glow)
 	pad.add_theme_constant_override("margin_bottom", glow)
 	# Wrapped labels report their real height only after the width pass, so fit once layout settles.

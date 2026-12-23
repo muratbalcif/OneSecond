@@ -1,9 +1,11 @@
 class_name ArcadeBottomNavigation
 extends PanelContainer
 
+## `route` is the stable id screens report as active; the order here is only the display order.
 const DESTINATIONS: Array[Dictionary] = [
 	{"key": "NAV_HOME", "icon": &"home", "route": 0},
 	{"key": "NAV_COMPETITION", "icon": &"trophy", "route": 1},
+	{"key": "NAV_GAMES", "icon": &"games", "route": 4},
 	{"key": "NAV_SHOP", "icon": &"shop", "route": 2},
 	{"key": "NAV_PROFILE", "icon": &"profile", "route": 3},
 ]
@@ -40,8 +42,8 @@ func _ready() -> void:
 
 func _make_item(index: int) -> Button:
 	var item: Dictionary = DESTINATIONS[index]
-	var button := PremiumNavigationItem.new(String(item["key"]), StringName(item["icon"]), index == active_destination)
-	button.pressed.connect(_navigate.bind(index))
+	var button := PremiumNavigationItem.new(String(item["key"]), StringName(item["icon"]), int(item["route"]) == active_destination)
+	button.pressed.connect(_navigate.bind(int(item["route"])))
 	return button
 
 
@@ -58,3 +60,4 @@ func _open(destination: int) -> void:
 		1: SceneRouter.competition()
 		2: SceneRouter.shop()
 		3: SceneRouter.progression(&"profile")
+		4: SceneRouter.modes()

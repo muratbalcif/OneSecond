@@ -41,6 +41,16 @@ func award(round_id: int, amount: int, origin: Vector2, animate: bool) -> bool:
 	return true
 
 
+## Short scale bump for a HUD number that just went up.
+static func pop(item: Control, peak: float) -> void:
+	if not item.is_inside_tree() or SettingsService.reduced_motion or SaveService.store.effect_intensity == 0:
+		return
+	item.pivot_offset = item.size * 0.5
+	var tween: Tween = item.create_tween()
+	tween.tween_property(item, "scale", Vector2.ONE * peak, 0.08).set_ease(Tween.EASE_OUT)
+	tween.tween_property(item, "scale", Vector2.ONE, 0.16).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+
 func cancel() -> void:
 	if _tween != null:
 		_tween.kill()

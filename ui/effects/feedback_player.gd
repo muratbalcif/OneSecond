@@ -249,8 +249,6 @@ func _star(center: Vector2, radius: float, turn: float, ink: Color) -> void:
 
 
 func _draw_failure(slot: Slot, ink: Color) -> void:
-	var border := Rect2(Vector2(15, 15), size - Vector2(30, 30))
-	draw_rect(border, Color(ink, ink.a * 0.8), false, 5.0)
 	var origin: Vector2 = _in_bounds(slot.origin, 26.0)
 	if slot.event == &"round_timeout" or slot.strength == 4:
 		draw_circle(origin, 18.0, ink, false, 5.0, true)

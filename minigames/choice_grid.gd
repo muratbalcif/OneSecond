@@ -18,6 +18,11 @@ var _recall := MemoryPreviewController.new()
 var _mirrored: bool = false
 var _marked_cell: Rect2 = Rect2()
 var _marked_correct: bool = false
+## 0 to 1 while the tapped card reacts. "_shown" keeps it out of the question fingerprint.
+var _shown_reaction: float = 1.0:
+	set(value):
+		_shown_reaction = value
+		queue_redraw()
 
 
 func prepare() -> bool:
@@ -158,8 +163,23 @@ func _draw() -> void:
 	if _recall.reference != null and not _recall.showing_choices:
 		return
 	for i: int in range(cells.size()):
-		if cells[i].has_area():
-			draw_choice(i, cells[i])
+		if not cells[i].has_area():
+			continue
+		var reacting: bool = _shown_reaction < 1.0 and cells[i] == _marked_cell
+		if reacting:
+			_react(cells[i].get_center())
+		draw_choice(i, cells[i])
+		if reacting:
+			draw_set_transform(Vector2.ZERO)
+
+
+## A right card swells once, a wrong one shakes; drawing only, so hit areas never move.
+func _react(center: Vector2) -> void:
+	if _marked_correct:
+		var swell: float = 1.0 + 0.07 * sin(PI * _shown_reaction)
+		draw_set_transform(center * (1.0 - swell), 0.0, Vector2.ONE * swell)
+	else:
+		draw_set_transform(Vector2(sin(_shown_reaction * TAU * 3.0) * ArenaPremiumTheme.px(5) * (1.0 - _shown_reaction), 0.0))
 
 
 func draw_choice(index: int, cell: Rect2) -> void:
@@ -247,6 +267,9 @@ func mark_choice(index: int, correct: bool) -> void:
 	_marked_cell = cells[index] if index >= 0 and index < cells.size() else Rect2()
 	_marked_correct = correct
 	queue_redraw()
+	if not SettingsService.reduced_motion and _marked_cell.has_area() and is_inside_tree():
+		_shown_reaction = 0.0
+		create_tween().tween_property(self, "_shown_reaction", 1.0, 0.24)
 
 
 func draw_card(cell: Rect2, border: Color = ArenaPremiumTheme.BORDER) -> void:
@@ -257,6 +280,10 @@ func draw_card(cell: Rect2, border: Color = ArenaPremiumTheme.BORDER) -> void:
 		marked.draw(get_canvas_item(), cell)
 		return
 	ArenaPremiumTheme.answer_style(border).draw(get_canvas_item(), cell)
+	# Thin light along the top edge, inside the border.
+	var inset := Vector2(ArenaPremiumTheme.px(ArenaPremiumTheme.ANSWER_RADIUS), ArenaPremiumTheme.px(2.5))
+	if cell.size.x > inset.x * 2.0:
+		draw_line(cell.position + inset, cell.position + Vector2(cell.size.x - inset.x, inset.y), Color(1, 1, 1, 0.09), ArenaPremiumTheme.px(1))
 
 
 ## Full-width horizontal band at a fixed position (anchors and offsets, so no size override warnings).

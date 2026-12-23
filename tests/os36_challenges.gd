@@ -310,7 +310,7 @@ func _routing() -> void:
 	SceneRouter.progression(&"weekly")
 	await _wait(tree, SCENE)
 	var nav: Control = tree.current_scene.find_child("BottomNavigation", true, false)
-	_check.call(nav != null and nav.get_node("NavigationItems").get_child_count() == 4, "Weekly keeps the shared navigation")
+	_check.call(nav != null and nav.get_node("NavigationItems").get_child_count() == 5, "Weekly keeps the shared navigation")
 	(tree.current_scene.find_child("RewardsCard", true, false) as GradientCard).pressed.emit()
 	await _frames(4)
 	_check.call(tree.current_scene.get("page") == &"rewards", "Rewards card opens the existing Rewards page")

@@ -2290,6 +2290,9 @@ msgstr "Görevler"
 msgid "NAV_COMPETITION"
 msgstr "Rekabet"
 
+msgid "NAV_GAMES"
+msgstr "Oyunlar"
+
 msgid "NAV_SHOP"
 msgstr "Mağaza"
 
@@ -2324,7 +2327,7 @@ msgid "HOME_DAILY"
 msgstr "Günlük Mücadele"
 
 msgid "HOME_DAILY_DESC"
-msgstr "Bugünün mücadelesini oyna"
+msgstr "Bugün hazır"
 
 msgid "MODE_PRACTICE_TAG"
 msgstr "Pratik"
@@ -6964,3 +6967,132 @@ msgstr "Geliştirici"
 
 msgid "BOT_START"
 msgstr "Botla sürekli oyna ve kaydet"
+
+msgid "HOME_ARENA"
+msgstr "Rekabet Arenası"
+
+msgid "HOME_MODE_COUNT"
+msgstr "%d farklı mod"
+
+msgid "HOME_DUEL"
+msgstr "Düello"
+
+msgid "HOME_AI"
+msgstr "Yapay Zekâ"
+
+msgid "HOME_PRACTICE"
+msgstr "Pratik"
+
+msgid "HOME_SEASON_ACTIVE"
+msgstr "Devam ediyor"
+
+msgid "HOME_TODAY_MISSIONS"
+msgstr "Bugünkü Görevler"
+
+msgid "HOME_SEASON_LEFT"
+msgstr "Kalan süre"
+
+msgid "HOME_TIME_DAYS"
+msgstr "%d gün %d saat"
+
+msgid "HOME_TIME_HOURS"
+msgstr "%d saat %d dk"
+
+msgid "HOME_SEASON_SIGN_IN"
+msgstr "Katılmak için giriş yap"
+
+msgid "MODES_SUBTITLE"
+msgstr "Sana uygun modu seç"
+
+msgid "MODE_SELECTED"
+msgstr "Seçili"
+
+msgid "DUEL_WAIT_HEADER"
+msgstr "Düello"
+
+msgid "DUEL_WAIT_YOUR_SCORE"
+msgstr "Senin skorun"
+
+msgid "DUEL_WAIT_STATUS"
+msgstr "Bekleniyor…"
+
+msgid "DUEL_WAIT_TITLE"
+msgstr "Rakibin henüz bitirmedi"
+
+msgid "DUEL_WAIT_BODY"
+msgstr "Rakibin oyunu tamamladığında sonuç burada otomatik olarak görünecek."
+
+msgid "DUEL_WAIT_INFO"
+msgstr "Bekleyebilir veya daha sonra tekrar bakabilirsin."
+
+msgid "DUEL_WAIT_CONNECTION"
+msgstr "Bağlantı kurulamıyor, tekrar deneniyor. Skorun güvende."
+
+msgid "DUEL_WAIT_CHECK"
+msgstr "Şimdi kontrol et"
+
+msgid "DUEL_EXPIRED_TITLE"
+msgstr "Düellonun süresi doldu"
+
+msgid "DUEL_EXPIRED_BODY"
+msgstr "Düello zamanında tamamlanmadığı için kazanan yok."
+
+msgid "DUEL_FORFEIT_WON"
+msgstr "Rakibin oyunu süresinde tamamlamadı."
+
+msgid "DUEL_FORFEIT_LOST"
+msgstr "Oyunu süresinde tamamlamadın."
+
+msgid "DUEL_REWARD"
+msgstr "Kazanılan ödül"
+
+msgid "NOTIF_ACTION_FAILED"
+msgstr "İşlem tamamlanamadı. Bağlantını kontrol edip tekrar dene."
+
+msgid "NOTIF_OFFLINE_TITLE"
+msgstr "Çevrimdışısın"
+
+msgid "NOTIF_LOAD_FAILED_BODY"
+msgstr "Bir sorun oluştu. Biraz sonra tekrar dene."
+
+msgid "NOTIF_EMPTY_BODY"
+msgstr "Düello, arkadaş ve ödül haberlerin burada görünecek."
+
+msgid "NOTIF_EMPTY_UNREAD"
+msgstr "Hepsini okudun"
+
+msgid "NOTIF_EMPTY_UNREAD_BODY"
+msgstr "Okunmamış bildirimin yok."
+
+msgid "NOTIF_OFFLINE_BODY"
+msgstr "Bildirimlerini görmek için internete bağlan."
+
+msgid "REVIVE_TITLE"
+msgstr "Bir Şans Daha!"
+
+msgid "REVIVE_BODY"
+msgstr "Reklam izle ve oynamaya devam et."
+
+msgid "REVIVE_LIFE"
+msgstr "+1 Can"
+
+msgid "REVIVE_LEFT"
+msgstr "Kalan ek can: %d"
+
+msgid "REVIVE_WATCH"
+msgstr "Reklam İzle"
+
+msgid "REVIVE_END"
+msgstr "Oyunu Bitir"
+
+msgid "REVIVE_LOADING"
+msgstr "Reklam açılıyor…"
+
+msgid "REVIVE_FAILED"
+msgstr "Reklam tamamlanmadı. Ek can verilmedi."
+
+msgid "REVIVE_READY"
+msgstr "Ek canın hazır."
+
+msgid "REVIVE_CONTINUE"
+msgstr "Devam Et"

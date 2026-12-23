@@ -7,6 +7,7 @@ var score := Label.new()
 var combo := ComboIndicator.new()
 var animation := ScoreAnimation.new()
 var _feedback := CountdownFeedback.new()
+var _points: int
 
 
 func _ready() -> void:
@@ -30,8 +31,9 @@ func mount_score(layer: Control) -> void:
 	score.add_theme_font_size_override("font_size", ArenaPremiumTheme.px(28))
 	ArcadeTypography.use_tabular(score)
 	score_column.add_child(score)
-	_divider()
+	score_column.alignment = BoxContainer.ALIGNMENT_CENTER
 	combo.size_flags_horizontal = SIZE_EXPAND_FILL
+	combo.alignment = BoxContainer.ALIGNMENT_CENTER
 	stats.add_child(combo)
 	var combo_heading := heading("GAMEPLAY_COMBO_LABEL")
 	combo.add_child(combo_heading)
@@ -40,12 +42,10 @@ func mount_score(layer: Control) -> void:
 	display_score(0, 0)
 
 
-func mount_lives(indicators: LifeIndicators) -> void:
-	_divider()
-	var lives_column := _column("LivesStat")
-	lives_column.add_child(heading("GAMEPLAY_LIVES_LABEL", "♥", Color("#FF4C91")))
-	indicators.size_flags_horizontal = SIZE_SHRINK_CENTER
-	lives_column.add_child(indicators)
+## The ring sits between score and combo, so the stats and the timer share one row and the arena gets the height.
+func mount_timer() -> void:
+	stats.add_child(timer)
+	stats.move_child(timer, 1)
 
 
 func _column(column_name: String) -> VBoxContainer:
@@ -56,15 +56,6 @@ func _column(column_name: String) -> VBoxContainer:
 	column.add_theme_constant_override("separation", 0)
 	stats.add_child(column)
 	return column
-
-
-func _divider() -> void:
-	var line := ColorRect.new()
-	line.color = Color("#8986BA60")
-	line.mouse_filter = MOUSE_FILTER_IGNORE
-	line.custom_minimum_size = Vector2(2, ArenaPremiumTheme.px(40))
-	line.size_flags_vertical = SIZE_SHRINK_CENTER
-	stats.add_child(line)
 
 
 static func heading(key: String, symbol: String = "", tint: Color = Color.WHITE) -> HBoxContainer:
@@ -95,6 +86,9 @@ static func heading(key: String, symbol: String = "", tint: Color = Color.WHITE)
 func display_score(points: int, streak: int) -> void:
 	score.text = str(points)
 	score.accessibility_name = tr("GAMEPLAY_SCORE") % points
+	if points > _points:
+		ScoreAnimation.pop(score, 1.2)
+	_points = points
 	combo.display(streak)
 
 

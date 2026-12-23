@@ -39,6 +39,11 @@ static func result(outcome: String, winner: String) -> Dictionary:
 		"opponent": {"id": "x", "display_name": "NeonFox"}}
 
 
+static func waiting() -> Dictionary:
+	return {"id": "h1", "state": "WAITING_FOR_OPPONENT", "opponent_pending": true, "own_score": 8.0, "rounds": 10.0,
+		"outcome": null, "can_start": false, "opponent": {"id": "x", "display_name": "NeonFox"}}
+
+
 static func forfeit() -> Dictionary:
 	var data: Dictionary = result("FORFEIT_WIN", "me")
 	data.merge({"opponent_score": null, "rewards": null,
@@ -82,8 +87,25 @@ func _run() -> void:
 		s.render_friends([{"display_name": "NeonFox", "level": 12, "public_code": "RR-1"},
 			{"display_name": "Mira", "level": 4, "public_code": "RR-2"}]))
 	for state: Array in [["win", result("WIN", "me")], ["loss", result("WIN", "x")], ["forfeit", forfeit()],
-			["waiting", {"opponent_pending": true, "own_score": 8.0}]]:
+			["waiting", waiting()],
+			["draw", result("DRAW", "")], ["no_contest", {"state": "COMPLETED", "outcome": "NO_CONTEST", "can_rematch": true}]]:
 		await _shot(folder, prefix, locale, "result_" + state[0], func(s: Node) -> void: s.render(state[1]), false, RESULT)
+	OnlineService.features["FEATURE_NOTIFICATION_INBOX"] = true
+	var fake: Script = load("res://tests/os49_notifications.gd").FakeInbox
+	for state: String in ["list", "empty", "offline"]:
+		var inbox: RefCounted = fake.new()
+		if state == "list":
+			inbox.set("rows", fake.call("samples", locale))
+		elif state == "offline":
+			inbox.set("fail", 0)
+		var screen := (load("res://scenes/notification_center.tscn") as PackedScene).instantiate() as Control
+		screen.set("inbox", inbox)
+		add_child(screen)
+		for frame: int in range(20):
+			await get_tree().process_frame
+		await RenderingServer.frame_post_draw
+		get_viewport().get_texture().get_image().save_png(folder.path_join("%s_notifications_%s_%s.png" % [prefix, state, locale]))
+		screen.free()
 	get_tree().quit()
 
 

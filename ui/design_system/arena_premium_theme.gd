@@ -236,6 +236,9 @@ static func answer_style(border: Color = BORDER, fill: Color = GAME_SURFACE) -> 
 	box.border_color = border
 	box.set_border_width_all(maxi(2, px(1.5)))
 	box.set_corner_radius_all(px(ANSWER_RADIUS))
+	box.shadow_color = Color(0.0, 0.01, 0.05, 0.45)
+	box.shadow_size = px(4)
+	box.shadow_offset = Vector2(0.0, px(3))
 	box.anti_aliasing = true
 	return box
 

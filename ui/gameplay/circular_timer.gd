@@ -8,6 +8,9 @@ const AMBER := Color("#FBBF24")
 const RED := Color("#FB5B79")
 const GREEN := Color("#34D399")
 const TRACK := Color("#171B30")
+const PURPLE := Color("#A855F7")
+## Ring positions per full turn; fine enough that a 5 s round moves every frame or two.
+const STEPS: int = 360
 
 var max_value: int = 1
 var value: int
@@ -72,11 +75,11 @@ func display(total_ms: int, remaining_ms: int, phase: GameState.Phase, animate: 
 		set_process(pulsing)
 		_glow = 0.10
 		queue_redraw()
-	var percent: int = roundi(100.0 * value / max_value)
-	if percent != _paint_step or color != _color or next != band:
+	var step: int = roundi(float(STEPS) * value / max_value)
+	if step != _paint_step or color != _color or next != band:
 		band = next
 		_color = color
-		_paint_step = percent
+		_paint_step = step
 		queue_redraw()
 	var tenths: int = ceili(value / 100.0)
 	if _label != null and tenths != _tenths:
@@ -104,7 +107,18 @@ func _draw() -> void:
 	draw_circle(center, radius + stroke * 0.5, TRACK, true, -1.0, true)
 	draw_arc(center, radius, start, start + TAU, 48, TRACK.lightened(0.13), stroke, true)
 	if value > 0:
-		var finish: float = start + TAU * maxf(0.005, _paint_step * 0.01)
-		draw_arc(center, radius, start, finish, 48, Color(_color, _glow), stroke * 2.4, true)
-		draw_arc(center, radius, start, finish, 48, _color, stroke, true)
-		draw_circle(center + Vector2.from_angle(finish) * radius, stroke * 0.5, _color, true, -1.0, true)
+		var sweep: float = TAU * maxf(0.005, float(_paint_step) / STEPS)
+		var tail: Color = PURPLE if _color == CYAN else _color.darkened(0.25)
+		var count: int = maxi(3, ceili(64.0 * sweep / TAU))
+		var points := PackedVector2Array()
+		var neon := PackedColorArray()
+		var halo := PackedColorArray()
+		for index: int in count:
+			var along: float = float(index) / (count - 1)
+			points.append(center + Vector2.from_angle(start + sweep * along) * radius)
+			neon.append(tail.lerp(_color, along))
+			halo.append(Color(neon[index], _glow))
+		draw_polyline_colors(points, halo, stroke * 2.4, true)
+		draw_polyline_colors(points, neon, stroke, true)
+		draw_circle(points[0], stroke * 0.5, tail, true, -1.0, true)
+		draw_circle(points[count - 1], stroke * 0.5, _color, true, -1.0, true)

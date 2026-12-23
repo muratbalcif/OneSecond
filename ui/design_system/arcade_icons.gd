@@ -8,6 +8,7 @@ const PATHS: Dictionary[StringName, String] = {
 	&"home": "res://assets/icons/home.svg",
 	&"settings": "res://assets/icons/settings.svg",
 	&"trophy": "res://assets/icons/trophy.svg",
+	&"games": "res://assets/icons/games.svg",
 	&"statistics": "res://assets/icons/statistics.svg",
 	&"sound": "res://assets/icons/sound.svg",
 	&"music": "res://assets/icons/music.svg",

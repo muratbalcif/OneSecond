@@ -247,8 +247,10 @@ func _shows_bottom_navigation() -> bool:
 
 func _active_destination() -> int:
 	match scene_file_path:
-		"res://scenes/main_menu.tscn", "res://scenes/game_over.tscn", "res://scenes/mode_selection.tscn":
+		"res://scenes/main_menu.tscn", "res://scenes/game_over.tscn":
 			return 0
+		"res://scenes/mode_selection.tscn":
+			return 4
 		"res://scenes/cosmetic_shop.tscn":
 			return 2
 		"res://scenes/progression.tscn":

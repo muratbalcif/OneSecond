@@ -94,8 +94,15 @@ func run(runner: Node, check: Callable, _directory: String) -> void:
 		"a forfeited opponent shows dashes, not zeros")
 	result.render({"state": "EXPIRED", "outcome": null})
 	_check.call(result.find_child("OutcomeCard", true, false) == null, "a duel without a result is not shown as a draw")
+	result.render({"state": "COMPLETED", "outcome": "NO_CONTEST", "winner_id": null, "can_rematch": true})
+	_check.call(result.find_child("OutcomeCard", true, false) == null and result.find_child("Notice", true, false) != null,
+		"a no-contest duel is not shown as a draw or a loss")
+	result.render({"state": "WAITING_FOR_OPPONENT", "outcome": null, "can_start": true, "opponent_completed": true})
+	_check.call(result.find_child("WaitingRing", true, false) == null and not result.get("_waiting"),
+		"when the opponent finished first the player is asked to play, not to wait")
 	result.queue_free()
 	await _runner.get_tree().process_frame
+	await _waiting_flow()
 
 	var untranslated: Array[String] = []
 	for language: String in ["en", "tr"]:
@@ -118,7 +125,7 @@ func run(runner: Node, check: Callable, _directory: String) -> void:
 				if scene == DUELS:
 					page.render(Capture.STATS, Capture.items())
 				else:
-					page.render(Capture.result("WIN", "me"))
+					page.render(Capture.result("WIN", "me") if language == "en" else Capture.waiting())
 				for frame: int in range(2):
 					await _runner.get_tree().process_frame
 				var spill: Array[String] = []
@@ -138,6 +145,132 @@ func run(runner: Node, check: Callable, _directory: String) -> void:
 	OnlineService.set("_base", saved_base)
 	OnlineService.features = saved_features
 	OnlineService.player = saved_player
+
+
+## /duels/:id double: `replies` in order, the last one repeats; a null reply is a network failure.
+class FakeDuelApi:
+	var calls: Array[String] = []
+	var replies: Array = []
+	var gate: Signal
+	var status: int = 0
+
+	func call_api(path: String, method: HTTPClient.Method = HTTPClient.METHOD_GET, _payload: Dictionary = {},
+			_authenticated: bool = true) -> OnlineHttp.Reply:
+		calls.append(("POST " if method == HTTPClient.METHOD_POST else "GET ") + path)
+		var data: Variant = replies[0] if replies.size() == 1 else replies.pop_front()
+		if not gate.is_null():
+			await gate
+		var reply := OnlineHttp.Reply.new()
+		if data == null:
+			reply.status = status
+			return reply
+		reply.status = 200
+		reply.code = ""
+		reply.data = data
+		return reply
+
+
+signal _release
+
+
+func _waiting_flow() -> void:
+	var api := FakeDuelApi.new()
+	var screen: SafeScreen = await _mount_duel(api, [Capture.waiting(), Capture.waiting(), null, null, null, Capture.waiting(), Capture.result("WIN", "me")])
+	var timer := screen.find_child("PollTimer", true, false) as Timer
+	var texts: Array = screen.find_children("*", "Label", true, false).map(func(item: Label) -> String: return item.text)
+	_check.call(screen.find_child("WaitingRing", true, false) != null and screen.get("_waiting")
+		and (screen.find_child("OwnSide", true, false).find_child("Score", true, false) as Label).text == "8"
+		and (screen.find_child("OpponentSide", true, false).find_child("Name", true, false) as Label).text == "NeonFox"
+		and screen.find_child("OpponentSide", true, false).find_child("Score", true, false) == null and not "OS19_REFRESH" in texts,
+		"finishing first opens the waiting view: own score, named opponent without a score, no refresh button")
+	_check.call(not timer.is_stopped() and is_equal_approx(timer.wait_time, 3.0), "waiting starts polling by itself")
+	var ring: Node = screen.find_child("WaitingRing", true, false)
+	timer.timeout.emit()
+	await _runner.get_tree().process_frame
+	_check.call(api.calls.size() == 2 and timer.wait_time > 3.0 and screen.find_child("WaitingRing", true, false) == ring,
+		"a pending answer keeps the same view and backs off")
+	for failure: int in 2:
+		timer.timeout.emit()
+		await _runner.get_tree().process_frame
+	var retry := screen.find_child("CheckNow", true, false) as Control
+	_check.call(screen.get("_waiting") and not retry.visible and not timer.is_stopped(), "two failed polls stay silent and keep polling")
+	timer.timeout.emit()
+	await _runner.get_tree().process_frame
+	_check.call(screen.get("_waiting") and retry.visible and (screen.find_child("WaitingInfo", true, false) as Label).text == "DUEL_WAIT_CONNECTION",
+		"the third failure in a row mentions the connection and offers a manual check")
+	timer.timeout.emit()
+	await _runner.get_tree().process_frame
+	_check.call(not retry.visible, "the hint goes away once the server answers")
+
+	AppState.foreground_changed.emit(false)
+	_check.call(timer.is_stopped(), "background stops polling")
+	api.gate = _release
+	var before: int = api.calls.size()
+	AppState.foreground_changed.emit(true)
+	timer.timeout.emit()
+	AppState.foreground_changed.emit(true)
+	_check.call(api.calls.size() == before + 1, "foreground checks at once and requests never overlap")
+	api.gate = Signal()
+	_release.emit()
+	await _runner.get_tree().process_frame
+	_check.call((screen.find_child("Outcome", true, false) as Label).text == "OS23_VICTORY" and screen.find_child("WaitingRing", true, false) == null
+		and (screen.find_child("Reward", true, false) as Label).text == "+25 SC"
+		and screen.find_children("OutcomeCard", "", true, false).size() == 1, "the result appears by itself, once, with the server's reward")
+	before = api.calls.size()
+	AppState.foreground_changed.emit(false)
+	AppState.foreground_changed.emit(true)
+	timer.timeout.emit()
+	_check.call(timer.is_stopped() and api.calls.size() == before and api.calls.all(func(call: String) -> bool: return call == "GET /duels/d1"),
+		"polling ends with the duel and only ever reads /duels/:id")
+	screen.queue_free()
+	await _runner.get_tree().process_frame
+
+	var endings: Array[String] = []
+	var no_contest: Dictionary = {"state": "COMPLETED", "outcome": "NO_CONTEST", "winner_id": null}
+	for ending: Array in [["forfeit", Capture.forfeit(), "OutcomeDetail"], ["loss", Capture.result("WIN", "x"), "Outcome"],
+			["draw", Capture.result("DRAW", ""), "Outcome"], ["expired", {"state": "EXPIRED", "outcome": null}, "Notice"],
+			["no contest", no_contest, "Notice"]]:
+		api = FakeDuelApi.new()
+		screen = await _mount_duel(api, [Capture.waiting(), ending[1]])
+		timer = screen.find_child("PollTimer", true, false) as Timer
+		timer.timeout.emit()
+		await _runner.get_tree().process_frame
+		if screen.find_child(ending[2], true, false) == null or not timer.is_stopped() or screen.get("_waiting"):
+			endings.append(ending[0])
+		screen.queue_free()
+		await _runner.get_tree().process_frame
+	_check.call(endings.is_empty(), "forfeit, loss, draw, expiry and no contest all end the wait %s" % [endings])
+
+	api = FakeDuelApi.new()
+	api.status = 404
+	screen = await _mount_duel(api, [Capture.waiting(), null])
+	timer = screen.find_child("PollTimer", true, false) as Timer
+	timer.timeout.emit()
+	await _runner.get_tree().process_frame
+	_check.call(timer.is_stopped() and screen.find_child("Notice", true, false) != null, "a duel the server no longer has stops polling")
+	screen.queue_free()
+	await _runner.get_tree().process_frame
+
+	api = FakeDuelApi.new()
+	screen = await _mount_duel(api, [Capture.waiting()])
+	api.gate = _release
+	(screen.find_child("PollTimer", true, false) as Timer).timeout.emit()
+	screen.queue_free()
+	await _runner.get_tree().process_frame
+	_release.emit()
+	await _runner.get_tree().process_frame
+	_check.call(api.calls.size() == 2, "leaving the screen ends polling, even with a request in flight")
+
+
+func _mount_duel(api: FakeDuelApi, replies: Array) -> SafeScreen:
+	api.replies = replies
+	var screen := (load(Capture.RESULT) as PackedScene).instantiate() as SafeScreen
+	screen.set("duel_id", "d1")
+	screen.set("api", api.call_api)
+	_view.add_child(screen)
+	for frame: int in range(3):
+		await _runner.get_tree().process_frame
+	return screen
 
 
 func _row(screen: Node, metric: String) -> Array:

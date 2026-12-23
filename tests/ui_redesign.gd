@@ -49,8 +49,8 @@ func run(runner: Node, check: Callable) -> void:
 		await runner.get_tree().process_frame
 		var navigation: Control = screen.find_child("BottomNavigation", true, false) as Control
 		var navigation_items: HBoxContainer = navigation.get_node_or_null("NavigationItems") as HBoxContainer if navigation != null else null
-		check.call(navigation_items != null and navigation_items.get_child_count() == 4,
-			"%s exposes four shared mobile navigation destinations" % path.get_file().get_basename())
+		check.call(navigation_items != null and navigation_items.get_child_count() == 5,
+			"%s exposes five shared mobile navigation destinations" % path.get_file().get_basename())
 		screen.queue_free()
 		await runner.get_tree().process_frame
 

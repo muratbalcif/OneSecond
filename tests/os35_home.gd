@@ -6,6 +6,10 @@ extends RefCounted
 
 const MENU: String = "res://scenes/main_menu.tscn"
 const SIZES: Array[Vector2i] = [Vector2i(360, 640), Vector2i(390, 844), Vector2i(430, 932)]
+## Real devices in logical points: size, then status bar / notch and gesture area.
+const DEVICES: Dictionary[String, Array] = {"iPhone SE": [Vector2i(375, 667), 20, 0], "iPhone 13 mini": [Vector2i(375, 812), 50, 34],
+	"iPhone 14": [Vector2i(390, 844), 47, 34], "iPhone 16 Pro Max": [Vector2i(440, 956), 62, 34],
+	"Android 16:9": [Vector2i(360, 640), 24, 48], "Galaxy S23": [Vector2i(360, 780), 32, 16], "Pixel 8": [Vector2i(412, 915), 40, 24]}
 const PLAYER: Dictionary = {"id": "test-player", "username": "tester", "displayName": "Tester", "accountState": "linked"}
 
 var _check: Callable
@@ -37,6 +41,7 @@ func run(runner: Node, check: Callable, directory: String) -> void:
 	await _bindings()
 	await _states()
 	await _layout()
+	await _devices()
 	await _routing()
 	_view.queue_free()
 	OnlineService.player = saved_player
@@ -49,6 +54,8 @@ func run(runner: Node, check: Callable, directory: String) -> void:
 func _progress(xp: int, streak: int) -> void:
 	ProgressionService.progression = PlayerProgression.new({"profile": {"display_name": "", "total_xp": xp,
 		"current_daily_streak": streak}})
+	ProgressionService.progression.refresh(ProgressionService.clock.now())
+	ProgressionService.progression.data["profile"]["current_daily_streak"] = streak
 
 
 func _rules() -> void:
@@ -62,6 +69,13 @@ func _rules() -> void:
 		and HomeView.daily_state({"daily_challenges": {challenge.id: 640}}, challenge)["best"] == 640, "an attempt today shows its best score")
 	var done: Dictionary = HomeView.daily_state({"reward_ledger": {"daily:2026-12-05:completion": true}}, challenge)
 	_check.call(done["state"] == &"completed" and done["earned"] == done["required"], "a completed challenge fills its progress")
+	var live: Dictionary = {"season_number": 4, "status": "ACTIVE", "remaining_ms": 26 * 3_600_000}
+	_check.call(HomeView.season_copy(live)["remaining"] == TranslationServer.translate("HOME_TIME_DAYS") % [1, 2]
+		and HomeView.season_copy(live, 3 * 3_600_000)["remaining"] == TranslationServer.translate("HOME_TIME_HOURS") % [23, 0],
+		"season countdown comes from the server time minus the reply's age")
+	_check.call(HomeView.season_copy(live, 27 * 3_600_000)["remaining"] == ""
+		and HomeView.season_copy({"season_number": 4, "status": "FINALIZING"}) == {"title": TranslationServer.translate("OS30_SEASON_NAME") % 4,
+		"detail": "OS24_FINALIZING", "remaining": ""}, "an ended season shows no countdown")
 	var configuration: RunConfiguration = SceneRouter.preferred_configuration()
 	_check.call(HomeView.personal_best(configuration)["score"] == 0, "new player has no personal best")
 	SaveService.store.record_mode(configuration.mode_id, configuration.duration_ms, configuration.selected_category, 1420)
@@ -88,7 +102,9 @@ func _localization() -> void:
 	pattern.compile("\"(OS35_[A-Z0-9_]+)\"")
 	for found: RegExMatch in pattern.search_all(FileAccess.get_file_as_string("res://ui/home/home_view.gd")):
 		keys[found.get_string(1)] = true
-	for key: String in ["MENU_TAGLINE", "ACTION_PLAY", "HOME_GAME_MODES", "PROG_MISSIONS", "HOME_DAILY", "HOME_DAILY_DESC"]:
+	for key: String in ["MENU_TAGLINE", "ACTION_PLAY", "HOME_GAME_MODES", "PROG_MISSIONS", "HOME_DAILY", "HOME_DAILY_DESC",
+			"HOME_ARENA", "HOME_MODE_COUNT", "HOME_DUEL", "HOME_AI", "HOME_PRACTICE", "HOME_SEASON_ACTIVE", "HOME_TODAY_MISSIONS",
+			"HOME_SEASON_LEFT", "HOME_SEASON_SIGN_IN", "HOME_TIME_DAYS", "HOME_TIME_HOURS"]:
 		keys[key] = true
 	for language: String in ["en", "tr"]:
 		TranslationServer.set_locale(language)
@@ -127,6 +143,19 @@ func _bindings() -> void:
 	var bar := screen.find_child("XpBar", true, false) as PremiumProgressBar
 	_check.call(bar != null and int(bar.max_value) == int(level["required"]) and int(bar.value) == int(level["earned"]),
 		"XP bar measures progress within the current level")
+	_check.call(_text(screen, "PlayerName") == "PROG_LOCAL_PLAYER", "a player without a name is not given one")
+	var missions: Array[Dictionary] = ProgressionService.progression.daily_missions()
+	var cards: Array[Node] = screen.find_child("MissionRow", true, false).get_children()
+	_check.call(missions.size() == 3 and cards.size() == 3 and _text(cards[0], "Count") == "0 / %d" % int(missions[0]["target"]),
+		"mission cards show today's real missions")
+	_check.call(_text(cards[0], "Reward") == TranslationServer.translate("PROG_XP_REWARD") % int(missions[0]["xp"]), "mission cards show the real reward")
+	_check.call(screen.find_child("NewDot", true, false) != null, "an untried daily challenge is marked new")
+	var header := screen.find_child("HomeHeader", true, false) as Control
+	var header_y: float = header.global_position.y
+	(screen.find_child("HomeScroll", true, false) as ScrollContainer).scroll_vertical = 400
+	await _frames(2)
+	_check.call(header.global_position.y == header_y and (screen.find_child("Logo", true, false) as Control).global_position.y < header_y,
+		"the toolbar stays while the cards scroll")
 	var wallet := screen.find_child("WalletPill", true, false) as PremiumWalletPill
 	_check.call(wallet != null and wallet.amount.text.contains(WalletChip.grouped(CosmeticService.wallet_balance())), "wallet shows the real balance")
 	var face := screen.find_child("AvatarArt", true, false) as TextureRect
@@ -156,7 +185,8 @@ func _bindings() -> void:
 	var balance: int = CosmeticService.wallet_balance()
 	screen = await _open()
 	_check.call(_text(screen.find_child("DailyChallenge", true, false), "DailyCount") == "1 / 1"
-		and _text(screen.find_child("DailyChallenge", true, false), "Status") == "OS35_DAILY_DONE", "completed daily challenge shows as done")
+		and _text(screen.find_child("DailyChallenge", true, false), "Status") == "OS35_DAILY_DONE"
+		and screen.find_child("NewDot", true, false) == null, "completed daily challenge shows as done")
 	_check.call(ProgressionService.progression.data == before and CosmeticService.wallet_balance() == balance,
 		"opening Home grants nothing and changes no progress")
 	screen.free()
@@ -197,6 +227,67 @@ func _states() -> void:
 	banner.free()
 
 
+## On every device the last card scrolls clear of the navigation, and EN and TR share the same card heights.
+func _devices() -> void:
+	_progress(145, 3)
+	var problems: Array[String] = []
+	for device: String in DEVICES:
+		var points: Vector2i = DEVICES[device][0]
+		var unit: float = 1080.0 / points.x
+		_view.size = Vector2i(1080, roundi(points.y * unit))
+		var bounds := Rect2(Vector2.ZERO, _view.size)
+		var safe := Rect2(0, DEVICES[device][1] * unit, 1080, (points.y - DEVICES[device][1] - DEVICES[device][2]) * unit)
+		var heights: Dictionary = {}
+		for language: String in ["en", "tr"]:
+			TranslationServer.set_locale(language)
+			var screen: Control = await _open()
+			screen.call("_apply_safe_rect", safe, bounds)
+			await _frames(6)
+			var nav: Rect2 = (screen.get("_navigation") as Control).get_global_rect()
+			var scroll := screen.find_child("HomeScroll", true, false) as ScrollContainer
+			var row := screen.find_child("MissionRow", true, false) as Control
+			heights[language] = ["Arena", "Play", "Features", "QuickActions", "Season", "MissionRow", "Stats"].map(
+				func(part: String) -> int: return roundi((screen.find_child(part, true, false) as Control).size.y))
+			if nav.end.y > safe.end.y + 1.0 or scroll.get_global_rect().end.y > nav.position.y + 1.0:
+				problems.append("%s %s navigation" % [device, language])
+			scroll.ensure_control_visible(row)
+			await _frames(2)
+			if row.get_global_rect().end.y > nav.position.y or row.get_global_rect().position.y < scroll.get_global_rect().position.y - 1.0:
+				problems.append("%s %s missions overlap" % [device, language])
+			scroll.scroll_vertical = 100000
+			await _frames(2)
+			if (screen.find_child("Stats", true, false) as Control).get_global_rect().end.y > nav.position.y:
+				problems.append("%s %s page end" % [device, language])
+			screen.free()
+		if heights["en"][5] < 100:
+			problems.append("%s has no mission cards" % device)
+		if heights["en"] != heights["tr"]:
+			problems.append("%s heights EN %s TR %s" % [device, heights["en"], heights["tr"]])
+	TranslationServer.set_locale("en")
+	_view.size = Vector2i(1080, 2337)
+	var keys: Dictionary = {}
+	var pattern := RegEx.new()
+	pattern.compile("PROG_MISSION_[A-Z_]+")
+	for found: RegExMatch in pattern.search_all(FileAccess.get_file_as_string("res://i18n/en.po")):
+		keys[found.get_string()] = true
+	var home := await _open()
+	var row := home.find_child("MissionRow", true, false) as Control
+	for language: String in ["en", "tr"]:
+		TranslationServer.set_locale(language)
+		for key: String in keys:
+			var card: Control = home.find_child("HomeBody", true, false).call("_mission_card",
+				{"description_key": key, "target": 10, "progress": 3, "xp": 100, "completed": false, "parameter": 3000})
+			row.get_child(0).free()
+			row.add_child(card)
+			await _frames(2)
+			var lines: int = (card.find_child("Title", true, false) as Label).get_line_count()
+			if lines > 3:
+				problems.append("%s %s needs %d lines" % [language, key, lines])
+	home.free()
+	TranslationServer.set_locale("en")
+	_check.call(problems.is_empty() and keys.size() >= 12, "real device sizes: missions clear the navigation, EN and TR cards match %s" % [problems])
+
+
 func _layout() -> void:
 	_progress(145, 3)
 	var problems: Array[String] = []
@@ -217,7 +308,7 @@ func _layout() -> void:
 				elif rect.end.y <= _view.size.y and minf(rect.size.x, rect.size.y) < ArenaPremiumTheme.px(43.5):
 					problems.append("%s %s %s" % [tag, node.name, rect.size])
 			var modes := screen.find_child("GameModes", true, false) as Control
-			var missions := screen.find_child("Missions", true, false) as Control
+			var missions := screen.find_child("DailyChallenge", true, false) as Control
 			if absf(modes.size.x - missions.size.x) > 2.0 or absf(modes.size.y - missions.size.y) > 2.0:
 				problems.append("%s feature cards differ" % tag)
 			var best := screen.find_child("PersonalBest", true, false) as Control
@@ -238,6 +329,17 @@ func _layout() -> void:
 						label.get_theme_font_size("font_size")).x
 					if label.is_visible_in_tree() and label.autowrap_mode == TextServer.AUTOWRAP_OFF and needed > label.size.x + 2.0:
 						problems.append("%s %s clipped" % [tag, label.text])
+			var row := screen.find_child("MissionRow", true, false) as Control
+			if physical.y >= 844 and row.get_global_rect().end.y > scroll.get_global_rect().end.y + 1.0:
+				problems.append("%s missions cut off at rest" % tag)
+			for card: Node in row.get_children():
+				for part: Node in card.find_children("*", "Label", true, false):
+					if not (card as Control).get_global_rect().grow(1.0).encloses((part as Control).get_global_rect()):
+						problems.append("%s mission text leaves its card" % tag)
+			(scroll as ScrollContainer).scroll_vertical = 100000
+			await _frames(2)
+			if (screen.find_child("Stats", true, false) as Control).get_global_rect().end.y > scroll.get_global_rect().end.y + 1.0:
+				problems.append("%s end of the page is unreachable" % tag)
 			screen.free()
 	TranslationServer.set_locale("en")
 	_view.size = Vector2i(1080, 2337)
@@ -245,6 +347,13 @@ func _layout() -> void:
 		% [problems.slice(0, 6)])
 	var tall: Control = await _open()
 	await _frames(4)
+	var inset := Rect2(Vector2(0, 150), Vector2(1080, 2337 - 150 - 100))
+	tall.call("_apply_safe_rect", inset, Rect2(0, 0, 1080, 2337))
+	await _frames(3)
+	_check.call((tall.find_child("HomeHeader", true, false) as Control).global_position.y >= 150.0
+		and (tall.get("_navigation") as Control).get_global_rect().end.y <= inset.end.y, "toolbar and navigation stay inside the safe area")
+	tall.call("_apply_safe_rect", Rect2(0, 0, 1080, 2337), Rect2(0, 0, 1080, 2337))
+	await _frames(3)
 	var nav_top: float = (tall.get("_navigation") as Control).get_global_rect().position.y
 	var last: float = (tall.find_child("Stats", true, false) as Control).get_global_rect().end.y
 	_check.call(nav_top - last < ArenaPremiumTheme.px(60), "tall phones leave no large empty band above the navigation")
@@ -264,7 +373,8 @@ func _routing() -> void:
 	home.play_button.pressed.emit()
 	_check.call(calls[0] == 1 and home.play_button.disabled, "a double tap on Play starts one run")
 	screen.free()
-	for target: Array in [["GameModes", "res://scenes/mode_selection.tscn"], ["Missions", "res://scenes/progression.tscn"],
+	for target: Array in [["Arena", "res://scenes/competition.tscn"], ["Practice", "res://scenes/game_library.tscn"], ["Season", "res://scenes/season_dashboard.tscn"],
+			["GameModes", "res://scenes/mode_selection.tscn"], ["Missions", "res://scenes/progression.tscn"],
 			["DailyChallenge", "res://scenes/progression.tscn"], ["Avatar", "res://scenes/progression.tscn"], ["PersonalBest", "res://scenes/statistics.tscn"]]:
 		SceneRouter.menu()
 		await _wait(tree, MENU)

@@ -34,6 +34,12 @@ var _practice_seed: int
 var _retry_practice: bool = false
 var _continue_after_failure: bool = false
 var _run_completion_emitted: bool = false
+## Rewarded extra life: asked once when a miss would end the run; returning true holds the run in ROUND_FAILED
+## until revive() or decline_revive(). Only the local gameplay scene sets it.
+var revive_offer: Callable
+var revives_used: int
+var _awaiting_revive: bool
+var _streak_before_miss: int
 var configuration: RunConfigurationSnapshot:
 	get: return session.configuration
 	set(_value): pass
@@ -218,7 +224,9 @@ func _mount_round(definition: MiniGameDefinition, seed_value: int, modifier: Cha
 	if _session_started and session_clock.remaining_usec() < (preview_ms + _minimum_active_ms) * 1000:
 		return false
 	var context := MiniGameContext.new(definition, session.round_id, current_difficulty, seed_value,
-		configuration.duration_ms, modifier)
+		# Untimed play has no limit to fit in; the length only paces motion and previews.
+		maxi(configuration.duration_ms, definition.minimum_duration_at(current_difficulty)) if round.untimed \
+			else configuration.duration_ms, modifier)
 	if not round.prepare(context, _host):
 		_rejected += 1
 		round.dispose()
@@ -272,8 +280,37 @@ func _process(_delta: float) -> void:
 					return
 				if _continue_after_failure:
 					_advance_round()
+				elif _awaiting_revive:
+					return
+				elif revive_offer.is_valid() and bool(revive_offer.call()):
+					_awaiting_revive = true
 				else:
 					_game_over()
+
+
+func awaiting_revive() -> bool:
+	return _awaiting_revive
+
+
+## One life for the held run: score, combo, level and mode clock stay as they were before the miss; next question.
+func revive() -> bool:
+	if not _awaiting_revive:
+		return false
+	_awaiting_revive = false
+	revives_used += 1
+	combo.restore(_streak_before_miss)
+	performance.summary().successful_streak = _streak_before_miss
+	if _mode.failure == GameModeDefinition.Failure.DEDUCT_LIFE:
+		lives = 1
+	reason = &""
+	_advance_round()
+	return true
+
+
+func decline_revive() -> void:
+	if _awaiting_revive:
+		_awaiting_revive = false
+		_game_over()
 
 
 func _end_marathon() -> void:
@@ -301,6 +338,8 @@ func submit_input(input: InputEvent) -> void:
 
 
 func pause_round() -> void:
+	if _awaiting_revive:
+		return # Already held; the ad itself sends the app to the background.
 	if _session_started and session_clock.expired():
 		_end_marathon()
 		return
@@ -372,6 +411,7 @@ func _on_resolved(id: int, success: bool, failure_reason: StringName) -> void:
 		if awarded:
 			round_scored.emit(scoring.score)
 	else:
+		_streak_before_miss = combo.streak
 		combo.reset()
 		summary.failed_rounds += 1
 		if _mode.failure == GameModeDefinition.Failure.DEDUCT_LIFE:

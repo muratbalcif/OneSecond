@@ -20,6 +20,10 @@ const SHOTS: Array[Array] = [
 	["home_en", "reference", "en", false, true],
 	["home_tr", "reference", "tr", false, true],
 	["home_banner_enabled", "reference", "en", false, true, 50],
+	# Season reply and mission progress below are fixtures; the shot also shows the bell and the scrolled end.
+	["home_live_tr", "live", "tr", true, true],
+	["home_live_en", "live", "en", true, true],
+	["home_live_end", "live", "tr", true, true],
 	["home_remove_ads", "reference", "en", false, true, 0],
 ]
 
@@ -69,12 +73,27 @@ func _run() -> void:
 		if shot[1] == "completed":
 			var today: String = ProgressionClock.day(ProgressionService.clock.now())
 			ProgressionService.progression.data["reward_ledger"]["daily:%s:completion" % today] = true
+		if shot[1] == "live":
+			ProgressionService.progression.refresh(ProgressionService.clock.now())
+			var items: Array = ProgressionService.progression.data["active_missions"]["daily"]["items"]
+			items[0]["progress"] = items[0]["target"]
+			items[0]["completed"] = true
+			items[1]["progress"] = 1
 		OnlineService.player = PLAYER.duplicate() if shot[3] else {}
 		OnlineService.state = OnlineService.State.ONLINE if shot[4] else OnlineService.State.DEGRADED
 		var screen: Control = (load(MENU) as PackedScene).instantiate() as Control
 		add_child(screen)
 		if shot.size() > 5:
 			screen.call("_on_banner_reservation_changed", ArenaPremiumTheme.px(float(shot[5])))
+		if shot[1] == "live":
+			OnlineService.changed.disconnect(Callable(screen.find_child("HomeBody", true, false), "_refresh_season"))
+			screen.find_child("HomeBody", true, false).call("_show_season", HomeView.season_copy(
+				{"season_number": 4, "status": "ACTIVE", "remaining_ms": 1_050_000_000}))
+			(screen.find_child("NotificationBell", true, false) as Control).show()
+		if shot[0] == "home_live_end":
+			await get_tree().process_frame
+			await get_tree().process_frame
+			(screen.find_child("HomeScroll", true, false) as ScrollContainer).scroll_vertical = 100000
 		for frame: int in range(30):
 			await get_tree().process_frame
 		await RenderingServer.frame_post_draw

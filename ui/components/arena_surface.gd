@@ -42,11 +42,15 @@ func _draw() -> void:
 	if _flash_strength <= 0.0:
 		return
 	var box := StyleBoxFlat.new()
-	box.bg_color = Color(_flash_color, 0.10 * _flash_strength)
+	box.bg_color = Color(_flash_color, 0.05 * _flash_strength)
 	box.border_color = Color(_flash_color, 0.85 * _flash_strength)
 	box.set_border_width_all(6)
 	box.set_corner_radius_all(ArenaPremiumTheme.px(ArenaPremiumTheme.ANSWER_RADIUS))
-	box.shadow_color = Color(_flash_color, 0.45 * _flash_strength)
-	box.shadow_size = 18
 	box.anti_aliasing = true
+	draw_style_box(box, frame)
+	# Glow fades inward from the edge only, so the answers stay readable.
+	box.draw_center = false
+	box.border_blend = true
+	box.border_color = Color(_flash_color, 0.4 * _flash_strength)
+	box.set_border_width_all(ArenaPremiumTheme.px(16))
 	draw_style_box(box, frame)

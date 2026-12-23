@@ -34,7 +34,7 @@ var _customize_from_profile: bool = false
 
 var _pending: bool = false
 ## Bottom-navigation destinations, loaded on a worker thread once a screen is idle so a tab tap only instantiates.
-const TAB_SCENES: PackedStringArray = ["res://scenes/main_menu.tscn", COMPETITION_PATH, SHOP_PATH, PROGRESSION_PATH]
+const TAB_SCENES: PackedStringArray = ["res://scenes/main_menu.tscn", COMPETITION_PATH, "res://scenes/mode_selection.tscn", SHOP_PATH, PROGRESSION_PATH]
 var _prefetched: Dictionary = {}
 
 
