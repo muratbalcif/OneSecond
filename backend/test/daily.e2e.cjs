@@ -5,12 +5,12 @@ const { CompetitionService } = require('../dist/competitive-runs/competition.ser
 const { LeaderboardService } = require('../dist/leaderboards/leaderboards.service');
 const { RankedRatingService } = require('../dist/ranked/rating.service');
 const { DailyChallengeService } = require('../dist/challenges/daily.service');
-const { rankedChallenge } = require('../dist/competitive-runs/catalog');
+const { catalogGames, rankedChallenge } = require('../dist/competitive-runs/catalog');
 const { DAILY_SESSION_DURATION_MS, sha256 } = require('../dist/competitive-runs/rules');
 const { DAILY_COMPLETION_SC } = require('../dist/challenges/daily-rewards');
 
 const dbUrl = process.env.OS10_TEST_DATABASE_URL;
-const flags = { require() {}, ticketSigningKey: Buffer.alloc(32, 21) };
+const flags = { require() {}, gameCatalog: () => process.env.FULL_GAME_CATALOG_FROM ? 3 : undefined, ticketSigningKey: Buffer.alloc(32, 21) };
 const rate = { async rate() {} };
 const redis = {
   client: {
@@ -20,9 +20,11 @@ const redis = {
   },
 };
 
+// Same suite for both catalogs: run it with FULL_GAME_CATALOG_FROM=2020-01-01 for the full one.
+const games = catalogGames(process.env.FULL_GAME_CATALOG_FROM ? 3 : undefined);
 function perfectRounds(seed) {
   return Array.from({ length: 10 }, (_, index) => {
-    const challenge = rankedChallenge(seed, index + 1);
+    const challenge = rankedChallenge(seed, index + 1, games);
     if (challenge.input_kind === 'none') {
       return {
         round_id: index + 1, microgame_id: challenge.microgame_id, challenge_digest: challenge.challenge_digest,
@@ -126,6 +128,7 @@ test('online daily: shared challenge, single official attempt, rewards, practice
       mode_id: 'daily', duration_ms: 3000, ruleset_version: 2, challenge_id: first.challenge_id,
       client_version: '1.0', capability_partition: 'one_handed', assistance_partition: 'standard',
     });
+    assert.deepEqual(official.rounds, first.rounds, 'the published manifest is what the run plays');
     await service.begin(player.id, official.run_id, official.ticket);
     const rounds = perfectRounds(official.seed);
     const active = rounds.reduce((sum, row) => sum + row.active_elapsed_ms, 0);

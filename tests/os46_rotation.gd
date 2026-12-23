@@ -214,8 +214,9 @@ func _controller(runner: Node, check: Callable, rules: GameRules) -> void:
 		if distinct.has(prints[index]):
 			again[ids[index]] = again.get(ids[index], 0) + 1
 		distinct[prints[index]] = true
-	# One fixed question by design: these four test the reaction itself, so a repeat there is expected.
-	for id: StringName in [&"tap_target", &"double_tap", &"dont_tap", &"multi_touch"]:
+	# One fixed question by design: the first four test the reaction itself. Count Flashes has only a handful of
+	# different counts, so a later repeat there is expected too.
+	for id: StringName in [&"tap_target", &"double_tap", &"dont_tap", &"multi_touch", &"count_flashes"]:
 		again.erase(id)
 	check.call(missing == 0 and repeated == 0 and again.is_empty(),
 		"40 sessions played through the controller: %d repeats within ten rounds, %d of %d questions different %s" % [repeated, distinct.size(), prints.size(), again])

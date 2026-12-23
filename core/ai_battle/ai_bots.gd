@@ -59,10 +59,7 @@ static func simulate(seed: String, difficulty: String, rounds: int = ROUNDS, gam
 	var acc_range: Array = bot["accuracy"]
 	var ms: Array = bot["reaction_ms"]
 	var accuracy: float = float(acc_range[0]) + unit(seed, difficulty, 0, 0) * (float(acc_range[1]) - float(acc_range[0]))
-	var order: Array[String] = []
-	for id: String in RankedCatalog.round_order(seed):
-		if games.is_empty() or id in games:
-			order.append(id)
+	var order: Array[String] = RankedCatalog.round_order(seed, games)
 	var out: Array[Dictionary] = []
 	var reaction_sum: int = 0
 	var reaction_count: int = 0

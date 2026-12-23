@@ -11,6 +11,7 @@ const { CompetitionService } = require('../dist/competitive-runs/competition.ser
 const url = process.env.OS10_TEST_DATABASE_URL;
 const config = {
   require() {},
+  gameCatalog: () => process.env.FULL_GAME_CATALOG_FROM ? 3 : undefined,
   enabled() { return true; },
   ticketSigningKey: Buffer.from('local-e2e-key-at-least-32-bytes-long'),
 };

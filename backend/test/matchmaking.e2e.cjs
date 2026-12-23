@@ -11,6 +11,7 @@ const url = process.env.OS10_TEST_DATABASE_URL;
 
 function harness(db, flags = {}) {
   const config = {
+    gameCatalog: () => process.env.FULL_GAME_CATALOG_FROM ? 3 : undefined,
     require(feature) { if (flags[feature] === false) { const e = new Error('off'); e.code = 'FEATURE_DISABLED'; throw e; } },
     enabled(feature) { return flags[feature] !== false; },
     ticketSigningKey: Buffer.from('local-e2e-key-at-least-32-bytes-long'),
@@ -46,6 +47,10 @@ async function player(db, created, rp) {
 
 const key = () => 'k' + randomUUID().replace(/-/g, '');
 const age = (db, id, ms) => db.matchTicket.update({ where: { id }, data: { createdAt: new Date(Date.now() - ms) } });
+
+// FULL_GAME_CATALOG_FROM=2020-01-01 runs this suite with the full game catalog.
+const { matchGames } = require('../dist/competitive-runs/catalog');
+const full = process.env.FULL_GAME_CATALOG_FROM ? { catalog: 3 } : {};
 
 test('OS-37 matchmaking: real pairing, fallback, keep searching, cancel, race, isolation', { skip: !url }, async () => {
   const db = new PrismaClient({ datasourceUrl: url });
@@ -206,7 +211,7 @@ test('match setup: identical rules pair, others wait, AI fallback and duels keep
     const runC = (await mm.start(c.id, session.id)).run;
     assert.deepEqual(runA.rounds, runC.rounds);
     assert.ok(runA.rounds.every((round) => round.duration_ms === 2000));
-    assert.deepEqual(runA.match_rules, { ...hard2, rounds: 10 });
+    assert.deepEqual(runA.match_rules, { ...hard2, rounds: 10, ...full });
     assert.equal((await mm.cancel(b.id, tb.id)).state, 'CANCELLED');
 
     // Invalid settings are refused before anything is created.
@@ -222,7 +227,7 @@ test('match setup: identical rules pair, others wait, AI fallback and duels keep
     const fell = await mm.poll(d.id, td.id);
     assert.equal(fell.state, 'AI_FALLBACK');
     const bot = await mm.session(d.id, fell.session_id);
-    assert.deepEqual(bot.rules, { difficulty: 'expert', round_duration_ms: 5000, rounds: 10 });
+    assert.deepEqual(bot.rules, { difficulty: 'expert', round_duration_ms: 5000, rounds: 10, ...full });
     assert.equal(bot.round_manifest.length, 10);
     assert.ok(bot.round_manifest.every((round) => round.duration_ms === 5000));
     assert.equal(bot.affects_ranked, false);
@@ -260,7 +265,7 @@ test('match setup: friend duel invitations show and lock the chosen rules', { sk
     assert.deepEqual((await duels.duel(b.id, invited.id)).rules, rules);
     await duels.respond(b.id, invited.id, 'ACCEPTED');
     const run = await duels.start(b.id, invited.id);
-    assert.ok(run.rounds.every((round) => round.duration_ms === 1000 && ['tap_target', 'dont_tap'].includes(round.microgame_id)));
+    assert.ok(run.rounds.every((round) => round.duration_ms === 1000 && matchGames({ ...rules, ...full }).includes(round.microgame_id)));
   } finally {
     await db.player.deleteMany({ where: { id: { in: created } } });
     await db.$disconnect();

@@ -14,7 +14,7 @@ import { DailyChallengeService } from '../challenges/daily.service';
 import { SeasonsService } from '../seasons/seasons.service';
 import { DuelsService } from '../social/duels.service';
 import { matchRound,
-  ABANDON_PENALTY_RP, NETWORK_GRACE_MS, RANKED_CATALOG_VERSION, RANKED_SESSION_DURATION_MS,
+  catalogGames, ABANDON_PENALTY_RP, NETWORK_GRACE_MS, RANKED_CATALOG_VERSION, RANKED_SESSION_DURATION_MS,
   rankedChallenge,
 } from './catalog';
 import {
@@ -78,6 +78,8 @@ export class CompetitionService {
         category_id: undefined,
       };
     }
+    // Duels carry the catalog fixed when the duel was created; the other modes take today's.
+    normalized = { ...normalized, catalog: cfg.mode_id === 'duel' ? cfg.catalog : this.config.gameCatalog() };
     if (!supports(normalized)) throw new ApiError(400, 'UNSUPPORTED_RULESET', 'The competitive run request could not be processed.');
     const now = new Date();
     if (normalized.mode_id === 'daily' && normalized.challenge_id !== dailyId(now, normalized.duration_ms)) {
@@ -112,7 +114,7 @@ export class CompetitionService {
     if (catalogMode) {
       const match = normalized.mode_id === 'duel' ? normalized.match : undefined;
       payload.rounds = Array.from({ length: 10 }, (_, index) =>
-        match ? matchRound(run.seed, index + 1, match) : rankedChallenge(run.seed, index + 1));
+        match ? matchRound(run.seed, index + 1, match) : rankedChallenge(run.seed, index + 1, catalogGames(normalized.catalog)));
       if (match) payload.match_rules = match;
       payload.network_grace_ms = NETWORK_GRACE_MS;
       if (normalized.mode_id === 'ranked') payload.abandon_penalty_rp = ABANDON_PENALTY_RP;

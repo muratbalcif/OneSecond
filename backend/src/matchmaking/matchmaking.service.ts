@@ -7,7 +7,7 @@ import { PrismaService } from '../common/prisma.service';
 import { RedisService } from '../common/redis.service';
 import { GAME_CATEGORIES, type AiPolicy } from '../config/competition-policy';
 import {
-  matchGames, matchRound, matchRulesKey, rankedChallenge, rankedRoundOrder, rulesFromColumns, type MatchRules,
+  catalogGames, matchGames, matchRound, matchRulesKey, rankedChallenge, rankedRoundOrder, rulesFromColumns, type MatchRules,
 } from '../competitive-runs/catalog';
 import { Config } from '../config/config';
 import { compareResults, DuelsService, requestRules } from '../social/duels.service';
@@ -113,8 +113,10 @@ export class MatchmakingService {
     };
   }
 
-  private games(policy: AiPolicy | null): string[] | undefined {
-    return policy?.categories?.flatMap(category => [...GAME_CATEGORIES[category]]);
+  /** Operator categories first, then the catalog the session was created with; undefined = the original ten. */
+  private games(policy: (AiPolicy & { catalog?: number }) | null): readonly string[] | undefined {
+    return policy?.categories?.flatMap(category => [...GAME_CATEGORIES[category]])
+      ?? (policy?.catalog ? catalogGames(policy.catalog) : undefined);
   }
 
   private async serial<T>(work: (tx: Prisma.TransactionClient) => Promise<T>): Promise<T> {
@@ -362,7 +364,8 @@ export class MatchmakingService {
         kind: 'BOT', playerAId: playerId, botDifficulty: difficulty, seed: randomBytes(16).toString('hex'),
         // Match setup fixes 10 rounds; the AI policy round count applies only to legacy sessions.
         rounds: rules ? rules.rounds : policy.rounds, ...sessionRules(rules),
-        policy: { ...policy } as Prisma.InputJsonObject, expiresAt: new Date(Date.now() + SESSION_TTL_MS),
+        // Fixed here so play and grading use the same games. Clients without match setup predate the full catalog.
+        policy: { ...policy, catalog: rules ? this.config.gameCatalog() : undefined } as Prisma.InputJsonObject, expiresAt: new Date(Date.now() + SESSION_TTL_MS),
       },
     });
   }
@@ -452,7 +455,7 @@ export class MatchmakingService {
     const incorrect = boundedInt(input.incorrect, 0, rounds, 'INVALID_RESULT');
     const timeouts = boundedInt(input.timeouts, 0, rounds, 'INVALID_RESULT');
     const score = boundedInt(input.score, 0, rounds, 'INVALID_RESULT');
-    const reaction = input.average_reaction_ms == null ? null : boundedInt(input.average_reaction_ms, 0, 3000, 'INVALID_RESULT');
+    const reaction = input.average_reaction_ms == null ? null : boundedInt(input.average_reaction_ms, 0, 5000, 'INVALID_RESULT');
     if (correct + incorrect + timeouts !== rounds || score !== correct) {
       throw new ApiError(400, 'INVALID_RESULT', 'The battle result is invalid.');
     }
@@ -464,8 +467,8 @@ export class MatchmakingService {
         throw new ApiError(409, 'MATCH_SESSION_CLOSED', 'This match is no longer available.');
       }
       const difficulty = session.botDifficulty as AiDifficulty;
-      const policy = session.policy as AiPolicy | null;
-      const rules = rulesFromColumns(session.difficulty, session.roundDurationMs);
+      const policy = session.policy as (AiPolicy & { catalog?: number }) | null;
+      const rules = rulesFromColumns(session.difficulty, session.roundDurationMs, policy?.catalog);
       const bot = rules
         ? simulateBot(session.seed, difficulty, session.rounds, policy?.presets?.[difficulty], matchGames(rules, this.games(policy)), rules.round_duration_ms)
         : simulateBot(session.seed, difficulty, session.rounds, policy?.presets?.[difficulty], this.games(policy));
@@ -560,18 +563,18 @@ export class MatchmakingService {
         color: profile.color, is_bot: true,
       };
     }
-    const policy = session.policy as ReturnType<MatchmakingService['newPolicy']> | null;
+    const policy = session.policy as (ReturnType<MatchmakingService['newPolicy']> & { catalog?: number }) | null;
     const games = this.games(policy);
-    const rules = rulesFromColumns(session.difficulty, session.roundDurationMs);
+    const rules = rulesFromColumns(session.difficulty, session.roundDurationMs, policy?.catalog);
     return {
       id: session.id, kind: session.kind, state, rounds: session.rounds, rules,
       ...(session.kind === 'BOT' && policy?.compatible ? { ai_policy_version: 1, publication_version: policy.version,
-        round_order: rankedRoundOrder(session.seed).filter(game=>!games || games.includes(game)),
+        round_order: rankedRoundOrder(session.seed, games),
         round_manifest: Array.from({length:session.rounds}, (_,index)=>rankedChallenge(session.seed,index+1,games)),
         bot_preset: policy.presets?.[session.botDifficulty as AiDifficulty] ?? null } : {}),
       // Match setup wins over the legacy AI manifest: same pool and round time the server grades with.
       ...(session.kind === 'BOT' && rules ? {
-        round_order: rankedRoundOrder(session.seed).filter(game => matchGames(rules, games).includes(game)),
+        round_order: rankedRoundOrder(session.seed, matchGames(rules, games)),
         round_manifest: Array.from({length:session.rounds}, (_,index)=>matchRound(session.seed,index+1,rules,games)),
       } : {}),
       seed: session.kind === 'BOT' ? session.seed : undefined,

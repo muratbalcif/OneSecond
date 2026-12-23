@@ -10,6 +10,7 @@ const ROUNDS: int = 10
 const DEFAULT_DIFFICULTY: String = "normal"
 const DEFAULT_DURATION_MS: int = 3000
 
+## Original catalog only. With the full catalog every game plays at every difficulty; `level` makes it harder.
 ## Every pool keeps tap_target and dont_tap, so a 1 s round always has a playable game.
 const POOLS: Dictionary[String, Array] = {
 	"easy": ["tap_target", "dont_tap", "swipe_direction", "color_choice", "largest_shape", "smallest_shape"],
@@ -32,12 +33,29 @@ static func parse(value: Variant) -> Dictionary:
 	var duration: int = int(value.get("round_duration_ms", 0))
 	if difficulty not in DIFFICULTIES or duration not in DURATIONS_MS:
 		return {}
-	return make(difficulty, duration)
+	var rules: Dictionary = make(difficulty, duration)
+	return full(rules) if int(value.get("catalog", 0)) == RankedCatalog.FULL_VERSION else rules
+
+
+## The same rules over the full game catalog. The server decides this for online matches.
+static func full(rules: Dictionary) -> Dictionary:
+	return rules.merged({"catalog": RankedCatalog.FULL_VERSION})
+
+
+## Mechanical level of a full-catalog game; Ranked and the online Daily have no match rules and play at Normal.
+static func level(rules: Dictionary, definition: MiniGameDefinition) -> int:
+	return GameCatalog.practice_level(definition, maxi(0, DIFFICULTIES.find(str(rules.get("difficulty", DEFAULT_DIFFICULTY)))))
 
 
 static func games(rules: Dictionary) -> Array[String]:
 	var duration: int = int(rules["round_duration_ms"])
 	var out: Array[String] = []
+	if int(rules.get("catalog", 0)) == RankedCatalog.FULL_VERSION:
+		var hard: bool = str(rules["difficulty"]) in ["hard", "expert"]
+		for id: String in RankedCatalog.full_ids():
+			if RankedCatalog.minimum_duration(id, hard) <= duration:
+				out.append(id)
+		return out
 	for id: Variant in POOLS[str(rules["difficulty"])]:
 		var entry: Dictionary = RankedCatalog.COMPATIBILITY.get(str(id), {})
 		if int(entry.get("minimum_duration_ms", 1 << 30)) <= duration:

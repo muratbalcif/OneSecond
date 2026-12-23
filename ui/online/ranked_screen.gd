@@ -9,6 +9,8 @@ const TARGET: PackedScene = preload("res://ui/online/ranked_target.tscn")
 const COUNTDOWN: int = 650
 const FEEDBACK: int = 350
 const TECHNICAL_PAUSE: int = 900
+## Seeds tried for a seeded game before the round counts as technical; both players walk the same list.
+const SEED_ATTEMPTS: int = 12
 
 var ticket: RankedTicket
 var _session: GameSession
@@ -99,7 +101,7 @@ func _ready() -> void:
 	_definition.category = &"reflex"
 	_definition.scene = TARGET
 	for definition: MiniGameDefinition in (load("res://data/game_rules.tres") as GameRules).registry.definitions:
-		if RankedCatalog.COMPATIBILITY.has(str(definition.id)):
+		if RankedCatalog.COMPATIBILITY.has(str(definition.id)) or RankedCatalog.seeded(str(definition.id)):
 			_definitions[str(definition.id)] = definition
 	_session = GameSession.new(0, RunConfiguration.new(ticket.duration))
 	_round.resolved.connect(_resolve)
@@ -146,6 +148,7 @@ func _timer_row() -> void:
 	_hud = GameplayHUD.new()
 	content.add_child(_hud)
 	_hud.mount_score(self)
+	_hud.mount_timer()
 	var row := HBoxContainer.new()
 	_hud.add_child(row)
 	row.name = "TimerRow"
@@ -168,7 +171,6 @@ func _timer_row() -> void:
 	_title.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	row.add_child(_title)
 	_timer = _hud.timer
-	_hud.add_child(_timer)
 	_timer.display(_current_duration, _current_duration, GameState.Phase.COUNTDOWN)
 
 func _round_dots() -> void:
@@ -256,7 +258,10 @@ func _prepare() -> void:
 		var definition: MiniGameDefinition = _definitions.get(str(shown.get("microgame_id", "")))
 		if problem.is_empty() and definition == null:
 			problem = "unsupported_game"
-		if problem.is_empty():
+		if problem.is_empty() and RankedCatalog.seeded(String(definition.id)):
+			if not _prepare_seeded(definition):
+				problem = "invalid_visual"
+		elif problem.is_empty():
 			var context := MiniGameContext.new(definition, _session.round_id, 1, 0, _current_duration)
 			context.bind_challenge(shown)
 			if not _round.prepare(context, _host):
@@ -273,12 +278,30 @@ func _prepare() -> void:
 		target.manifest = ticket.manifest(_session.round_id)
 	_prepared_frame = Engine.get_process_frames()
 	_pauses = []
-	_phase.start(COUNTDOWN)
+	_phase.start(maxi(COUNTDOWN, _round.mini_game.context.definition.minimum_preview_ms))
 	_session.advance(GameState.Phase.COUNTDOWN)
 	var ready_key: String = "OS20_GET_READY" if _is_ladder else "OS10_RANKED_READY"
 	_update_hud(ready_key)
 	_update_board(_session.round_id)
 	_paint_dots()
+
+
+## Full-catalog game: its ordinary scene draws the question from the round's digest, so both players get the same one.
+func _prepare_seeded(definition: MiniGameDefinition) -> bool:
+	for attempt: int in SEED_ATTEMPTS:
+		if _round.prepare(MiniGameContext.new(definition, _session.round_id, MatchRules.level(ticket.rules, definition),
+				RankedCatalog.round_seed(_current_challenge, attempt), _current_duration), _host):
+			return true
+		_round.dispose()
+	return false
+
+
+## What the server grades for a seeded game: the answer code at the moment the round was settled, nothing on a timeout.
+func _seeded_evidence(success: bool, reason: StringName) -> Array[Dictionary]:
+	if not success and reason == &"ROUND_TIMEOUT":
+		return []
+	return [{"x": RankedCatalog.answer_code(_current_challenge, success), "y": 0,
+		"at_ms": clampi(floori(_round.settled_elapsed_usec / 1000.0), 0, _current_duration - 1)}]
 
 
 ## A question that fails validation is never shown and never scored against the player. AI Battle voids the
@@ -344,9 +367,15 @@ func _input(event: InputEvent) -> void:
 			_input_point = event.position
 			_round.submit_input(event)
 			_input_point = Vector2.INF
+		elif _is_ladder and RankedCatalog.seeded(String(_round.mini_game.context.definition.id)):
+			var kind: MiniGameDefinition.InputType = _round.mini_game.context.definition.input_type
+			if (kind in [MiniGameDefinition.InputType.DRAG, MiniGameDefinition.InputType.SWIPE] \
+					and (event is InputEventScreenDrag or event is InputEventMouseMotion)) \
+					or (kind == MiniGameDefinition.InputType.SWIPE and event is InputEventKey):
+				_round.submit_input(event)
 
 
-func _resolve(id: int, success: bool, _reason: StringName) -> void:
+func _resolve(id: int, success: bool, reason: StringName) -> void:
 	if _session.phase != GameState.Phase.PLAYING or id != _session.round_id:
 		return
 	var microgame_id: String = "tap_target"
@@ -355,14 +384,14 @@ func _resolve(id: int, success: bool, _reason: StringName) -> void:
 	if _is_ladder:
 		microgame_id = str(_current_challenge.get("microgame_id", "tap_target"))
 		digest = str(_current_challenge.get("challenge_digest", ""))
-		input = _round.mini_game.evidence
+		input = _seeded_evidence(success, reason) if RankedCatalog.seeded(microgame_id) else _round.mini_game.evidence
 	else:
 		var target := _round.mini_game as RankedTarget
 		digest = str(target.manifest["digest"])
 		input = target.evidence
 	var duration_used: int = _current_duration if input.is_empty() else int(input[0]["at_ms"])
 	if not _telemetry_game.is_empty():
-		var observed: Dictionary = {"mode":ticket.mode,"game":_telemetry_game,"difficulty":1,
+		var observed: Dictionary = {"mode":ticket.mode,"game":_telemetry_game,"difficulty":_round.mini_game.context.difficulty,
 			"outcome":"success" if success else ("timeout" if input.is_empty() else "failed")}
 		var reaction: int = floori(_round.reaction_usec / 1000.0)
 		if success and reaction >= 1 and reaction <= 60000:
@@ -410,7 +439,7 @@ func _begin_telemetry_round() -> void:
 		if ticket.mode == "daily" and not ticket.practice:
 			OnlineService.track_analytics("challenge", {"mode":"daily","stage":"started"})
 	_telemetry_game = String(_round.mini_game.context.definition.id) if _is_ladder else "tap_target"
-	OnlineService.track_analytics("minigame_selected", {"mode":ticket.mode,"game":_telemetry_game,"difficulty":1})
+	OnlineService.track_analytics("minigame_selected", {"mode":ticket.mode,"game":_telemetry_game,"difficulty":_round.mini_game.context.difficulty})
 
 
 func _end_telemetry(outcome: String) -> void:
@@ -419,7 +448,7 @@ func _end_telemetry(outcome: String) -> void:
 	_telemetry_running = false
 	if not _telemetry_game.is_empty():
 		OnlineService.track_analytics("minigame_outcome",
-			{"mode":ticket.mode,"game":_telemetry_game,"difficulty":1,"outcome":"abandoned"})
+			{"mode":ticket.mode,"game":_telemetry_game,"difficulty":_round.mini_game.context.difficulty,"outcome":"abandoned"})
 		_telemetry_game = ""
 	OnlineService.track_analytics("game_end", {"mode":ticket.mode,"outcome":outcome})
 	if outcome == "completed" and ticket.mode == "daily" and not ticket.practice:

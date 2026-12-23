@@ -40,6 +40,15 @@ function envClock(name: string, fallback: string): number {
   return Number(match[1]) * 60 + Number(match[2]);
 }
 
+/** Empty or a real calendar day. */
+function envDay(name: string): string {
+  const value = process.env[name]?.trim() ?? '';
+  if (value && (!/^\d{4}-\d\d-\d\d$/.test(value) || !new Date(`${value}T00:00:00Z`).toJSON()?.startsWith(value))) {
+    throw new Error(`${name} must be YYYY-MM-DD`);
+  }
+  return value;
+}
+
 function envDays(name: string, fallback: string): number[] {
   const values = (process.env[name]?.trim() || fallback).split(',').map((v) => Number(v.trim()));
   if (!values.length || values.some((v, i) => !Number.isInteger(v) || v < 1 || v > 365 || (i > 0 && v <= values[i - 1]!))) {
@@ -97,6 +106,11 @@ export class Config {
   readonly matchmakingTimeoutSeconds = envInt('MATCHMAKING_TIMEOUT_SECONDS', 15, 5, 120);
   readonly matchmakingBotFallbackSeconds = envInt('MATCHMAKING_BOT_FALLBACK_SECONDS', 10, 5, 120);
   readonly aiBattleRoundCount = envInt('AI_BATTLE_ROUND_COUNT', 10, 10, 10);
+  /**
+   * First UTC day (YYYY-MM-DD) on which new competitive runs draw from the full game catalog; empty = the original ten.
+   * Set it once players have the app version that can draw those games: older apps cannot show them.
+   */
+  readonly fullGameCatalogFrom = envDay('FULL_GAME_CATALOG_FROM');
   /** OS-40 notification worker + policy (see OS40_RETENTION_POLICY.md). */
   readonly notificationWorkerEnabled = envBoolean('NOTIFICATION_WORKER_ENABLED', false);
   readonly notificationWorkerIntervalSeconds = envInt('NOTIFICATION_WORKER_INTERVAL_SECONDS', 30, 5, 3600);
@@ -158,6 +172,11 @@ export class Config {
     const auth = flags.FEATURE_ONLINE_AUTH;
     for (const feature of FEATURES) flags[feature] = flags[feature] && auth;
     return Object.freeze(flags);
+  }
+
+  /** Catalog version for a run created at `now` (undefined = original). Whole UTC days, so a daily never changes midway. */
+  gameCatalog(now = new Date()): 3 | undefined {
+    return this.fullGameCatalogFrom && now.toISOString().slice(0, 10) >= this.fullGameCatalogFrom ? 3 : undefined;
   }
 
   enabled(feature: Feature): boolean {

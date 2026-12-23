@@ -8,7 +8,7 @@ const { dailyId, roundManifest, sha256 } = require('../dist/competitive-runs/rul
 const cfg = { mode_id: 'classic', duration_ms: 1000, ruleset_version: 1,
   client_version: '1.0', capability_partition: 'one_handed', assistance_partition: 'standard' };
 const dbUrl = process.env.OS10_TEST_DATABASE_URL;
-const flags = { require() {}, ticketSigningKey: Buffer.alloc(32, 21) };
+const flags = { require() {}, gameCatalog: () => process.env.FULL_GAME_CATALOG_FROM ? 3 : undefined, ticketSigningKey: Buffer.alloc(32, 21) };
 const rate = { async rate() {} };
 const redis = {
   client: {

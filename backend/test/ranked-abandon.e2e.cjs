@@ -4,12 +4,15 @@ const { PrismaClient } = require('@prisma/client');
 const { CompetitionService } = require('../dist/competitive-runs/competition.service');
 const { LeaderboardService } = require('../dist/leaderboards/leaderboards.service');
 const { RankedRatingService } = require('../dist/ranked/rating.service');
-const { rankedChallenge, ABANDON_PENALTY_RP, RANKED_SESSION_DURATION_MS } = require('../dist/competitive-runs/catalog');
+const { catalogGames, rankedChallenge, ABANDON_PENALTY_RP, RANKED_SESSION_DURATION_MS } = require('../dist/competitive-runs/catalog');
+// Same suite for both catalogs: FULL_GAME_CATALOG_FROM=2020-01-01 runs it with the full one.
+const games = catalogGames(process.env.FULL_GAME_CATALOG_FROM ? 3 : undefined);
 const { sha256 } = require('../dist/competitive-runs/rules');
 
 const dbUrl = process.env.OS10_TEST_DATABASE_URL;
 const flags = {
   require() {},
+  gameCatalog: () => process.env.FULL_GAME_CATALOG_FROM ? 3 : undefined,
   ticketSigningKey: Buffer.alloc(32, 21),
 };
 const rate = { async rate() {} };
@@ -104,7 +107,7 @@ test('ranked begin/abandon/recovery/expire/duplicate-penalty and multi-game subm
 
     const rounds = [];
     for (let r = 1; r <= 10; r += 1) {
-      const challenge = rankedChallenge(network.seed, r);
+      const challenge = rankedChallenge(network.seed, r, games);
       if (challenge.input_kind === 'none') {
         rounds.push({
           round_id: r, microgame_id: challenge.microgame_id, challenge_digest: challenge.challenge_digest,
@@ -154,7 +157,7 @@ test('ranked begin/abandon/recovery/expire/duplicate-penalty and multi-game subm
     const bad = await service.issue(player.id, rankedCfg, 'eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee');
     await service.begin(player.id, bad.run_id, bad.ticket);
     const wrongRounds = Array.from({ length: 10 }, (_, index) => {
-      const c = rankedChallenge(bad.seed, index + 1);
+      const c = rankedChallenge(bad.seed, index + 1, games);
       return {
         round_id: index + 1, microgame_id: c.microgame_id,
         challenge_digest: '0'.repeat(64),

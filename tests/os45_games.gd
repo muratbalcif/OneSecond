@@ -70,24 +70,13 @@ func run(runner: Node, check: Callable, _directory: String) -> void:
 	await runner.get_tree().process_frame
 
 
-## OS45 games stay out of Daily, Ranked, Duels and Quick Match until the server validates them.
+## A catalog payload is only for the original ten games; the others are drawn from the round seed (game_availability).
 func _competitive_guards(check: Callable, registry: MiniGameRegistry, round: RoundController, host: Control) -> void:
-	var server: String = FileAccess.get_file_as_string("res://backend/src/competitive-runs/catalog.ts")
-	var leaked: Array[String] = []
-	for id: StringName in IDS:
-		if id in DailyChallenge.RULESET_GAMES or RankedCatalog.supports(String(id), 3000) or server.contains("'%s'" % id) \
-				or server.contains("\"%s\"" % id):
-			leaked.append(String(id))
-	check.call(leaked.is_empty() and not server.is_empty(), "no OS45 game is in Daily, the client ranked catalog or the server catalog %s" % [leaked])
 	var definition: MiniGameDefinition = registry.definitions.filter(func(d: MiniGameDefinition) -> bool: return d.id == &"math_chain")[0]
 	var context := MiniGameContext.new(definition, 1, 9, 1, 3000)
 	context.challenge = {"microgame_id": "math_chain", "seed": "0123456789abcdef0123456789abcdef"}
-	check.call(not round.prepare(context, host) and not definition.competitive, "a competitive round can never mount an OS45 game")
+	check.call(not round.prepare(context, host), "a payload meant for the original catalog can never mount another game")
 	round.dispose()
-	var today := DailyChallenge.new("2026-12-09", 3000, true, true)
-	var picked: Array = today.generate(registry).map(func(spec: DailyChallenge.RoundSpec) -> StringName: return spec.definition.id)
-	check.call(not picked.is_empty() and picked.all(func(id: StringName) -> bool: return id not in IDS),
-		"the Daily Challenge sequence is unchanged by the larger catalog")
 
 
 func _snapshot(round: RoundController, host: Control, definition: MiniGameDefinition, seed_value: int, level: int) -> String:

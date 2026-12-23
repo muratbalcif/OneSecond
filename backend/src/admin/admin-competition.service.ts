@@ -4,7 +4,7 @@ import { LiveConfigService } from './live-config.service';
 import { economyPolicy } from './live-config';
 import { Prisma } from '@prisma/client';
 import { BotsService } from '../bots/bots.service';
-import { catalogSha256, RANKED_CATALOG, RANKED_CATALOG_VERSION, rankedRoundOrder, rankedRulesetPublic } from '../competitive-runs/catalog';
+import { catalogGames, catalogSha256, RANKED_CATALOG_VERSION, rankedRoundOrder, rankedRulesetPublic } from '../competitive-runs/catalog';
 import { dailyId, dailySeed, RULESET_VERSION, utcDateString } from '../competitive-runs/rules';
 import { ApiError } from '../common/http';
 import { PrismaService } from '../common/prisma.service';
@@ -205,8 +205,8 @@ export class AdminCompetitionService {
   ranked() {
     return {
       leagues: leagueLadder(), formula_version: FORMULA_VERSION, ruleset_version: RULESET_VERSION,
-      catalog_version: RANKED_CATALOG_VERSION, catalog_sha256: catalogSha256(JSON.stringify(rankedRulesetPublic())),
-      games: RANKED_CATALOG.map((game) => game.id),
+      catalog_version: RANKED_CATALOG_VERSION, catalog_sha256: catalogSha256(JSON.stringify(rankedRulesetPublic(this.config.gameCatalog()))),
+      games: catalogGames(this.config.gameCatalog()),
       ai_ranked_rp: this.config.flags.FEATURE_AI_RANKED_MATCHES,
     };
   }
@@ -393,7 +393,7 @@ export class AdminCompetitionService {
     const at = new Date(`${date}T12:00:00Z`);
     const challengeId = dailyId(at);
     const seed = dailySeed(challengeId);
-    return { utc_date: utcDateString(at), challenge_id: challengeId, round_order: rankedRoundOrder(seed), ruleset_version: RANKED_CATALOG_VERSION };
+    return { utc_date: utcDateString(at), challenge_id: challengeId, round_order: rankedRoundOrder(seed, catalogGames(this.config.gameCatalog(at))), ruleset_version: RANKED_CATALOG_VERSION };
   }
 
   // ---------------- Bots & AI ----------------

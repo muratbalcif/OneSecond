@@ -3,7 +3,7 @@ import { ValidateNested, ArrayMaxSize, IsArray, IsBoolean, IsIn, IsInt, IsOption
 import { Type } from 'class-transformer';
 import { AuthGuard, AuthenticatedPlayer, CurrentPlayer } from '../auth/auth.guard';
 import { CompetitionService } from './competition.service';
-import { RANKED_GAME_IDS } from './catalog';
+import { FULL_GAME_IDS } from './catalog';
 import { Evidence, RunConfig, Submission } from './rules';
 
 export class RunRequest implements RunConfig {
@@ -42,7 +42,7 @@ class PauseInterval {
 class RoundEvidence implements Evidence {
   @IsInt() @Min(1) @Max(2048)
   round_id!: number;
-  @IsIn([...RANKED_GAME_IDS, 'tap_target'])
+  @IsIn([...FULL_GAME_IDS, 'tap_target'])
   microgame_id!: string;
   @Matches(/^[a-f0-9]{64}$/)
   challenge_digest!: string;

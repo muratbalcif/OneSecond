@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import {
   RANKED_CATALOG_VERSION, RANKED_ROUND_COUNT, RANKED_SESSION_DURATION_MS,
-  matchGames, rankedChallenge, validateRankedRound, type MatchRules,
+  catalogGames, matchGames, rankedChallenge, validateRankedRound, type MatchRules,
 } from './catalog';
 
 export interface RunConfig {
@@ -10,6 +10,8 @@ export interface RunConfig {
   managed?: {version:number;games:string[];rounds:number;practice:boolean};
   /** Duel match setup; absent on duels created before it (legacy catalog rounds). */
   match?: MatchRules;
+  /** 3 = full game catalog; absent = original ten. Stored when the run is issued, so grading never changes. */
+  catalog?: number;
   duration_ms: number;
   category_id?: string;
   challenge_id?: string;
@@ -144,7 +146,7 @@ export function replay(config: RunConfig, seed: string, rounds: Evidence[], subm
   if (!Array.isArray(rounds) || rounds.length === 0 || rounds.length > MAX_ROUNDS) return null;
   if (isCatalogMode(config)) {
     return replayCatalog(seed, rounds, submission, config.managed, config.mode_id === 'managed' ? config.duration_ms : undefined,
-      config.mode_id === 'duel' ? config.match : undefined);
+      config.mode_id === 'duel' ? config.match : undefined, config.catalog);
   }
   const fixedLength = ['daily', 'duel'].includes(config.mode_id);
   const failureLimit = config.mode_id === 'survival' ? 3 : 1;
@@ -192,7 +194,7 @@ export function replay(config: RunConfig, seed: string, rounds: Evidence[], subm
 }
 
 function replayCatalog(seed: string, rounds: Evidence[], submission: Submission, managed?: RunConfig["managed"], duration?: number,
-  match?: MatchRules) {
+  match?: MatchRules, catalog?: number) {
   if (rounds.length !== (managed?.rounds ?? RANKED_ROUND_COUNT) || submission.completion_reason !== 'completed'
     || submission.ruleset_version !== RANKED_CATALOG_VERSION) return null;
   let score = 0;
@@ -202,7 +204,7 @@ function replayCatalog(seed: string, rounds: Evidence[], submission: Submission,
     if (!round || round.round_id !== index + 1) return null;
     const checked = match
       ? validateRankedRound(seed, round, matchGames(match), undefined, match.round_duration_ms)
-      : validateRankedRound(seed, round, managed?.games, duration);
+      : validateRankedRound(seed, round, managed?.games ?? catalogGames(catalog), duration);
     if (!checked.ok) return null;
     if (checked.success) score += 1;
     if (checked.suspicious) suspiciousRounds += 1;

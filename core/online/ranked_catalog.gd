@@ -34,10 +34,94 @@ const COMPATIBILITY: Dictionary[String, Dictionary] = {
 	"missing_number": {"enabled": true, "minimum_duration_ms": 3000},
 	"quick_math": {"enabled": true, "minimum_duration_ms": 3000},
 }
+## Full catalog (`catalog: 3` in a run): every registered game that two players can be compared in. Mirrors
+## FULL_ROWS in backend competitive-runs/catalog.ts; the position is part of the round order, so append only.
+## Rows: id, shortest round, shortest round at Hard/Expert, human reaction floor.
+const FULL_VERSION: int = 3
+const FULL_ROWS: Array[Array] = [
+	["reverse_swipe", 1000, 1000, 140], ["moving_target", 1000, 1000, 140], ["perfect_timing", 1000, 1000, 140],
+	["color_memory", 1000, 1000, 140], ["number_memory", 1000, 1000, 140], ["double_tap", 1000, 1000, 140],
+	["count_objects", 1000, 1000, 140], ["find_pair", 1000, 1000, 140], ["arrow_hunt", 1000, 1000, 140],
+	["escape_gap", 1000, 1000, 140], ["hold_release", 1000, 1000, 140], ["drag_to_target", 1000, 1000, 140],
+	["dodge_obstacle", 1000, 1000, 140], ["sequence_tap", 1000, 1000, 140], ["mirror_match", 1000, 1000, 140],
+	["missing_piece", 1000, 1000, 140], ["gravity_switch", 1000, 1000, 140], ["flash_target", 1000, 1000, 140],
+	["rule_switch", 1000, 1000, 140], ["biggest_number", 1000, 1000, 140], ["even_odd", 1000, 1000, 140],
+	["true_false", 1000, 1000, 140], ["shadow_match", 1000, 1000, 140], ["which_changed", 1000, 1000, 140],
+	["count_flashes", 1000, 1000, 140], ["follow_the_eyes", 1000, 1000, 140], ["sort_left_right", 1000, 1000, 140],
+	["opposite_color_side", 1000, 1000, 140], ["stop_the_bar", 1000, 1000, 140], ["catch_falling", 1000, 1000, 140],
+	["word_color_match", 1000, 1000, 140], ["math_chain", 3000, 3000, 140], ["symbol_decoder", 3000, 3000, 140],
+	["missing_pattern", 2000, 2000, 140], ["double_rule", 2000, 2000, 140], ["logic_grid", 3000, 3000, 140],
+	["visual_trap", 1000, 1000, 140], ["memory_grid", 2000, 2000, 480], ["path_memory", 3000, 3000, 480],
+	["reverse_memory", 3000, 3000, 480], ["number_hunt", 3000, 3000, 480], ["rotating_shapes", 2000, 2000, 140],
+	["fake_target", 1000, 1000, 140], ["target_sequence", 2000, 2000, 320], ["dual_focus", 3000, 3000, 160],
+	["precision_stop", 2000, 2000, 140], ["more_dots", 1000, 1000, 140], ["spot_difference", 1000, 2000, 140],
+	["hidden_objects", 2000, 3000, 400], ["tangled_lines", 1000, 2000, 140], ["multi_tracker", 3000, 3000, 160],
+	["pop_all", 1000, 2000, 400], ["alternating_targets", 1000, 3000, 640], ["rhythm_tap", 3000, 3000, 480],
+	["swipe_combo", 2000, 3000, 400], ["trace_path", 2000, 3000, 480], ["dice_total", 1000, 2000, 140],
+	["closest_number", 1000, 1000, 140], ["make_sum", 2000, 3000, 160], ["balance_scale", 1000, 3000, 140],
+	["gear_train", 1000, 2000, 140], ["turn_compass", 1000, 2000, 140], ["map_route", 1000, 3000, 140],
+	["block_count", 1000, 2000, 140], ["missing_object", 1000, 1000, 140], ["linked_memory", 1000, 1000, 140],
+]
+## The only games left out of Ranked, Duels, Quick Match, AI Battle and the online Daily, and why.
+const INCOMPATIBLE: Dictionary[StringName, String] = {
+	&"multi_touch": "Needs two fingers; every online run is played under the one-handed rules.",
+	&"color_conflict_pro": "Answer depends on colour alone; players opt in to such games in their own settings.",
+	&"missing_letter": "Words follow the app language, so the two players would get different questions.",
+	&"real_word": "Words follow the app language, so the two players would get different questions.",
+	&"odd_word": "Words follow the app language, so the two players would get different questions.",
+	&"word_opposites": "Words follow the app language, so the two players would get different questions.",
+	&"word_scramble": "Words follow the app language, so the two players would get different questions.",
+}
 const DIRECTION_LABELS: Array[String] = ["UP", "DOWN", "LEFT", "RIGHT"]
 
 
+static func _full_row(id: String) -> Array:
+	for row: Array in FULL_ROWS:
+		if row[0] == id:
+			return row
+	return []
+
+
+## True for games drawn by their ordinary local scene from the round's digest instead of a catalog payload.
+static func seeded(id: String) -> bool:
+	return not _full_row(id).is_empty()
+
+
+## Same number on every device for the same server round; `attempt` moves on if a question cannot be built.
+static func round_seed(round_challenge: Dictionary, attempt: int = 0) -> int:
+	return str(round_challenge.get("challenge_digest", "")).substr(0, 15).hex_to_int() + attempt * 104729
+
+
+## The answer code the server grades: the expected code for a win, any other code for a miss.
+static func answer_code(round_challenge: Dictionary, success: bool) -> int:
+	var expected: int = int(round_challenge.get("expected", 0))
+	return expected if success else (expected + 1) % 4
+
+
+static func full_ids() -> Array[String]:
+	var ids: Array[String] = _legacy_ids()
+	for row: Array in FULL_ROWS:
+		ids.append(str(row[0]))
+	return ids
+
+
+static func _legacy_ids() -> Array[String]:
+	var ids: Array[String] = []
+	for game: Dictionary in GAMES:
+		ids.append(str(game["id"]))
+	return ids
+
+
+static func minimum_duration(id: String, hard: bool = false) -> int:
+	var row: Array = _full_row(id)
+	if not row.is_empty():
+		return int(row[2 if hard else 1])
+	return int(COMPATIBILITY.get(id, {}).get("minimum_duration_ms", 1 << 30))
+
+
 static func supports(id: String, duration_ms: int) -> bool:
+	if seeded(id):
+		return duration_ms >= minimum_duration(id)
 	var entry: Dictionary = COMPATIBILITY.get(id, {})
 	return bool(entry.get("enabled", false)) and duration_ms >= int(entry.get("minimum_duration_ms", 1 << 30))
 
@@ -46,17 +130,24 @@ static func contract(id: String) -> Dictionary:
 	for game: Dictionary in GAMES:
 		if str(game["id"]) == id:
 			return game
-	return {}
+	var row: Array = _full_row(id)
+	return {} if row.is_empty() else {"id": id, "input_kind": "choice", "duration_ms": SESSION_DURATION_MS,
+		"min_human_reaction_ms": int(row[3]), "prompt_key": "GAME_" + id.to_upper()}
 
 
 static func _hex(digest: String, start: int, length: int) -> int:
 	return digest.substr(start, length).hex_to_int()
 
 
-static func round_order(seed: String) -> Array[String]:
+## The given games (default: the original ten), shuffled by the seed, each once.
+static func round_order(seed: String, games: Array[String] = []) -> Array[String]:
+	var all: Array[String] = full_ids()
+	var wanted: Array[String] = games if not games.is_empty() else _legacy_ids()
 	var items: Array[Dictionary] = []
-	for index: int in GAMES.size():
-		items.append({"id": str(GAMES[index]["id"]), "key": ("%s:order:%d" % [seed, index]).sha256_text()})
+	for index: int in all.size():
+		if all[index] not in wanted:
+			continue
+		items.append({"id": all[index], "key": ("%s:order:%d" % [seed, index]).sha256_text()})
 	items.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
 		return str(a["key"]) < str(b["key"]) if str(a["key"]) != str(b["key"]) else str(a["id"]) < str(b["id"]))
 	var ids: Array[String] = []
@@ -67,10 +158,7 @@ static func round_order(seed: String) -> Array[String]:
 
 ## `games` narrows the seeded order and `duration_ms` fixes the round time (match setup); both match the server.
 static func challenge(seed: String, round_id: int, games: Array[String] = [], duration_ms: int = 0) -> Dictionary:
-	var order: Array[String] = []
-	for id: String in round_order(seed):
-		if games.is_empty() or id in games:
-			order.append(id)
+	var order: Array[String] = round_order(seed, games)
 	var microgame_id: String = order[(round_id - 1) % order.size()]
 	var game: Dictionary = contract(microgame_id)
 	if duration_ms > 0:
@@ -227,6 +315,8 @@ static func validate(shown: Dictionary) -> String:
 	if str(shown.get("input_kind", "")) != str(game["input_kind"]):
 		return "input_mismatch"
 	var expected: int = int(shown.get("expected", -2))
+	if seeded(microgame_id):
+		return "" if expected in range(4) else "missing_correct_answer"
 	match microgame_id:
 		"tap_target":
 			var radius: int = int(shown.get("radius", 0))

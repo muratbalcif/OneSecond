@@ -210,7 +210,7 @@ export class DuelsService {
           creatorId, inviteeId, seed,
           capability: 'one_handed',
           rulesetVersion: RANKED_CATALOG_VERSION,
-          catalogVersion: RANKED_CATALOG_VERSION,
+          catalogVersion: this.config.gameCatalog() ?? RANKED_CATALOG_VERSION,
           durationMs: RANKED_SESSION_DURATION_MS,
           ...ruleColumns(rules),
           expiresAt, state: 'INVITED',
@@ -243,7 +243,7 @@ export class DuelsService {
         creatorId, inviteeId, seed: randomBytes(16).toString('hex'),
         capability: 'one_handed',
         rulesetVersion: RANKED_CATALOG_VERSION,
-        catalogVersion: RANKED_CATALOG_VERSION,
+        catalogVersion: this.config.gameCatalog() ?? RANKED_CATALOG_VERSION,
         durationMs: RANKED_SESSION_DURATION_MS,
         ...ruleColumns(rules),
         expiresAt: new Date(now + playTtlMs), playExpiresAt: new Date(now + playTtlMs), state: 'ACCEPTED',
@@ -297,12 +297,12 @@ export class DuelsService {
       if (old?.status === 'COMPLETED' || old?.status === 'FORFEITED') {
         throw new ApiError(409, 'DUEL_ATTEMPT_USED', 'The requested social action is unavailable.');
       }
-      const match = rulesFromColumns(duel.difficulty, duel.roundDurationMs);
+      const match = rulesFromColumns(duel.difficulty, duel.roundDurationMs, duel.catalogVersion);
       const run = await this.competition.issue(playerId, {
         mode_id: 'duel', challenge_id: id, duration_ms: RANKED_SESSION_DURATION_MS,
         capability_partition: 'one_handed', assistance_partition: 'standard',
         ruleset_version: RANKED_CATALOG_VERSION, client_version: '1.0',
-        ...(match ? { match } : {}),
+        ...(match ? { match } : {}), catalog: duel.catalogVersion,
       }, duel.seed, tx);
       await tx.duelParticipant.upsert({
         where: { duelId_playerId: { duelId: id, playerId } },

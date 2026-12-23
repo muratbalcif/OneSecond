@@ -90,7 +90,7 @@ export function simulateBot(seed: string, difficulty: AiDifficulty, rounds = 10,
   roundDurationMs?: number): BotResult {
   const profile = {...BOT_PROFILES[difficulty], ...overrides};
   const accuracy = profile.accuracy[0] + botUnit(seed, difficulty, 0, 0) * (profile.accuracy[1] - profile.accuracy[0]);
-  const order = games ? rankedRoundOrder(seed).filter(id => games.includes(id)) : rankedRoundOrder(seed);
+  const order = rankedRoundOrder(seed, games);
   const out: BotRound[] = [];
   let reactionSum = 0;
   let reactionCount = 0;

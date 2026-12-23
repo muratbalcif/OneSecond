@@ -10,6 +10,7 @@ const { softResetRp } = require('../dist/seasons/season-config');
 const dbUrl = process.env.OS10_TEST_DATABASE_URL;
 const flags = {
   require() {},
+  gameCatalog: () => process.env.FULL_GAME_CATALOG_FROM ? 3 : undefined,
   enabled(feature) {
     return feature === 'FEATURE_SEASONS' || feature === 'FEATURE_RANKED_PLAY'
       || feature === 'FEATURE_GLOBAL_LEADERBOARDS' || feature === 'FEATURE_COUNTRY_LEADERBOARDS'

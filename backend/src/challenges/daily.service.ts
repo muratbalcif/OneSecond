@@ -10,7 +10,7 @@ import {
   DAILY_CATALOG_VERSION, DAILY_SESSION_DURATION_MS, dailyId, dailySeed, previousUtcDate,
   rankedChallenge, utcDateString,
 } from '../competitive-runs/rules';
-import { rankedRulesetPublic } from '../competitive-runs/catalog';
+import { catalogGames, rankedRulesetPublic } from '../competitive-runs/catalog';
 import { milestonesReached, nextMilestone } from './daily-rewards';
 
 @Injectable()
@@ -299,8 +299,8 @@ export class DailyChallengeService {
       next_reset_at: ends.toISOString(),
       server_time: now.toISOString(),
       round_count: 10,
-      catalog: rankedRulesetPublic(),
-      rounds: Array.from({ length: 10 }, (_, index) => rankedChallenge(row.seed, index + 1)),
+      catalog: rankedRulesetPublic(this.config.gameCatalog()),
+      rounds: Array.from({ length: 10 }, (_, index) => rankedChallenge(row.seed, index + 1, catalogGames(this.config.gameCatalog()))),
       rewards: { completion_sc: this.economy().daily_completion_sc },
     };
   }

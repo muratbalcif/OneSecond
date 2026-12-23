@@ -79,7 +79,7 @@ func run(runner: Node, check: Callable, _directory: String) -> void:
 	_rhythm_miss(check, round, host, games)
 	_tracker_gap(check, round, host, games)
 	_words(check)
-	_competitive(check, registry)
+	_names(check, registry)
 	host.queue_free()
 	await runner.get_tree().process_frame
 
@@ -196,14 +196,7 @@ func _words(check: Callable) -> void:
 	check.call(problems.is_empty(), "word lists hold unique words of the right size %s" % [problems])
 
 
-## New games stay out of Daily, Ranked, Duels and Quick Match until the server validates them.
-func _competitive(check: Callable, registry: MiniGameRegistry) -> void:
-	var server: String = FileAccess.get_file_as_string("res://backend/src/competitive-runs/catalog.ts")
-	var leaked: Array = IDS.filter(func(id: StringName) -> bool:
-		return id in DailyChallenge.RULESET_GAMES or RankedCatalog.supports(String(id), 3000) or server.contains(String(id)))
-	check.call(leaked.is_empty() and not server.is_empty(), "no new game is in a competitive catalog %s" % [leaked])
-	check.call(registry.definitions.filter(func(d: MiniGameDefinition) -> bool: return d.id in IDS).all(
-		func(d: MiniGameDefinition) -> bool: return not d.competitive), "new games are marked as local only")
+func _names(check: Callable, registry: MiniGameRegistry) -> void:
 	var missing: Array = []
 	for definition: MiniGameDefinition in registry.definitions:
 		for key: String in [GameCatalog.title_key(definition.id), "LIBRARY_" + String(definition.family_id()).to_upper()]:

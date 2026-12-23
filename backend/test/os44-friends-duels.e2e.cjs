@@ -185,6 +185,9 @@ test('OS-44 friends, username search and duel identity over HTTP', { skip: !dbUr
       const waiting = await api(A, 'GET', `/duels/${duelId}`);
       assert.equal(waiting.body.state, 'WAITING_FOR_OPPONENT');
       assertNamed(waiting.body.opponent, B.username);
+      assert.equal(waiting.body.own_score, 900);
+      assert.equal(waiting.body.opponent_pending, true);
+      assert.ok(waiting.body.opponent_score == null && waiting.body.opponent_stats == null && waiting.body.outcome == null);
       await db.$transaction((tx) => duels.recordAcceptedRun(tx, B.id, duelId, String(startB.body.run_id), 700, stats));
       await duels.resolveIfReady(duelId);
 
@@ -194,6 +197,17 @@ test('OS-44 friends, username search and duel identity over HTTP', { skip: !dbUr
       assertNamed(resultA.body.opponent, B.username);
       const resultB = await api(B, 'GET', `/duels/${duelId}/result`);
       assertNamed(resultB.body.opponent, A.username);
+      // The result screen polls GET /duels/:id: reading or resolving again must not pay twice.
+      const paid = () => db.currencyTransaction.count({ where: { id: { startsWith: `duel:${duelId}:` } } });
+      const before = await paid();
+      const first = await api(A, 'GET', `/duels/${duelId}`);
+      await Promise.all([1, 2, 3].map(() => api(A, 'GET', `/duels/${duelId}`)));
+      await duels.resolveIfReady(duelId);
+      const again = await api(A, 'GET', `/duels/${duelId}`);
+      assert.equal(first.body.state, 'COMPLETED');
+      assert.equal(first.body.opponent_score, 700);
+      assert.ok(before > 0 && first.body.rewards.total_sc > 0);
+      assert.deepEqual([await paid(), again.body.rewards], [before, first.body.rewards]);
       const history = await api(B, 'GET', '/duels/history');
       assertNamed(history.body.items.find((d) => d.id === duelId).opponent, A.username);
 

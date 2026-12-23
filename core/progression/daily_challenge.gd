@@ -7,16 +7,9 @@ const ROUND_COUNT: int = 10
 const POINTS_PER_CORRECT: int = 1
 const CONTINUES_AFTER_MISS: bool = true
 const GENERATOR_VERSION: int = 1
-const RULESET_VERSION: int = 1
+## 2: the draw uses every registered game that fits the player's settings; 1 used a fixed list of 19.
+const RULESET_VERSION: int = 2
 const DIFFICULTY: int = 5
-# This ruleset has a fixed catalog of microgames with a unique target, direction,
-# answer, or sequence. New games enter daily rotation under a new ruleset.
-const RULESET_GAMES: Array[StringName] = [
-	&"arrow_hunt", &"color_choice", &"color_conflict", &"color_memory", &"count_objects",
-	&"find_pair", &"largest_shape", &"mirror_match", &"missing_number", &"missing_piece",
-	&"multi_touch", &"number_memory", &"odd_shape", &"quick_math", &"reverse_swipe",
-	&"sequence_tap", &"smallest_shape", &"swipe_direction", &"tap_target",
-]
 
 
 class RoundSpec:
@@ -70,12 +63,8 @@ func generate(registry: MiniGameRegistry) -> Array[RoundSpec]:
 	if registry == null or not registry.is_valid() or _duration_ms not in RoundDuration.VALUES \
 			or not is_canonical_date(_date):
 		return sequence
-	var pool: Array[MiniGameDefinition] = registry.eligible(
+	var available: Array[MiniGameDefinition] = registry.eligible(
 		DIFFICULTY, _allow_multitouch, _duration_ms, _allow_color_only)
-	var available: Array[MiniGameDefinition] = []
-	for definition: MiniGameDefinition in pool:
-		if definition.id in RULESET_GAMES:
-			available.append(definition)
 	if available.is_empty():
 		return sequence
 	available.sort_custom(func(a: MiniGameDefinition, b: MiniGameDefinition) -> bool: return String(a.id) < String(b.id))

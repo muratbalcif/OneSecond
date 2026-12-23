@@ -195,7 +195,8 @@ static func open_battle(difficulty: String, api: Callable, rules: Dictionary = {
 			var ticket: RankedTicket = await start_session(reply.data, api)
 			if ticket != null:
 				return ticket
-	return RankedTicket.local_ai(Crypto.new().generate_random_bytes(16).hex_encode(), difficulty, "", rules)
+	return RankedTicket.local_ai(Crypto.new().generate_random_bytes(16).hex_encode(), difficulty, "",
+		MatchRules.full(rules if not rules.is_empty() else MatchRules.make()))
 
 
 ## Bot session from the server (direct AI Battle or matchmaking fallback) -> local catalog runner.

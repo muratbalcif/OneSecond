@@ -3,14 +3,12 @@ extends RefCounted
 
 enum Outcome { END_RUN, CONTINUE, AWAIT_PRACTICE }
 
-const ZEN_GAMES: Array[StringName] = [
-	&"tap_target", &"color_choice", &"largest_shape", &"odd_shape", &"smallest_shape",
-	&"missing_number", &"quick_math", &"count_objects", &"mirror_match", &"missing_piece",
-	&"hold_release", &"dodge_obstacle", &"gravity_switch", &"rule_switch",
-	&"more_dots", &"spot_difference", &"hidden_objects", &"tangled_lines", &"dice_total", &"closest_number", &"make_sum",
-	&"balance_scale", &"gear_train", &"turn_compass", &"map_route", &"block_count", &"missing_object", &"linked_memory",
-	&"missing_letter", &"real_word", &"odd_word", &"word_opposites", &"word_scramble", &"pop_all", &"trace_path", &"swipe_combo",
-]
+## The only games a mode leaves out because of its own mechanics, and why. Everything else comes from general
+## rules: round length (Extreme is fixed at 1 s), chosen category, one-handed and colour accessibility settings.
+const UNTIMED_INCOMPATIBLE: Dictionary[StringName, String] = {
+	&"dont_tap": "Won by letting the round timer run out; Zen has no round timer, so it would never end.",
+	&"word_color_match": "A mismatch is won by letting the round timer run out; Zen has no round timer.",
+}
 const SHORT_MARATHON_GAMES: Array[StringName] = [
 	&"tap_target", &"color_choice", &"largest_shape", &"odd_shape", &"smallest_shape",
 	&"color_conflict", &"arrow_hunt",
@@ -48,13 +46,13 @@ static func eligible_for(registry: MiniGameRegistry, snapshot: RunConfigurationS
 	if mode == null:
 		return definitions
 	for game: MiniGameDefinition in registry.eligible(level, snapshot.allow_multitouch and mode.allows_multitouch,
-			snapshot.duration_ms, snapshot.allow_color_only, snapshot.selected_category):
+			RoundDuration.VALUES.max() if mode.untimed else snapshot.duration_ms, snapshot.allow_color_only, snapshot.selected_category):
 		if not snapshot.practice_game.is_empty():
 			if mode.untimed and game.id == snapshot.practice_game:
 				definitions.append(game)
 		elif not game.modes.is_empty() and snapshot.mode_id not in game.modes:
 			continue
-		elif not mode.untimed or game.id in ZEN_GAMES:
+		elif not mode.untimed or game.id not in UNTIMED_INCOMPATIBLE:
 			definitions.append(game)
 	return definitions
 

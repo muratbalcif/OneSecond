@@ -1,26 +1,32 @@
-# OS45 — Competitive compatibility
+# Game availability by mode
 
-**Decision: none of the 16 OS45 games are enabled in competitive play.** They are local-only until the backend has
-validators for their evidence and client compatibility tests pass, as the brief requires.
+All 83 registered games are open to every mode. A game is left out only by one of these explicit rules.
 
-| Surface | Game source | OS45 games | Enforced by |
-|---|---|---|---|
-| Ranked, Duels, Quick Match, AI matches | Server catalog `backend/src/competitive-runs/catalog.ts` (10 games, versioned) | No | Server generates seeds and rounds; client `RankedCatalog.supports()` rejects unknown ids; `ChallengeSolvabilityValidator` refuses to mount them in a competitive round |
-| Daily Challenge | `DailyChallenge.RULESET_GAMES` whitelist | No | Whitelist; sequence unchanged by the larger catalog |
-| Classic, Survival, Marathon, Zen, Extreme, Category Master, Practice | Local registry `data/game_rules.tres` | Yes, unlocked at levels 3–5 | `ModePolicy`, `MiniGameRegistry.eligible`, live `minigames` config |
+| Mode | Games | Left out by |
+|---|---|---|
+| Classic, Survival, Marathon | 83 | Player settings only: one-handed (Multi Touch), colour accessibility (Color Conflict Pro), and the round length a game needs |
+| Category Master | 83 across the categories | The chosen category |
+| Zen | 81 | `ModePolicy.UNTIMED_INCOMPATIBLE`: won by letting the round timer run out, and Zen has none |
+| Extreme | 62 | Rounds are fixed at 1 s; games whose `minimum_duration_ms` is longer cannot be solved |
+| Local Daily | 83 | As Classic. Ruleset `r2` |
+| Ranked, Duels, Quick Match, AI Battle, online Daily | 76 | `RankedCatalog.INCOMPATIBLE`: Multi Touch (matches use the one-handed rules), Color Conflict Pro (colour-only, opt-in per player), five word games (words follow each player's app language) |
 
-Unchanged:
-- Server-authoritative scoring, seeds, match rules (difficulty and 1–5 s round time) and the Normal + 3 s default.
-- Matchmaking only pairs identical rulesets, and AI matches never grant RP.
-- Active matches and season records are untouched. No schema or migration changes in Phase G.
+Duels and Quick Match also drop games that need longer than the chosen round length. Live `minigames` configuration
+can still switch a game off for local modes; that is an operator decision, not a code restriction.
 
-Studio shows `competitive: false` and the catalog version (`os45-1`) for every game. There is no control to change that.
+## Same questions for both players
 
-## Enabling a game competitively later
+- The server seed decides ten different games per match, their order, round time and answer code.
+- The original ten games keep their catalog payloads. The other 66 (`FULL_ROWS`, same list in `catalog.ts` and
+  `ranked_catalog.gd`, append only) are drawn by their ordinary scene from the round's challenge digest, so both devices build
+  the same question. Level comes from the match difficulty; Ranked and Daily play at Normal.
+- The device sends the expected code for a win and another code for a miss. The server checks order, digest, code, timing and score.
+  It cannot see the drawn question, so a modified client could claim a win, exactly as with the shape and colour games before.
 
-1. Add a deterministic server generator and an evidence validator in `catalog.ts`, mirrored in `RankedCatalog`.
-2. Bump `RANKED_CATALOG_VERSION`; older clients are rejected by the existing version check.
-3. Add golden parity tests (seed → identical rounds on server and client), like `tests/match_setup.gd`.
-4. Only then set `competitive` and add the game to the match-rules pools.
+## Activation
 
-Tests: `tests/os45_games.gd` (`_competitive_guards`) and the backend `os43-admin` catalog tests.
+`FULL_GAME_CATALOG_FROM=YYYY-MM-DD` (UTC) on the server; empty keeps the original ten. Set it only after the app version with
+this catalog is out: older apps cannot draw the new games. Each run, duel and AI session stores its catalog (`3`), so matches
+created before the day are graded with the old one. Offline AI Battle uses the full catalog right away.
+
+Tests: `tests/game_availability.gd`, `backend/test/full-catalog.test.cjs`.
