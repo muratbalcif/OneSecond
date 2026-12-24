@@ -18,6 +18,8 @@ const CATEGORY_BADGES: Dictionary[String, String] = {
 var page: StringName = &"dashboard"
 ## OS-33: Profile reached from Player Progression shows Back; from the bottom navigation it is a root page.
 var secondary: bool = false
+## Opened from Home (Daily Challenge, missions): Back returns there instead of Player Progression.
+var from_home: bool = false
 var _body: VBoxContainer
 var _scroll: ScrollContainer
 var _duration_ms: int
@@ -64,10 +66,10 @@ func _ready() -> void:
 			ProfileView.header(content, handle_back, secondary)
 		elif _challenge_page():
 			ProgressionDashboardView.header(content, handle_back,
-				"OS36_DAILY_TITLE" if page == &"daily" else "OS36_WEEKLY_TITLE", "PROG_DASHBOARD")
+				"OS36_DAILY_TITLE" if page == &"daily" else "OS36_WEEKLY_TITLE", "ACTION_MENU" if from_home else "PROG_DASHBOARD")
 		elif page in [&"achievements", &"missions"]:
 			ProgressionDashboardView.header(content, handle_back,
-				"PROG_MISSIONS" if page == &"missions" else "PROG_ACHIEVEMENTS", "PROG_DASHBOARD")
+				"PROG_MISSIONS" if page == &"missions" else "PROG_ACHIEVEMENTS", "ACTION_MENU" if from_home else "PROG_DASHBOARD")
 		else:
 			ProgressionDashboardView.header(content, handle_back)
 	else:
@@ -115,7 +117,7 @@ func handle_back() -> void:
 	elif not _achievement_detail.is_empty():
 		_achievement_detail.clear()
 		_refresh()
-	elif page == &"dashboard" or (page == &"profile" and not secondary):
+	elif from_home or page == &"dashboard" or (page == &"profile" and not secondary):
 		SceneRouter.menu()
 	elif page == &"edit_profile":
 		SceneRouter.progression(&"profile")

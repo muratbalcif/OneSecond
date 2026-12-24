@@ -280,6 +280,7 @@ func _change(path: String, score: int, reason: StringName, configuration: RunCon
 		if path == PROGRESSION_PATH:
 			scene.set("secondary", _secondary_profile and reason == &"profile")
 			_secondary_profile = false
+			scene.set("from_home", get_tree().current_scene is MenuScreen)
 	elif path == AI_BATTLE_RESULT_PATH:
 		scene.set("result", _ai_result)
 		_ai_result = {}
